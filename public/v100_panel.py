@@ -928,6 +928,12 @@ const SPEC_HANN = new Float32Array(SPEC_FFT);
 for (let i = 0; i < SPEC_FFT; i++) SPEC_HANN[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (SPEC_FFT - 1)));
 const specCache = {};
 let specMode = "equal";
+let viewMode = "wave";
+function viewCaption() {
+  const kind = viewMode === "wave" ? "波形" : "頻譜";
+  const width = specMode === "equal" ? "相同寬度" : "音頻時長比例";
+  return "三條" + kind + "使用" + width;
+}
 function fftInplace(real, imag) {
   const n = real.length;
   for (let i = 1, j = 0; i < n; i++) {
@@ -971,6 +977,26 @@ function analyzeBuffer(buffer) {
     const at = i * stride;
     mono[i] = right ? (left[at] + right[at]) * 0.5 : left[at];
   }
+  const waveCols = 1400;
+  const wave = new Float32Array(waveCols * 2);
+  const chunk = Math.max(1, Math.floor(count / waveCols));
+  for (let col = 0; col < waveCols; col++) {
+    const start = col * chunk;
+    const end = Math.min(count, start + chunk);
+    let low = 0;
+    let high = 0;
+    if (end > start) {
+      low = mono[start];
+      high = mono[start];
+      for (let i = start + 1; i < end; i++) {
+        const sample = mono[i];
+        if (sample < low) low = sample;
+        if (sample > high) high = sample;
+      }
+    }
+    wave[col * 2] = low;
+    wave[col * 2 + 1] = high;
+  }
   const maxCols = 960;
   let hop = Math.floor((count - SPEC_FFT) / maxCols);
   if (hop < 128) hop = 128;
@@ -998,7 +1024,34 @@ function analyzeBuffer(buffer) {
       if (mag > peak) peak = mag;
     }
   }
-  return { map, cols, rows: SPEC_ROWS, duration: buffer.duration, peak };
+  return { map, cols, rows: SPEC_ROWS, duration: buffer.duration, peak, wave, waveCols };
+}
+function paintWave(canvas, spec, cssWidth) {
+  const height = 148;
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(80, Math.floor(cssWidth));
+  canvas.style.width = width + "px";
+  canvas.style.height = height + "px";
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#1c1915";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const mid = canvas.height / 2;
+  ctx.strokeStyle = "rgba(247,244,238,.28)";
+  ctx.beginPath();
+  ctx.moveTo(0, mid);
+  ctx.lineTo(canvas.width, mid);
+  ctx.stroke();
+  ctx.fillStyle = "#d7efe4";
+  for (let x = 0; x < canvas.width; x++) {
+    const col = Math.min(spec.waveCols - 1, Math.floor(x / canvas.width * spec.waveCols));
+    const low = spec.wave[col * 2];
+    const high = spec.wave[col * 2 + 1];
+    const top = mid - high * mid * 0.9;
+    const bottom = mid - low * mid * 0.9;
+    ctx.fillRect(x, top, 1, Math.max(1, bottom - top));
+  }
 }
 function paintSpec(canvas, spec, cssWidth) {
   const height = 148;
@@ -1040,7 +1093,8 @@ function layoutSpecs() {
     const spec = specCache[canvas.dataset.id];
     if (!spec) return;
     const width = specMode === "equal" ? full : Math.max(80, full * spec.duration / maxDuration);
-    paintSpec(canvas, spec, width);
+    if (viewMode === "wave") paintWave(canvas, spec, width);
+    else paintSpec(canvas, spec, width);
   });
 }
 async function loadSpecs() {
@@ -1050,7 +1104,7 @@ async function loadSpecs() {
   const context = new AudioContext();
   for (const canvas of canvases) {
     if (specCache[canvas.dataset.id]) continue;
-    if (note) note.textContent = "正在計算 " + canvas.dataset.id + " 的頻譜";
+    if (note) note.textContent = "正在計算 " + canvas.dataset.id;
     try {
       const response = await fetch("/audio/" + encodeURIComponent(canvas.dataset.id));
       const decoded = await context.decodeAudioData(await response.arrayBuffer());
@@ -1060,15 +1114,23 @@ async function loadSpecs() {
     }
   }
   if (context.close) context.close();
-  if (note) note.textContent = specMode === "equal" ? "三條頻譜使用相同寬度" : "寬度按音頻時長比例";
+  if (note) note.textContent = viewCaption();
   layoutSpecs();
 }
+const viewButton = document.getElementById("view-mode");
+if (viewButton) viewButton.onclick = function () {
+  viewMode = viewMode === "wave" ? "spec" : "wave";
+  viewButton.textContent = viewMode === "wave" ? "圖形：波形" : "圖形：頻譜";
+  const note = document.getElementById("spec-note");
+  if (note) note.textContent = viewCaption();
+  layoutSpecs();
+};
 const specButton = document.getElementById("spec-mode");
 if (specButton) specButton.onclick = function () {
   specMode = specMode === "equal" ? "relative" : "equal";
-  specButton.textContent = specMode === "equal" ? "顯示：等寬" : "顯示：按長度";
+  specButton.textContent = specMode === "equal" ? "寬度：等寬" : "寬度：按長度";
   const note = document.getElementById("spec-note");
-  if (note) note.textContent = specMode === "equal" ? "三條頻譜使用相同寬度" : "寬度按音頻時長比例";
+  if (note) note.textContent = viewCaption();
   layoutSpecs();
 };
 window.addEventListener("resize", function () {
@@ -1117,8 +1179,9 @@ def optional_blocks(data):
     if narrative_data.get("show_listen"):
         blocks.append(
             '<details class="block" open data-fold="listen"><summary>對聽</summary>'
-            '<div class="listen-bar"><button id="spec-mode" class="ghost" type="button">顯示：等寬</button>'
-            '<span class="meter" id="spec-note">三條頻譜使用相同寬度</span></div>'
+            '<div class="listen-bar"><button id="view-mode" class="ghost" type="button">圖形：波形</button>'
+            '<button id="spec-mode" class="ghost" type="button">寬度：等寬</button>'
+            '<span class="meter" id="spec-note">三條波形使用相同寬度</span></div>'
             '<p class="meter">三份都在伺服器上：原曲、基模無譜生成、新權重無譜生成。</p>'
             f'<div class="players" id="players">{render_players(data.get("artifacts") or [])}</div>'
             "</details>"
