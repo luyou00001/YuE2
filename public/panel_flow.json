@@ -108,7 +108,7 @@
           "id": "semantic",
           "title": "原曲語義 token",
           "status": "blocked",
-          "detail": "官方語義 tokenizer 沒有公開權重。沒有它，就不能做原曲語義 token 的完整音頻微調。12 萬首的配方會先沿用前面驗證過、不依賴這個 tokenizer 的部分。"
+          "detail": "官方語義 tokenizer 仍未公開。日誌裡的 bezzam/yue2-acoustic-tokenizer 就是現有 YuE2-Vae，輸出 25 Hz、64 維連續 latent。Mothersuperior 的 realaudio tokenizer 能出 25 Hz、32768 語義碼，留出歌曲的逐幀 top-1 約 16%–19%。可以先做一兩首編碼再解碼的往返，不拿它開 12 萬首。"
         },
         {
           "id": "data120k",

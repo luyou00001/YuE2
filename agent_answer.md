@@ -1,3 +1,9 @@
+### [2026-11-30 15:01] 日誌裡兩個 tokenizer 能不能訓 YuE2
+
+- **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`
+- **核心邏輯**：bezzam 的 acoustic tokenizer 就是已有的 YuE2-Vae，給的是連續 latent。Mothersuperior 能出 25 Hz、32768 語義碼，但逐幀 top-1 只有約 16%–19%，先做小樣往返，12 萬首仍等同事的 tokenizer。
+- **AI 備註**：不要把他們的 torch 2.10 腳本裝進 PyTorch-2.0.0。權重是 CC BY-NC。
+
 ### [2026-11-30 14:28] 總結推理、小更新和 tokenizer
 
 - **修改的文件**：`public/panel_state.json`
