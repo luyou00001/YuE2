@@ -454,7 +454,8 @@ PAGE = """<!DOCTYPE html>
   .spec-box { position:relative; max-width:100%; }
   .spec-loading { position:absolute; left:0; top:0; right:0; height:148px; display:flex; align-items:center; justify-content:center; color:#f7f4ee; background:#1c1915; border-radius:10px; }
   .spec-loading[hidden] { display:none; }
-  .playhead { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#fffdf9; pointer-events:none; }
+  .playhead { position:absolute; top:0; bottom:0; width:16px; margin-left:-8px; cursor:ew-resize; touch-action:none; }
+  .playhead::after { content:""; position:absolute; left:7px; top:0; bottom:0; width:2px; background:#fffdf9; }
   canvas.spec { display:block; height:148px; background:#1c1915; border-radius:10px; cursor:pointer; }
   @media (max-width: 900px) {
     .grid { grid-template-columns:1fr; }
@@ -1162,6 +1163,22 @@ function clock(seconds) {
   const remain = value - minutes * 60;
   return String(minutes).padStart(2, "0") + ":" + remain.toFixed(1).padStart(4, "0");
 }
+let draggingId = "";
+function seekTo(canvas, clientX) {
+  const audio = playerAudio(canvas.dataset.id);
+  const spec = specCache[canvas.dataset.id];
+  if (!audio) return;
+  const rect = canvas.getBoundingClientRect();
+  const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+  const duration = (audio.duration && !Number.isNaN(audio.duration) ? audio.duration : 0) || (spec ? spec.duration : 0);
+  if (!duration) return;
+  audio.currentTime = ratio * duration;
+  const head = canvas.parentElement.querySelector(".playhead");
+  if (head) {
+    head.style.left = (ratio * 100) + "%";
+    head.hidden = false;
+  }
+}
 function bindPlayers() {
   document.querySelectorAll(".play-btn").forEach(button => {
     button.onclick = function () {
@@ -1205,15 +1222,20 @@ function bindPlayers() {
     };
   });
   document.querySelectorAll("canvas.spec").forEach(canvas => {
-    canvas.onclick = function (event) {
-      const audio = playerAudio(canvas.dataset.id);
-      const spec = specCache[canvas.dataset.id];
-      if (!audio) return;
-      const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-      const duration = (audio.duration && !Number.isNaN(audio.duration) ? audio.duration : 0) || (spec ? spec.duration : 0);
-      if (duration) audio.currentTime = ratio * duration;
+    canvas.onclick = function (event) { seekTo(canvas, event.clientX); };
+    const head = canvas.parentElement.querySelector(".playhead");
+    if (!head) return;
+    head.onpointerdown = function (event) {
+      draggingId = canvas.dataset.id;
+      head.setPointerCapture(event.pointerId);
+      seekTo(canvas, event.clientX);
     };
+    head.onpointermove = function (event) {
+      if (draggingId !== canvas.dataset.id) return;
+      seekTo(canvas, event.clientX);
+    };
+    head.onpointerup = function () { draggingId = ""; };
+    head.onpointercancel = function () { draggingId = ""; };
   });
 }
 function tickHeads() {
@@ -1225,8 +1247,8 @@ function tickHeads() {
     const duration = (audio.duration && !Number.isNaN(audio.duration) ? audio.duration : 0) || ((specCache[canvas.dataset.id] || {}).duration || 0);
     if (stamp) stamp.textContent = clock(audio.currentTime) + "/" + clock(duration);
     if (!head || !duration) return;
-    head.style.left = (audio.currentTime / duration * 100) + "%";
-    head.hidden = audio.paused && audio.currentTime === 0;
+    if (draggingId !== canvas.dataset.id) head.style.left = (audio.currentTime / duration * 100) + "%";
+    head.hidden = false;
   });
   requestAnimationFrame(tickHeads);
 }
