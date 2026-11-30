@@ -61,6 +61,11 @@ JOBS = {
         "detail": "只讀原曲和生成 mp3 的路徑與大小，不載入模型。",
         "script": "panel_export_listen.py",
     },
+    "v9_one": {
+        "title": "一首 v9 往返",
+        "detail": "從 OBS 只拉 suno_cn_013117 track 0。用 v9 頭編碼，同一檔轉 SheetSage，再配 nar_lora_joint_v9 解回音頻。",
+        "script": "suno12w_v9_one.py",
+    },
 }
 
 LOCK = threading.Lock()
@@ -89,11 +94,16 @@ def listen_targets():
     original = Path(pointer.read_text(encoding="utf-8").strip()) if pointer.is_file() else pointer
     base = Path("/cache/yue2_outputs/suno_free/suno_004_free/audio.mp3")
     updated = Path("/cache/yue2_outputs/suno_free/suno_004_fit32/audio.mp3")
-    return (
+    rows = [
         ("original", "004 原曲", original),
         ("base", "004 基模", base),
         ("fit32", "004 新權重", updated),
-    )
+    ]
+    probe = Path("/cache/yue2_outputs/suno12w_one/suno_cn_013117_0")
+    if (probe / "audio.mp3").is_file() or (probe / "source.mp3").is_file():
+        rows.append(("v9src", "013117 原曲", probe / "source.mp3"))
+        rows.append(("v9rt", "013117 v9 往返", probe / "audio.mp3"))
+    return tuple(rows)
 
 
 def artifact_rows():
@@ -1776,6 +1786,7 @@ def pipeline_view():
                     compare_detail = "整體差不多。旋律是新權重更接近。段落、伴奏、人聲和基模差不多。先停在這裡。"
                     if narrative().get("fit32_listen_done"):
                         cards.append(task_card("done", "已完成", compare_title, compare_detail))
+                        append_v9(cards, visible, running)
                     else:
                         cards.append(task_card(
                             "next", "請對聽", compare_title,
@@ -1798,6 +1809,23 @@ def pipeline_view():
     else:
         cards.append(task_card("later", "之後", listen_title, "播放原曲和這次生成。選完選擇題後按複製答案。"))
     return "".join(cards), visible
+
+
+def append_v9(cards, visible, running):
+    title = f"{len(PIPELINE) + 6}. 一首 v9 往返"
+    detail = JOBS["v9_one"]["detail"]
+    if running == "v9_one":
+        cards.append(task_card("running", "正在進行", title, detail))
+    elif v9_one_done():
+        cards.append(task_card("done", "已完成", title, "suno_cn_013117 track 0 的 v9 往返已寫出。"))
+    else:
+        record = job_record("v9_one")
+        cards.append(task_card("next", "下一步", title, detail, record))
+        visible.append(record)
+
+
+def v9_one_done():
+    return Path("/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/audio.mp3").is_file()
 
 
 def update_is_done():

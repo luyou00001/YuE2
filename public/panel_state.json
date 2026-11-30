@@ -3,15 +3,15 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-11-30 17:16",
+  "updated": "2026-11-30 17:22",
   "progress": [
-    "12 萬首正式版已在 OBS：116,122 個有歌詞的 track，兩級 batch 目錄。",
-    "v9 代碼和權重已在 /cache/yue2_files/yue2-mothersuperior-realaudio-tokenizer-v4。",
-    "jsonl 沒有檔案路徑。全量 SheetSage 先不開。"
+    "12 萬首在 OBS。v9 權重已在機器上。",
+    "任務欄已有「一首 v9 往返」：只拉 suno_cn_013117 track 0。",
+    "全量 SheetSage 仍不開。這一首通過再往下掃。"
   ],
   "next": [
-    "做檔名到 OBS key 的索引，mox 只拉一首 mp3 到 /cache 再刪掉",
-    "這一首先跑 v9 編碼和 NAR 往返",
-    "同一首再轉 SheetSage。通過之後才按同一讀檔方式掃完全部"
+    "同步後在任務欄執行「一首 v9 往返」",
+    "聽 013117 原曲和 v9 往返",
+    "不要升級 torch，也不要一次拉完整個 560 GB"
   ]
 }

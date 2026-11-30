@@ -1,3 +1,9 @@
+### [2026-11-30 17:22] 一首 v9 往返可以從任務欄執行
+
+- **修改的文件**：`public/suno12w_v9_one.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+- **核心邏輯**：任務只從 OBS 拉 suno_cn_013117 track 0，用 v9 頭寫語義碼，同一檔轉 SheetSage，再配 nar_lora_joint_v9 解回音頻。索引會緩存，不拉 560 GB。
+- **AI 備註**：在現有 torch 2.3.1 上跑。SheetSage 失敗會印出來並繼續往返。完成後對聽區會多出原曲和往返。
+
 ### [2026-11-30 17:16] 12 萬首先做一首 v9，不先全量轉譜
 
 - **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`

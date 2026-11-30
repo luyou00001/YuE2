@@ -108,7 +108,12 @@
           "id": "semantic",
           "title": "原曲語義 token",
           "status": "current",
-          "detail": "v9 代碼和權重已在 /cache/yue2_files/yue2-mothersuperior-realaudio-tokenizer-v4。先不要轉完全部 SheetSage。jsonl 沒有 batch 路徑，要先有檔名到 OBS key 的索引，再用 mox 拉一首 mp3，跑 v9 編碼和往返。同一首可以順手轉譜，全量 116,122 個 track 等這一首通過。"
+          "detail": "任務欄可以執行一首 v9 往返。它從 OBS 只拉 suno_cn_013117 track 0，寫語義碼，同一檔轉 SheetSage，再用 nar_lora_joint_v9 解回音頻。全量 116,122 個 track 等這一首通過。",
+          "next": [
+            "在任務欄執行「一首 v9 往返」",
+            "聽 013117 原曲和 v9 往返",
+            "通過之後才按同一讀檔方式掃完全部"
+          ]
         },
         {
           "id": "data120k",
