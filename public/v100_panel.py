@@ -8,6 +8,7 @@ import html
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -67,14 +68,14 @@ JOBS = {
         "script": "suno12w_v9_one.py",
     },
     "sheetsage_12w": {
-        "title": "8 卡批量轉譜",
-        "detail": "8 張 GPU 同時轉。失敗的歌不寫 abc，並記到 failures.tsv，下次再轉。全部結束後一次上傳到 suno_abc。",
+        "title": "32 進程批量轉譜",
+        "detail": "8 張 GPU 各跑 4 個進程，共 32 個。失敗記入 failures.tsv。每寫完一首就上傳到 suno_abc，並刪掉暫存 mp3。",
         "script": "suno12w_sheetsage.py",
     },
 }
 
 LOCK = threading.Lock()
-CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None}
+CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -396,14 +397,61 @@ def run_job(job_id, log_name):
     with log_path.open("w", encoding="utf-8") as handle:
         handle.write(f"job {job_id}\n")
         handle.flush()
-        completed = subprocess.run(
+        proc = subprocess.Popen(
             [sys.executable, str(ROOT / "public" / job["script"])],
-            cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT, check=False)
+            cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        with LOCK:
+            CURRENT["proc"] = proc
+            CURRENT["pid"] = proc.pid
+        code = proc.wait()
     with LOCK:
-        CURRENT["exit"] = completed.returncode
-        CURRENT["finished_id"] = job_id
-        if CURRENT["log"] == log_name:
+        if CURRENT.get("pid") == proc.pid:
+            CURRENT["exit"] = code
+            CURRENT["finished_id"] = job_id
+            CURRENT["proc"] = None
+            CURRENT["pid"] = None
+            if CURRENT["log"] == log_name:
+                CURRENT["job"] = None
+
+
+def stop_job():
+    with LOCK:
+        proc = CURRENT.get("proc")
+        pid = CURRENT.get("pid")
+        job = CURRENT.get("job")
+    if proc is None or pid is None:
+        return 409, {"error": "no job"}
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait(timeout=5)
+    with LOCK:
+        if CURRENT.get("pid") == pid:
+            CURRENT["exit"] = proc.returncode
+            CURRENT["finished_id"] = job
+            CURRENT["proc"] = None
+            CURRENT["pid"] = None
             CURRENT["job"] = None
+    return 200, {"stopped": job}
+
+
+def rerun_job(job_id):
+    if job_id not in JOBS:
+        return 404, {"error": "unknown job"}
+    with LOCK:
+        running = CURRENT.get("job")
+    if running:
+        stop_job()
+    return start_job(job_id)
 
 
 def start_job(job_id):
@@ -502,7 +550,8 @@ PAGE = """<!DOCTYPE html>
   .reply.md pre { margin:0 0 12px; }
   .reply.md pre code { display:block; white-space:pre-wrap; background:transparent; color:inherit; padding:0; }
   .logpick { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
-  button:disabled { background:#b7b1a7; cursor:wait; }
+  #job-controls { display:flex; gap:8px; margin:0 0 8px; }
+  #job-controls:empty { display:none; }
   .job { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
   .job p { color:var(--muted); margin-top:4px; }
   table { width:100%; border-collapse:collapse; }
@@ -646,6 +695,7 @@ PAGE = """<!DOCTYPE html>
   <aside class="side">
   <details class="block" open data-fold="task">
     <summary>任務</summary>
+    <div id="job-controls"></div>
     <div id="task-board">__TASKS__</div>
     <button id="copy-task-log" type="button" __COPYLOG__>複製目前日誌</button>
     <p id="note"></p>
@@ -820,8 +870,12 @@ if (replyPrev) replyPrev.onclick = function () { if (replyIndex > 0) { replyInde
 if (replyNext) replyNext.onclick = function () { if (replyIndex < replies.length - 1) { replyIndex += 1; showReply(); } };
 fillReplyPick();
 showReply();
-document.getElementById("task-board").addEventListener("click", event => {
+document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
+  const stop = event.target.closest("button[data-stop]");
+  const rerun = event.target.closest("button[data-rerun]");
   const button = event.target.closest("button[data-job]");
+  if (stop && !stop.disabled) { controlJob("/api/stop", "正在停止"); return; }
+  if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun), "正在重跑"); return; }
   if (button && !button.disabled) runJob(button.dataset.job);
 });
 async function refresh() {
@@ -882,6 +936,17 @@ function applyStatus(data) {
     board.scrollTop = board.scrollHeight;
   }
   document.querySelectorAll("button[data-job]").forEach(button => { button.disabled = busy; });
+  const controls = document.getElementById("job-controls");
+  if (controls) {
+    const runningId = data.running && data.running.id;
+    const html = runningId
+      ? `<button data-stop="1" type="button">殺死進程</button><button data-rerun="${esc(runningId)}" class="ghost" type="button">重跑</button>`
+      : "";
+    if (controls.dataset.mark !== html) {
+      controls.dataset.mark = html;
+      controls.innerHTML = html;
+    }
+  }
   if (busy && !wasBusy) {
     document.querySelectorAll("details.task-card.task-done[open]").forEach(node => node.removeAttribute("open"));
     const listen = document.querySelector('details[data-fold="listen"]');
@@ -948,6 +1013,14 @@ function applyStatus(data) {
   } catch (error) {
     document.getElementById("revision").textContent = "頁面填資料失敗：" + error;
   }
+}
+async function controlJob(url, label) {
+  const live = document.getElementById("run-live");
+  if (live) live.textContent = label;
+  const response = await fetch(url, { method: "POST" });
+  const data = await response.json();
+  if (live) live.textContent = response.ok ? label : (data.error || "無法執行");
+  refresh();
 }
 async function runJob(id) {
   const live = document.getElementById("run-live");
@@ -1744,9 +1817,14 @@ def batch7_progress():
 
 
 def task_card(state, label, title, detail, button=None):
-    action = ""
+    actions = []
+    if button and state != "running":
+        actions.append(f'<button data-job="{html.escape(button["id"])}" type="button">執行</button>')
     if button:
-        action = f'<button data-job="{html.escape(button["id"])}" type="button">執行</button>'
+        actions.append(f'<button data-rerun="{html.escape(button["id"])}" class="ghost" type="button">重跑</button>')
+    if state == "running":
+        actions.append('<button data-stop="1" class="ghost" type="button">殺死進程</button>')
+    action = "".join(actions)
     open_attr = "" if state == "done" else " open"
     return (
         f'<details class="task-card task-{state}"{open_attr}>'
@@ -1811,7 +1889,7 @@ def pipeline_view():
         title = f"{number}. {task['title']}"
         if running == task_id:
             detail = running_detail(task_id) or task["detail"]
-            cards.append(task_card("running", "正在進行", title, detail))
+            cards.append(task_card("running", "正在進行", title, detail, job_record(task_id)))
             started = True
         elif task_done(task_id):
             cards.append(task_card("done", "已完成", title, done_detail(task_id)))
@@ -1833,19 +1911,19 @@ def pipeline_view():
         probe_title = f"{len(PIPELINE) + 2}. 32GB 顯存探針"
         probe_detail = JOBS["fit32_probe"]["detail"]
         if running == "fit32_probe":
-            cards.append(task_card("running", "正在進行", probe_title, probe_detail))
+            cards.append(task_card("running", "正在進行", probe_title, probe_detail, job_record("fit32_probe")))
         elif probe_is_done():
             cards.append(task_card("done", "已完成", probe_title, "峰值 9.54 GiB，abc_loss=0.3594。沒有更新權重。"))
             update_title = f"{len(PIPELINE) + 3}. 32GB 小更新"
             update_detail = JOBS["fit32_update"]["detail"]
             if running == "fit32_update":
-                cards.append(task_card("running", "正在進行", update_title, update_detail))
+                cards.append(task_card("running", "正在進行", update_title, update_detail, job_record("fit32_update")))
             elif update_is_done():
                 cards.append(task_card("done", "已完成", update_title, "8 首各一步已完成。峰值 9.85 GiB。新權重在 fit32-suno8。"))
                 listen_new = f"{len(PIPELINE) + 4}. 用新權重生成 004"
                 listen_detail = JOBS["free004_fit32"]["detail"]
                 if running == "free004_fit32":
-                    cards.append(task_card("running", "正在進行", listen_new, listen_detail))
+                    cards.append(task_card("running", "正在進行", listen_new, listen_detail, job_record("free004_fit32")))
                 elif Path("/cache/yue2_outputs/suno_free/suno_004_fit32/audio.mp3").is_file():
                     cards.append(task_card("done", "已完成", listen_new, "已生成 224.0 秒，耗時 517.2 秒。樂譜和語義都沒有截斷。"))
                     compare_title = f"{len(PIPELINE) + 5}. 三份對聽"
@@ -1881,7 +1959,7 @@ def append_v9(cards, visible, running):
     title = f"{len(PIPELINE) + 6}. 一首 v9 往返"
     detail = JOBS["v9_one"]["detail"]
     if running == "v9_one":
-        cards.append(task_card("running", "正在進行", title, detail))
+        cards.append(task_card("running", "正在進行", title, detail, job_record("v9_one")))
     elif v9_one_done():
         cards.append(task_card("done", "已完成", title, "索引 116122 條。語義碼 4370 幀，往返 174.8 秒，峰值 9.91 GiB。SheetSage 已寫出。"))
         append_sheetsage(cards, visible, running)
@@ -1900,10 +1978,10 @@ def sheetsage_batch_done():
 
 
 def append_sheetsage(cards, visible, running):
-    title = f"{len(PIPELINE) + 7}. 8 卡批量轉譜"
+    title = f"{len(PIPELINE) + 7}. 32 進程批量轉譜"
     detail = JOBS["sheetsage_12w"]["detail"]
     if running == "sheetsage_12w":
-        cards.append(task_card("running", "正在進行", title, detail))
+        cards.append(task_card("running", "正在進行", title, detail, job_record("sheetsage_12w")))
     elif sheetsage_batch_done():
         cards.append(task_card("done", "已完成", title, "ABC 已上傳到 suno_abc。失敗清單在 failures.tsv。"))
     else:
@@ -2157,11 +2235,20 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = unquote(urlparse(self.path).path)
         prefix = "/api/run/"
-        if not path.startswith(prefix):
-            self.send_json(404, {"error": "not found"})
+        if path.startswith(prefix):
+            code, payload = start_job(path[len(prefix):])
+            self.send_json(code, payload)
             return
-        code, payload = start_job(path[len(prefix):])
-        self.send_json(code, payload)
+        if path == "/api/stop":
+            code, payload = stop_job()
+            self.send_json(code, payload)
+            return
+        rerun = "/api/rerun/"
+        if path.startswith(rerun):
+            code, payload = rerun_job(path[len(rerun):])
+            self.send_json(code, payload)
+            return
+        self.send_json(404, {"error": "not found"})
 
     def log_message(self, fmt, *args):
         message = f"{self.address_string()} {fmt % args}"

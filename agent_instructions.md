@@ -1,14 +1,17 @@
-# 這次轉譜不用停
+# 任務可以殺掉再重跑，轉譜改成 32 個進程
 
-日誌裡的失敗是 SheetSage 自己拒收的譜，例如小節拍號不連續，或音程短於網格。正在跑的程式已經接住這些錯誤：那一首不寫 `.abc`，暫存 mp3 會刪掉，其他 GPU 繼續轉。所以沒有殺掉這 8 個行程。這台 Mac 也連不上 `10.155.175.163`，停不了伺服器上的程序。
+每個可執行的任務都有「重跑」。正在跑的任務另外有「殺死進程」，任務欄上方也有這兩個按鈕。殺死會停掉整個行程群組，包含轉譜拉起的子行程。重跑是先殺再啟動同一個任務。
 
-目前這次行程只把失敗印在日誌裡，還沒有單獨的清單，結束時也不會上傳。已經補上的是下一次執行才會用到的行為：
+轉譜改成 8 張 V100 各 4 個進程，一共 32 個。每寫完一首 ABC 就上傳到 `s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc`，然後刪掉 `/cache` 裡的 mp3。失敗仍寫進 `failures.tsv`，沒有 abc 的歌下次會再轉。已經上傳過的檔會跳過。
 
-- 失敗寫進 `/cache/yue2_outputs/suno12w_abc/failures.tsv`，一行一首，含原因
-- 已經有 `.abc` 的歌直接跳過
-- 沒有 `.abc` 的失敗項會再轉一次
-- 8 張卡都結束後，一次把目錄上傳到 `s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc`
+現在伺服器上跑的還是舊的 8 個進程。這台 Mac 連不上那台機器，停不了它們，新的按鈕也要等面板重開才會出現。請在 V100 上執行：
 
-等日誌出現 `sheetsage_12w_done` 之後，再按一次「8 卡批量轉譜」。那一次只補失敗的歌，然後上傳。上傳完成時日誌會有 `upload_done`。
+```
+pkill -f suno12w_sheetsage.py
+```
 
-本次更新的文件：`public/suno12w_sheetsage.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+面板發現任務停了、代碼也更新了，會自己重啟。然後按「32 進程批量轉譜」的重跑。已轉好的 ABC 不會重轉，沒上傳的會補傳。
+
+面板以後的改動寫在 `.cursor/skills/yue2-v100-panel/SKILL.md`。
+
+本次更新的文件：`public/v100_panel.py`、`public/suno12w_sheetsage.py`、`public/panel_state.json`、`public/panel_flow.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

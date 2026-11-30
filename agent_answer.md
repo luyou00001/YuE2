@@ -1,3 +1,9 @@
+### [2026-11-30 18:19] 任務可殺死重跑，轉譜改 32 進程邊傳邊上傳
+
+- **修改的文件**：`public/v100_panel.py`、`public/suno12w_sheetsage.py`、`public/panel_state.json`、`public/panel_flow.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：每個任務有重跑，正在跑的可以殺掉整個行程群組。轉譜改成每卡 4 個進程、共 32 個，寫完一首就上傳 suno_abc。
+- **AI 備註**：舊的 8 個行程還在跑，這台 Mac 停不了。要在 V100 上 pkill 後，等面板重啟再按重跑。
+
 ### [2026-11-30 18:08] 轉譜失敗已跳過，跑完再補轉並上傳
 
 - **修改的文件**：`public/suno12w_sheetsage.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`

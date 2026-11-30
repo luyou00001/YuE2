@@ -1,9 +1,7 @@
-"""Transcribe the 12w mixes with one SheetSage2 process per GPU.
+"""Transcribe the 12w mixes with four SheetSage2 processes on each GPU.
 
-Copies one mp3 from OBS, writes the ABC beside the same batch folders, then
-deletes the mp3. A song that fails is recorded and left without an ABC so a
-later run can retry it. After every shard finishes, the ABC tree is uploaded
-once.
+Copies one mp3, writes the ABC, uploads that file, then deletes the mp3.
+A failed song is recorded and left without an ABC so a later run can retry it.
 """
 from __future__ import annotations
 
@@ -27,6 +25,7 @@ MERT = "/cache/yue2_files/MERT-v2-FullSong"
 INDEX = INDEX_DIR / "paths.tsv"
 FAILURES = OUT / "failures.tsv"
 OBS_ABC = "s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc"
+PER_GPU = 4
 
 
 def gpu_count():
@@ -64,16 +63,16 @@ def record_failure(rel, message):
         fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def upload_abc():
+def upload_file(path):
     import moxing as mox
-    abc_count = sum(1 for _ in OUT.rglob("*.abc"))
-    fail_count = 0
+    rel = path.relative_to(OUT).as_posix()
+    mox.file.copy(str(path), f"{OBS_ABC}/{rel}")
+    Path(str(path) + ".obs").write_text("ok\n", encoding="utf-8")
+
+
+def upload_failures():
     if FAILURES.is_file():
-        fail_count = sum(1 for line in FAILURES.read_text(encoding="utf-8").splitlines() if line.strip())
-    print(f"upload_start abc={abc_count} failures={fail_count}", flush=True)
-    mox.file.copy_parallel(str(OUT), OBS_ABC)
-    (OUT / "upload_done.txt").write_text(f"abc={abc_count}\nfailures={fail_count}\n", encoding="utf-8")
-    print(f"upload_done abc={abc_count} failures={fail_count}", flush=True)
+        upload_file(FAILURES)
 
 
 def destination(rel):
@@ -90,29 +89,33 @@ def copy_audio(rel, dest):
         raise RuntimeError("copy produced an empty file")
 
 
-def transcribe_shard(worker, gpus):
-    os.environ["CUDA_VISIBLE_DEVICES"] = str(worker)
+def transcribe_shard(worker, workers, gpu):
+    os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
     import torch
     from transformers import AutoModel
     if not torch.cuda.is_available():
-        raise SystemExit(f"gpu {worker} has no CUDA device")
-    torch.set_num_threads(2)
-    rows = [rel for index, rel in enumerate(load_rows()) if index % gpus == worker]
-    print(f"gpu={worker} assigned={len(rows)}", flush=True)
+        raise SystemExit(f"worker {worker} has no CUDA device")
+    torch.set_num_threads(1)
+    rows = [rel for index, rel in enumerate(load_rows()) if index % workers == worker]
+    print(f"worker={worker} gpu={gpu} assigned={len(rows)}", flush=True)
     model = AutoModel.from_pretrained(
         SHEET, trust_remote_code=True, local_files_only=True, base_model_path=MERT,
     ).eval().cuda()
     done = skip = fail = 0
-    audio = TMP / f"gpu{worker}.mp3"
-    scratch = TMP / f"gpu{worker}_score"
+    audio = TMP / f"worker{worker}.mp3"
+    scratch = TMP / f"worker{worker}_score"
     for rel in rows:
         target = destination(rel)
-        if target.is_file() and target.stat().st_size > 0:
-            skip += 1
-            continue
+        mark = Path(str(target) + ".obs")
         try:
+            if target.is_file() and target.stat().st_size > 0:
+                if not mark.is_file():
+                    upload_file(target)
+                    print(f"worker={worker} uploaded song={Path(rel).stem}", flush=True)
+                skip += 1
+                continue
             copy_audio(rel, audio)
             if scratch.exists():
                 shutil.rmtree(scratch)
@@ -123,61 +126,71 @@ def transcribe_shard(worker, gpus):
                 raise RuntimeError(f"abc_error={result.get('abc_error')}")
             target.parent.mkdir(parents=True, exist_ok=True)
             score.replace(target)
+            upload_file(target)
             done += 1
             print(
-                f"gpu={worker} done={done} skip={skip} fail={fail} song={Path(rel).stem}",
+                f"worker={worker} gpu={gpu} done={done} skip={skip} fail={fail} song={Path(rel).stem}",
                 flush=True)
         except Exception as exc:
             fail += 1
             record_failure(rel, f"{type(exc).__name__}: {exc}")
+            try:
+                upload_failures()
+            except Exception as upload_error:
+                print(f"worker={worker} failure_upload_error={upload_error}", flush=True)
             print(
-                f"gpu={worker} done={done} skip={skip} fail={fail} song={Path(rel).stem} "
+                f"worker={worker} gpu={gpu} done={done} skip={skip} fail={fail} song={Path(rel).stem} "
                 f"error={type(exc).__name__}: {exc}",
                 flush=True)
         finally:
             audio.unlink(missing_ok=True)
             if scratch.exists():
                 shutil.rmtree(scratch, ignore_errors=True)
-    print(f"gpu={worker} worker_done done={done} skip={skip} fail={fail}", flush=True)
+    print(f"worker={worker} worker_done done={done} skip={skip} fail={fail}", flush=True)
     return fail
 
 
 def launch(gpus):
+    workers = gpus * PER_GPU
     load_rows()
     OUT.mkdir(parents=True, exist_ok=True)
     TMP.mkdir(parents=True, exist_ok=True)
     if FAILURES.exists():
         FAILURES.replace(OUT / "failures.prev.tsv")
     FAILURES.write_text("", encoding="utf-8")
-    print(f"sheetsage_12w_start gpus={gpus} out={OUT}", flush=True)
+    print(f"sheetsage_12w_start gpus={gpus} workers={workers} per_gpu={PER_GPU}", flush=True)
     processes = []
-    for worker in range(gpus):
+    for worker in range(workers):
+        gpu = worker // PER_GPU
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
+        env["CUDA_VISIBLE_DEVICES"] = str(gpu)
         processes.append(subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()), "--worker", str(worker), "--gpus", str(gpus)],
+            [sys.executable, str(Path(__file__).resolve()),
+             "--worker", str(worker), "--workers", str(workers), "--gpu", str(gpu)],
             cwd=ROOT, env=env))
     codes = [process.wait() for process in processes]
     if any(code != 0 for code in codes):
         print(f"sheetsage_12w_failed exits={codes}", flush=True)
         raise SystemExit(1)
-    upload_abc()
-    (OUT / "batch_done.txt").write_text(f"gpus={gpus}\n", encoding="utf-8")
-    print(f"sheetsage_12w_done gpus={gpus}", flush=True)
+    upload_failures()
+    abc_count = sum(1 for _ in OUT.rglob("*.abc"))
+    (OUT / "upload_done.txt").write_text(f"abc={abc_count}\nworkers={workers}\n", encoding="utf-8")
+    (OUT / "batch_done.txt").write_text(f"gpus={gpus}\nworkers={workers}\n", encoding="utf-8")
+    print(f"sheetsage_12w_done gpus={gpus} workers={workers} abc={abc_count}", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", type=int, default=-1)
+    parser.add_argument("--workers", type=int, default=0)
+    parser.add_argument("--gpu", type=int, default=-1)
     parser.add_argument("--gpus", type=int, default=0)
-    parser.add_argument("--upload-only", action="store_true")
     args = parser.parse_args()
-    if args.upload_only:
-        upload_abc()
-        return
     gpus = args.gpus or min(8, gpu_count())
     if args.worker >= 0:
-        transcribe_shard(args.worker, args.gpus or gpus)
+        gpu = args.gpu if args.gpu >= 0 else args.worker // PER_GPU
+        transcribe_shard(args.worker, args.workers or gpus * PER_GPU, gpu)
         return
     launch(gpus)
 
