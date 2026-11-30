@@ -1,20 +1,34 @@
-# 大規模訓練要先有 12 萬首的路徑
+# 12 萬首只需要混音和這幾個欄位
 
-現在還不能開訓。伺服器上只有 100 首。全量約 12 萬首的音頻、歌詞和 style 路徑還沒有。單張 V100 32GB 也放不下 3B 的全參數 Adam。官方語義 tokenizer 仍然沒有，所以不能做原曲語義 token 的完整音頻微調。
+現在這套配方讀的是 `/cache/yue2_files/datasets/suno_100` 裡的混音，加上 jsonl 裡的歌詞和 style。人聲目錄和伴奏目錄沒有用到。
 
-## 可以放大的做法
+## 要上傳的
 
-基模繼續用 `/cache/yue2_files/YuE2-3B`。`/cache/yue2_ckpts/fit32-suno8` 只是 8 首、最後一層、一步，不當新基模。
+音頻只留混音，放在 `suno_wav`。檔名是 `{song_id}_{track_index}.mp3`，例如 `suno_cn_013117_0.mp3`。每首優先傳 track 0。track 1 可以先不傳。
 
-能監督的是歌詞、style，以及 SheetSage2 轉出的 ABC。這和現在 8 首的前綴一樣。MERT 不能代替那個沒公開的離散語義 tokenizer。
+另交一份 jsonl，一行一個 track。每行至少要有：
 
-## 步驟
+- `song_id`
+- `track_index`
+- `style`
+- `sections`，裡面每段要有 `section` 和 `text`
 
-1. 先拿到 12 萬首的音頻、歌詞和 style 路徑。抽一批出來，用現在這 100 首的欄位核對：混音、段落歌詞、style。對不上就先不轉全量。
-2. 核對通過後，在多張 V100 上轉譜並打成前綴。先跑通幾千首，看失敗率和顯存，再放全量。
-3. 多卡訓練用 bf16、梯度檢查點，把優化器狀態拆開，微批次維持 1。新權重另存。先在這幾千首上跑完，生成固定的幾首來對聽，再決定要不要上 12 萬。
-4. 對聽集至少留第 004 首：原曲、基模、新權重。旋律沒有比這次更近，就不要加步數。
+`section` 用 Intro、Verse、Chorus、Bridge、Outro 這類名字。`text` 是那段歌詞。前奏、尾奏沒有字可以留空字串。一首歌如果所有 `text` 都是空的，就不會進入訓練。
 
-這一步沒有可以立刻執行的訓練指令。下一個實質動作是把 12 萬首的路徑交過來。
+`style` 不能空。裡面沒有 Mandarin 或 Chinese 時，準備腳本會自動加上 `Mandarin, `。
 
-本次更新的文件：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+## 先不要上傳的
+
+- `suno_bgm`
+- `suno_vocal`
+- `sections.desc`
+- `sections.startS`、`sections.endS`
+- `audio_path`
+- `style_sim`
+- `selected_song_ids.txt`
+
+之前那份 `train_cn.jsonl` 有 49,516 行，對應 24,875 首、每首兩個 track。混音全量大約 118,682 個檔。沒有歌詞的歌先留在來源盤，不要先傳上來。
+
+目錄可以仍叫 `suno_100`，或另放一個新目錄，只要混音在名為 `suno_wav` 的資料夾裡，jsonl 放在同一層。
+
+本次更新的文件：`public/panel_flow.json`、`public/panel_state.json`

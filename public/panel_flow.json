@@ -114,11 +114,11 @@
           "id": "data120k",
           "title": "12 萬首數據到位",
           "status": "current",
-          "detail": "伺服器上現在是 100 首。全量約 12 萬首，要先有音頻、歌詞和 style 的路徑，抽樣核對後再轉譜、打包。這是大規模訓練的第一個門。",
+          "detail": "現有配方只需要混音和歌詞。每首交 suno_wav/{song_id}_{track}.mp3，優先 track 0。jsonl 要有 song_id、track_index、style、sections.section、sections.text。suno_bgm、suno_vocal 和 desc 先不要傳。",
           "next": [
-            "拿到 12 萬首的音頻、歌詞和 style 路徑",
-            "先抽樣核對，格式沿用現在這 100 首",
-            "核對通過後再談多卡訓練"
+            "混音檔名必須是 song_id 加底線再加 track，放在 suno_wav",
+            "jsonl 每行一首的一個 track，歌詞在 sections.text",
+            "先傳有歌詞的歌，空歌詞的歌先留在來源盤"
           ]
         },
         {

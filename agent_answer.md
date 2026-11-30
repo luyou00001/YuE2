@@ -1,3 +1,9 @@
+### [2026-11-30 10:34] 列出 12 萬首要交的文件
+
+- **修改的文件**：`public/panel_flow.json`、`public/panel_state.json`
+- **核心邏輯**：現有配方只要 suno_wav 混音，以及 jsonl 的 song_id、track_index、style、sections.section、sections.text。人聲、伴奏和 desc 不需要。
+- **AI 備註**：每首優先傳 track 0。沒有歌詞的歌先不要上傳。
+
 ### [2026-11-30 10:10] 大規模訓練先等 12 萬首路徑
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
