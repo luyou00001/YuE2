@@ -1772,10 +1772,15 @@ def pipeline_view():
                     cards.append(task_card("running", "正在進行", listen_new, listen_detail))
                 elif Path("/cache/yue2_outputs/suno_free/suno_004_fit32/audio.mp3").is_file():
                     cards.append(task_card("done", "已完成", listen_new, "已生成 224.0 秒，耗時 517.2 秒。樂譜和語義都沒有截斷。"))
-                    cards.append(task_card(
-                        "next", "請對聽", f"{len(PIPELINE) + 5}. 三份對聽",
-                        "播放原曲、基模生成和新權重生成。選完選擇題後按複製答案。",
-                    ))
+                    compare_title = f"{len(PIPELINE) + 5}. 三份對聽"
+                    compare_detail = "整體差不多。旋律是新權重更接近。段落、伴奏、人聲和基模差不多。先停在這裡。"
+                    if narrative().get("fit32_listen_done"):
+                        cards.append(task_card("done", "已完成", compare_title, compare_detail))
+                    else:
+                        cards.append(task_card(
+                            "next", "請對聽", compare_title,
+                            "播放原曲、基模生成和新權重生成。選完選擇題後按複製答案。",
+                        ))
                 else:
                     record = job_record("free004_fit32")
                     cards.append(task_card("next", "下一步", listen_new, listen_detail, record))
@@ -1925,7 +1930,7 @@ def render_flows(payload, progress=None):
             status = stage.get("status") or ""
             open_stage = " open" if status == "current" else ""
             extra = ""
-            if status == "current":
+            if status == "current" or stage.get("id") == "relisten":
                 extra = (
                     '<div class="step-split"><div><p class="meter">目前進度</p>'
                     + '<ul class="step-list">' + render_items(progress or []) + "</ul>"
