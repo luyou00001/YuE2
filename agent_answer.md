@@ -1,3 +1,9 @@
+### [2026-11-30 10:10] 大規模訓練先等 12 萬首路徑
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+- **核心邏輯**：大規模訓練的下一門是 12 萬首數據路徑，不是繼續加 8 首的步數。基模仍是 YuE2-3B。能監督的是歌詞、style 和 ABC，不是未公開的語義 token。
+- **AI 備註**：沒有可以立刻執行的訓練指令。先抽樣核對路徑，再轉譜和多卡訓練。
+
 ### [2026-11-30 10:06] 記下三份對聽並停住
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`

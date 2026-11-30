@@ -1930,7 +1930,7 @@ def render_flows(payload, progress=None):
             status = stage.get("status") or ""
             open_stage = " open" if status == "current" else ""
             extra = ""
-            if status == "current" or stage.get("id") == "relisten":
+            if status == "current":
                 extra = (
                     '<div class="step-split"><div><p class="meter">目前進度</p>'
                     + '<ul class="step-list">' + render_items(progress or []) + "</ul>"
