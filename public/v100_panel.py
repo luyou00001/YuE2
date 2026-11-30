@@ -447,7 +447,9 @@ PAGE = """<!DOCTYPE html>
   .player audio { display:none; }
   .listen-bar { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
   .spec-row { display:flex; align-items:center; gap:10px; margin-top:8px; }
-  .play-btn { flex:none; min-width:72px; }
+  .transport { display:flex; flex-direction:column; gap:6px; flex:none; min-width:108px; }
+  .play-btn, .restart-btn { min-width:72px; padding:8px 10px; }
+  .play-time { font:600 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--muted); text-align:center; }
   .spec-wrap { flex:1; min-width:0; }
   .spec-box { position:relative; max-width:100%; }
   .spec-loading { position:absolute; left:0; top:0; right:0; height:148px; display:flex; align-items:center; justify-content:center; color:#f7f4ee; background:#1c1915; border-radius:10px; }
@@ -723,7 +725,7 @@ function renderPlayers(artifacts) {
   playerMark = mark;
   document.getElementById("players").innerHTML = (artifacts || []).map(row =>
     `<div class="player"><div class="player-head"><h3>${esc(row.label)} <span class="${row.exists ? "ok" : "miss"}">${row.exists ? (row.bytes / (1024 * 1024)).toFixed(1) + " MB" : "不存在"}</span></h3><code>${esc(row.path)}</code></div>
-     ${row.exists ? `<audio data-id="${esc(row.id)}" preload="auto" src="/audio/${esc(row.id)}"></audio><div class="spec-row"><button class="play-btn" data-id="${esc(row.id)}" type="button">播放</button><div class="spec-wrap"><div class="spec-box"><canvas class="spec" data-id="${esc(row.id)}"></canvas><div class="playhead" hidden></div><div class="spec-loading">載入中</div></div></div></div>` : ""}</div>`
+     ${row.exists ? `<audio data-id="${esc(row.id)}" preload="auto" src="/audio/${esc(row.id)}"></audio><div class="spec-row"><div class="transport"><button class="play-btn" data-id="${esc(row.id)}" type="button">播放</button><button class="restart-btn ghost" data-id="${esc(row.id)}" type="button">從頭播放</button><span class="play-time" data-id="${esc(row.id)}">00:00.0/00:00.0</span></div><div class="spec-wrap"><div class="spec-box"><canvas class="spec" data-id="${esc(row.id)}"></canvas><div class="playhead" hidden></div><div class="spec-loading">載入中</div></div></div></div>` : ""}</div>`
   ).join("");
 }
 let last = "";
@@ -1154,6 +1156,12 @@ loadSpecs();
 function playerAudio(id) {
   return document.querySelector('audio[data-id="' + id + '"]');
 }
+function clock(seconds) {
+  const value = seconds && !Number.isNaN(seconds) ? seconds : 0;
+  const minutes = Math.floor(value / 60);
+  const remain = value - minutes * 60;
+  return String(minutes).padStart(2, "0") + ":" + remain.toFixed(1).padStart(4, "0");
+}
 function bindPlayers() {
   document.querySelectorAll(".play-btn").forEach(button => {
     button.onclick = function () {
@@ -1172,6 +1180,22 @@ function bindPlayers() {
       });
       audio.play();
       button.textContent = "暫停";
+    };
+  });
+  document.querySelectorAll(".restart-btn").forEach(button => {
+    button.onclick = function () {
+      const audio = playerAudio(button.dataset.id);
+      if (!audio) return;
+      document.querySelectorAll("audio[data-id]").forEach(other => {
+        if (other === audio) return;
+        other.pause();
+        const otherButton = document.querySelector('.play-btn[data-id="' + other.dataset.id + '"]');
+        if (otherButton) otherButton.textContent = "播放";
+      });
+      audio.currentTime = 0;
+      audio.play();
+      const playButton = document.querySelector('.play-btn[data-id="' + button.dataset.id + '"]');
+      if (playButton) playButton.textContent = "暫停";
     };
   });
   document.querySelectorAll("audio[data-id]").forEach(audio => {
@@ -1196,8 +1220,12 @@ function tickHeads() {
   document.querySelectorAll("canvas.spec").forEach(canvas => {
     const audio = playerAudio(canvas.dataset.id);
     const head = canvas.parentElement.querySelector(".playhead");
-    if (!audio || !head || !audio.duration) return;
-    head.style.left = (audio.currentTime / audio.duration * 100) + "%";
+    const stamp = canvas.parentElement.parentElement.parentElement.querySelector(".play-time");
+    if (!audio) return;
+    const duration = (audio.duration && !Number.isNaN(audio.duration) ? audio.duration : 0) || ((specCache[canvas.dataset.id] || {}).duration || 0);
+    if (stamp) stamp.textContent = clock(audio.currentTime) + "/" + clock(duration);
+    if (!head || !duration) return;
+    head.style.left = (audio.currentTime / duration * 100) + "%";
     head.hidden = audio.paused && audio.currentTime === 0;
   });
   requestAnimationFrame(tickHeads);
@@ -1825,7 +1853,10 @@ def render_players(artifacts):
         if exists:
             body = (
                 f'<audio data-id="{ident}" preload="auto" src="/audio/{ident}"></audio>'
-                f'<div class="spec-row"><button class="play-btn" data-id="{ident}" type="button">播放</button>'
+                f'<div class="spec-row"><div class="transport">'
+                f'<button class="play-btn" data-id="{ident}" type="button">播放</button>'
+                f'<button class="restart-btn ghost" data-id="{ident}" type="button">從頭播放</button>'
+                f'<span class="play-time" data-id="{ident}">00:00.0/00:00.0</span></div>'
                 f'<div class="spec-wrap"><div class="spec-box">'
                 f'<canvas class="spec" data-id="{ident}"></canvas>'
                 f'<div class="playhead" hidden></div><div class="spec-loading">載入中</div>'
