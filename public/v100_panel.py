@@ -440,13 +440,13 @@ PAGE = """<!DOCTYPE html>
   p, li { margin:0; }
   .sub { color:var(--muted); margin-bottom:20px; }
   .grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
-  .players { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
-  .player audio { width:100%; margin:10px 0; height:42px; }
+  .players { display:flex; flex-direction:column; gap:18px; }
+  .player audio { width:100%; margin:8px 0; height:42px; }
+  .listen-bar { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .spec-wrap { width:100%; }
+  canvas.spec { display:block; height:148px; background:#1c1915; border-radius:10px; }
   @media (max-width: 900px) {
     .grid { grid-template-columns:1fr; }
-  }
-  @media (max-width: 700px) {
-    .players { grid-template-columns:1fr; }
   }
   details.block { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px 18px 14px; margin-bottom:16px; }
   details.block > summary { cursor:pointer; font-weight:700; font-size:18px; padding:14px 0 8px; }
@@ -714,7 +714,7 @@ function renderPlayers(artifacts) {
   playerMark = mark;
   document.getElementById("players").innerHTML = (artifacts || []).map(row =>
     `<div class="player"><h3>${esc(row.label)} <span class="${row.exists ? "ok" : "miss"}">${row.exists ? row.bytes + " bytes" : "不存在"}</span></h3>
-     ${row.exists ? `<audio controls preload="none" src="/audio/${esc(row.id)}"></audio>` : ""}
+     ${row.exists ? `<audio controls preload="none" src="/audio/${esc(row.id)}"></audio><div class="spec-wrap"><canvas class="spec" data-id="${esc(row.id)}"></canvas></div>` : ""}
      <code>${esc(row.path)}</code></div>`
   ).join("");
 }
@@ -922,6 +922,159 @@ function pinSide() {
   const gap = Math.ceil(bar.offsetHeight + parseFloat(getComputedStyle(bar).marginBottom));
   document.documentElement.style.setProperty("--side-top", gap + "px");
 }
+const SPEC_FFT = 512;
+const SPEC_ROWS = 96;
+const SPEC_HANN = new Float32Array(SPEC_FFT);
+for (let i = 0; i < SPEC_FFT; i++) SPEC_HANN[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (SPEC_FFT - 1)));
+const specCache = {};
+let specMode = "equal";
+function fftInplace(real, imag) {
+  const n = real.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      const tr = real[i]; real[i] = real[j]; real[j] = tr;
+      const ti = imag[i]; imag[i] = imag[j]; imag[j] = ti;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len;
+    const wrLen = Math.cos(ang);
+    const wiLen = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wr = 1, wi = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const ur = real[i + k], ui = imag[i + k];
+        const vr = real[i + k + len / 2] * wr - imag[i + k + len / 2] * wi;
+        const vi = real[i + k + len / 2] * wi + imag[i + k + len / 2] * wr;
+        real[i + k] = ur + vr;
+        imag[i + k] = ui + vi;
+        real[i + k + len / 2] = ur - vr;
+        imag[i + k + len / 2] = ui - vi;
+        const next = wr * wrLen - wi * wiLen;
+        wi = wr * wiLen + wi * wrLen;
+        wr = next;
+      }
+    }
+  }
+}
+function analyzeBuffer(buffer) {
+  const rate = buffer.sampleRate;
+  const left = buffer.getChannelData(0);
+  const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : null;
+  const stride = Math.max(1, Math.round(rate / 12000));
+  const count = Math.floor(left.length / stride);
+  const mono = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const at = i * stride;
+    mono[i] = right ? (left[at] + right[at]) * 0.5 : left[at];
+  }
+  const maxCols = 960;
+  let hop = Math.floor((count - SPEC_FFT) / maxCols);
+  if (hop < 128) hop = 128;
+  const cols = Math.max(1, Math.floor((Math.max(count, SPEC_FFT) - SPEC_FFT) / hop));
+  const map = new Float32Array(cols * SPEC_ROWS);
+  const real = new Float32Array(SPEC_FFT);
+  const imag = new Float32Array(SPEC_FFT);
+  const half = SPEC_FFT / 2;
+  let peak = 1e-8;
+  for (let col = 0; col < cols; col++) {
+    const start = col * hop;
+    for (let i = 0; i < SPEC_FFT; i++) {
+      const sample = start + i < count ? mono[start + i] : 0;
+      real[i] = sample * SPEC_HANN[i];
+      imag[i] = 0;
+    }
+    fftInplace(real, imag);
+    for (let row = 0; row < SPEC_ROWS; row++) {
+      const b0 = Math.floor(row * half / SPEC_ROWS);
+      const b1 = Math.max(b0 + 1, Math.floor((row + 1) * half / SPEC_ROWS));
+      let acc = 0;
+      for (let bin = b0; bin < b1; bin++) acc += real[bin] * real[bin] + imag[bin] * imag[bin];
+      const mag = Math.sqrt(acc / (b1 - b0));
+      map[col * SPEC_ROWS + row] = mag;
+      if (mag > peak) peak = mag;
+    }
+  }
+  return { map, cols, rows: SPEC_ROWS, duration: buffer.duration, peak };
+}
+function paintSpec(canvas, spec, cssWidth) {
+  const height = 148;
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(80, Math.floor(cssWidth));
+  canvas.style.width = width + "px";
+  canvas.style.height = height + "px";
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(canvas.width, canvas.height);
+  const data = image.data;
+  for (let y = 0; y < canvas.height; y++) {
+    const row = spec.rows - 1 - Math.min(spec.rows - 1, Math.floor(y / canvas.height * spec.rows));
+    for (let x = 0; x < canvas.width; x++) {
+      const col = Math.min(spec.cols - 1, Math.floor(x / canvas.width * spec.cols));
+      const mag = spec.map[col * spec.rows + row] / spec.peak;
+      const level = Math.max(0, Math.min(1, (Math.log10(mag + 1e-6) * 20 + 72) / 72));
+      const offset = (y * canvas.width + x) * 4;
+      data[offset] = Math.min(255, level * 250);
+      data[offset + 1] = Math.min(255, Math.max(0, level - 0.18) * 300);
+      data[offset + 2] = Math.min(255, Math.max(0, level - 0.55) * 220);
+      data[offset + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  ctx.fillStyle = "rgba(247,244,238,.85)";
+  ctx.font = (11 * dpr) + "px sans-serif";
+  ctx.fillText("高頻", 6 * dpr, 16 * dpr);
+  ctx.fillText("低頻", 6 * dpr, canvas.height - 8 * dpr);
+}
+function layoutSpecs() {
+  const canvases = [...document.querySelectorAll("canvas.spec")];
+  const durations = canvases.map(canvas => (specCache[canvas.dataset.id] || {}).duration || 0);
+  const maxDuration = Math.max(1, ...durations);
+  const host = document.querySelector(".spec-wrap");
+  const full = host ? host.clientWidth : 800;
+  canvases.forEach(canvas => {
+    const spec = specCache[canvas.dataset.id];
+    if (!spec) return;
+    const width = specMode === "equal" ? full : Math.max(80, full * spec.duration / maxDuration);
+    paintSpec(canvas, spec, width);
+  });
+}
+async function loadSpecs() {
+  const canvases = [...document.querySelectorAll("canvas.spec")];
+  const note = document.getElementById("spec-note");
+  if (!canvases.length) return;
+  const context = new AudioContext();
+  for (const canvas of canvases) {
+    if (specCache[canvas.dataset.id]) continue;
+    if (note) note.textContent = "正在計算 " + canvas.dataset.id + " 的頻譜";
+    try {
+      const response = await fetch("/audio/" + encodeURIComponent(canvas.dataset.id));
+      const decoded = await context.decodeAudioData(await response.arrayBuffer());
+      specCache[canvas.dataset.id] = analyzeBuffer(decoded);
+    } catch (error) {
+      if (note) note.textContent = canvas.dataset.id + " 的頻譜沒有算出來";
+    }
+  }
+  if (context.close) context.close();
+  if (note) note.textContent = specMode === "equal" ? "三條頻譜使用相同寬度" : "寬度按音頻時長比例";
+  layoutSpecs();
+}
+const specButton = document.getElementById("spec-mode");
+if (specButton) specButton.onclick = function () {
+  specMode = specMode === "equal" ? "relative" : "equal";
+  specButton.textContent = specMode === "equal" ? "顯示：等寬" : "顯示：按長度";
+  const note = document.getElementById("spec-note");
+  if (note) note.textContent = specMode === "equal" ? "三條頻譜使用相同寬度" : "寬度按音頻時長比例";
+  layoutSpecs();
+};
+window.addEventListener("resize", function () {
+  if (Object.keys(specCache).length) layoutSpecs();
+});
+loadSpecs();
 const reloadPage = document.getElementById("reload-page");
 if (reloadPage) reloadPage.onclick = function () { location.reload(); };
 const copyDone = document.getElementById("copy-done");
@@ -964,6 +1117,8 @@ def optional_blocks(data):
     if narrative_data.get("show_listen"):
         blocks.append(
             '<details class="block" open data-fold="listen"><summary>對聽</summary>'
+            '<div class="listen-bar"><button id="spec-mode" class="ghost" type="button">顯示：等寬</button>'
+            '<span class="meter" id="spec-note">三條頻譜使用相同寬度</span></div>'
             '<p class="meter">三份都在伺服器上：原曲、基模無譜生成、新權重無譜生成。</p>'
             f'<div class="players" id="players">{render_players(data.get("artifacts") or [])}</div>'
             "</details>"
@@ -1533,13 +1688,17 @@ def render_players(artifacts):
     parts = []
     for row in artifacts:
         audio = ""
+        canvas = ""
         if row.get("exists"):
             audio = f'<audio controls preload="none" src="/audio/{html.escape(row["id"])}"></audio>'
+            canvas = (
+                f'<div class="spec-wrap"><canvas class="spec" data-id="{html.escape(row["id"])}"></canvas></div>'
+            )
         state = f'{row["bytes"]} bytes' if row.get("exists") else "不存在"
         klass = "ok" if row.get("exists") else "miss"
         parts.append(
             f'<div class="player"><h3>{html.escape(row["label"])} '
-            f'<span class="{klass}">{html.escape(state)}</span></h3>{audio}'
+            f'<span class="{klass}">{html.escape(state)}</span></h3>{audio}{canvas}'
             f'<code>{html.escape(row["path"])}</code></div>'
         )
     return "".join(parts)
