@@ -1,17 +1,46 @@
-結合你同事提到的「替換掉 D1（DiffRhythm1）的 MuCodec」這個上下文，他所說的 yue2_tokenizer 指的是將音訊編解碼為離散 Token 或潛變量（Latents）的聲學/語義 Tokenizer，目前開源生態中主要有以下兩個最直接對應的倉庫：
-
-1. 最吻合語境的候選倉庫
-
-• 官方 YuE2 聲學編解碼器（bezzam/yue2-acoustic-tokenizer）：
-	• 鏈接：Hugging Face - bezzam/yue2-acoustic-tokenizer（以及官方主倉庫 GitHub - multimodal-art-projection/YuE / Hugging Face - m-a-p/YuE2-3B）
-	• 對應原因：該模型的底層標籤（Tag）直接命名為 yue2_acoustic_tokenizer（約 530 MB），支援直接透過 Hugging Face transformers 載入。因為 MuCodec 在 DiffRhythm1（D1）中負責的是音訊的連續/離散聲學表徵編解碼，用 yue2-acoustic-tokenizer（基於 Oobleck VAE / 聲學編解碼架構） 來替換 MuCodec 是最對等的架構替換。 [1] (https://huggingface.co/bezzam/yue2-acoustic-tokenizer/tree/main), [2] (https://huggingface.co/bezzam/yue2-acoustic-tokenizer/tree/a8c5f79673c312414507110be1ea02652ffe5f63), [3] (https://arxiv.org/html/2609.33757v1), [4] (https://github.com/ServeurpersoCom/yue2.cpp)
-• 社群補齊的語義音訊編碼器（Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4）：
-	• 鏈接：Hugging Face - Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4
-	• 對應原因：由於 YuE2 官方釋出時缺乏「將真實錄音編碼為 25Hz 語義 Token（Audio-to-Semantic Token）」的編碼器，社群開發者（Nora / Mothersuperior）訓練並開源了這套 Tokenizer（目前已有 v4～v9 等多個版本）。如果其他團隊是用它來把訓練集的音訊轉成離散 Token 序列（替代 MuCodec 抽取特徵），指的就會是這個專案。 [1] (https://huggingface.co/Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4), [2] (https://github.com/ServeurpersoCom/yue2.cpp), [3] (https://www.youtube.com/watch?v=FBkJuuWK4TQ)
-
-2. 其他同名但用途不同的組件（供排除參考）
-
-• vLLM-Omni 中的 yue2_tokenizer：vLLM-Omni 文件 裡也有一個名為 yue2_tokenizer 的模組，但那是推理框架裡處理文字與提示詞（YuE2TextTokenizer）的封裝，並非用來替換 MuCodec 的音訊編解碼器。 [1] (https://docs.vllm.ai/projects/vllm-omni/en/latest/api/vllm_omni/tokenizers/yue2_tokenizer/)
-如果你想進一步確認他們具體用的是哪一個，可以直接問同事：
-• 他們替換後是預測離散的 Semantic Token ID（25Hz），還是直接預測 VAE 潛空間特徵（Latents）？
-• 模型權重是不是從 bezzam/yue2-acoustic-tokenizer 或 Mothersuperior 下載的？
+job v9_one
+index_start
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+indexed=5000
+indexed=10000
+indexed=15000
+indexed=20000
+indexed=25000
+indexed=30000
+indexed=35000
+indexed=40000
+indexed=45000
+indexed=50000
+indexed=55000
+indexed=60000
+indexed=65000
+indexed=70000
+indexed=75000
+indexed=80000
+indexed=85000
+indexed=90000
+indexed=95000
+indexed=100000
+indexed=105000
+indexed=110000
+indexed=115000
+index_rows=116122
+audio_copy_start
+source_kept=/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/source.mp3 bytes=4083837
+encode_start
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/transformer.py:306: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(f"enable_nested_tensor is True, but self.use_nested_tensor is False because {why_not_sparsity_fast_path}")
+semantic_frames=4370 semantic=/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/semantic.npy
+sheetsage_start
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+score_exists=True score_chars=2312
+abc_error=None
+roundtrip_start
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/utils/weight_norm.py:28: UserWarning: torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.
+  warnings.warn("torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.")
+roundtrip_seconds=174.8 audio=/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/audio.mp3
+peak_gib=9.91
+v9_one_done
