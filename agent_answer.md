@@ -1,3 +1,9 @@
+### [2026-11-30 15:47] 開源 tokenizer 不必重訓 MERT2 CVQ
+
+- **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`
+- **核心邏輯**：v9 頭是在猜 YuE2 現有的 32768 個碼，用的是已公開的 MERT-v2-FullSong。缺官方因果 CVQ 的影響是標籤約八成幀不一致，以及 NAR 要配這組碼。另訓一顆 CVQ 會得到對不上現有 embedding 的新編號。
+- **AI 備註**：先做一兩首往返。往返遠的話微調這顆頭，不重訓 CVQ。
+
 ### [2026-11-30 15:32] 列出訓練點和現有資源能補上的部分
 
 - **修改的文件**：`public/panel_state.json`

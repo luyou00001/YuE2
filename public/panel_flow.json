@@ -108,7 +108,7 @@
           "id": "semantic",
           "title": "原曲語義 token",
           "status": "blocked",
-          "detail": "官方因果 MERT2 CVQ 沒公開，缺的是原曲的語義 id。受影響的是自回歸在 MUSIC_START 之後的標籤，以及 NAR 的條件碼。歌詞、style、ABC 和 VAE latent 照舊。社群頭裡聽感最好的是 v9：tokenizer_head_joint_v9.safetensors 加 nar_lora_joint_v9.safetensors。逐幀 top-1 仍約 19%，先做一兩首往返。"
+          "detail": "語義編碼用開源 v9 頭，不必重訓官方 MERT2 CVQ。這顆頭把已有的 MERT-v2-FullSong 特徵分成現有的 32768 個碼。留出歌曲上逐幀 top-1 約 18.7%，所以原曲語義標籤是近似的。解碼這些碼時用配套的 nar_lora_joint_v9。先做一兩首往返，再決定要不要拿這組碼做語義段和 NAR。"
         },
         {
           "id": "data120k",
