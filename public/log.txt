@@ -1,7 +1,17 @@
-聽感結論
-新權重和原曲，比基模那次更近還是更遠？ 差不多
-旋律呢？ 新權重更接近
-前奏、主歌、副歌呢？ 和基模一樣
-伴奏厚度呢？ 和基模差不多
-人聲呢？ 和基模差不多
-下一步先做哪一件？ 先停在這裡
+結合你同事提到的「替換掉 D1（DiffRhythm1）的 MuCodec」這個上下文，他所說的 yue2_tokenizer 指的是將音訊編解碼為離散 Token 或潛變量（Latents）的聲學/語義 Tokenizer，目前開源生態中主要有以下兩個最直接對應的倉庫：
+
+1. 最吻合語境的候選倉庫
+
+• 官方 YuE2 聲學編解碼器（bezzam/yue2-acoustic-tokenizer）：
+	• 鏈接：Hugging Face - bezzam/yue2-acoustic-tokenizer（以及官方主倉庫 GitHub - multimodal-art-projection/YuE / Hugging Face - m-a-p/YuE2-3B）
+	• 對應原因：該模型的底層標籤（Tag）直接命名為 yue2_acoustic_tokenizer（約 530 MB），支援直接透過 Hugging Face transformers 載入。因為 MuCodec 在 DiffRhythm1（D1）中負責的是音訊的連續/離散聲學表徵編解碼，用 yue2-acoustic-tokenizer（基於 Oobleck VAE / 聲學編解碼架構） 來替換 MuCodec 是最對等的架構替換。 [1] (https://huggingface.co/bezzam/yue2-acoustic-tokenizer/tree/main), [2] (https://huggingface.co/bezzam/yue2-acoustic-tokenizer/tree/a8c5f79673c312414507110be1ea02652ffe5f63), [3] (https://arxiv.org/html/2609.33757v1), [4] (https://github.com/ServeurpersoCom/yue2.cpp)
+• 社群補齊的語義音訊編碼器（Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4）：
+	• 鏈接：Hugging Face - Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4
+	• 對應原因：由於 YuE2 官方釋出時缺乏「將真實錄音編碼為 25Hz 語義 Token（Audio-to-Semantic Token）」的編碼器，社群開發者（Nora / Mothersuperior）訓練並開源了這套 Tokenizer（目前已有 v4～v9 等多個版本）。如果其他團隊是用它來把訓練集的音訊轉成離散 Token 序列（替代 MuCodec 抽取特徵），指的就會是這個專案。 [1] (https://huggingface.co/Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4), [2] (https://github.com/ServeurpersoCom/yue2.cpp), [3] (https://www.youtube.com/watch?v=FBkJuuWK4TQ)
+
+2. 其他同名但用途不同的組件（供排除參考）
+
+• vLLM-Omni 中的 yue2_tokenizer：vLLM-Omni 文件 裡也有一個名為 yue2_tokenizer 的模組，但那是推理框架裡處理文字與提示詞（YuE2TextTokenizer）的封裝，並非用來替換 MuCodec 的音訊編解碼器。 [1] (https://docs.vllm.ai/projects/vllm-omni/en/latest/api/vllm_omni/tokenizers/yue2_tokenizer/)
+如果你想進一步確認他們具體用的是哪一個，可以直接問同事：
+• 他們替換後是預測離散的 Semantic Token ID（25Hz），還是直接預測 VAE 潛空間特徵（Latents）？
+• 模型權重是不是從 bezzam/yue2-acoustic-tokenizer 或 Mothersuperior 下載的？
