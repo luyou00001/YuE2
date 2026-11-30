@@ -68,7 +68,7 @@ JOBS = {
     },
     "sheetsage_12w": {
         "title": "8 卡批量轉譜",
-        "detail": "8 張 GPU 同時轉。ABC 放在和 mp3 相同的 batch 目錄，副檔名改成 .abc。每首轉完就刪掉 /cache 裡的 mp3。",
+        "detail": "8 張 GPU 同時轉。失敗的歌不寫 abc，並記到 failures.tsv，下次再轉。全部結束後一次上傳到 suno_abc。",
         "script": "suno12w_sheetsage.py",
     },
 }
@@ -1896,7 +1896,7 @@ def v9_one_done():
 
 
 def sheetsage_batch_done():
-    return Path("/cache/yue2_outputs/suno12w_abc/batch_done.txt").is_file()
+    return Path("/cache/yue2_outputs/suno12w_abc/upload_done.txt").is_file()
 
 
 def append_sheetsage(cards, visible, running):
@@ -1905,7 +1905,7 @@ def append_sheetsage(cards, visible, running):
     if running == "sheetsage_12w":
         cards.append(task_card("running", "正在進行", title, detail))
     elif sheetsage_batch_done():
-        cards.append(task_card("done", "已完成", title, "116122 首的 ABC 已按 mp3 的 batch 目錄寫完。"))
+        cards.append(task_card("done", "已完成", title, "ABC 已上傳到 suno_abc。失敗清單在 failures.tsv。"))
     else:
         record = job_record("sheetsage_12w")
         cards.append(task_card("next", "下一步", title, detail, record))

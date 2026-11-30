@@ -1,20 +1,14 @@
-# 現在聽這兩份，轉譜可以掛上再走
+# 這次轉譜不用停
 
-要聽的是 `suno_cn_013117` track 0 的原曲和 v9 往返。打開對聽區裡的「013117 原曲」和「013117 v9 往返」，比旋律、段落、伴奏、人聲。檔案在：
+日誌裡的失敗是 SheetSage 自己拒收的譜，例如小節拍號不連續，或音程短於網格。正在跑的程式已經接住這些錯誤：那一首不寫 `.abc`，暫存 mp3 會刪掉，其他 GPU 繼續轉。所以沒有殺掉這 8 個行程。這台 Mac 也連不上 `10.155.175.163`，停不了伺服器上的程序。
 
-- `/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/source.mp3`
-- `/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/audio.mp3`
+目前這次行程只把失敗印在日誌裡，還沒有單獨的清單，結束時也不會上傳。已經補上的是下一次執行才會用到的行為：
 
-這次聽感決定以後能不能拿 v9 的碼當訓練標籤。轉譜不靠這個結果，這一首和先前 8 首的 SheetSage 已經跑通，所以批量可以先掛著。
+- 失敗寫進 `/cache/yue2_outputs/suno12w_abc/failures.tsv`，一行一首，含原因
+- 已經有 `.abc` 的歌直接跳過
+- 沒有 `.abc` 的失敗項會再轉一次
+- 8 張卡都結束後，一次把目錄上傳到 `s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc`
 
-同步完成、畫面重整後，在任務欄按「8 卡批量轉譜」的執行。面板程序留著就可以下班。任務跑著的時候不要把面板關掉。
-
-8 張 GPU 各跑一個行程，模型只載入一次。每首從 OBS 拉一個 mp3，寫出 ABC，然後刪掉 `/cache` 裡的那個 mp3。OBS 上的原檔不動。目錄和 mp3 同一層，只是副檔名改成 `.abc`：
-
-`/cache/yue2_outputs/suno12w_abc/suno_wav/batch_XXXXX/batch_YYYYY/{song_id}_{track}.abc`
-
-已經有的 `.abc` 會跳過，中斷後再按執行會接著做。全部跑完時日誌會出現 `sheetsage_12w_done`。
-
-本輪回答現在會把 Markdown 表格畫成表格，也會顯示編號清單、引用和連結。重整後，以前帶表格的回答也能這樣看。
+等日誌出現 `sheetsage_12w_done` 之後，再按一次「8 卡批量轉譜」。那一次只補失敗的歌，然後上傳。上傳完成時日誌會有 `upload_done`。
 
 本次更新的文件：`public/suno12w_sheetsage.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`

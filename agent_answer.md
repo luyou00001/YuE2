@@ -1,3 +1,9 @@
+### [2026-11-30 18:08] 轉譜失敗已跳過，跑完再補轉並上傳
+
+- **修改的文件**：`public/suno12w_sheetsage.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+- **核心邏輯**：正在跑的行程已經接住 abc 錯誤並繼續，所以沒有殺掉。失敗的歌沒有 abc。下一次執行會把原因寫進 failures.tsv，跳過已成功的檔，然後一次上傳到 suno_abc。
+- **AI 備註**：這台 Mac 連不上 10.155.175.163，停不了 V100 上的行程。
+
 ### [2026-11-30 17:51] 8 卡批量轉譜，回答區可顯示表格
 
 - **修改的文件**：`public/suno12w_sheetsage.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
