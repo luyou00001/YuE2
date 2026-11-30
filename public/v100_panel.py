@@ -441,10 +441,19 @@ PAGE = """<!DOCTYPE html>
   .sub { color:var(--muted); margin-bottom:20px; }
   .grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
   .players { display:flex; flex-direction:column; gap:18px; }
-  .player audio { width:100%; margin:8px 0; height:42px; }
+  .player-head { display:flex; align-items:baseline; gap:10px; min-width:0; }
+  .player-head h3 { margin:0; flex:none; }
+  .player-head code { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .player audio { display:none; }
   .listen-bar { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
-  .spec-wrap { width:100%; }
-  canvas.spec { display:block; height:148px; background:#1c1915; border-radius:10px; }
+  .spec-row { display:flex; align-items:center; gap:10px; margin-top:8px; }
+  .play-btn { flex:none; min-width:72px; }
+  .spec-wrap { flex:1; min-width:0; }
+  .spec-box { position:relative; max-width:100%; }
+  .spec-loading { position:absolute; left:0; top:0; right:0; height:148px; display:flex; align-items:center; justify-content:center; color:#f7f4ee; background:#1c1915; border-radius:10px; }
+  .spec-loading[hidden] { display:none; }
+  .playhead { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#fffdf9; pointer-events:none; }
+  canvas.spec { display:block; height:148px; background:#1c1915; border-radius:10px; cursor:pointer; }
   @media (max-width: 900px) {
     .grid { grid-template-columns:1fr; }
   }
@@ -713,9 +722,8 @@ function renderPlayers(artifacts) {
   if (mark === playerMark) return;
   playerMark = mark;
   document.getElementById("players").innerHTML = (artifacts || []).map(row =>
-    `<div class="player"><h3>${esc(row.label)} <span class="${row.exists ? "ok" : "miss"}">${row.exists ? row.bytes + " bytes" : "不存在"}</span></h3>
-     ${row.exists ? `<audio controls preload="none" src="/audio/${esc(row.id)}"></audio><div class="spec-wrap"><canvas class="spec" data-id="${esc(row.id)}"></canvas></div>` : ""}
-     <code>${esc(row.path)}</code></div>`
+    `<div class="player"><div class="player-head"><h3>${esc(row.label)} <span class="${row.exists ? "ok" : "miss"}">${row.exists ? (row.bytes / (1024 * 1024)).toFixed(1) + " MB" : "不存在"}</span></h3><code>${esc(row.path)}</code></div>
+     ${row.exists ? `<audio data-id="${esc(row.id)}" preload="auto" src="/audio/${esc(row.id)}"></audio><div class="spec-row"><button class="play-btn" data-id="${esc(row.id)}" type="button">播放</button><div class="spec-wrap"><div class="spec-box"><canvas class="spec" data-id="${esc(row.id)}"></canvas><div class="playhead" hidden></div><div class="spec-loading">載入中</div></div></div></div>` : ""}</div>`
   ).join("");
 }
 let last = "";
@@ -1093,6 +1101,10 @@ function layoutSpecs() {
     const spec = specCache[canvas.dataset.id];
     if (!spec) return;
     const width = specMode === "equal" ? full : Math.max(80, full * spec.duration / maxDuration);
+    const box = canvas.parentElement;
+    if (box) box.style.width = width + "px";
+    const loading = box ? box.querySelector(".spec-loading") : null;
+    if (loading) loading.hidden = true;
     if (viewMode === "wave") paintWave(canvas, spec, width);
     else paintSpec(canvas, spec, width);
   });
@@ -1110,7 +1122,9 @@ async function loadSpecs() {
       const decoded = await context.decodeAudioData(await response.arrayBuffer());
       specCache[canvas.dataset.id] = analyzeBuffer(decoded);
     } catch (error) {
-      if (note) note.textContent = canvas.dataset.id + " 的頻譜沒有算出來";
+      const loading = canvas.parentElement.querySelector(".spec-loading");
+      if (loading) loading.textContent = "沒有載入";
+      if (note) note.textContent = canvas.dataset.id + " 的圖沒有算出來";
     }
   }
   if (context.close) context.close();
@@ -1137,6 +1151,59 @@ window.addEventListener("resize", function () {
   if (Object.keys(specCache).length) layoutSpecs();
 });
 loadSpecs();
+function playerAudio(id) {
+  return document.querySelector('audio[data-id="' + id + '"]');
+}
+function bindPlayers() {
+  document.querySelectorAll(".play-btn").forEach(button => {
+    button.onclick = function () {
+      const audio = playerAudio(button.dataset.id);
+      if (!audio) return;
+      if (!audio.paused) {
+        audio.pause();
+        button.textContent = "播放";
+        return;
+      }
+      document.querySelectorAll("audio[data-id]").forEach(other => {
+        if (other === audio) return;
+        other.pause();
+        const otherButton = document.querySelector('.play-btn[data-id="' + other.dataset.id + '"]');
+        if (otherButton) otherButton.textContent = "播放";
+      });
+      audio.play();
+      button.textContent = "暫停";
+    };
+  });
+  document.querySelectorAll("audio[data-id]").forEach(audio => {
+    audio.onended = function () {
+      const button = document.querySelector('.play-btn[data-id="' + audio.dataset.id + '"]');
+      if (button) button.textContent = "播放";
+    };
+  });
+  document.querySelectorAll("canvas.spec").forEach(canvas => {
+    canvas.onclick = function (event) {
+      const audio = playerAudio(canvas.dataset.id);
+      const spec = specCache[canvas.dataset.id];
+      if (!audio) return;
+      const rect = canvas.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      const duration = (audio.duration && !Number.isNaN(audio.duration) ? audio.duration : 0) || (spec ? spec.duration : 0);
+      if (duration) audio.currentTime = ratio * duration;
+    };
+  });
+}
+function tickHeads() {
+  document.querySelectorAll("canvas.spec").forEach(canvas => {
+    const audio = playerAudio(canvas.dataset.id);
+    const head = canvas.parentElement.querySelector(".playhead");
+    if (!audio || !head || !audio.duration) return;
+    head.style.left = (audio.currentTime / audio.duration * 100) + "%";
+    head.hidden = audio.paused && audio.currentTime === 0;
+  });
+  requestAnimationFrame(tickHeads);
+}
+bindPlayers();
+tickHeads();
 const reloadPage = document.getElementById("reload-page");
 if (reloadPage) reloadPage.onclick = function () { location.reload(); };
 const copyDone = document.getElementById("copy-done");
@@ -1750,19 +1817,24 @@ def render_code(artifacts):
 def render_players(artifacts):
     parts = []
     for row in artifacts:
-        audio = ""
-        canvas = ""
-        if row.get("exists"):
-            audio = f'<audio controls preload="none" src="/audio/{html.escape(row["id"])}"></audio>'
-            canvas = (
-                f'<div class="spec-wrap"><canvas class="spec" data-id="{html.escape(row["id"])}"></canvas></div>'
+        exists = bool(row.get("exists"))
+        state = f'{row["bytes"] / (1024 * 1024):.1f} MB' if exists else "不存在"
+        klass = "ok" if exists else "miss"
+        ident = html.escape(row["id"])
+        body = ""
+        if exists:
+            body = (
+                f'<audio data-id="{ident}" preload="auto" src="/audio/{ident}"></audio>'
+                f'<div class="spec-row"><button class="play-btn" data-id="{ident}" type="button">播放</button>'
+                f'<div class="spec-wrap"><div class="spec-box">'
+                f'<canvas class="spec" data-id="{ident}"></canvas>'
+                f'<div class="playhead" hidden></div><div class="spec-loading">載入中</div>'
+                f"</div></div></div>"
             )
-        state = f'{row["bytes"]} bytes' if row.get("exists") else "不存在"
-        klass = "ok" if row.get("exists") else "miss"
         parts.append(
-            f'<div class="player"><h3>{html.escape(row["label"])} '
-            f'<span class="{klass}">{html.escape(state)}</span></h3>{audio}{canvas}'
-            f'<code>{html.escape(row["path"])}</code></div>'
+            f'<div class="player"><div class="player-head"><h3>{html.escape(row["label"])} '
+            f'<span class="{klass}">{html.escape(state)}</span></h3>'
+            f'<code>{html.escape(row["path"])}</code></div>{body}</div>'
         )
     return "".join(parts)
 
