@@ -1,3 +1,9 @@
+### [2026-11-30 15:32] 列出訓練點和現有資源能補上的部分
+
+- **修改的文件**：`public/panel_state.json`
+- **核心邏輯**：能立刻做的是歌詞、style、ABC。語義 id 和 NAR 原曲監督都等對齊的 32768 碼。VAE 和基模已有，多卡訓練腳本還沒有。
+- **AI 備註**：fit32-suno8 和 MuCodec 都不拿來當新監督。v9 只留作一兩首往返。
+
 ### [2026-11-30 15:19] 官方 CVQ 卡住哪一段，以及下 v9 哪兩個文件
 
 - **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`

@@ -1,46 +1,56 @@
-# 官方語義碼沒公開，卡住訓練的哪一段
+# 要訓練的點，以及現有資源各自能補上什麼
 
-卡住的是**用原曲當語義監督**的那一段。歌詞、style、ABC 的前綴訓練，以及模型自己抽樣的推理，都不靠這顆編碼器。
+續訓從 YuE2-3B 開始，不從頭訓，VAE 保持凍結。一首歌的監督拆成下面 6 點。前 3 點現有資源就能做，後 2 點等語義碼，最後 1 點是訓練程式本身。
 
-一首歌在 YuE2 裡拆成三段目標：
+## 1. 文字條件：歌詞、段落、style
 
-1. 文字和樂譜。歌詞、style、ABC。ABC 來自 SheetSage2。這一段的損失已經量過，最後一層那 8 步也是在這一段上做的。
-2. 語義 id。自回歸模型在 `MUSIC_START` 之後要預測每秒 25 個、0–32767 的離散碼。預訓練時這些碼來自官方的因果 MERT2 CVQ。現在沒有這顆編碼器，原曲就沒有和現有 embedding 對齊的標準答案。
-3. 聲學 latent。非自回歸模型看著已經寫好的語義碼，用 flow matching 去對齊 25 Hz、64 維的 VAE latent。原曲的 latent 可以用現有的 `/cache/yue2_files/YuE2-Vae` 編出來。條件仍然是第 2 段那串碼。碼和預訓練時的含義對不上，NAR 會學成「看到這組碼，去配這段原曲」，把原來的 token 到音色的對應帶偏。
+模型前綴是歌詞、段落標籤和 style。這一段在損失裡標成忽略，它是條件，不是要預測的答案。
 
-所以 12 萬首現在可以做的是第 1 段：轉譜、打包、用歌詞和 ABC 續訓。第 2 段和第 3 段的原曲監督，要等一顆能打出同一套 32768 碼的編碼器。同事正在訓的 tokenizer，就是在補第 2 段。
+現有資源：12 萬首正在上傳。每首要用 `suno_wav/{song_id}_{track}.mp3`，優先 track 0；jsonl 要有 `song_id`、`track_index`、`style`、`sections.section`、`sections.text`。100 首樣本和其中 8 首已經按這個格式對上。
 
-# 社群 tokenizer 用哪個版本
+還差：傳完後抽樣核對檔名和欄位。空歌詞的歌先留在來源盤。180 萬舊數據的歌詞欄位是字面 `unknown`，不拿來當這一段。
 
-倉庫名是 `Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4`，裡面同時放了 v4 到 v9。都是同一種 8 層頭：MERT-v2-FullSong 第 20 層特徵，輸出 25 Hz、32768 選 1。差別是後面幾輪怎麼和真實錄音一起訓。
+## 2. ABC 樂譜
 
-| 版本 | 留出歌曲的逐幀 top-1 | 適合什麼 |
+自回歸模型要預測樂譜 token。標籤是 ABC 正文到 `ABC_END`。這就是已經量過的 `abc_loss`。它教的是「譜怎麼往下接」，不教原曲的音色和時間。
+
+現有資源：SheetSage2 和 MERT-v2-FullSong 已在機器上，8 首轉譜和打包已完成。8 首平均 `abc_loss` 0.4971。單張 V100 上只開最後一層、每首一步，峰值 9.85 GiB，權重在 `/cache/yue2_ckpts/fit32-suno8`。聽下來旋律稍近，其餘和基模差不多，這一步已停。
+
+還差：12 萬首核對後再批量轉譜。放大時從 YuE2-3B 起，不從 fit32-suno8 起。單張 32GB 放不下全參數 Adam。8 張開發卡、之後 8 節點共 64 張，可以做分片優化器，但這份多卡腳本還沒有。
+
+## 3. 語義 id
+
+自回歸模型在 `MUSIC_START` 之後要預測每秒 25 個、0–32767 的離散碼，詞表起點是 `151853`。這是原曲音色和時間怎麼對上模型的那一段。
+
+現有資源補不上標準答案。官方因果 MERT2 CVQ 沒有權重。MERT-v2-FullSong 是連續特徵，只供給 SheetSage2 和第 4 點的社群頭。180 萬數據裡的 MuCodec 是 16384 碼，對不上這組詞表。
+
+同事正在訓的 tokenizer 就是補這一點。到了之後先看幀率是不是約 25 Hz、碼本是不是 32768。碼本不同就要改對應的 embedding 和輸出層。
+
+Mothersuperior v9 能打出同一格的碼，留出歌曲的逐幀 top-1 約 18.7%。可以做一兩首「編碼再解碼」的試聽，不拿它的 argmax 當 12 萬首的硬標籤。要試聽再下這兩個文件：`tokenizer_head_joint_v9.safetensors`、`nar_lora_joint_v9.safetensors`。
+
+## 4. 聲學 latent（NAR）
+
+非自回歸模型看著語義碼，用 flow matching 去對齊 25 Hz、64 維 latent，再由 VAE 解成 48 kHz 立體聲。
+
+現有資源：`/cache/yue2_files/YuE2-Vae` 可以從混音編出 latent，也可以把 latent 解回波形。推理這條已經跑通。
+
+原曲重建的條件仍是第 3 點的碼。碼沒對齊之前，不開 NAR 的原曲微調，避免把「這顆碼對應什麼音色」帶偏。v9 的 NAR LoRA 是他們用來聽往返的解碼適配，不是我們的 12 萬首訓練權重。倉庫裡也還沒有 flow matching 的訓練迴圈。
+
+## 5. VAE
+
+編碼和解碼用現成的 YuE2-Vae，這次不訓練它。
+
+## 6. 訓練程式和聽感閘門
+
+單卡能做的已經做完：ABC 損失、最後一層一步、無譜生成、三份對聽。還沒有的是 12 萬首的打包、多卡分片、以及語義碼和 NAR 的損失。每一次新權重仍用第 004 首做原曲、基模、新權重的對聽，再決定要不要加步數。
+
+| 訓練點 | 現在能做的 | 還在等的 |
 | --- | --- | --- |
-| v4 | 16.1% | 最早一版 |
-| v5_30k | 18.9%，top-5 45.0% | 只在 YuE2 自己生成的歌上訓，沒有真實錄音適配 |
-| v5 joint | 約 18.9% | 加了真實錄音，損失只在 latent 上。聽感不如後面幾版 |
-| v8 | 19.0% | 開始用波形損失。聽感好於 v7 |
-| v9 | 18.7% | 波形損失權重最高。作者聽下來整體最好 |
+| 歌詞、段落、style | 格式已在 100 首上對過 | 12 萬首傳完並抽樣 |
+| ABC | 轉譜和 8 首損失已跑通 | 批量轉譜，以及多卡腳本 |
+| 語義 id | v9 只能試聽一兩首 | 同事的 tokenizer，並核對 25 Hz、32768 |
+| NAR latent | VAE 能編能解 | 同一套語義碼，加上 flow matching 訓練迴圈 |
+| VAE | 凍結使用 | 這次不訓 |
+| 顯存和步數 | 最後一層一步已驗證並停住 | 從 YuE2-3B 分片訓練，004 對聽再加步數 |
 
-逐幀對上官方碼的比例，v5 之後就停在 19% 附近。v8、v9 改善的是「編碼再解碼之後像不像原曲」，不是這 19%。作者也寫了：跑調、選錯碼這類錯誤沒有被波形損失修好。
-
-要先聽一兩首原曲能不能走完「編碼 → NAR → VAE」，用 **v9 這一對**。頭和 LoRA 必須同一版。v9 的 NAR LoRA 是 rank 32，改的是 28 層的 `nar_self_attn`、`nar_mlp`，並整層替換 `vae2llm` 和 `llm2vae`。它是解碼適配，不是官方編碼器。
-
-拿 v9 的 argmax 當 12 萬首的硬標籤，仍然是在用大約八成不一致的碼做第 2 段。這一步先做往返試聽，正式語義微調繼續等同事的 tokenizer。
-
-# 要下載的文件
-
-機器上已經有的，不用再下：
-
-- `/cache/yue2_files/YuE2-3B`
-- `/cache/yue2_files/YuE2-Vae`
-- `/cache/yue2_files/MERT-v2-FullSong`（這顆頭的輸入特徵）
-
-從 `Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4` 只下這兩個：
-
-- `tokenizer_head_joint_v9.safetensors`，171,278,808 bytes
-- `nar_lora_joint_v9.safetensors`，140,560,592 bytes
-
-其餘都先不要下：v4、v5、v8、所有 `.bf16`、所有 `.pt`、所有 `*_comfyui.safetensors`、`scripts/`、`assets/`，以及 minted corpus。ComfyUI 那份是給另一套融合權重用的。他們的腳本要 Python 3.12 和 torch 2.10，不要裝進目前的 PyTorch-2.0.0。權重授權是 CC BY-NC 4.0。
-
-本次更新的文件：`public/panel_state.json`、`public/panel_flow.json`
+本次更新的文件：`public/panel_state.json`
