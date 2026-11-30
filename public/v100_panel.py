@@ -218,6 +218,7 @@ def status_payload():
             "tree_count": tree_count,
             "run_detail": run_detail(),
             "finished_job": None if running else finished_id,
+            "finished_title": "" if running else (JOBS.get(finished_id) or {}).get("title", ""),
             "finished_exit": None if running else finished_exit,
             "finished_log": finished_log or "",
             "show_copy_log": copy_log_visible(),
@@ -245,6 +246,7 @@ def status_payload():
             "tree_count": "",
             "run_detail": "",
             "finished_job": None,
+            "finished_title": "",
             "finished_exit": None,
             "finished_log": "",
             "show_copy_log": False,
@@ -574,9 +576,10 @@ PAGE = """<!DOCTYPE html>
   .chip.tag-M { background:#fff1d6; color:#9a6700; }
   .chip.tag-D { background:#f8e8e2; color:#9a3412; }
   .chip.tag-R { background:#e8f1fb; color:#1d4e89; }
-  #git-notice[hidden] { display:none; }
   button[hidden] { display:none; }
-  #git-notice { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(28,25,21,.35); }
+  #git-notice, #done-notice { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(28,25,21,.35); }
+  #done-notice { z-index:81; }
+  #git-notice[hidden], #done-notice[hidden] { display:none; }
   .notice-card { width:min(420px, 100%); background:#fffdf9; border-radius:16px; padding:22px 24px; box-shadow:0 12px 40px rgba(28,25,21,.18); }
   .notice-card h2 { margin:0 0 8px; }
   .notice-card p { margin:0 0 16px; }
@@ -669,6 +672,7 @@ function list(id, items) {
 }
 let questionMark = "";
 let playerMark = "";
+let wasBusy = false;
 function renderQuestions(payload) {
   const root = document.getElementById("questions");
   if (!root) return;
@@ -853,8 +857,8 @@ function applyStatus(data) {
     const doneTitle = document.getElementById("done-title");
     const doneText = document.getElementById("done-text");
     const ok = data.finished_exit === 0;
-    if (doneTitle) doneTitle.textContent = ok ? "任務已完成" : "任務已結束";
-    if (doneText) doneText.textContent = (data.finished_job || "") + (ok ? "" : "  exit=" + data.finished_exit);
+    if (doneTitle) doneTitle.textContent = ok ? ((data.finished_title || "任務") + "已完成") : "任務已結束";
+    if (doneText) doneText.textContent = ok ? "日誌已留在右側。已完成的任務和對聽保持收起。" : ("exit=" + data.finished_exit);
     if (data.finished_log) selectedLog = data.finished_log;
     if (doneBox) doneBox.hidden = false;
   }
@@ -868,6 +872,12 @@ function applyStatus(data) {
     board.scrollTop = board.scrollHeight;
   }
   document.querySelectorAll("button[data-job]").forEach(button => { button.disabled = busy; });
+  if (busy && !wasBusy) {
+    document.querySelectorAll("details.task-card.task-done[open]").forEach(node => node.removeAttribute("open"));
+    const listen = document.querySelector('details[data-fold="listen"]');
+    if (listen) listen.removeAttribute("open");
+  }
+  wasBusy = busy;
   const gpus = document.getElementById("gpus");
   if (gpus && data.gpu_html) gpus.innerHTML = data.gpu_html;
   const syncHead = document.getElementById("sync-head");
@@ -1305,11 +1315,11 @@ def optional_blocks(data):
     blocks = []
     if narrative_data.get("show_listen"):
         blocks.append(
-            '<details class="block" open data-fold="listen"><summary>對聽</summary>'
+            '<details class="block" data-fold="listen"><summary>對聽</summary>'
             '<div class="listen-bar"><button id="view-mode" class="ghost" type="button">圖形：波形</button>'
             '<button id="spec-mode" class="ghost" type="button">寬度：等寬</button>'
             '<span class="meter" id="spec-note">三條波形使用相同寬度</span></div>'
-            '<p class="meter">三份都在伺服器上：原曲、基模無譜生成、新權重無譜生成。</p>'
+            '<p class="meter">004 的三份對聽已完成。013117 的原曲和 v9 往返也在這裡，需要時再打開。</p>'
             f'<div class="players" id="players">{render_players(data.get("artifacts") or [])}</div>'
             "</details>"
         )
@@ -1817,7 +1827,7 @@ def append_v9(cards, visible, running):
     if running == "v9_one":
         cards.append(task_card("running", "正在進行", title, detail))
     elif v9_one_done():
-        cards.append(task_card("done", "已完成", title, "suno_cn_013117 track 0 的 v9 往返已寫出。"))
+        cards.append(task_card("done", "已完成", title, "索引 116122 條。語義碼 4370 幀，往返 174.8 秒，峰值 9.91 GiB。SheetSage 已寫出。"))
     else:
         record = job_record("v9_one")
         cards.append(task_card("next", "下一步", title, detail, record))

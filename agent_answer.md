@@ -1,3 +1,9 @@
+### [2026-11-30 17:44] 一首 v9 往返已完成，對聽和舊任務收起
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+- **核心邏輯**：013117 track 0 語義碼 4370 幀、往返 174.8 秒、峰值 9.91 GiB。完成視窗改成畫面中央的遮罩。對聽預設收起，新任務開始時已完成的任務也收起。
+- **AI 備註**：SheetSage 已寫出。全量轉譜先不要開。重整後再打開對聽。
+
 ### [2026-11-30 17:22] 一首 v9 往返可以從任務欄執行
 
 - **修改的文件**：`public/suno12w_v9_one.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`

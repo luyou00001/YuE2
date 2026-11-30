@@ -1,29 +1,11 @@
-# 一首 v9 往返可以跑了
+# 這一首已經跑完
 
-全量 SheetSage 還沒開。任務欄在三份對聽後面加了第 9 步「一首 v9 往返」，旁邊有執行。它只處理 `suno_cn_013117` 的 track 0。
+`suno_cn_013117` track 0 的任務成功結束。索引 **116122** 條，語義碼 **4370** 幀，SheetSage 寫出 2312 字的譜且 `abc_error` 是空的。往返音頻 **174.8** 秒，峰值 **9.91 GiB**。原曲在 `source.mp3`，往返在同一目錄的 `audio.mp3`。
 
-這一步會做四件事：
+完成提示原本只是頁面底部的一塊字，沒有遮住畫面，所以看起來不像彈窗。現在它和 Git 更新一樣，停在畫面中央，標題會寫任務名稱。
 
-1. 若 `/cache/suno_12w` 裡已經有這個 mp3，就直接用。否則先把 OBS 上的檔名索引寫到 `/cache/yue2_outputs/suno12w_index/paths.tsv`，再 `mox.file.copy` 這一個檔。索引會留著，下次不用重列。
-2. 用已下載的 `tokenizer_head_joint_v9.safetensors` 和本機 MERT-v2-FullSong，寫出 25 Hz 語義碼。
-3. 同一份 mp3 轉 SheetSage。轉譜失敗會印 `sheetsage_error`，往返仍繼續。
-4. 把 `nar_lora_joint_v9.safetensors` 加到 YuE2-3B 的 NAR 上，用這組碼解回音頻。不改基模目錄，權重只活在這次行程裡。
+對聽區改成預設收起。004 那三份已經聽完，013117 的原曲和往返也放在同一個對聽區裡，需要時再打開。之後每按一次新任務的執行，已經完成的任務卡和對聽區都會收起來。
 
-輸出在 `/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/`：
+重整畫面後才會看到這次的介面。
 
-- `source.mp3`：這一首原曲，留著對聽
-- `semantic.npy`：v9 語義碼
-- `score/score.abc`：SheetSage
-- `latent.npy`、`audio.flac`、`audio.mp3`：往返結果
-
-完成後頁面的對聽區會多出「013117 原曲」和「013117 v9 往返」。日誌裡看到 `v9_one_done` 就是跑完。
-
-同步到 V100 之後，在任務欄按「一首 v9 往返」的執行。也可以在倉庫目錄執行：
-
-```
-PYTHONPATH=src python public/suno12w_v9_one.py
-```
-
-第一次會先列 OBS 建索引，這段還沒用到 GPU。不要為了這個腳本升級 torch，也不要把 560 GB 整包拉下來。中文歌才會在 style 前補 `Mandarin, `。
-
-本次更新的文件：`public/suno12w_v9_one.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+本次更新的文件：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`

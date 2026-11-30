@@ -108,11 +108,10 @@
           "id": "semantic",
           "title": "原曲語義 token",
           "status": "current",
-          "detail": "任務欄可以執行一首 v9 往返。它從 OBS 只拉 suno_cn_013117 track 0，寫語義碼，同一檔轉 SheetSage，再用 nar_lora_joint_v9 解回音頻。全量 116,122 個 track 等這一首通過。",
+          "detail": "suno_cn_013117 track 0 已跑完。索引 116122 條，語義碼 4370 幀，往返 174.8 秒，峰值 9.91 GiB。SheetSage 已寫出。對聽區預設收起。",
           "next": [
-            "在任務欄執行「一首 v9 往返」",
-            "聽 013117 原曲和 v9 往返",
-            "通過之後才按同一讀檔方式掃完全部"
+            "打開對聽，聽 013117 原曲和 v9 往返",
+            "全量 116122 個 track 先不要轉"
           ]
         },
         {
