@@ -1,3 +1,9 @@
+### [2026-11-30 16:15] 推理權重齊了，訓練代碼還沒齊
+
+- **修改的文件**：`public/panel_state.json`
+- **核心邏輯**：生成用的 YuE2-3B、VAE、MERT、SheetSage2 和開源 v9 頭都有權重。本倉沒有 v9 編碼、沒有語義和 NAR 的訓練迴圈，12 萬首也還在上傳。
+- **AI 備註**：v9 的腳本要 torch 2.10。接到目前的 torch 2.3 之前，不能把「權重公開」當成訓練已經能跑。
+
 ### [2026-11-30 15:47] 開源 tokenizer 不必重訓 MERT2 CVQ
 
 - **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`

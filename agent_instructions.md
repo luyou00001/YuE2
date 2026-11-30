@@ -1,17 +1,27 @@
-# 有了開源 tokenizer 之後，缺官方 MERT2 CVQ 的影響
+# 推理是齊的，12 萬首訓練還沒齊
 
-不必重訓一顆 MERT2 CVQ。開源的 v9 頭已經對着 YuE2-3B 現有的 32768 個語義碼，用的是機器上那份 MERT-v2-FullSong。另訓一顆 CVQ 會得到一套新編號，那些編號對不上現在 embedding 裡的行。
+生成一首歌用的權重和本倉代碼是齊的。拿原曲做語義和 NAR 訓練，權重有一份開源近似，程式和數據還沒接上。
 
-官方沒公開的是因果 MERT2 再加 CVQ：錄音進去，直接吐出當時預訓練用的那串離散 id。開源頭走的是另一條路。它讀 MERT-v2-FullSong 第 20 層的連續特徵，用一個 8 層、寬度 512 的分類器，在 32768 類裡取 argmax。這個分類器是看着 YuE2 自己生成、語義碼已知的歌學出來的，v9 又在真實錄音上和 NAR LoRA 一起訓過。它是在模仿現有碼本，不是一顆新的量化器。
+已經在機器上、並且跑通過的：
 
-缺官方編碼器時，還剩下兩件具體的事。
+- `/cache/yue2_files/YuE2-3B`：自回歸和 NAR 的基模
+- `/cache/yue2_files/YuE2-Vae`：聲學 latent 的編碼和解碼
+- `/cache/yue2_files/MERT-v2-FullSong` 和 SheetSage2：轉 ABC
+- `qwen.tiktoken`：文字分詞
+- 本倉的推理代碼：樂譜、語義抽樣、flow matching 解碼、VAE 出音頻
 
-**語義標籤是近似的。** 在 YuE2 自己生成的留出歌曲上，v9 逐幀 top-1 是 18.7%，v5 是 18.9%、top-5 是 45%。大約八成幀的 id 和模型當初會寫出的碼不一樣。作者說相近的碼解出來差不多，NAR 往返聽感大約 95%，但交叉熵會把鄰近的碼當成完全錯誤。拿這組 argmax 當 12 萬首的硬標籤，自回歸模型會去學這顆頭的選擇。真實的 Suno 錄音沒有官方碼可以對照，這個 19% 是在模型自己的歌上量的，不是在你們的歌上量的。
+開源 v9 補的是「錄音 → 32768 語義碼」這份權重，就是 `tokenizer_head_joint_v9.safetensors` 和 `nar_lora_joint_v9.safetensors`。它們在 Hugging Face 上，本倉沒有這兩個文件，也沒有把它們的編碼接到現在的 PyTorch-2.0.0。作者的腳本要 Python 3.12 和 torch 2.10。
 
-**NAR 要跟着這組碼。** 基模的 NAR 是按預訓練那套碼去畫 VAE latent 的。v9 因此附了一份 rank-32 的 `nar_lora_joint_v9`，改 28 層的 NAR attention 和 MLP，並整層替換 `vae2llm`、`llm2vae`。用 v9 的碼做往返解碼時，配這份 LoRA。之後若要用原曲 latent 微調自己的 NAR，條件就用 v9 的碼，目標用 YuE2-Vae 編出來的 latent。這一對可以一起訓，中間不需要一顆新的 CVQ。
+訓練這邊還沒有的：
 
-歌詞、style、ABC、VAE 的編解碼，以及讓模型自己抽樣的推理，都不靠官方 CVQ。
+- 在 torch 2.3.1 上跑 v9 頭，把一首混音寫成 `semantic.npy`
+- 用這組碼做自回歸語義段的訓練迴圈
+- NAR 的 flow matching 訓練迴圈。本倉的 `src/yue2/nar.py` 只負責推理時解碼
+- 12 萬首的打包和多卡分片。現有訓練腳本只做過 8 首、最後一層、各一步
+- 數據仍在上傳，抽樣核對還沒做
 
-往返若聽起來遠，按他們的做法在自己的錄音上繼續微調這顆頭和 NAR LoRA。那仍然是在現有 32768 類裡面學，不是去重訓 MERT2 CVQ。
+v9 的碼在 YuE2 自己的留出歌曲上逐幀 top-1 約 18.7%。權重文件在，和官方因果 MERT2 CVQ 的逐幀標籤相同，是兩件事。
 
-本次更新的文件：`public/panel_state.json`、`public/panel_flow.json`
+下一步仍是：數據核對通過後，先把 v9 頭接到目前環境，做一兩首往返。聽得接近，再寫語義段和 NAR 的訓練。
+
+本次更新的文件：`public/panel_state.json`
