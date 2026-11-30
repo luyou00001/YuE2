@@ -1,46 +1,176 @@
-job v9_one
-index_start
+job sheetsage_12w
+sheetsage_12w_start gpus=8 out=/cache/yue2_outputs/suno12w_abc
+gpu=0 assigned=14516
+gpu=3 assigned=14515
+gpu=6 assigned=14515
+gpu=7 assigned=14515
+gpu=4 assigned=14515
+gpu=2 assigned=14515
+gpu=5 assigned=14515
+gpu=1 assigned=14516
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
 INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
 INFO:root:Using OBS-Python-SDK-3.20.9.1
 INFO:root:Using OBS-C-SDK-2.23.1
-indexed=5000
-indexed=10000
-indexed=15000
-indexed=20000
-indexed=25000
-indexed=30000
-indexed=35000
-indexed=40000
-indexed=45000
-indexed=50000
-indexed=55000
-indexed=60000
-indexed=65000
-indexed=70000
-indexed=75000
-indexed=80000
-indexed=85000
-indexed=90000
-indexed=95000
-indexed=100000
-indexed=105000
-indexed=110000
-indexed=115000
-index_rows=116122
-audio_copy_start
-source_kept=/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/source.mp3 bytes=4083837
-encode_start
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/transformer.py:306: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
-  warnings.warn(f"enable_nested_tensor is True, but self.use_nested_tensor is False because {why_not_sparsity_fast_path}")
-semantic_frames=4370 semantic=/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/semantic.npy
-sheetsage_start
-`torch_dtype` is deprecated! Use `dtype` instead!
-`torch_dtype` is deprecated! Use `dtype` instead!
-score_exists=True score_chars=2312
-abc_error=None
-roundtrip_start
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/utils/weight_norm.py:28: UserWarning: torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.
-  warnings.warn("torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.")
-roundtrip_seconds=174.8 audio=/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/audio.mp3
-peak_gib=9.91
-v9_one_done
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+gpu=4 done=1 skip=0 fail=0 song=suno_cn_000003_0
+gpu=5 done=1 skip=0 fail=0 song=suno_cn_000003_1
+gpu=1 done=1 skip=0 fail=0 song=suno_cn_000001_1
+gpu=0 done=1 skip=0 fail=0 song=suno_cn_000001_0
+gpu=6 done=1 skip=0 fail=0 song=suno_cn_000004_0
+gpu=7 done=1 skip=0 fail=0 song=suno_cn_000004_1
+gpu=2 done=1 skip=0 fail=0 song=suno_cn_000002_0
+gpu=3 done=1 skip=0 fail=0 song=suno_cn_000002_1
+gpu=0 done=2 skip=0 fail=0 song=suno_cn_000005_0
+gpu=1 done=2 skip=0 fail=0 song=suno_cn_000005_1
+gpu=4 done=2 skip=0 fail=0 song=suno_cn_000007_0
+gpu=2 done=2 skip=0 fail=0 song=suno_cn_000006_0
+gpu=5 done=2 skip=0 fail=0 song=suno_cn_000007_1
+gpu=7 done=2 skip=0 fail=0 song=suno_cn_000008_1
+gpu=6 done=2 skip=0 fail=0 song=suno_cn_000008_0
+gpu=3 done=2 skip=0 fail=0 song=suno_cn_000006_1
+gpu=1 done=3 skip=0 fail=0 song=suno_cn_000009_1
+gpu=2 done=3 skip=0 fail=0 song=suno_cn_000010_0
+gpu=4 done=3 skip=0 fail=0 song=suno_cn_000011_0
+gpu=0 done=3 skip=0 fail=0 song=suno_cn_000009_0
+gpu=5 done=3 skip=0 fail=0 song=suno_cn_000011_1
+gpu=7 done=3 skip=0 fail=0 song=suno_cn_000012_1
+gpu=3 done=3 skip=0 fail=0 song=suno_cn_000010_1
+gpu=6 done=3 skip=0 fail=0 song=suno_cn_000012_0
+gpu=1 done=4 skip=0 fail=0 song=suno_cn_000013_1
+gpu=4 done=4 skip=0 fail=0 song=suno_cn_000015_0
+gpu=2 done=4 skip=0 fail=0 song=suno_cn_000014_0
+gpu=5 done=4 skip=0 fail=0 song=suno_cn_000015_1
+gpu=0 done=4 skip=0 fail=0 song=suno_cn_000013_0
+gpu=7 done=4 skip=0 fail=0 song=suno_cn_000016_1
+gpu=3 done=4 skip=0 fail=0 song=suno_cn_000014_1
+gpu=6 done=4 skip=0 fail=0 song=suno_cn_000016_0
+gpu=1 done=5 skip=0 fail=0 song=suno_cn_000017_1
+gpu=4 done=5 skip=0 fail=0 song=suno_cn_000019_0
+gpu=2 done=5 skip=0 fail=0 song=suno_cn_000018_0
+gpu=0 done=5 skip=0 fail=0 song=suno_cn_000017_0
+gpu=6 done=5 skip=0 fail=0 song=suno_cn_000020_0
+gpu=5 done=5 skip=0 fail=0 song=suno_cn_000019_1
+gpu=7 done=5 skip=0 fail=0 song=suno_cn_000020_1
+gpu=3 done=5 skip=0 fail=0 song=suno_cn_000018_1
+gpu=1 done=6 skip=0 fail=0 song=suno_cn_000022_0
+gpu=4 done=6 skip=0 fail=0 song=suno_cn_000023_1
+gpu=2 done=6 skip=0 fail=0 song=suno_cn_000022_1
+gpu=0 done=6 skip=0 fail=0 song=suno_cn_000021_1
+gpu=6 done=6 skip=0 fail=0 song=suno_cn_000024_1
+gpu=5 done=6 skip=0 fail=0 song=suno_cn_000024_0
+gpu=3 done=6 skip=0 fail=0 song=suno_cn_000023_0
+gpu=1 done=6 skip=0 fail=1 song=suno_cn_000026_0 error=RuntimeError: abc_error=Measure 31 (beat rows 122-126): non-consecutive beat IDs [1, 2, 3, 4, 4]
+gpu=7 done=6 skip=0 fail=0 song=suno_cn_000025_0
+gpu=2 done=7 skip=0 fail=0 song=suno_cn_000026_1
+gpu=5 done=7 skip=0 fail=0 song=suno_cn_000028_0
+gpu=6 done=7 skip=0 fail=0 song=suno_cn_000028_1
+gpu=4 done=7 skip=0 fail=0 song=suno_cn_000027_1
+gpu=0 done=7 skip=0 fail=0 song=suno_cn_000025_1
+gpu=3 done=7 skip=0 fail=0 song=suno_cn_000027_0
+gpu=1 done=7 skip=0 fail=1 song=suno_cn_000030_0
+gpu=7 done=7 skip=0 fail=0 song=suno_cn_000029_0
+gpu=2 done=8 skip=0 fail=0 song=suno_cn_000030_1
+gpu=5 done=8 skip=0 fail=0 song=suno_cn_000032_0
+gpu=6 done=7 skip=0 fail=1 song=suno_cn_000032_1 error=RuntimeError: abc_error=Interval 247.970000-248.040000 (D#:maj) is shorter than the ABC subbeat grid
+gpu=4 done=8 skip=0 fail=0 song=suno_cn_000031_1
+gpu=3 done=8 skip=0 fail=0 song=suno_cn_000031_0
+gpu=0 done=8 skip=0 fail=0 song=suno_cn_000029_1
+gpu=1 done=8 skip=0 fail=1 song=suno_cn_000034_0
+gpu=2 done=9 skip=0 fail=0 song=suno_cn_000034_1
+gpu=3 done=9 skip=0 fail=0 song=suno_cn_000035_0
+gpu=0 done=9 skip=0 fail=0 song=suno_cn_000033_1
+gpu=5 done=9 skip=0 fail=0 song=suno_cn_000036_0
+gpu=1 done=9 skip=0 fail=1 song=suno_cn_000038_0
+gpu=6 done=8 skip=0 fail=1 song=suno_cn_000036_1
+gpu=4 done=9 skip=0 fail=0 song=suno_cn_000035_1
+gpu=7 done=8 skip=0 fail=0 song=suno_cn_000033_0
+gpu=2 done=10 skip=0 fail=0 song=suno_cn_000038_1
+gpu=0 done=10 skip=0 fail=0 song=suno_cn_000037_1
+WARNING:root:[MOX_PROFILE] PID 2254408: Copy called 11 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=7 done=9 skip=0 fail=0 song=suno_cn_000037_0
+WARNING:root:[MOX_PROFILE] PID 2254426: Copy called 10 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=3 done=9 skip=0 fail=1 song=suno_cn_000039_0 error=RuntimeError: abc_error=Measure 33 (beat rows 132-138): non-consecutive beat IDs [1, 2, 3, 4, 2, 3, 4]
+WARNING:root:[MOX_PROFILE] PID 2254419: Copy called 11 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=4 done=10 skip=0 fail=0 song=suno_cn_000039_1
+WARNING:root:[MOX_PROFILE] PID 2254423: Copy called 11 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=5 done=10 skip=0 fail=0 song=suno_cn_000040_0
+WARNING:root:[MOX_PROFILE] PID 2254424: Copy called 11 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=6 done=9 skip=0 fail=1 song=suno_cn_000040_1
+WARNING:root:[MOX_PROFILE] PID 2254425: Copy called 11 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=1 done=10 skip=0 fail=1 song=suno_cn_000042_0
+WARNING:root:[MOX_PROFILE] PID 2254412: Copy called 12 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=2 done=11 skip=0 fail=0 song=suno_cn_000042_1
+WARNING:root:[MOX_PROFILE] PID 2254417: Copy called 12 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+gpu=0 done=11 skip=0 fail=0 song=suno_cn_000041_1
+gpu=3 done=10 skip=0 fail=1 song=suno_cn_000043_0
+gpu=4 done=11 skip=0 fail=0 song=suno_cn_000043_1
+gpu=7 done=10 skip=0 fail=0 song=suno_cn_000041_0
+gpu=6 done=10 skip=0 fail=1 song=suno_cn_000044_1
+gpu=2 done=12 skip=0 fail=0 song=suno_cn_000046_1
+gpu=1 done=11 skip=0 fail=1 song=suno_cn_000046_0
+gpu=5 done=11 skip=0 fail=0 song=suno_cn_000044_0
+gpu=0 done=12 skip=0 fail=0 song=suno_cn_000045_1
+gpu=7 done=11 skip=0 fail=0 song=suno_cn_000045_0
+gpu=3 done=11 skip=0 fail=1 song=suno_cn_000047_0
+gpu=6 done=11 skip=0 fail=1 song=suno_cn_000048_1
+gpu=4 done=12 skip=0 fail=0 song=suno_cn_000047_1
+gpu=5 done=12 skip=0 fail=0 song=suno_cn_000048_0
+gpu=2 done=13 skip=0 fail=0 song=suno_cn_000050_1
+gpu=0 done=13 skip=0 fail=0 song=suno_cn_000049_1
+gpu=7 done=12 skip=0 fail=0 song=suno_cn_000049_0
+gpu=1 done=12 skip=0 fail=1 song=suno_cn_000050_0
+gpu=3 done=12 skip=0 fail=1 song=suno_cn_000051_0
+gpu=4 done=13 skip=0 fail=0 song=suno_cn_000051_1
+gpu=6 done=12 skip=0 fail=1 song=suno_cn_000052_1
+gpu=2 done=14 skip=0 fail=0 song=suno_cn_000054_1
+gpu=0 done=14 skip=0 fail=0 song=suno_cn_000053_1
+gpu=5 done=13 skip=0 fail=0 song=suno_cn_000052_0
+gpu=7 done=13 skip=0 fail=0 song=suno_cn_000053_0
+gpu=1 done=13 skip=0 fail=1 song=suno_cn_000054_0
+gpu=3 done=13 skip=0 fail=1 song=suno_cn_000055_0
+gpu=4 done=14 skip=0 fail=0 song=suno_cn_000055_1
+gpu=5 done=14 skip=0 fail=0 song=suno_cn_000056_0
+gpu=6 done=13 skip=0 fail=1 song=suno_cn_000056_1
+gpu=0 done=15 skip=0 fail=0 song=suno_cn_000057_1
+gpu=1 done=14 skip=0 fail=1 song=suno_cn_000058_0
+gpu=7 done=14 skip=0 fail=0 song=suno_cn_000057_0
+gpu=2 done=15 skip=0 fail=0 song=suno_cn_000058_1
+gpu=3 done=13 skip=0 fail=2 song=suno_cn_000059_0 error=RuntimeError: abc_error=Interval 221.710000-221.720000 (A#:maj) is shorter than the ABC subbeat grid
+gpu=4 done=15 skip=0 fail=0 song=suno_cn_000059_1
+gpu=5 done=15 skip=0 fail=0 song=suno_cn_000060_0
