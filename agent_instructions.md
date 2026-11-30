@@ -1,29 +1,46 @@
-# 日誌裡的 tokenizer 能不能拿來訓練 YuE2
+# 官方語義碼沒公開，卡住訓練的哪一段
 
-能對上缺的那一格的是 **Mothersuperior** 那顆語義頭，而且現在只適合先做一兩首往返。`bezzam/yue2-acoustic-tokenizer` 是已經在用的聲學 VAE。
+卡住的是**用原曲當語義監督**的那一段。歌詞、style、ABC 的前綴訓練，以及模型自己抽樣的推理，都不靠這顆編碼器。
 
-YuE2 自回歸模型預測的是離散語義 id：每秒 25 個，範圍 0–32767，在詞表裡從 `151853` 起（`CODEC_OFFSET` + `CODEC_SIZE`）。非自回歸模型再把這些 id 畫成 25 Hz、64 維的連續 latent，由 VAE 解成 48 kHz 立體聲。
+一首歌在 YuE2 裡拆成三段目標：
 
-## bezzam/yue2-acoustic-tokenizer
+1. 文字和樂譜。歌詞、style、ABC。ABC 來自 SheetSage2。這一段的損失已經量過，最後一層那 8 步也是在這一段上做的。
+2. 語義 id。自回歸模型在 `MUSIC_START` 之後要預測每秒 25 個、0–32767 的離散碼。預訓練時這些碼來自官方的因果 MERT2 CVQ。現在沒有這顆編碼器，原曲就沒有和現有 embedding 對齊的標準答案。
+3. 聲學 latent。非自回歸模型看著已經寫好的語義碼，用 flow matching 去對齊 25 Hz、64 維的 VAE latent。原曲的 latent 可以用現有的 `/cache/yue2_files/YuE2-Vae` 編出來。條件仍然是第 2 段那串碼。碼和預訓練時的含義對不上，NAR 會學成「看到這組碼，去配這段原曲」，把原來的 token 到音色的對應帶偏。
 
-這是官方 `m-a-p/YuE2-Vae` 的 transformers 包裝，約 530 MB。它把 48 kHz 立體聲編成 25 Hz、64 維連續 latent，再解回波形。伺服器上的 `/cache/yue2_files/YuE2-Vae` 就是這份權重。
+所以 12 萬首現在可以做的是第 1 段：轉譜、打包、用歌詞和 ABC 續訓。第 2 段和第 3 段的原曲監督，要等一顆能打出同一套 32768 碼的編碼器。同事正在訓的 tokenizer，就是在補第 2 段。
 
-它服務的是解碼和聲學 latent。自回歸訓練要的監督是離散 id。這份模型給不出那串 id，所以補不上現在缺的語義 tokenizer。同事如果說的是用它換掉 DiffRhythm1 的 MuCodec，那是另一個模型的聲學前端，和續訓 YuE2-3B 的語義詞表是兩件事。
+# 社群 tokenizer 用哪個版本
 
-## Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4
+倉庫名是 `Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4`，裡面同時放了 v4 到 v9。都是同一種 8 層頭：MERT-v2-FullSong 第 20 層特徵，輸出 25 Hz、32768 選 1。差別是後面幾輪怎麼和真實錄音一起訓。
 
-這顆頭對得上協議。輸入是 MERT-v2-FullSong 第 20 層特徵，輸出每秒 25 個、32768 選 1 的語義碼。id 可以直接加上 `151853` 放進現有詞表，embedding 和 `lm_head` 不用改大小。
+| 版本 | 留出歌曲的逐幀 top-1 | 適合什麼 |
+| --- | --- | --- |
+| v4 | 16.1% | 最早一版 |
+| v5_30k | 18.9%，top-5 45.0% | 只在 YuE2 自己生成的歌上訓，沒有真實錄音適配 |
+| v5 joint | 約 18.9% | 加了真實錄音，損失只在 latent 上。聽感不如後面幾版 |
+| v8 | 19.0% | 開始用波形損失。聽感好於 v7 |
+| v9 | 18.7% | 波形損失權重最高。作者聽下來整體最好 |
 
-它是用 YuE2 自己生成、語義碼已知的歌訓練出來的分類頭，再拿到真實錄音上適配。官方那顆因果 MERT2 CVQ 仍然沒有公開。留出的 YuE2 歌曲上，v4 逐幀 top-1 是 **16.1%**。v5 是 **18.9%** top-1、**45.0%** top-5。作者說相近的碼解出來差不多，NAR 往返聽感大約 95%。
+逐幀對上官方碼的比例，v5 之後就停在 19% 附近。v8、v9 改善的是「編碼再解碼之後像不像原曲」，不是這 19%。作者也寫了：跑調、選錯碼這類錯誤沒有被波形損失修好。
 
-交叉熵會把 argmax 當成唯一正確標籤。大約八成幀和模型原本的碼不一致。拿它當 12 萬首的硬標籤，會把自回歸模型往這顆近似頭上拉。可以先拿一兩首做「編碼 → 現有 NAR → YuE2-Vae」往返，聽得接近，再決定要不要當小規模標籤。正式的 12 萬首語義微調仍等同事那顆對齊過的 tokenizer。
+要先聽一兩首原曲能不能走完「編碼 → NAR → VAE」，用 **v9 這一對**。頭和 LoRA 必須同一版。v9 的 NAR LoRA 是 rank 32，改的是 28 層的 `nar_self_attn`、`nar_mlp`，並整層替換 `vae2llm` 和 `llm2vae`。它是解碼適配，不是官方編碼器。
 
-同一倉庫還附了一份 NAR LoRA，因為真實錄音的 latent 和模型原來見的不一樣。只取語義碼時用的是 tokenizer head。要連 NAR 一起微調，才需要那份適配或我們自己的 NAR 訓練。
+拿 v9 的 argmax 當 12 萬首的硬標籤，仍然是在用大約八成不一致的碼做第 2 段。這一步先做往返試聽，正式語義微調繼續等同事的 tokenizer。
 
-他們的腳本寫明要 Python 3.12 和 torch 2.10。目前的 PyTorch-2.0.0 保持 torch 2.3.1，不要把那套依賴裝進來。權重衍生自 YuE2-3B，授權是 CC BY-NC 4.0。
+# 要下載的文件
 
-## 日誌裡的第三項
+機器上已經有的，不用再下：
 
-vLLM 裡的 `yue2_tokenizer` 是文字分詞。倉庫裡已經有 `qwen.tiktoken`，它不負責把錄音編成語義碼。
+- `/cache/yue2_files/YuE2-3B`
+- `/cache/yue2_files/YuE2-Vae`
+- `/cache/yue2_files/MERT-v2-FullSong`（這顆頭的輸入特徵）
+
+從 `Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4` 只下這兩個：
+
+- `tokenizer_head_joint_v9.safetensors`，171,278,808 bytes
+- `nar_lora_joint_v9.safetensors`，140,560,592 bytes
+
+其餘都先不要下：v4、v5、v8、所有 `.bf16`、所有 `.pt`、所有 `*_comfyui.safetensors`、`scripts/`、`assets/`，以及 minted corpus。ComfyUI 那份是給另一套融合權重用的。他們的腳本要 Python 3.12 和 torch 2.10，不要裝進目前的 PyTorch-2.0.0。權重授權是 CC BY-NC 4.0。
 
 本次更新的文件：`public/panel_state.json`、`public/panel_flow.json`

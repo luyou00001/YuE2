@@ -1,3 +1,9 @@
+### [2026-11-30 15:19] 官方 CVQ 卡住哪一段，以及下 v9 哪兩個文件
+
+- **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`
+- **核心邏輯**：官方語義碼缺失時，原曲不能當自回歸語義段和 NAR 條件的標準答案。ABC 前綴訓練不受影響。社群版本裡聽感最好的是 v9 頭加配套 NAR LoRA，各下一個 safetensors。
+- **AI 備註**：MERT、YuE2-3B、YuE2-Vae 已經在機器上。不要下舊版、bf16、ComfyUI 版和他們的 torch 2.10 腳本。
+
 ### [2026-11-30 15:01] 日誌裡兩個 tokenizer 能不能訓 YuE2
 
 - **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`
