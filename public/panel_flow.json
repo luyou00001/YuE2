@@ -107,19 +107,15 @@
         {
           "id": "semantic",
           "title": "原曲語義 token",
-          "status": "blocked",
-          "detail": "語義編碼用開源 v9 頭，不必重訓官方 MERT2 CVQ。這顆頭把已有的 MERT-v2-FullSong 特徵分成現有的 32768 個碼。留出歌曲上逐幀 top-1 約 18.7%，所以原曲語義標籤是近似的。解碼這些碼時用配套的 nar_lora_joint_v9。先做一兩首往返，再決定要不要拿這組碼做語義段和 NAR。"
+          "status": "current",
+          "detail": "v9 代碼和權重已在 /cache/yue2_files/yue2-mothersuperior-realaudio-tokenizer-v4。先不要轉完全部 SheetSage。jsonl 沒有 batch 路徑，要先有檔名到 OBS key 的索引，再用 mox 拉一首 mp3，跑 v9 編碼和往返。同一首可以順手轉譜，全量 116,122 個 track 等這一首通過。"
         },
         {
           "id": "data120k",
           "title": "12 萬首數據到位",
-          "status": "current",
-          "detail": "現有配方只需要混音和歌詞。每首交 suno_wav/{song_id}_{track}.mp3，優先 track 0。jsonl 要有 song_id、track_index、style、sections.section、sections.text。suno_bgm、suno_vocal 和 desc 先不要傳。",
-          "next": [
-            "混音檔名必須是 song_id 加底線再加 track，放在 suno_wav",
-            "jsonl 每行一首的一個 track，歌詞在 sections.text",
-            "先傳有歌詞的歌，空歌詞的歌先留在來源盤"
-          ]
+          "status": "done",
+          "detail": "正式版在 OBS：s3://bucket-1857/z60109380/sun_data_processing/suno_12w。116,122 行，58,720 首歌，mp3 在 suno_wav/batch_XXXXX/batch_YYYYY/。jsonl 只有 song_id、track_index、style、sections。/cache 只作暫存。",
+          "next": []
         },
         {
           "id": "scale",

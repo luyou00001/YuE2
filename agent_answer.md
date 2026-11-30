@@ -1,3 +1,9 @@
+### [2026-11-30 17:16] 12 萬首先做一首 v9，不先全量轉譜
+
+- **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`
+- **核心邏輯**：正式數據在 OBS，116,122 個 track，jsonl 不含 batch 路徑。沿用 mox 單檔拷到 /cache 再刪。先跑一首 v9 往返，SheetSage 搭同一首，通過後再全量。
+- **AI 備註**：中文歌才加 Mandarin 前綴。英文歌不要沿用舊的一律加 Mandarin。
+
 ### [2026-11-30 16:15] 推理權重齊了，訓練代碼還沒齊
 
 - **修改的文件**：`public/panel_state.json`

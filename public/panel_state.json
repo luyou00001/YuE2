@@ -3,15 +3,15 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-11-30 16:15",
+  "updated": "2026-11-30 17:16",
   "progress": [
-    "推理權重是齊的：YuE2-3B、YuE2-Vae、MERT、SheetSage2，以及開源 v9 頭。",
-    "訓練還沒齊：v9 編碼沒接到 torch 2.3，語義和 NAR 沒有訓練迴圈，12 萬首還在上傳。",
-    "ABC 只有 8 首、最後一層、各一步。多卡腳本還沒有。"
+    "12 萬首正式版已在 OBS：116,122 個有歌詞的 track，兩級 batch 目錄。",
+    "v9 代碼和權重已在 /cache/yue2_files/yue2-mothersuperior-realaudio-tokenizer-v4。",
+    "jsonl 沒有檔案路徑。全量 SheetSage 先不開。"
   ],
   "next": [
-    "傳完後先抽樣核對混音檔名和 jsonl 歌詞欄位",
-    "把 v9 頭接到目前環境，先做一兩首往返",
-    "往返接近後再寫語義段和 NAR 的訓練"
+    "做檔名到 OBS key 的索引，mox 只拉一首 mp3 到 /cache 再刪掉",
+    "這一首先跑 v9 編碼和 NAR 往返",
+    "同一首再轉 SheetSage。通過之後才按同一讀檔方式掃完全部"
   ]
 }
