@@ -451,7 +451,7 @@ PAGE = """<!DOCTYPE html>
   .play-btn, .restart-btn { min-width:72px; padding:8px 10px; }
   .play-time { font:600 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--muted); text-align:center; }
   .spec-wrap { flex:1; min-width:0; }
-  .spec-box { position:relative; max-width:100%; }
+  .spec-box { position:relative; max-width:100%; cursor:ew-resize; touch-action:none; }
   .spec-loading { position:absolute; left:0; top:0; right:0; height:148px; display:flex; align-items:center; justify-content:center; color:#f7f4ee; background:#1c1915; border-radius:10px; }
   .spec-loading[hidden] { display:none; }
   .playhead { position:absolute; top:0; bottom:0; width:16px; margin-left:-8px; cursor:ew-resize; touch-action:none; }
@@ -1222,20 +1222,20 @@ function bindPlayers() {
     };
   });
   document.querySelectorAll("canvas.spec").forEach(canvas => {
-    canvas.onclick = function (event) { seekTo(canvas, event.clientX); };
-    const head = canvas.parentElement.querySelector(".playhead");
-    if (!head) return;
-    head.onpointerdown = function (event) {
+    const box = canvas.parentElement;
+    if (!box) return;
+    box.onpointerdown = function (event) {
+      if (event.button !== 0) return;
       draggingId = canvas.dataset.id;
-      head.setPointerCapture(event.pointerId);
+      box.setPointerCapture(event.pointerId);
       seekTo(canvas, event.clientX);
     };
-    head.onpointermove = function (event) {
+    box.onpointermove = function (event) {
       if (draggingId !== canvas.dataset.id) return;
       seekTo(canvas, event.clientX);
     };
-    head.onpointerup = function () { draggingId = ""; };
-    head.onpointercancel = function () { draggingId = ""; };
+    box.onpointerup = function () { if (draggingId === canvas.dataset.id) draggingId = ""; };
+    box.onpointercancel = function () { if (draggingId === canvas.dataset.id) draggingId = ""; };
   });
 }
 function tickHeads() {
