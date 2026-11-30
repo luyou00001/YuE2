@@ -3,14 +3,15 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-11-30 10:34",
+  "updated": "2026-11-30 14:28",
   "progress": [
-    "8 首小更新已停。大規模訓練先等數據。",
-    "現有配方只讀混音、style，以及 sections 裡的歌詞。"
+    "推理、轉譜、8 首樂譜損失、最後一層一步更新都已跑完。",
+    "新權重只讓第 004 首的旋律稍近，整體仍和基模差不多。",
+    "12 萬首正在上傳。語義 tokenizer 仍未到位。"
   ],
   "next": [
-    "上傳 suno_wav/{song_id}_{track}.mp3，優先 track 0",
-    "上傳 jsonl：song_id、track_index、style、sections.section、sections.text",
-    "先不要上傳 suno_bgm 和 suno_vocal"
+    "傳完後先抽樣核對混音檔名和 jsonl 歌詞欄位",
+    "核對通過再批量轉譜",
+    "新 tokenizer 到了再做原曲語義 token 的音頻微調"
   ]
 }

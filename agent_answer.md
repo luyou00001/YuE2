@@ -1,3 +1,9 @@
+### [2026-11-30 14:28] 總結推理、小更新和 tokenizer
+
+- **修改的文件**：`public/panel_state.json`
+- **核心邏輯**：最後一層、8 首、各一步的 AdamW 只讓旋律稍近。缺的是 25 Hz 離散語義 tokenizer。12 萬首傳完後先核對混音和歌詞欄位，再轉譜。
+- **AI 備註**：fit32-suno8 不當新基模。新 tokenizer 的碼本若不是 32768，就要改對應的 embedding 和輸出層。
+
 ### [2026-11-30 10:34] 列出 12 萬首要交的文件
 
 - **修改的文件**：`public/panel_flow.json`、`public/panel_state.json`
