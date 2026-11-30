@@ -66,6 +66,11 @@ JOBS = {
         "detail": "從 OBS 只拉 suno_cn_013117 track 0。用 v9 頭編碼，同一檔轉 SheetSage，再配 nar_lora_joint_v9 解回音頻。",
         "script": "suno12w_v9_one.py",
     },
+    "sheetsage_12w": {
+        "title": "8 卡批量轉譜",
+        "detail": "8 張 GPU 同時轉。ABC 放在和 mp3 相同的 batch 目錄，副檔名改成 .abc。每首轉完就刪掉 /cache 裡的 mp3。",
+        "script": "suno12w_sheetsage.py",
+    },
 }
 
 LOCK = threading.Lock()
@@ -487,7 +492,12 @@ PAGE = """<!DOCTYPE html>
   .reply.md h2 { font-size:20px; margin:16px 0 8px; }
   .reply.md h3 { font-size:17px; margin:12px 0 6px; }
   .reply.md p { margin:0 0 10px; }
-  .reply.md ul { margin:0 0 12px; }
+  .reply.md ul, .reply.md ol { margin:0 0 12px; }
+  .reply.md blockquote { margin:0 0 12px; padding-left:12px; border-left:3px solid var(--line); color:var(--muted); }
+  .reply.md .md-table { overflow-x:auto; margin:0 0 12px; }
+  .reply.md table { width:max-content; min-width:100%; border-collapse:collapse; }
+  .reply.md th, .reply.md td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  .reply.md th { background:#f6f1e8; }
   .reply.md code { display:inline; white-space:normal; font-size:.92em; background:#f3efe8; padding:0 4px; border-radius:4px; }
   .reply.md pre { margin:0 0 12px; }
   .reply.md pre code { display:block; white-space:pre-wrap; background:transparent; color:inherit; padding:0; }
@@ -1525,15 +1535,30 @@ def render_markdown(text):
         escaped = html.escape(value)
         parts = []
         position = 0
-        for match in re.finditer(r"`([^`]+)`|\*\*(.+?)\*\*", escaped):
+        pattern = re.compile(r"`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)")
+        for match in pattern.finditer(escaped):
             parts.append(escaped[position:match.start()])
             if match.group(1) is not None:
                 parts.append(f"<code>{match.group(1)}</code>")
-            else:
+            elif match.group(2) is not None:
                 parts.append(f"<strong>{match.group(2)}</strong>")
+            else:
+                parts.append(f'<a href="{match.group(4)}">{match.group(3)}</a>')
             position = match.end()
         parts.append(escaped[position:])
         return "".join(parts)
+
+    def table_cells(line):
+        body = line.strip()
+        if body.startswith("|"):
+            body = body[1:]
+        if body.endswith("|"):
+            body = body[:-1]
+        return [cell.strip() for cell in body.split("|")]
+
+    def table_separator(line):
+        cells = table_cells(line)
+        return bool(cells) and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells)
 
     lines = text.splitlines()
     blocks = []
@@ -1574,6 +1599,37 @@ def render_markdown(text):
                 items.append("<li>" + inline(lines[index][2:]) + "</li>")
                 index += 1
             blocks.append("<ul>" + "".join(items) + "</ul>")
+            continue
+        elif re.match(r"\d+\. ", line):
+            flush_paragraph()
+            items = []
+            while index < len(lines) and re.match(r"\d+\. ", lines[index]):
+                items.append("<li>" + inline(re.sub(r"^\d+\. ", "", lines[index])) + "</li>")
+                index += 1
+            blocks.append("<ol>" + "".join(items) + "</ol>")
+            continue
+        elif line.startswith("> "):
+            flush_paragraph()
+            quotes = []
+            while index < len(lines) and lines[index].startswith("> "):
+                quotes.append(inline(lines[index][2:]))
+                index += 1
+            blocks.append("<blockquote><p>" + "<br>".join(quotes) + "</p></blockquote>")
+            continue
+        elif line.strip() in {"---", "***"}:
+            flush_paragraph()
+            blocks.append("<hr>")
+        elif "|" in line and index + 1 < len(lines) and table_separator(lines[index + 1]):
+            flush_paragraph()
+            header = table_cells(line)
+            index += 2
+            body = []
+            while index < len(lines) and "|" in lines[index] and lines[index].strip():
+                cells = table_cells(lines[index])
+                body.append("<tr>" + "".join(f"<td>{inline(cell)}</td>" for cell in cells) + "</tr>")
+                index += 1
+            head = "<tr>" + "".join(f"<th>{inline(cell)}</th>" for cell in header) + "</tr>"
+            blocks.append('<div class="md-table"><table><thead>' + head + "</thead><tbody>" + "".join(body) + "</tbody></table></div>")
             continue
         elif line.strip():
             paragraph.append(line.strip())
@@ -1828,6 +1884,7 @@ def append_v9(cards, visible, running):
         cards.append(task_card("running", "正在進行", title, detail))
     elif v9_one_done():
         cards.append(task_card("done", "已完成", title, "索引 116122 條。語義碼 4370 幀，往返 174.8 秒，峰值 9.91 GiB。SheetSage 已寫出。"))
+        append_sheetsage(cards, visible, running)
     else:
         record = job_record("v9_one")
         cards.append(task_card("next", "下一步", title, detail, record))
@@ -1836,6 +1893,23 @@ def append_v9(cards, visible, running):
 
 def v9_one_done():
     return Path("/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/audio.mp3").is_file()
+
+
+def sheetsage_batch_done():
+    return Path("/cache/yue2_outputs/suno12w_abc/batch_done.txt").is_file()
+
+
+def append_sheetsage(cards, visible, running):
+    title = f"{len(PIPELINE) + 7}. 8 卡批量轉譜"
+    detail = JOBS["sheetsage_12w"]["detail"]
+    if running == "sheetsage_12w":
+        cards.append(task_card("running", "正在進行", title, detail))
+    elif sheetsage_batch_done():
+        cards.append(task_card("done", "已完成", title, "116122 首的 ABC 已按 mp3 的 batch 目錄寫完。"))
+    else:
+        record = job_record("sheetsage_12w")
+        cards.append(task_card("next", "下一步", title, detail, record))
+        visible.append(record)
 
 
 def update_is_done():

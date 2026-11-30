@@ -108,10 +108,10 @@
           "id": "semantic",
           "title": "原曲語義 token",
           "status": "current",
-          "detail": "suno_cn_013117 track 0 已跑完。索引 116122 條，語義碼 4370 幀，往返 174.8 秒，峰值 9.91 GiB。SheetSage 已寫出。對聽區預設收起。",
+          "detail": "suno_cn_013117 track 0 已跑完。要聽的是 source.mp3 和 audio.mp3。8 卡批量轉譜可以過夜跑，ABC 跟 mp3 同一層 batch 目錄，轉完刪掉暫存 mp3。",
           "next": [
-            "打開對聽，聽 013117 原曲和 v9 往返",
-            "全量 116122 個 track 先不要轉"
+            "打開對聽，比較 013117 原曲和 v9 往返",
+            "同步後按「8 卡批量轉譜」的執行，然後可以離開"
           ]
         },
         {

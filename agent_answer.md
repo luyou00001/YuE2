@@ -1,3 +1,9 @@
+### [2026-11-30 17:51] 8 卡批量轉譜，回答區可顯示表格
+
+- **修改的文件**：`public/suno12w_sheetsage.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+- **核心邏輯**：要聽的是 013117 原曲和 v9 往返。批量轉譜一卡一進程，ABC 跟 mp3 的 batch 目錄對齊，轉完刪掉暫存 mp3。回答區補上表格、編號清單和引用。
+- **AI 備註**：同步後按執行，面板留著就能下班。OBS 上的 mp3 不會刪。
+
 ### [2026-11-30 17:44] 一首 v9 往返已完成，對聽和舊任務收起
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`

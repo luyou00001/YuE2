@@ -1,11 +1,20 @@
-# 這一首已經跑完
+# 現在聽這兩份，轉譜可以掛上再走
 
-`suno_cn_013117` track 0 的任務成功結束。索引 **116122** 條，語義碼 **4370** 幀，SheetSage 寫出 2312 字的譜且 `abc_error` 是空的。往返音頻 **174.8** 秒，峰值 **9.91 GiB**。原曲在 `source.mp3`，往返在同一目錄的 `audio.mp3`。
+要聽的是 `suno_cn_013117` track 0 的原曲和 v9 往返。打開對聽區裡的「013117 原曲」和「013117 v9 往返」，比旋律、段落、伴奏、人聲。檔案在：
 
-完成提示原本只是頁面底部的一塊字，沒有遮住畫面，所以看起來不像彈窗。現在它和 Git 更新一樣，停在畫面中央，標題會寫任務名稱。
+- `/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/source.mp3`
+- `/cache/yue2_outputs/suno12w_one/suno_cn_013117_0/audio.mp3`
 
-對聽區改成預設收起。004 那三份已經聽完，013117 的原曲和往返也放在同一個對聽區裡，需要時再打開。之後每按一次新任務的執行，已經完成的任務卡和對聽區都會收起來。
+這次聽感決定以後能不能拿 v9 的碼當訓練標籤。轉譜不靠這個結果，這一首和先前 8 首的 SheetSage 已經跑通，所以批量可以先掛著。
 
-重整畫面後才會看到這次的介面。
+同步完成、畫面重整後，在任務欄按「8 卡批量轉譜」的執行。面板程序留著就可以下班。任務跑著的時候不要把面板關掉。
 
-本次更新的文件：`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
+8 張 GPU 各跑一個行程，模型只載入一次。每首從 OBS 拉一個 mp3，寫出 ABC，然後刪掉 `/cache` 裡的那個 mp3。OBS 上的原檔不動。目錄和 mp3 同一層，只是副檔名改成 `.abc`：
+
+`/cache/yue2_outputs/suno12w_abc/suno_wav/batch_XXXXX/batch_YYYYY/{song_id}_{track}.abc`
+
+已經有的 `.abc` 會跳過，中斷後再按執行會接著做。全部跑完時日誌會出現 `sheetsage_12w_done`。
+
+本輪回答現在會把 Markdown 表格畫成表格，也會顯示編號清單、引用和連結。重整後，以前帶表格的回答也能這樣看。
+
+本次更新的文件：`public/suno12w_sheetsage.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`
