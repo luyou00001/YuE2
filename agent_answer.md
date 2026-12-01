@@ -1,3 +1,9 @@
+### [2026-12-01 17:08] 8765 看總覽，機器編號要在伺服器上寫
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`set_machine_id_34456.ps1`、`set_machine_id_34178.ps1`
+- **核心邏輯**：Windows 上的 echo 寫進了 D:\cache，沒有寫到伺服器。GPU 切換按鈕現在即使另一台還沒回報也會出現。8765 是第一台，8766 是第二台自己的頁面。
+- **AI 備註**：第二台的 GPU 數字要等那台面板跑起來並上傳 status.json。
+
 ### [2026-12-01 16:50] 第二台 34178 的同步和 GPU 切換
 
 - **修改的文件**：`sync_to_linux_34178.ps1`、`watch_sync_to_linux_34178.ps1`、`open_panel_tunnel_34178.ps1`、`public/panel_machines.json`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

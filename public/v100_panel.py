@@ -239,7 +239,7 @@ def local_snapshot():
     labels = {row["id"]: row.get("label") or row["id"] for row in machine_catalog()}
     return {
         "id": mid,
-        "label": labels.get(mid) or mid,
+        "label": labels.get(mid) or ("本機" if mid == "local" else mid),
         "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "job": observed_job() or "idle",
         "gpus": gpu_rows(),
@@ -294,13 +294,23 @@ def remote_snapshots():
 
 def machine_views():
     local = local_snapshot()
+    remotes = {snap.get("id"): snap for snap in remote_snapshots()}
     views = [machine_record(local, local=True)]
     seen = {local["id"]}
-    for snap in remote_snapshots():
-        if snap.get("id") in seen:
+    for row in machine_catalog():
+        if row["id"] in seen:
             continue
-        seen.add(snap.get("id"))
+        snap = remotes.get(row["id"]) or {
+            "id": row["id"],
+            "label": row.get("label") or row["id"],
+            "gpus": [],
+            "job": "尚未回報",
+            "time": "",
+        }
+        if not snap.get("label"):
+            snap["label"] = row.get("label") or row["id"]
         views.append(machine_record(snap, local=False))
+        seen.add(row["id"])
     return views
 
 

@@ -3,15 +3,15 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 16:50",
+  "updated": "2026-12-01 17:08",
   "progress": [
-    "第二台機器是 10.155.175.163:34178，密鑰 hk-develop.pem。",
-    "Windows 用 sync_to_linux_34178.ps1 和 watch_sync_to_linux_34178.ps1。",
-    "GPU 區塊可以切換機器。每台面板把狀態上傳到 yue2_machines。"
+    "8765 是第一台 34456。8766 是第二台 34178。日常看 8765，用 GPU 按鈕切機器。",
+    "機器編號不能在 Windows 倉庫目錄裡寫。要用 set_machine_id_34456.ps1 和 set_machine_id_34178.ps1。",
+    "第二台按鈕會先顯示尚未回報，等那台面板上傳狀態後才有 GPU。"
   ],
   "next": [
-    "現有機器寫入 node-34456，新機器寫入 node-34178",
-    "Windows 先跑一次 sync_to_linux_34178.ps1",
-    "權重用 mox 從第一台複製到第二台，不要進 git"
+    "在公司電腦跑兩個 set_machine_id 腳本",
+    "兩台都重開面板進程，不要停轉譜",
+    "打開 http://127.0.0.1:8765，在 GPU 區塊切 34178"
   ]
 }
