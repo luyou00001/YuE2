@@ -1,3 +1,9 @@
+### [2026-12-01 16:50] 第二台 34178 的同步和 GPU 切換
+
+- **修改的文件**：`sync_to_linux_34178.ps1`、`watch_sync_to_linux_34178.ps1`、`open_panel_tunnel_34178.ps1`、`public/panel_machines.json`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：第二台用端口 34178 和 hk-develop.pem，遠端名 v100-34178，不覆蓋 rl-node。GPU 頁用本機 nvidia-smi，其他機器看 OBS 上每 10 秒上傳的狀態。
+- **AI 備註**：權重不進 git。新機器要自己有 PyTorch-2.0.0、MERT、VAE 和 v9 頭。
+
 ### [2026-12-01 16:24] 空閒 8 卡先抽語義碼，訓練分三段
 
 - **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`

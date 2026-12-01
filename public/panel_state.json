@@ -3,15 +3,15 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 16:24",
+  "updated": "2026-12-01 16:50",
   "progress": [
-    "正式訓練還缺多卡訓練程式。單卡 32GB 放不下全參數 Adam。",
-    "ABC 正在一台機器上轉。語義碼和 latent 不依賴 ABC，可以立刻用其他 8 卡機器抽。",
-    "30 秒語義碼峰值 3.70 GiB，10 秒 latent 峰值 1.09 GiB。全曲先在一台空機器上量峰值。"
+    "第二台機器是 10.155.175.163:34178，密鑰 hk-develop.pem。",
+    "Windows 用 sync_to_linux_34178.ps1 和 watch_sync_to_linux_34178.ps1。",
+    "GPU 區塊可以切換機器。每台面板把狀態上傳到 yue2_machines。"
   ],
   "next": [
-    "這台繼續轉 ABC，不要重開",
-    "空閒機器按編號分片抽 v9 語義碼和 VAE latent",
-    "同時寫從 YuE2-3B 起步的 8 卡樂譜訓練"
+    "現有機器寫入 node-34456，新機器寫入 node-34178",
+    "Windows 先跑一次 sync_to_linux_34178.ps1",
+    "權重用 mox 從第一台複製到第二台，不要進 git"
   ]
 }

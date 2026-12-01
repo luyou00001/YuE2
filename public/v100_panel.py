@@ -195,6 +195,115 @@ def log_rows():
     } for path in files[:20]]
 
 
+OBS_MACHINES = "s3://bucket-1857/z60109380/sun_data_processing/yue2_machines"
+MACHINE_CACHE = {"at": 0.0, "rows": []}
+
+
+def machine_catalog():
+    path = ROOT / "public" / "panel_machines.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return [row for row in rows if row.get("id")]
+
+
+def machine_id():
+    path = Path("/cache/yue2_panel/machine_id")
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        text = ""
+    return text or "local"
+
+
+def machine_record(snapshot, local=False):
+    gpus = snapshot.get("gpus") or []
+    job = snapshot.get("job") or "idle"
+    stamp = snapshot.get("time") or ""
+    mark = job + "|" + stamp + "|" + ",".join(
+        f'{gpu.get("index")}:{gpu.get("memory_used")}:{gpu.get("util")}' for gpu in gpus)
+    label = snapshot.get("label") or snapshot.get("id") or "machine"
+    return {
+        "id": snapshot.get("id") or "local",
+        "label": label,
+        "local": local,
+        "mark": mark,
+        "html": render_gpus(gpus),
+        "note": f"{label}  {stamp}  {job}",
+    }
+
+
+def local_snapshot():
+    mid = machine_id()
+    labels = {row["id"]: row.get("label") or row["id"] for row in machine_catalog()}
+    return {
+        "id": mid,
+        "label": labels.get(mid) or mid,
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "job": observed_job() or "idle",
+        "gpus": gpu_rows(),
+    }
+
+
+def publish_machine_loop():
+    while True:
+        try:
+            if not Path("/cache").is_dir():
+                time.sleep(10)
+                continue
+            snap = local_snapshot()
+            path = Path("/cache/yue2_panel/status.json")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+            try:
+                import moxing as mox
+                mox.file.copy(str(path), f"{OBS_MACHINES}/{snap['id']}/status.json")
+            except Exception:
+                pass
+        except Exception:
+            pass
+        time.sleep(10)
+
+
+def remote_snapshots():
+    now = time.time()
+    if now - MACHINE_CACHE["at"] < 10:
+        return MACHINE_CACHE["rows"]
+    rows = []
+    if Path("/cache").is_dir():
+        try:
+            import moxing as mox
+        except Exception:
+            mox = None
+        remote_dir = Path("/cache/yue2_panel/remote")
+        remote_dir.mkdir(parents=True, exist_ok=True)
+        for row in machine_catalog():
+            if row["id"] == machine_id() or mox is None:
+                continue
+            local = remote_dir / f"{row['id']}.json"
+            try:
+                mox.file.copy(f"{OBS_MACHINES}/{row['id']}/status.json", str(local))
+                rows.append(json.loads(local.read_text(encoding="utf-8")))
+            except Exception:
+                rows.append({"id": row["id"], "label": row.get("label") or row["id"], "gpus": [], "job": "尚未回報", "time": ""})
+    MACHINE_CACHE["at"] = now
+    MACHINE_CACHE["rows"] = rows
+    return rows
+
+
+def machine_views():
+    local = local_snapshot()
+    views = [machine_record(local, local=True)]
+    seen = {local["id"]}
+    for snap in remote_snapshots():
+        if snap.get("id") in seen:
+            continue
+        seen.add(snap.get("id"))
+        views.append(machine_record(snap, local=False))
+    return views
+
+
 def status_payload():
     try:
         job_id = observed_job()
@@ -230,6 +339,7 @@ def status_payload():
             "jobs": [{"id": key, **{name: value[name] for name in ("title", "detail")}} for key, value in JOBS.items()],
             "running": running,
             "side": {"id": side_job} if side_job else None,
+            "machines": machine_views(),
             "logs": log_rows(),
             "task_html": task_html,
             "gpu_html": render_gpus(gpu_rows()),
@@ -260,6 +370,7 @@ def status_payload():
             "jobs": [],
             "running": None,
             "side": None,
+            "machines": [],
             "logs": [],
             "task_html": "",
             "gpu_html": "",
@@ -892,6 +1003,8 @@ PAGE = """<!DOCTYPE html>
   </details>
   <details class="block" open data-fold="gpu">
     <summary>GPU</summary>
+    <div class="pager" id="gpu-switch"></div>
+    <p id="gpu-note" class="meter"></p>
     <div class="gpus" id="gpus">__GPUS__</div>
   </details>
   </aside>
@@ -977,6 +1090,33 @@ function paintSheetsage(info) {
   if (bar.dataset.text === text) return;
   bar.dataset.text = text;
   bar.innerHTML = '<div class="bar"><span style="width:' + width + '%"></span></div><p class="meter">' + esc(text) + "</p>";
+}
+let gpuPage = "";
+let lastStatus = null;
+function paintGpus(data) {
+  const machines = (data && data.machines) || [];
+  const host = document.getElementById("gpu-switch");
+  const box = document.getElementById("gpus");
+  const note = document.getElementById("gpu-note");
+  if (!host || !box) return;
+  if (!gpuPage || !machines.some(item => item.id === gpuPage)) {
+    const local = machines.find(item => item.local);
+    gpuPage = local ? local.id : (machines[0] ? machines[0].id : "");
+  }
+  const buttons = machines.map(item =>
+    `<button type="button" class="${item.id === gpuPage ? "" : "ghost"}" data-gpu-page="${esc(item.id)}">${esc(item.label)}</button>`
+  ).join("");
+  if (host.dataset.mark !== buttons) {
+    host.dataset.mark = buttons;
+    host.innerHTML = buttons;
+  }
+  const current = machines.find(item => item.id === gpuPage);
+  if (!current) return;
+  if (box.dataset.mark !== (current.mark || "")) {
+    box.dataset.mark = current.mark || "";
+    box.innerHTML = current.html || "<p>沒有讀到 nvidia-smi</p>";
+  }
+  if (note) note.textContent = current.note || "";
 }
 function renderFlows(payload) {
   const labels = { done: "已完成", current: "目前", later: "之後", blocked: "受阻" };
@@ -1099,6 +1239,17 @@ if (replyPrev) replyPrev.onclick = function () { if (replyIndex > 0) { replyInde
 if (replyNext) replyNext.onclick = function () { if (replyIndex < replies.length - 1) { replyIndex += 1; showReply(); } };
 fillReplyPick();
 showReply();
+const gpuFold = document.querySelector('details[data-fold="gpu"]');
+if (gpuFold) gpuFold.addEventListener("click", event => {
+  const page = event.target.closest("button[data-gpu-page]");
+  if (!page) return;
+  gpuPage = page.dataset.gpuPage;
+  const host = document.getElementById("gpu-switch");
+  const box = document.getElementById("gpus");
+  if (host) host.dataset.mark = "";
+  if (box) box.dataset.mark = "";
+  if (lastStatus) paintGpus(lastStatus);
+});
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
   const stop = event.target.closest("button[data-stop]");
   const rerun = event.target.closest("button[data-rerun]");
@@ -1164,6 +1315,8 @@ function applyStatus(data) {
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintSheetsage(data.sheetsage);
+  lastStatus = data;
+  paintGpus(data);
   const board = document.getElementById("task-board");
   if (board && data.task_html && data.task_html !== taskSig) {
     taskSig = data.task_html;
@@ -1192,7 +1345,7 @@ function applyStatus(data) {
   }
   wasBusy = busy;
   const gpus = document.getElementById("gpus");
-  if (gpus && data.gpu_html) gpus.innerHTML = data.gpu_html;
+  if (gpus && !data.machines && data.gpu_html) gpus.innerHTML = data.gpu_html;
   const syncHead = document.getElementById("sync-head");
   if (syncHead && data.sync_head) syncHead.textContent = data.sync_head;
   const syncSteps = document.getElementById("sync-steps");
@@ -2541,6 +2694,7 @@ def main():
     START_HEAD = git_text(["rev-parse", "HEAD"])
     SERVER = PanelServer((HOST, PORT), Handler)
     threading.Thread(target=watch_git, daemon=True).start()
+    threading.Thread(target=publish_machine_loop, daemon=True).start()
     print(f"panel http://{HOST}:{PORT}", flush=True)
     print(f"logs {LOG_DIR}", flush=True)
     try:

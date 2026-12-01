@@ -1,25 +1,47 @@
-# 空閒的 8 卡不要等轉譜，先抽語義碼
+# 第二台用 34178，GPU 可以切頁
 
-正在這台機器上的 SheetSage 繼續轉 ABC，不要重開。其他 8×V100 不要再跑同一份 ABC，否則每台都把 12 萬首重做一遍。它們做的是另一條不依賴樂譜的資料：v9 語義碼和 VAE latent。
+第二台是 `ma-user@10.155.175.163`，端口 **34178**，密鑰 `C:\Users\c00871154\.ssh\hk-develop.pem`。代碼同步不走現有的 `rl-node`，遠端名是 `v100-34178`。
 
-30 秒語義碼峰值是 3.70 GiB，10 秒 latent 峰值是 1.09 GiB。MERT 和 VAE 都是分段算的，全曲峰值應接近這個量級，但要先在一台空機器上跑完整首確認。確認之後每台 8 卡可以開多個進程。分片用歌曲在索引裡的序號對機器數取餘，寫到 OBS 的不同目錄，例如 `suno_sem` 和 `suno_lat`，路徑層級和 mp3 一樣。算完刪掉本機暫存 mp3。
+在公司電腦的倉庫目錄：
 
-正式訓練分三段，基模都是 `/cache/yue2_files/YuE2-3B`，不是 fit32-suno8。VAE 保持凍結。單張 32GB 放不下全參數 Adam，所以每段都要 8 卡分片優化器，這套程式現在還沒有。
+```
+.\sync_to_linux_34178.ps1
+.\watch_sync_to_linux_34178.ps1
+```
 
-| 階段 | 學什麼 | 要等的資料 | 什麼時候能開 |
-| --- | --- | --- | --- |
-| 樂譜 | 自回歸模型接 ABC | 歌詞、style、SheetSage 的 ABC | 先累積幾千首就可以，不等 12 萬首 |
-| 語義碼 | 自回歸模型預測 v9 的 32768 碼 | 同一批歌的語義碼 | 和樂譜可以先後做，資料夠一個子集就開 |
-| NAR | 看著語義碼去對齊 VAE latent | 語義碼和 latent 成對 | 前兩段有一個穩定權重之後 |
+第一條先建立伺服器上的 git。第二條留著，以後分支有新提交就推到這台。隧道是另一個本機端口，避免和現有面板衝突：
 
-聽感閘門仍然用第 004 首或 013117：原曲、當前基模、新權重。不好就停，不加步數。
+```
+.\open_panel_tunnel_34178.ps1
+```
 
-接下來三件並行的事：
+瀏覽器開 `http://127.0.0.1:8766`。現有這台仍是 `http://127.0.0.1:8765`。
 
-1. 這台機器把 ABC 轉完。
-2. 挑一台空的 8 卡，先跑一首全曲的語義碼加 latent，記下峰值顯存。通過後把其餘空機器按編號分片跑起來。
-3. 同時寫 8 卡樂譜訓練。資料側只要幾千首 ABC、歌詞和 style，就可以先於 12 萬首開跑。
+兩台都要寫機器編號，面板才對得上：
 
-這台 Mac 寫不了 V100 上的分片程式並當場跑。下一個要寫的程式是：全曲、按機器編號分片、寫完上傳、刪掉暫存 mp3。
+```
+echo node-34456 > /cache/yue2_panel/machine_id
+echo node-34178 > /cache/yue2_panel/machine_id
+```
 
-本次更新的文件：`public/panel_state.json`、`public/panel_flow.json`
+第一行在現有這台。第二行在新機器。新機器啟動面板：
+
+```
+PYTHONPATH=src python public/v100_panel.py
+```
+
+面板每 10 秒把本機 GPU 和正在跑的任務寫到 OBS 的 `yue2_machines/<機器編號>/status.json`。目前這頁的 GPU 區塊上方有機器按鈕，本機是即時 nvidia-smi，另一台顯示它最近一次上傳的狀態。
+
+權重不在 git 裡。從第一台複製到第二台的 `/cache/yue2_files/`：
+
+| 目錄 | 第二台現在要不要 |
+| --- | --- |
+| `MERT-v2-FullSong` | 要。抽語義碼用 |
+| `YuE2-Vae` | 要。抽 latent 用 |
+| `yue2-mothersuperior-realaudio-tokenizer-v4` | 要。v9 頭和 NAR LoRA |
+| `YuE2-3B` | 正式訓練前要。這次小測試不載入它 |
+| `SheetSage2` | 這台不轉 ABC 就先不要 |
+
+環境仍用現有的 PyTorch-2.0.0，不要升級 torch。新機器先不要啟動 32 進程轉譜，那份工作留在現有這台。
+
+本次更新的文件：`sync_to_linux_34178.ps1`、`watch_sync_to_linux_34178.ps1`、`open_panel_tunnel_34178.ps1`、`public/panel_machines.json`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
