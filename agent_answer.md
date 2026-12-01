@@ -1,3 +1,9 @@
+### [2026-12-01 16:04] 剩餘顯存測試通過，先不掃全量
+
+- **修改的文件**：`public/panel_state.json`
+- **核心邏輯**：30 秒音頻得到 750 個 v9 語義碼，10 秒得到 250 幀 VAE latent。峰值分別 3.70 和 1.09 GiB。轉譜未結束前不做 12 萬首。
+- **AI 備註**：警告是 PyTorch 的 nested tensor 和 weight_norm，不影響結果。
+
 ### [2026-12-01 15:52] 下一階段小測試，日誌 tokenizer 不能接
 
 - **修改的文件**：`public/suno12w_semantic_probe.py`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

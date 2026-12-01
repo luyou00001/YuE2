@@ -3,14 +3,15 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 15:52",
+  "updated": "2026-12-01 16:04",
   "progress": [
-    "日誌裡的 Open-Qwen-Music tokenizer 是另一套要 64 卡從頭訓練的碼本，不能接到 YuE2-3B。",
-    "下一階段小測試只在最空的卡上做 30 秒 v9 語義碼和 10 秒 VAE latent。",
-    "空閒不到 12GB 就會自己退出，不載入 3B。"
+    "剩餘顯存測試通過。GPU 2 空閒 16109 MiB。",
+    "30 秒得到 750 個語義碼，峰值 3.70 GiB。10 秒 latent 是 1×64×250，峰值 1.09 GiB。",
+    "轉譜還在跑。先不要用這條路徑掃 12 萬首。"
   ],
   "next": [
-    "面板載入後按「剩餘顯存語義測試」",
-    "看日誌裡的 probe_gpu、semantic_frames、latent_shape、peak"
+    "讓 SheetSage 繼續轉 ABC",
+    "打開對聽，比較 013117 原曲和 v9 往返",
+    "轉譜結束後再批量抽全曲語義碼和 latent"
   ]
 }
