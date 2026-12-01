@@ -98,15 +98,16 @@ def git_text(args):
 
 
 def listen_targets():
-    pointer = Path("/cache/yue2_outputs/suno_prep/004/audio.path")
-    original = Path(pointer.read_text(encoding="utf-8").strip()) if pointer.is_file() else pointer
-    base = Path("/cache/yue2_outputs/suno_free/suno_004_free/audio.mp3")
-    updated = Path("/cache/yue2_outputs/suno_free/suno_004_fit32/audio.mp3")
-    rows = [
-        ("original", "004 原曲", original),
-        ("base", "004 基模", base),
-        ("fit32", "004 新權重", updated),
-    ]
+    rows = []
+    heard = narrative().get("listen_done") and narrative().get("fit32_listen_done")
+    if not heard:
+        pointer = Path("/cache/yue2_outputs/suno_prep/004/audio.path")
+        original = Path(pointer.read_text(encoding="utf-8").strip()) if pointer.is_file() else pointer
+        rows.extend((
+            ("original", "004 原曲", original),
+            ("base", "004 基模", Path("/cache/yue2_outputs/suno_free/suno_004_free/audio.mp3")),
+            ("fit32", "004 新權重", Path("/cache/yue2_outputs/suno_free/suno_004_fit32/audio.mp3")),
+        ))
     probe = Path("/cache/yue2_outputs/suno12w_one/suno_cn_013117_0")
     if (probe / "audio.mp3").is_file() or (probe / "source.mp3").is_file():
         rows.append(("v9src", "013117 原曲", probe / "source.mp3"))
@@ -190,16 +191,22 @@ def log_rows():
 
 def status_payload():
     try:
+        job_id = observed_job()
         with LOCK:
-            running = None if CURRENT["job"] is None else {
-                "id": CURRENT["job"],
-                "log": CURRENT["log"],
-                "started": CURRENT["started"],
-                "exit": CURRENT["exit"],
-            }
+            owned = CURRENT["job"]
             finished_id = CURRENT.get("finished_id")
             finished_exit = CURRENT["exit"]
             finished_log = CURRENT["log"]
+            running = None
+            if job_id and owned:
+                running = {
+                    "id": owned,
+                    "log": CURRENT["log"],
+                    "started": CURRENT["started"],
+                    "exit": CURRENT["exit"],
+                }
+            elif job_id:
+                running = {"id": job_id, "log": None, "started": None, "exit": None}
         dirty = [line for line in git_text(["status", "--porcelain"]).splitlines() if line.strip()]
         task_html, visible_jobs = pipeline_view()
         sync_head, sync_steps = sync_parts()
@@ -398,13 +405,34 @@ def live_text():
     return "\n".join(lines)
 
 
+def sheetsage_pids():
+    try:
+        completed = subprocess.run(
+            ["pgrep", "-f", "[s]uno12w_sheetsage.py"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, timeout=2, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [int(line) for line in completed.stdout.splitlines() if line.strip().isdigit()]
+
+
+def observed_job():
+    with LOCK:
+        job = CURRENT["job"]
+    if job:
+        return job
+    if sheetsage_pids():
+        return "sheetsage_12w"
+    return None
+
+
 def watch_git():
     global RESTART
     while True:
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or not START_HEAD:
+        if busy or sheetsage_pids() or not START_HEAD:
             continue
         head = git_text(["rev-parse", "HEAD"])
         if head and head != START_HEAD:
@@ -451,7 +479,24 @@ def stop_job():
         pid = CURRENT.get("pid")
         job = CURRENT.get("job")
     if proc is None or pid is None:
-        return 409, {"error": "no job"}
+        pids = sheetsage_pids()
+        if not pids:
+            return 409, {"error": "no job"}
+        for child in pids:
+            try:
+                os.kill(child, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        for _ in range(20):
+            if not sheetsage_pids():
+                break
+            time.sleep(0.25)
+        for child in sheetsage_pids():
+            try:
+                os.kill(child, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        return 200, {"stopped": "sheetsage_12w"}
     try:
         os.killpg(pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -488,8 +533,8 @@ def start_job(job_id):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
     with LOCK:
-        if CURRENT["job"] is not None:
-            return 409, {"error": "a job is already running", "job": CURRENT["job"]}
+        if CURRENT["job"] is not None or sheetsage_pids():
+            return 409, {"error": "a job is already running", "job": CURRENT["job"] or "sheetsage_12w"}
         log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_{job_id}.log"
         CURRENT["job"] = job_id
         CURRENT["log"] = log_name
@@ -1460,7 +1505,7 @@ def optional_blocks(data):
             '<div class="listen-bar"><button id="view-mode" class="ghost" type="button">圖形：波形</button>'
             '<button id="spec-mode" class="ghost" type="button">寬度：等寬</button>'
             '<span class="meter" id="spec-note">三條波形使用相同寬度</span></div>'
-            '<p class="meter">004 的三份對聽已完成。013117 的原曲和 v9 往返也在這裡，需要時再打開。</p>'
+            '<p class="meter">013117 的原曲和 v9 往返。004 的三份對聽已從頁面拿掉。</p>'
             f'<div class="players" id="players">{render_players(data.get("artifacts") or [])}</div>'
             "</details>"
         )
@@ -1937,8 +1982,7 @@ def running_detail(task_id):
 
 
 def pipeline_view():
-    with LOCK:
-        running = CURRENT["job"]
+    running = observed_job()
     cards = []
     visible = []
     started = False

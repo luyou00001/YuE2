@@ -1,3 +1,9 @@
+### [2026-12-01 14:05] 轉譜不是開源 tokenizer，對聽和按鈕分開
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：現在批量跑的是 SheetSage。004 對聽從頁面移除。面板重開後若還偵測到轉譜進程，就顯示正在進行，不再給執行按鈕。
+- **AI 備註**：開源 v9 只用過 013117 那一次往返。那兩條播放器還留著。
+
 ### [2026-12-01 11:39] 轉譜期間先聽 v9 往返
 
 - **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`
