@@ -3,14 +3,14 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 17:15",
+  "updated": "2026-12-01 17:26",
   "progress": [
-    "兩個 set_machine_id 腳本都在公司電腦跑，各自登入對應伺服器。",
-    "只開 http://127.0.0.1:8765。任務欄上方列出每台機器正在做的事。",
-    "8766 不用開。新機器只要在本機跑面板，狀態會上傳。"
+    "公司電腦用 stop_panel_tunnels.ps1 關掉 8765 和 8766，再只開 8765。",
+    "殺死進程和重跑改成同一行、間距 8px。",
+    "GPU 名稱縮成 V100，一行顯示。"
   ],
   "next": [
-    "在公司電腦依次跑 set_machine_id_34456.ps1 和 set_machine_id_34178.ps1",
-    "兩台都重開面板進程，瀏覽器只留 8765"
+    "在公司電腦跑 .\\stop_panel_tunnels.ps1",
+    "再跑 .\\open_panel_tunnel.ps1，瀏覽器開 8765"
   ]
 }

@@ -869,8 +869,13 @@ PAGE = """<!DOCTYPE html>
   .logpick { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
   #machine-work { display:flex; flex-direction:column; gap:6px; margin:0 0 10px; }
   .machine-row { display:flex; justify-content:space-between; gap:8px; width:100%; text-align:left; border-radius:10px; background:#efeae2; color:var(--ink); }
+  .machine-row span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .machine-row.on { background:var(--accent); color:white; }
+  #job-controls, .task-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #job-controls { margin:0 0 8px; }
   #job-controls:empty { display:none; }
+  .task-actions { padding:0 14px 12px; }
+  #job-controls button, .task-actions button { margin:0; }
   .job { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
   .job p { color:var(--muted); margin-top:4px; }
   table { width:100%; border-collapse:collapse; }
@@ -893,7 +898,7 @@ PAGE = """<!DOCTYPE html>
   .gpu { background:#f7f4ee; border-radius:12px; padding:10px; display:grid; gap:6px; min-width:0; }
   .gpu strong { font-size:14px; }
   .gpu span, .gpu small { color:var(--muted); font-size:12px; line-height:1.35; }
-  .gpu span { display:block; max-height:2.7em; overflow:hidden; }
+  .gpu span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:none; }
   .bar { height:8px; background:#e4ddd2; border-radius:99px; overflow:hidden; }
   .bar > div { height:100%; background:#0f6e56; }
   .bar.mem > div { background:#1d4e89; }
@@ -905,7 +910,7 @@ PAGE = """<!DOCTYPE html>
   .task-card { border:1px solid; border-radius:14px; padding:0; margin:0; display:block; }
   .task-card > summary { cursor:pointer; padding:12px 14px; }
   .task-card > p { margin:0; padding:0 14px 14px; color:var(--muted); }
-  .task-card > button { margin:0 14px 14px; }
+  .task-card > .task-actions { margin:0; }
   .task-label { font:700 12px/1 sans-serif; letter-spacing:.04em; margin-right:6px; }
   .task-ready { background:#e7f6ef; border-color:#0f6e56; }
   .task-running { background:#e8f1fb; border-color:#1d4e89; }
@@ -2260,7 +2265,7 @@ def task_card(state, label, title, detail, button=None):
     if state == "running":
         stop_name = button["id"] if button else "1"
         actions.append(f'<button data-stop="{html.escape(stop_name)}" class="ghost" type="button">殺死進程</button>')
-    action = "".join(actions)
+    action = f'<div class="task-actions">{"".join(actions)}</div>' if actions else ""
     open_attr = "" if state == "done" else " open"
     return (
         f'<details class="task-card task-{state}"{open_attr}>'
@@ -2480,6 +2485,14 @@ def copy_log_visible():
     return running is not None or exit_code is not None
 
 
+def short_gpu_name(name):
+    text = str(name or "")
+    for token in ("V100", "A100", "A800", "H800"):
+        if token in text:
+            return token
+    return text[:10]
+
+
 def render_gpus(rows):
     if not rows:
         return "<p>沒有讀到 nvidia-smi</p>"
@@ -2494,7 +2507,7 @@ def render_gpus(rows):
             mem_text = f'{gpu["memory_used"]}/{gpu["memory_total"]} MiB'
         cards.append(
             f'<div class="gpu"><strong>GPU {html.escape(gpu["index"])}</strong>'
-            f'<span>{html.escape(gpu["name"])}</span>'
+            f'<span>{html.escape(short_gpu_name(gpu["name"]))}</span>'
             f'<div class="bar"><div style="width:{util}%"></div></div><small>利用率 {util}%</small>'
             f'<div class="bar mem"><div style="width:{mem_pct}%"></div></div>'
             f'<small>顯存 {html.escape(mem_text)}</small></div>'

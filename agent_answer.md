@@ -1,3 +1,9 @@
+### [2026-12-01 17:26] 關掉本機隧道，收緊任務按鈕和 GPU 名稱
+
+- **修改的文件**：`stop_panel_tunnels.ps1`、`public/v100_panel.py`、`public/panel_machines.json`、`public/panel_state.json`
+- **核心邏輯**：8765 和 8766 是公司電腦上的隧道。用 stop_panel_tunnels.ps1 停掉後只重開 8765。任務按鈕改成一行間距 8px，GPU 名稱縮成 V100。
+- **AI 備註**：這個腳本不停伺服器上的轉譜。
+
 ### [2026-12-01 17:15] 兩個編號腳本都在公司電腦跑，只留 8765
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
