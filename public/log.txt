@@ -1,2 +1,23 @@
-ssh://ma-user@10.155.175.163:34178
-秘鑰路徑：C:\Users\c00871154\.ssh\hk-develop.pem
+(base) PS D:\linux_output\AI_MUSIC\YuE2> .\open_panel_tunnel.ps1
+Tunnel is running in the background, pid 21828.
+This window is still your PC. Open http://127.0.0.1:8765
+Stop it with: Stop-Process -Id 21828
+(base) PS D:\linux_output\AI_MUSIC\YuE2> .\open_panel_tunnel_34178.ps1
+127.0.0.1:8766 is already open. Use http://127.0.0.1:8766
+(base) PS D:\linux_output\AI_MUSIC\YuE2> echo node-34456 > /cache/yue2_panel/machine_id
+out-file : Could not find a part of the path 'D:\cache\yue2_panel\machine_id'.
+At line:1 char:1
++ echo node-34456 > /cache/yue2_panel/machine_id
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OpenError: (:) [Out-File], DirectoryNotFoundException
+    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
+
+(base) PS D:\linux_output\AI_MUSIC\YuE2> echo node-34178 > /cache/yue2_panel/machine_id
+out-file : Could not find a part of the path 'D:\cache\yue2_panel\machine_id'.
+At line:1 char:1
++ echo node-34178 > /cache/yue2_panel/machine_id
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OpenError: (:) [Out-File], DirectoryNotFoundException
+    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
+
+(base) PS D:\linux_output\AI_MUSIC\YuE2>
