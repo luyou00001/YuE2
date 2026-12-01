@@ -3,14 +3,14 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 17:26",
+  "updated": "2026-12-01 17:34",
   "progress": [
-    "公司電腦用 stop_panel_tunnels.ps1 關掉 8765 和 8766，再只開 8765。",
-    "殺死進程和重跑改成同一行、間距 8px。",
-    "GPU 名稱縮成 V100，一行顯示。"
+    "stop_panel_tunnels.ps1 會停本機隧道和兩台伺服器上的面板，不停轉譜。",
+    "open_panel_tunnel.ps1 會在兩台重開面板，只開本機 8765，並在終端刷新 GET 狀態。",
+    "GPU 標題改成一行 GPU 0: Tesla ...，間距收小以便 8 張卡一頁看完。"
   ],
   "next": [
-    "在公司電腦跑 .\\stop_panel_tunnels.ps1",
-    "再跑 .\\open_panel_tunnel.ps1，瀏覽器開 8765"
+    "在公司電腦先跑 .\\stop_panel_tunnels.ps1",
+    "再跑 .\\open_panel_tunnel.ps1，看兩台 GET 是否為 200"
   ]
 }

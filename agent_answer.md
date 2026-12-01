@@ -1,3 +1,9 @@
+### [2026-12-01 17:34] 開關腳本遠端重啟面板，GPU 標題改成一行
+
+- **修改的文件**：`stop_panel_tunnels.ps1`、`open_panel_tunnel.ps1`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：停止腳本關掉本機 8765、8766 和兩台伺服器上的面板進程。開啟腳本在兩台重開面板，只開本機 8765，並用一行刷新兩台 GET 狀態。GPU 卡片改成一行標題並縮小間距。
+- **AI 備註**：Ctrl+C 只停公司電腦上的狀態迴圈和隧道，不停遠端面板，也不停轉譜。
+
 ### [2026-12-01 17:26] 關掉本機隧道，收緊任務按鈕和 GPU 名稱
 
 - **修改的文件**：`stop_panel_tunnels.ps1`、`public/v100_panel.py`、`public/panel_machines.json`、`public/panel_state.json`

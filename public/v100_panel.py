@@ -894,14 +894,13 @@ PAGE = """<!DOCTYPE html>
   .q { padding:12px 0; border-top:1px solid var(--line); }
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
-  .gpus { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
-  .gpu { background:#f7f4ee; border-radius:12px; padding:10px; display:grid; gap:6px; min-width:0; }
-  .gpu strong { font-size:14px; }
-  .gpu span, .gpu small { color:var(--muted); font-size:12px; line-height:1.35; }
-  .gpu span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-height:none; }
-  .bar { height:8px; background:#e4ddd2; border-radius:99px; overflow:hidden; }
-  .bar > div { height:100%; background:#0f6e56; }
-  .bar.mem > div { background:#1d4e89; }
+  .gpus { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; align-content:start; }
+  .gpu { background:#f7f4ee; border-radius:10px; padding:6px 8px; display:grid; gap:2px; min-width:0; }
+  .gpu strong { font-size:12px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .gpu small { color:var(--muted); font-size:11px; line-height:1.15; }
+  .gpu .bar { height:6px; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
+  .gpu .bar > div { height:100%; background:#0f6e56; }
+  .gpu .bar.mem > div { background:#1d4e89; }
   .side > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
   .side > details.block > summary { flex:none; }
   .side > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
@@ -2485,14 +2484,6 @@ def copy_log_visible():
     return running is not None or exit_code is not None
 
 
-def short_gpu_name(name):
-    text = str(name or "")
-    for token in ("V100", "A100", "A800", "H800"):
-        if token in text:
-            return token
-    return text[:10]
-
-
 def render_gpus(rows):
     if not rows:
         return "<p>沒有讀到 nvidia-smi</p>"
@@ -2506,8 +2497,7 @@ def render_gpus(rows):
             util, mem_pct = 0, 0
             mem_text = f'{gpu["memory_used"]}/{gpu["memory_total"]} MiB'
         cards.append(
-            f'<div class="gpu"><strong>GPU {html.escape(gpu["index"])}</strong>'
-            f'<span>{html.escape(short_gpu_name(gpu["name"]))}</span>'
+            f'<div class="gpu"><strong>GPU {html.escape(str(gpu["index"]))}: {html.escape(str(gpu["name"]))}</strong>'
             f'<div class="bar"><div style="width:{util}%"></div></div><small>利用率 {util}%</small>'
             f'<div class="bar mem"><div style="width:{mem_pct}%"></div></div>'
             f'<small>顯存 {html.escape(mem_text)}</small></div>'
