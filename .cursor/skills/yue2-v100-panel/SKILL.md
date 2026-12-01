@@ -39,5 +39,5 @@ description: >-
 - `show_listen` 和 `show_questions` 為 false 時不要畫出對聽和選擇題。
 - 批量轉譜是 8 張 GPU、每張 4 個行程，共 32 個。失敗寫入 `failures.tsv` 並繼續。每寫完一首 ABC 就上傳到 `s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc`，然後刪掉 `/cache` 裡的那個 mp3。OBS 上的原曲不要刪。
 - 批量轉譜的進度條放在目前進度裡，用已寫出的 ABC 數除以索引總數。計數最多每 15 秒掃一次目錄。
-- GPU 區塊用機器按鈕切換。本機讀 nvidia-smi。其他機器讀 OBS 上的 `yue2_machines/<id>/status.json`，由該機器的面板每 10 秒上傳。機器編號寫在 `/cache/yue2_panel/machine_id`。
+- 只開一個瀏覽器端口 8765，連到第一台。其他機器只在本機跑面板以便上傳狀態，不要再為每台開 8766、8767。任務欄上方列出每台機器正在做的事，點一下同時切換 GPU。
 - 轉譜還在時可以另開「剩餘顯存語義測試」。它只使用最空那張卡、且空閒至少 12GB，進程上限是空閒顯存的七成。不要載入 YuE2-3B，也不要因此停掉轉譜。

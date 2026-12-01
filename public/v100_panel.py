@@ -220,6 +220,12 @@ def machine_id():
 def machine_record(snapshot, local=False):
     gpus = snapshot.get("gpus") or []
     job = snapshot.get("job") or "idle"
+    job_label = {
+        "idle": "閒置",
+        "sheetsage_12w": "批量轉譜",
+        "semantic_probe": "語義測試",
+        "尚未回報": "尚未回報",
+    }.get(job, job)
     stamp = snapshot.get("time") or ""
     mark = job + "|" + stamp + "|" + ",".join(
         f'{gpu.get("index")}:{gpu.get("memory_used")}:{gpu.get("util")}' for gpu in gpus)
@@ -230,7 +236,8 @@ def machine_record(snapshot, local=False):
         "local": local,
         "mark": mark,
         "html": render_gpus(gpus),
-        "note": f"{label}  {stamp}  {job}",
+        "note": f"{label}  {stamp}  {job_label}",
+        "job_label": job_label,
     }
 
 
@@ -860,7 +867,9 @@ PAGE = """<!DOCTYPE html>
   .reply.md pre { margin:0 0 12px; }
   .reply.md pre code { display:block; white-space:pre-wrap; background:transparent; color:inherit; padding:0; }
   .logpick { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
-  #job-controls { display:flex; gap:8px; margin:0 0 8px; }
+  #machine-work { display:flex; flex-direction:column; gap:6px; margin:0 0 10px; }
+  .machine-row { display:flex; justify-content:space-between; gap:8px; width:100%; text-align:left; border-radius:10px; background:#efeae2; color:var(--ink); }
+  .machine-row.on { background:var(--accent); color:white; }
   #job-controls:empty { display:none; }
   .job { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
   .job p { color:var(--muted); margin-top:4px; }
@@ -1006,6 +1015,7 @@ PAGE = """<!DOCTYPE html>
   <aside class="side">
   <details class="block" open data-fold="task">
     <summary>任務</summary>
+    <div id="machine-work"></div>
     <div id="job-controls"></div>
     <div id="task-board">__TASKS__</div>
     <button id="copy-task-log" type="button" __COPYLOG__>複製目前日誌</button>
@@ -1127,6 +1137,16 @@ function paintGpus(data) {
     box.innerHTML = current.html || "<p>沒有讀到 nvidia-smi</p>";
   }
   if (note) note.textContent = current.note || "";
+  const work = document.getElementById("machine-work");
+  if (work) {
+    const rows = machines.map(item =>
+      `<button type="button" class="machine-row ${item.id === gpuPage ? "on" : ""}" data-gpu-page="${esc(item.id)}"><span>${esc(item.label)}</span><span>${esc(item.job_label || item.note || "")}</span></button>`
+    ).join("");
+    if (work.dataset.mark !== rows) {
+      work.dataset.mark = rows;
+      work.innerHTML = rows;
+    }
+  }
 }
 function renderFlows(payload) {
   const labels = { done: "已完成", current: "目前", later: "之後", blocked: "受阻" };
@@ -1256,11 +1276,25 @@ if (gpuFold) gpuFold.addEventListener("click", event => {
   gpuPage = page.dataset.gpuPage;
   const host = document.getElementById("gpu-switch");
   const box = document.getElementById("gpus");
+  const work = document.getElementById("machine-work");
   if (host) host.dataset.mark = "";
   if (box) box.dataset.mark = "";
+  if (work) work.dataset.mark = "";
   if (lastStatus) paintGpus(lastStatus);
 });
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
+  const page = event.target.closest("button[data-gpu-page]");
+  if (page) {
+    gpuPage = page.dataset.gpuPage;
+    const host = document.getElementById("gpu-switch");
+    const box = document.getElementById("gpus");
+    const work = document.getElementById("machine-work");
+    if (host) host.dataset.mark = "";
+    if (box) box.dataset.mark = "";
+    if (work) work.dataset.mark = "";
+    if (lastStatus) paintGpus(lastStatus);
+    return;
+  }
   const stop = event.target.closest("button[data-stop]");
   const rerun = event.target.closest("button[data-rerun]");
   const button = event.target.closest("button[data-job]");

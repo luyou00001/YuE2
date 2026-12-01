@@ -1,3 +1,9 @@
+### [2026-12-01 17:15] 兩個編號腳本都在公司電腦跑，只留 8765
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：set_machine_id 腳本在 Windows 倉庫目錄執行，用 SSH 寫到對應伺服器。瀏覽器只開 8765。任務欄上方列出每台機器的工作，點一下切換 GPU。
+- **AI 備註**：8766 不必開。第二台仍要在伺服器上跑面板，否則狀態是尚未回報。
+
 ### [2026-12-01 17:08] 8765 看總覽，機器編號要在伺服器上寫
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`set_machine_id_34456.ps1`、`set_machine_id_34178.ps1`
