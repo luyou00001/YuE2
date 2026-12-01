@@ -1,3 +1,9 @@
+### [2026-12-01 11:39] 轉譜期間先聽 v9 往返
+
+- **修改的文件**：`public/panel_state.json`、`public/panel_flow.json`
+- **核心邏輯**：這週 GPU 在轉 ABC。開源 tokenizer 能做的驗證是聽已經生成的 013117 原曲和往返。不要再跑第二個占顯存的任務。
+- **AI 備註**：MERT 連續特徵不必存。語義碼和 VAE latent 等轉譜結束後同一輪抽出。
+
 ### [2026-12-01 11:31] Ctrl+C 只讓面板忘掉任務
 
 - **修改的文件**：`public/panel_state.json`
