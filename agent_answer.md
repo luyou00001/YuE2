@@ -1,3 +1,9 @@
+### [2026-12-01 10:53] 日誌只顯示末尾，下一輪再抽語義碼
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：畫面和輪詢只讀日誌檔尾 64KB、最後 200 行。SheetSage 這一週只留下 ABC。MERT 連續特徵不必存，下一輪用同一首 mp3 抽 v9 語義碼和 VAE latent。
+- **AI 備註**：8 張卡正在轉譜，不要再開第二個 GPU 任務。
+
 ### [2026-11-30 18:19] 任務可殺死重跑，轉譜改 32 進程邊傳邊上傳
 
 - **修改的文件**：`public/v100_panel.py`、`public/suno12w_sheetsage.py`、`public/panel_state.json`、`public/panel_flow.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

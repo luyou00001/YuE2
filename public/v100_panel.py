@@ -23,6 +23,8 @@ STATE_PATH = ROOT / "public" / "panel_state.json"
 FLOW_PATH = ROOT / "public" / "panel_flow.json"
 QUESTION_PATH = ROOT / "public" / "panel_questions.json"
 LOG_DIR = Path("/cache/yue2_panel/logs") if Path("/cache").is_dir() else ROOT / "public" / "_panel_logs"
+LOG_TAIL_BYTES = 64 * 1024
+LOG_TAIL_LINES = 200
 HOST = "127.0.0.1"
 PORT = 8765
 
@@ -289,13 +291,41 @@ def run_detail():
     return f"正在跑 {job}　{latest}"
 
 
-def read_log(name):
+def read_log_view(name):
     if not name:
         return None
     target = LOG_DIR / Path(name).name
     if target.suffix != ".log" or not target.is_file():
         return None
-    return target.read_text(encoding="utf-8", errors="replace")
+    size = target.stat().st_size
+    with target.open("rb") as handle:
+        if size > LOG_TAIL_BYTES:
+            handle.seek(size - LOG_TAIL_BYTES)
+            raw = handle.read()
+            cut = raw.find(b"\n")
+            if cut >= 0:
+                raw = raw[cut + 1:]
+            truncated = True
+        else:
+            raw = handle.read()
+            truncated = False
+    lines = raw.decode("utf-8", errors="replace").splitlines()
+    if len(lines) > LOG_TAIL_LINES:
+        lines = lines[-LOG_TAIL_LINES:]
+        truncated = True
+    return {
+        "text": "\n".join(lines),
+        "bytes": size,
+        "lines": len(lines),
+        "truncated": truncated,
+    }
+
+
+def read_log(name):
+    view = read_log_view(name)
+    if view is None:
+        return None
+    return view["text"]
 
 
 def gpu_rows():
@@ -689,6 +719,7 @@ PAGE = """<!DOCTYPE html>
       <button id="copy" type="button">複製完整日誌</button>
       <span id="copy-note" class="meter"></span>
     </div>
+    <p id="log-limit" class="meter"></p>
     <pre id="logtext">還沒有日誌</pre>
   </details>
   </div>
@@ -822,6 +853,14 @@ async function showLog(name, bytes) {
   const response = await fetch("/api/log/" + encodeURIComponent(name));
   const payload = await response.json();
   document.getElementById("logtext").textContent = payload.text || "";
+  const limit = document.getElementById("log-limit");
+  if (limit) {
+    const shown = payload.lines || 0;
+    const total = payload.bytes || 0;
+    limit.textContent = payload.truncated
+      ? "只顯示最後 " + shown + " 行，全文 " + (total / (1024 * 1024)).toFixed(1) + " MB"
+      : "";
+  }
 }
 async function copyLog() {
   const text = document.getElementById("logtext").textContent;
@@ -2224,11 +2263,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_audio(chosen[2])
             return
         if path.startswith("/api/log/"):
-            text = read_log(path[len("/api/log/"):])
-            if text is None:
+            view = read_log_view(path[len("/api/log/"):])
+            if view is None:
                 self.send_json(404, {"error": "log not found"})
                 return
-            self.send_json(200, {"text": text})
+            self.send_json(200, view)
             return
         self.send_json(404, {"error": "not found"})
 
