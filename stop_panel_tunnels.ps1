@@ -21,9 +21,7 @@ $servers = @(
     @{ Name = "34456"; Key = "C:/Users/c00871154/.ssh/Saxphone.pem"; Port = "34456" },
     @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178" }
 )
-$kill = @'
-ps -eo pid,args | awk '/v100_panel.py/ && !/awk/ {print $1}' | xargs -r kill
-'@
+$kill = 'ps -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill'
 foreach ($server in $servers) {
     ssh -i $server.Key -p $server.Port -o StrictHostKeyChecking=no -o ConnectTimeout=8 "ma-user@10.155.175.163" $kill
     if ($LASTEXITCODE -eq 0) {

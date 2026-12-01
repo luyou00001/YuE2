@@ -3,14 +3,14 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 17:34",
+  "updated": "2026-12-01 17:45",
   "progress": [
-    "stop_panel_tunnels.ps1 會停本機隧道和兩台伺服器上的面板，不停轉譜。",
-    "open_panel_tunnel.ps1 會在兩台重開面板，只開本機 8765，並在終端刷新 GET 狀態。",
-    "GPU 標題改成一行 GPU 0: Tesla ...，間距收小以便 8 張卡一頁看完。"
+    "open_panel_tunnel.ps1 的遠端指令改成單行，避免 Windows CRLF 把路徑變成 YuE2\\r。",
+    "兩台 GET 狀態留在同一行，200 綠色，其他紅色，時間原地跳。",
+    "Ctrl+C 只停這個終端，本機隧道和遠端面板繼續跑，轉譜不停。"
   ],
   "next": [
-    "在公司電腦先跑 .\\stop_panel_tunnels.ps1",
-    "再跑 .\\open_panel_tunnel.ps1，看兩台 GET 是否為 200"
+    "公司電腦先 git pull，再跑 .\\open_panel_tunnel.ps1",
+    "同一行變成兩台 GET 200 後，用 http://127.0.0.1:8765 看面板"
   ]
 }

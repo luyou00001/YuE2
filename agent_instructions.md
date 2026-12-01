@@ -1,16 +1,15 @@
-# 在公司電腦重開兩台面板
+# 面板重啟失敗的原因
 
-在 `D:\linux_output\AI_MUSIC\YuE2` 先停再開：
+`open_panel_tunnel.ps1` 把多行 bash 傳給伺服器。公司電腦的腳本是 CRLF，bash 收到的路徑是 `/home/ma-user/work/YuE2\r`，所以兩台面板都沒有啟動，GET 一直是 fail。curl 的連線錯誤又直接印出來，狀態行就被往下推。
+
+遠端開關指令改成單行。檢查時不再印 curl 錯誤。終端會像 git watch 一樣停在同一行，時間原地跳：200 是綠色，其他狀態是紅色。
+
+在 `D:\linux_output\AI_MUSIC\YuE2` 先拉這次更新，再跑：
 
 ```
-.\stop_panel_tunnels.ps1
 .\open_panel_tunnel.ps1
 ```
 
-第一條關掉本機的 8765 和 8766，並登入兩台 V100，只停掉 `public/v100_panel.py`。轉譜不會停。
+同一行變成 `34456 GET 200 | 34178 GET 200` 之後，打開 `http://127.0.0.1:8765`。Ctrl+C 只停這個終端，本機隧道和兩台面板繼續跑，轉譜也不停。
 
-第二條在兩台重新啟動面板，只開本機隧道 `http://127.0.0.1:8765`，然後這個終端會停在一行狀態上，時間每 3 秒跳一次，例如 `34456 GET 200 | 34178 GET 200`。Ctrl+C 只停這個終端和本機隧道，遠端面板繼續跑。
-
-GPU 卡片標題改成一行 `GPU 0: Tesla ...`，放不下的型號用省略號。利用率和顯存的間距收小，讓 8 張卡在這一欄裡看完。
-
-本次更新的文件：`stop_panel_tunnels.ps1`、`open_panel_tunnel.ps1`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -1,3 +1,9 @@
+### [2026-12-01 17:45] 修面板重啟的換行 bug，狀態改成同一行顏色
+
+- **修改的文件**：`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：Windows 的 CRLF 讓 bash 讀到 `YuE2\r`，面板沒啟動，curl 錯誤又把終端一行行往下推。遠端指令改成單行，狀態用綠色 200、紅色失敗留在同一行。
+- **AI 備註**：先在公司電腦 git pull，再跑 `.\open_panel_tunnel.ps1`。Ctrl+C 不停隧道、遠端面板和轉譜。
+
 ### [2026-12-01 17:34] 開關腳本遠端重啟面板，GPU 標題改成一行
 
 - **修改的文件**：`stop_panel_tunnels.ps1`、`open_panel_tunnel.ps1`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
