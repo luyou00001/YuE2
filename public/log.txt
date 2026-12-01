@@ -1,1 +1,11 @@
-https://github.com/biang15343100-source/Open-Qwen-Music/blob/main/docs/training/tokenizer.md
+job semantic_probe
+probe_gpu=2 free_mib=16109
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/transformer.py:306: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  warnings.warn(f"enable_nested_tensor is True, but self.use_nested_tensor is False because {why_not_sparsity_fast_path}")
+semantic_frames=750 semantic_min=77 semantic_max=32765
+semantic_peak_gib=3.70
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/utils/weight_norm.py:28: UserWarning: torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.
+  warnings.warn("torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.")
+latent_shape=(1, 64, 250)
+latent_peak_gib=1.09
+probe_done
