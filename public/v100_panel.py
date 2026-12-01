@@ -78,6 +78,7 @@ JOBS = {
 
 LOCK = threading.Lock()
 CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None}
+SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -232,6 +233,7 @@ def status_payload():
             "tree_mark": tree_mark,
             "tree_count": tree_count,
             "run_detail": run_detail(),
+            "sheetsage": sheetsage_progress(),
             "finished_job": None if running else finished_id,
             "finished_title": "" if running else (JOBS.get(finished_id) or {}).get("title", ""),
             "finished_exit": None if running else finished_exit,
@@ -260,6 +262,7 @@ def status_payload():
             "tree_mark": "",
             "tree_count": "",
             "run_detail": "",
+            "sheetsage": None,
             "finished_job": None,
             "finished_title": "",
             "finished_exit": None,
@@ -403,6 +406,34 @@ def live_text():
             f"GPU {gpu['index']} {gpu['name']}  顯存 {gpu['memory_used']}/{gpu['memory_total']} MiB  利用率 {gpu['util']}%"
         )
     return "\n".join(lines)
+
+
+def sheetsage_progress():
+    now = time.time()
+    if now - SHEETSAGE_PROGRESS["at"] < 15:
+        return {key: SHEETSAGE_PROGRESS[key] for key in ("done", "total", "failed")}
+    out = Path("/cache/yue2_outputs/suno12w_abc")
+    index = Path("/cache/yue2_outputs/suno12w_index/paths.tsv")
+    total = 116122
+    done = SHEETSAGE_PROGRESS["done"]
+    failed = SHEETSAGE_PROGRESS["failed"]
+    try:
+        if index.is_file():
+            with index.open("rb") as handle:
+                total = sum(1 for line in handle if line.strip()) or total
+        counted = 0
+        if out.is_dir():
+            for _root, _dirs, files in os.walk(out):
+                counted += sum(name.endswith(".abc") for name in files)
+            done = counted
+        fail_path = out / "failures.tsv"
+        if fail_path.is_file():
+            with fail_path.open("rb") as handle:
+                failed = sum(1 for line in handle if line.strip())
+    except OSError:
+        pass
+    SHEETSAGE_PROGRESS.update(at=now, done=done, total=total, failed=failed)
+    return {key: SHEETSAGE_PROGRESS[key] for key in ("done", "total", "failed")}
 
 
 def sheetsage_pids():
@@ -569,6 +600,8 @@ PAGE = """<!DOCTYPE html>
   .step-list { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
   .step-list li { background:#fffdf9; border-radius:8px; padding:7px 10px; }
   .run-live { margin-top:8px; color:var(--muted); }
+  .bar { height:10px; background:#e6e0d6; border-radius:999px; overflow:hidden; margin-top:8px; }
+  .bar > span { display:block; height:100%; background:var(--accent); }
   #copy-note { margin:0; }
   @media (max-width: 900px) {
     .layout { grid-template-columns:1fr; }
@@ -852,6 +885,18 @@ async function copyAnswers() {
 }
 const copyAnswersButton = document.getElementById("copy-answers");
 if (copyAnswersButton) copyAnswersButton.onclick = copyAnswers;
+function paintSheetsage(info) {
+  const bar = document.getElementById("sheetsage-bar");
+  if (!bar) return;
+  if (!info || !info.total) { bar.hidden = true; return; }
+  const pct = Math.max(0, Math.min(100, info.done * 100 / info.total));
+  const width = pct.toFixed(1);
+  const text = info.done + " / " + info.total + "（" + width + "%）失敗 " + (info.failed || 0);
+  bar.hidden = false;
+  if (bar.dataset.text === text) return;
+  bar.dataset.text = text;
+  bar.innerHTML = '<div class="bar"><span style="width:' + width + '%"></span></div><p class="meter">' + esc(text) + "</p>";
+}
 function renderFlows(payload) {
   const labels = { done: "已完成", current: "目前", later: "之後", blocked: "受阻" };
   const flows = (payload && payload.flows) || [];
@@ -1032,6 +1077,7 @@ function applyStatus(data) {
   if (note) note.textContent = "";
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
+  paintSheetsage(data.sheetsage);
   const board = document.getElementById("task-board");
   if (board && data.task_html && data.task_html !== taskSig) {
     taskSig = data.task_html;
@@ -2226,7 +2272,8 @@ def render_flows(payload, progress=None):
                 extra = (
                     '<div class="step-split"><div><p class="meter">目前進度</p>'
                     + '<ul class="step-list">' + render_items(progress or []) + "</ul>"
-                    + '<p id="run-live" class="run-live"></p></div><div><p class="meter">下一步</p>'
+                    + '<p id="run-live" class="run-live"></p>'
+                    + '<div id="sheetsage-bar" hidden></div></div><div><p class="meter">下一步</p>'
                     + '<ul class="step-list">' + render_items(stage.get("next") or []) + "</ul>"
                     + "</div></div>"
                 )

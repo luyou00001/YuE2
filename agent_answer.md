@@ -1,3 +1,9 @@
+### [2026-12-01 15:26] 批量轉譜加上進度條
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：進度用已寫出的 `.abc` 數除以索引總數，顯示在目前進度。目錄最多 15 秒掃一次，不改正在跑的轉譜進程。
+- **AI 備註**：轉譜還在時面板不會自動重開。要看進度條需要只重開 8765 的面板。
+
 ### [2026-12-01 14:05] 轉譜不是開源 tokenizer，對聽和按鈕分開
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
