@@ -74,10 +74,15 @@ JOBS = {
         "detail": "8 張 GPU 各跑 4 個進程，共 32 個。失敗記入 failures.tsv。每寫完一首就上傳到 suno_abc，並刪掉暫存 mp3。",
         "script": "suno12w_sheetsage.py",
     },
+    "semantic_probe": {
+        "title": "剩餘顯存語義測試",
+        "detail": "只在最空的一張卡上，用剩餘顯存的七成，編碼 30 秒 v9 語義碼和 10 秒 VAE latent。不載入 3B，也不停轉譜。",
+        "script": "suno12w_semantic_probe.py",
+    },
 }
 
 LOCK = threading.Lock()
-CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None}
+CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None, "side_job": None, "side_proc": None, "side_pid": None}
 SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
 START_HEAD = ""
 RESTART = False
@@ -198,6 +203,7 @@ def status_payload():
             finished_id = CURRENT.get("finished_id")
             finished_exit = CURRENT["exit"]
             finished_log = CURRENT["log"]
+            side_job = CURRENT.get("side_job")
             running = None
             if job_id and owned:
                 running = {
@@ -223,6 +229,7 @@ def status_payload():
             "questions": question_payload(),
             "jobs": [{"id": key, **{name: value[name] for name in ("title", "detail")}} for key, value in JOBS.items()],
             "running": running,
+            "side": {"id": side_job} if side_job else None,
             "logs": log_rows(),
             "task_html": task_html,
             "gpu_html": render_gpus(gpu_rows()),
@@ -252,6 +259,7 @@ def status_payload():
             "questions": {"intro": "", "questions": []},
             "jobs": [],
             "running": None,
+            "side": None,
             "logs": [],
             "task_html": "",
             "gpu_html": "",
@@ -550,12 +558,83 @@ def stop_job():
     return 200, {"stopped": job}
 
 
+def run_side(job_id, log_name):
+    job = JOBS[job_id]
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = LOG_DIR / log_name
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "src"
+    env["PYTHONUNBUFFERED"] = "1"
+    env["HF_HUB_OFFLINE"] = "1"
+    env["TRANSFORMERS_OFFLINE"] = "1"
+    with log_path.open("w", encoding="utf-8") as handle:
+        handle.write(f"job {job_id}\n")
+        handle.flush()
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT / "public" / job["script"])],
+            cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        with LOCK:
+            CURRENT["side_proc"] = proc
+            CURRENT["side_pid"] = proc.pid
+        code = proc.wait()
+    with LOCK:
+        if CURRENT.get("side_pid") == proc.pid:
+            CURRENT["side_proc"] = None
+            CURRENT["side_pid"] = None
+            CURRENT["side_job"] = None
+            CURRENT["side_exit"] = code
+
+
+def start_side(job_id):
+    with LOCK:
+        if CURRENT.get("side_job"):
+            return 409, {"error": "side job is already running", "job": CURRENT["side_job"]}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_{job_id}.log"
+        CURRENT["side_job"] = job_id
+        CURRENT["side_log"] = log_name
+        CURRENT["side_exit"] = None
+    threading.Thread(target=run_side, args=(job_id, log_name), daemon=True).start()
+    return 202, {"started": job_id, "log": log_name}
+
+
+def stop_side():
+    with LOCK:
+        proc = CURRENT.get("side_proc")
+        pid = CURRENT.get("side_pid")
+    if proc is None or pid is None:
+        with LOCK:
+            CURRENT["side_job"] = None
+        return 200, {"stopped": "semantic_probe"}
+    try:
+        os.killpg(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait(timeout=5)
+    with LOCK:
+        if CURRENT.get("side_pid") == pid:
+            CURRENT["side_proc"] = None
+            CURRENT["side_pid"] = None
+            CURRENT["side_job"] = None
+    return 200, {"stopped": "semantic_probe"}
+
+
 def rerun_job(job_id):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
+    if job_id == "semantic_probe":
+        stop_side()
+        return start_side(job_id)
     with LOCK:
         running = CURRENT.get("job")
-    if running:
+    if running or sheetsage_pids():
         stop_job()
     return start_job(job_id)
 
@@ -563,6 +642,8 @@ def rerun_job(job_id):
 def start_job(job_id):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
+    if job_id == "semantic_probe":
+        return start_side(job_id)
     with LOCK:
         if CURRENT["job"] is not None or sheetsage_pids():
             return 409, {"error": "a job is already running", "job": CURRENT["job"] or "sheetsage_12w"}
@@ -1022,7 +1103,12 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
   const stop = event.target.closest("button[data-stop]");
   const rerun = event.target.closest("button[data-rerun]");
   const button = event.target.closest("button[data-job]");
-  if (stop && !stop.disabled) { controlJob("/api/stop", "正在停止"); return; }
+  if (stop && !stop.disabled) {
+    const which = stop.dataset.stop;
+    const url = !which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
+    controlJob(url, "正在停止");
+    return;
+  }
   if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun), "正在重跑"); return; }
   if (button && !button.disabled) runJob(button.dataset.job);
 });
@@ -1084,7 +1170,10 @@ function applyStatus(data) {
     board.innerHTML = data.task_html;
     board.scrollTop = board.scrollHeight;
   }
-  document.querySelectorAll("button[data-job]").forEach(button => { button.disabled = busy; });
+  document.querySelectorAll("button[data-job]").forEach(button => {
+    const probe = button.dataset.job === "semantic_probe";
+    button.disabled = probe ? Boolean(data.side) : busy;
+  });
   const controls = document.getElementById("job-controls");
   if (controls) {
     const runningId = data.running && data.running.id;
@@ -1972,7 +2061,8 @@ def task_card(state, label, title, detail, button=None):
     if button:
         actions.append(f'<button data-rerun="{html.escape(button["id"])}" class="ghost" type="button">重跑</button>')
     if state == "running":
-        actions.append('<button data-stop="1" class="ghost" type="button">殺死進程</button>')
+        stop_name = button["id"] if button else "1"
+        actions.append(f'<button data-stop="{html.escape(stop_name)}" class="ghost" type="button">殺死進程</button>')
     action = "".join(actions)
     open_attr = "" if state == "done" else " open"
     return (
@@ -2135,6 +2225,27 @@ def append_sheetsage(cards, visible, running):
     else:
         record = job_record("sheetsage_12w")
         cards.append(task_card("next", "下一步", title, detail, record))
+        visible.append(record)
+    append_semantic_probe(cards, visible)
+
+
+def semantic_probe_done():
+    folder = Path("/cache/yue2_outputs/suno12w_semantic_probe/suno_cn_013117_0")
+    return (folder / "semantic.npy").is_file() and (folder / "latent.npy").is_file()
+
+
+def append_semantic_probe(cards, visible):
+    title = f"{len(PIPELINE) + 8}. 剩餘顯存語義測試"
+    detail = JOBS["semantic_probe"]["detail"]
+    with LOCK:
+        side = CURRENT.get("side_job")
+    if side == "semantic_probe":
+        cards.append(task_card("running", "正在進行", title, detail, job_record("semantic_probe")))
+    elif semantic_probe_done():
+        cards.append(task_card("done", "已完成", title, "30 秒語義碼和 10 秒 latent 已寫出。"))
+    else:
+        record = job_record("semantic_probe")
+        cards.append(task_card("next", "可以同時做", title, detail, record))
         visible.append(record)
 
 
@@ -2390,6 +2501,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stop":
             code, payload = stop_job()
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/semantic_probe":
+            code, payload = stop_side()
             self.send_json(code, payload)
             return
         rerun = "/api/rerun/"

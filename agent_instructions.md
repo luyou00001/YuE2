@@ -1,7 +1,9 @@
-# 批量轉譜的進度條在「目前進度」
+# 這個 tokenizer 不能拿來轉譜
 
-進度是已經寫出的 `.abc` 數量，除以索引裡的總數（116122）。旁邊會標百分比和失敗數。大約每 15 秒數一次目錄，不會每 2 秒把整棵樹掃一遍，也不會改正在跑的轉譜進程。
+日誌裡的 Open-Qwen-Music tokenizer 是另一個模型的訓練說明。它要從零開始，用 64 張卡走六個階段，最後得到自己的 32768 碼本。那個碼本對不上 YuE2-3B 現在的語義詞表，也不能代替正在跑的 SheetSage。SheetSage 轉的是 ABC。開源而且對得上 YuE2 的，仍是已經用過一次的 v9 頭。
 
-它出現在訓練流程裡目前那一步的「目前進度」下面。轉譜進程還在時，面板不會因為這次 git 更新自動重開。要看到進度條，請再只重開聽在 8765 的面板行程，不要停轉譜。
+下一階段的程式寫好了。它不會停轉譜，也不載入 3B。它挑空閒顯存最多的一張卡，空閒不到 12GB 就直接退出。否則只用空閒顯存的七成，對本機已有的 `suno_cn_013117` 做兩件事：前 30 秒編成 v9 語義碼，前 10 秒編成 VAE latent。
 
-本次更新的文件：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+面板載入這份程式後，任務欄會多出「剩餘顯存語義測試」，轉譜還在時也可以按。看日誌裡的 `probe_gpu`、`semantic_frames`、`latent_shape` 和 `probe_done`。這台 Mac 連不上 V100，所以測試要在面板上按。
+
+本次更新的文件：`public/suno12w_semantic_probe.py`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

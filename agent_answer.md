@@ -1,3 +1,9 @@
+### [2026-12-01 15:52] 下一階段小測試，日誌 tokenizer 不能接
+
+- **修改的文件**：`public/suno12w_semantic_probe.py`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：Open-Qwen-Music 的 tokenizer 要從零訓 32768 碼本，對不上現有 YuE2 詞表。小測試沿用 v9 頭，只在空閒至少 12GB 的卡上編碼 30 秒語義碼和 10 秒 latent。
+- **AI 備註**：這台 Mac 跑不了 V100。轉譜不用停，面板上的「剩餘顯存語義測試」可以同時按。
+
 ### [2026-12-01 15:26] 批量轉譜加上進度條
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

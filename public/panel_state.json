@@ -3,14 +3,14 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 15:26",
+  "updated": "2026-12-01 15:52",
   "progress": [
-    "批量轉譜的進度條在訓練流程的目前進度裡。",
-    "數字是已寫出的 ABC 除以 116122，約每 15 秒數一次。",
-    "要等面板進程載入這份程式才看得到。"
+    "日誌裡的 Open-Qwen-Music tokenizer 是另一套要 64 卡從頭訓練的碼本，不能接到 YuE2-3B。",
+    "下一階段小測試只在最空的卡上做 30 秒 v9 語義碼和 10 秒 VAE latent。",
+    "空閒不到 12GB 就會自己退出，不載入 3B。"
   ],
   "next": [
-    "只重開 8765 的面板，不要停轉譜",
-    "打開訓練流程的目前進度看進度條"
+    "面板載入後按「剩餘顯存語義測試」",
+    "看日誌裡的 probe_gpu、semantic_frames、latent_shape、peak"
   ]
 }
