@@ -710,7 +710,7 @@ PAGE = """<!DOCTYPE html>
   </details>
   __OPTIONAL__
   <div id="flows">__FLOWS__</div>
-  <details class="block" open data-fold="logs">
+  <details class="block" data-fold="logs">
     <summary>日誌</summary>
     <div class="pager">
       <button id="log-prev" class="ghost" type="button">上一則</button>
@@ -838,10 +838,13 @@ let last = "";
 let seenHead = document.body.getAttribute("data-head") || "";
 let selectedLog = "";
 let shownLog = "";
+let logFetchAt = 0;
 let taskSig = "";
 let sawJob = false;
 let logRows = [];
 async function showLog(name, bytes) {
+  const fold = document.querySelector('details[data-fold="logs"]');
+  if (fold && !fold.open) return;
   const mark = name + ":" + bytes;
   if (!name) {
     document.getElementById("logtext").textContent = "還沒有日誌";
@@ -849,18 +852,26 @@ async function showLog(name, bytes) {
     return;
   }
   if (mark === shownLog) return;
+  if (Date.now() - logFetchAt < 5000) return;
+  logFetchAt = Date.now();
   shownLog = mark;
   const response = await fetch("/api/log/" + encodeURIComponent(name));
   const payload = await response.json();
-  document.getElementById("logtext").textContent = payload.text || "";
+  const clipped = clipLog(payload.text || "");
+  const area = document.getElementById("logtext");
+  if (area.textContent !== clipped.text) area.textContent = clipped.text;
   const limit = document.getElementById("log-limit");
   if (limit) {
-    const shown = payload.lines || 0;
     const total = payload.bytes || 0;
-    limit.textContent = payload.truncated
-      ? "只顯示最後 " + shown + " 行，全文 " + (total / (1024 * 1024)).toFixed(1) + " MB"
+    limit.textContent = (payload.truncated || clipped.clipped)
+      ? "只顯示最後 " + Math.min(200, clipped.total) + " 行，全文 " + (total / (1024 * 1024)).toFixed(1) + " MB"
       : "";
   }
+}
+function clipLog(text) {
+  const lines = String(text || "").split("\\n");
+  if (lines.length <= 200) return { text: lines.join("\\n"), total: lines.length, clipped: false };
+  return { text: lines.slice(-200).join("\\n"), total: lines.length, clipped: true };
 }
 async function copyLog() {
   const text = document.getElementById("logtext").textContent;
@@ -880,6 +891,14 @@ async function copyLog() {
   }
 }
 document.getElementById("copy").onclick = copyLog;
+const logFold = document.querySelector('details[data-fold="logs"]');
+if (logFold) logFold.addEventListener("toggle", function () {
+  if (!logFold.open) return;
+  shownLog = "";
+  logFetchAt = 0;
+  const row = logRows.find(item => item.name === selectedLog);
+  showLog(selectedLog, row ? row.bytes : 0);
+});
 const copyTaskLog = document.getElementById("copy-task-log");
 if (copyTaskLog) copyTaskLog.onclick = copyLog;
 const replies = __REPLIES__;

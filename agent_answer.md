@@ -1,3 +1,9 @@
+### [2026-12-01 11:17] 日誌收起後才載入，並在瀏覽器再砍到 200 行
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：日誌預設不下載。展開後伺服器只回檔尾，瀏覽器再只留 200 行，5 秒內不重複抓。畫面還是全文，是因為正在跑的面板進程還沒載入這份頁面。
+- **AI 備註**：只停 8765 的面板行程再重開。不要 pkill 轉譜，也不要對終端按 Ctrl+C。
+
 ### [2026-12-01 10:53] 日誌只顯示末尾，下一輪再抽語義碼
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
