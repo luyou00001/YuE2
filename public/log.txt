@@ -1,23 +1,22 @@
 (base) PS D:\linux_output\AI_MUSIC\YuE2> .\open_panel_tunnel.ps1
-Tunnel is running in the background, pid 21828.
-This window is still your PC. Open http://127.0.0.1:8765
-Stop it with: Stop-Process -Id 21828
-(base) PS D:\linux_output\AI_MUSIC\YuE2> .\open_panel_tunnel_34178.ps1
-127.0.0.1:8766 is already open. Use http://127.0.0.1:8766
-(base) PS D:\linux_output\AI_MUSIC\YuE2> echo node-34456 > /cache/yue2_panel/machine_id
-out-file : Could not find a part of the path 'D:\cache\yue2_panel\machine_id'.
-At line:1 char:1
-+ echo node-34456 > /cache/yue2_panel/machine_id
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : OpenError: (:) [Out-File], DirectoryNotFoundException
-    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
-
-(base) PS D:\linux_output\AI_MUSIC\YuE2> echo node-34178 > /cache/yue2_panel/machine_id
-out-file : Could not find a part of the path 'D:\cache\yue2_panel\machine_id'.
-At line:1 char:1
-+ echo node-34178 > /cache/yue2_panel/machine_id
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : OpenError: (:) [Out-File], DirectoryNotFoundException
-    + FullyQualifiedErrorId : FileOpenFailure,Microsoft.PowerShell.Commands.OutFileCommand
-
-(base) PS D:\linux_output\AI_MUSIC\YuE2>
+Restarting panel on 34456...
+bash: line 1: cd: $'/home/ma-user/work/YuE2\r': No such file or directory
+Restarting panel on 34178...
+bash: line 1: cd: $'/home/ma-user/work/YuE2\r': No such file or directory
+Tunnel pid 29952. Open http://127.0.0.1:8765
+Checking both panels. Ctrl+C leaves the remote panels running.
+curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
+bash: -c: line 3: syntax error: unexpected end of file
+curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
+bash: -c: line 3: syntax error: unexpected end of file
+[17:40:44] 34456 GET fail | 34178 GET fail                                    curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
+bash: -c: line 3: syntax error: unexpected end of file
+curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
+bash: -c: line 3: syntax error: unexpected end of file
+[17:40:48] 34456 GET fail | 34178 GET fail                                    curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
+bash: -c: line 3: syntax error: unexpected end of file
+curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
+bash: -c: line 3: syntax error: unexpected end of file
+[17:40:52] 34456 GET fail | 34178 GET fail
+Status loop stopped. Remote panels are still running.
+(base) PS D:\linux_output\AI_MUSIC\YuE2> 
