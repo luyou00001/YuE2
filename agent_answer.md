@@ -1,3 +1,9 @@
+### [2026-12-02 10:50] 34178 整首語義與 latent 批次，面板同時顯示進度
+
+- **修改的文件**：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：34178 每張 GPU 一個進程，抽整首 v9 語義碼和 VAE latent，上傳後刪暫存。34456 繼續轉譜。目前進度同時畫兩條進度條。
+- **AI 備註**：同步後在 34178 執行 `PYTHONPATH=src python public/suno12w_semantic.py`。不要在 34456 按這個任務的執行。
+
 ### [2026-12-02 10:36] GPU 間距改回和任務同一組，長條高度固定
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

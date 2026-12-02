@@ -3,13 +3,14 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 10:36",
+  "updated": "2026-12-02 10:50",
   "progress": [
-    "GPU 網格改回和任務列表同一組 padding、margin，卡片間距改成同樣的 12px。",
-    "利用率與顯存的長條固定 6px，只把子塊裡的空隙稍微分開。"
+    "34178 用 public/suno12w_semantic.py 抽整首 v9 語義碼和 VAE latent，每張卡一個進程。",
+    "不重做轉譜，也不載入 3B。上傳到 suno_sem 和 suno_lat。",
+    "目前進度同時顯示轉譜和語義兩條進度。"
   ],
   "next": [
-    "公司電腦等同步完成後，重新跑 .\\open_panel_tunnel.ps1",
-    "重整 http://127.0.0.1:8765"
+    "等同步完成後，在 34178 執行 PYTHONPATH=src python public/suno12w_semantic.py",
+    "重整 http://127.0.0.1:8765，看語義進度條"
   ]
 }

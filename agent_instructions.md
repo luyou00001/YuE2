@@ -1,17 +1,15 @@
-# GPU 間距改回和任務同一組
+# 在 34178 抽整首語義碼和 latent
 
-上次把 GPU 網格的內距和外邊距寫成 0，列高又允許縮到 0，所以比任務區更擠。長條還被設成自動拉高。
+這台不重做轉譜，也不載入 YuE2-3B。8 張 GPU 各一個進程，抽整首 v9 語義碼和 VAE latent，寫完就上傳到 `suno_sem` 和 `suno_lat`，然後刪掉暫存的 mp3 和 npy。已經上傳過的歌會跳過。
 
-現在 GPU 網格和任務列表用同一組寫法：`padding: 2px 6px 8px 0`、`margin: 0 0 8px`。卡片之間的 `gap` 也改成任務列表的 12px，這個 gap 只在卡片之間，不加在底部。兩排是 `minmax(min-content, 1fr)`，不會被壓得比內容更窄。
-
-利用率和顯存的長條固定 `height: 6px`。多出來的空間只用來把子塊裡的空隙稍微分開。
-
-公司電腦等同步完成後，重新跑：
+等公司電腦把這次同步推到 34178 之後，在那台伺服器執行：
 
 ```
-.\open_panel_tunnel.ps1
+PYTHONPATH=src python public/suno12w_semantic.py
 ```
 
-然後重整 `http://127.0.0.1:8765`。轉譜不會停。
+34456 繼續轉譜，不要在那台按「8 進程語義與 latent」的執行。
 
-本次更新的文件：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+重整 `http://127.0.0.1:8765`。目前進度裡會同時有兩條：`轉譜` 是 34456，`語義` 是 34178。任務欄上方的 34178 會顯示「語義與 latent」。
+
+本次更新的文件：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

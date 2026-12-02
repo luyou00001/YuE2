@@ -79,11 +79,17 @@ JOBS = {
         "detail": "只在最空的一張卡上，用剩餘顯存的七成，編碼 30 秒 v9 語義碼和 10 秒 VAE latent。不載入 3B，也不停轉譜。",
         "script": "suno12w_semantic_probe.py",
     },
+    "semantic_12w": {
+        "title": "8 進程語義與 latent",
+        "detail": "只在 34178 上跑。每張 GPU 一個進程，抽整首 v9 語義碼和 VAE latent，上傳後刪掉暫存。不載入 3B，也不重做轉譜。",
+        "script": "suno12w_semantic.py",
+    },
 }
 
 LOCK = threading.Lock()
 CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None, "side_job": None, "side_proc": None, "side_pid": None}
 SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
+SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -224,6 +230,7 @@ def machine_record(snapshot, local=False):
         "idle": "閒置",
         "sheetsage_12w": "批量轉譜",
         "semantic_probe": "語義測試",
+        "semantic_12w": "語義與 latent",
         "尚未回報": "尚未回報",
     }.get(job, job)
     stamp = snapshot.get("time") or ""
@@ -250,6 +257,7 @@ def local_snapshot():
         "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "job": observed_job() or "idle",
         "gpus": gpu_rows(),
+        "semantic": semantic_progress(),
     }
 
 
@@ -368,6 +376,7 @@ def status_payload():
             "tree_count": tree_count,
             "run_detail": run_detail(),
             "sheetsage": sheetsage_progress(),
+            "semantic": semantic_view(),
             "finished_job": None if running else finished_id,
             "finished_title": "" if running else (JOBS.get(finished_id) or {}).get("title", ""),
             "finished_exit": None if running else finished_exit,
@@ -399,6 +408,7 @@ def status_payload():
             "tree_count": "",
             "run_detail": "",
             "sheetsage": None,
+            "semantic": None,
             "finished_job": None,
             "finished_title": "",
             "finished_exit": None,
@@ -572,15 +582,86 @@ def sheetsage_progress():
     return {key: SHEETSAGE_PROGRESS[key] for key in ("done", "total", "failed")}
 
 
-def sheetsage_pids():
+def semantic_progress():
+    now = time.time()
+    if now - SEMANTIC_PROGRESS["at"] < 15:
+        return {key: SEMANTIC_PROGRESS[key] for key in ("done", "total", "failed")}
+    out = Path("/cache/yue2_outputs/suno12w_semlat")
+    index = Path("/cache/yue2_outputs/suno12w_index/paths.tsv")
+    total = 116122
+    done = SEMANTIC_PROGRESS["done"]
+    failed = SEMANTIC_PROGRESS["failed"]
+    try:
+        if index.is_file():
+            with index.open("rb") as handle:
+                total = sum(1 for line in handle if line.strip()) or total
+        counted = 0
+        if out.is_dir():
+            for _root, _dirs, files in os.walk(out):
+                counted += sum(name.endswith(".lat.npy.obs") for name in files)
+            done = counted
+        fail_path = out / "failures.tsv"
+        if fail_path.is_file():
+            with fail_path.open("rb") as handle:
+                failed = sum(1 for line in handle if line.strip())
+    except OSError:
+        pass
+    SEMANTIC_PROGRESS.update(at=now, done=done, total=total, failed=failed)
+    return {key: SEMANTIC_PROGRESS[key] for key in ("done", "total", "failed")}
+
+
+def semantic_view():
+    rows = [semantic_progress()]
+    for snap in remote_snapshots():
+        remote = snap.get("semantic") or {}
+        if remote.get("total"):
+            rows.append(remote)
+    best = max(rows, key=lambda item: int(item.get("done") or 0))
+    return {
+        "done": int(best.get("done") or 0),
+        "total": int(best.get("total") or 116122),
+        "failed": int(best.get("failed") or 0),
+    }
+
+
+def named_pids(script_name):
     try:
         completed = subprocess.run(
-            ["pgrep", "-f", "[s]uno12w_sheetsage.py"],
+            ["pgrep", "-f", script_name],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, timeout=2, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return []
     return [int(line) for line in completed.stdout.splitlines() if line.strip().isdigit()]
+
+
+def sheetsage_pids():
+    return named_pids("[s]uno12w_sheetsage.py")
+
+
+def semantic_pids():
+    return named_pids("[s]uno12w_semantic.py")
+
+
+def kill_named(pids, label):
+    for child in pids:
+        try:
+            os.kill(child, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    for _ in range(20):
+        if label == "sheetsage_12w" and not sheetsage_pids():
+            break
+        if label == "semantic_12w" and not semantic_pids():
+            break
+        time.sleep(0.25)
+    leftover = sheetsage_pids() if label == "sheetsage_12w" else semantic_pids()
+    for child in leftover:
+        try:
+            os.kill(child, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    return 200, {"stopped": label}
 
 
 def observed_job():
@@ -590,6 +671,8 @@ def observed_job():
         return job
     if sheetsage_pids():
         return "sheetsage_12w"
+    if semantic_pids():
+        return "semantic_12w"
     return None
 
 
@@ -599,7 +682,7 @@ def watch_git():
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or sheetsage_pids() or not START_HEAD:
+        if busy or sheetsage_pids() or semantic_pids() or not START_HEAD:
             continue
         head = git_text(["rev-parse", "HEAD"])
         if head and head != START_HEAD:
@@ -646,24 +729,12 @@ def stop_job():
         pid = CURRENT.get("pid")
         job = CURRENT.get("job")
     if proc is None or pid is None:
+        if semantic_pids() and not sheetsage_pids():
+            return kill_named(semantic_pids(), "semantic_12w")
         pids = sheetsage_pids()
         if not pids:
             return 409, {"error": "no job"}
-        for child in pids:
-            try:
-                os.kill(child, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-        for _ in range(20):
-            if not sheetsage_pids():
-                break
-            time.sleep(0.25)
-        for child in sheetsage_pids():
-            try:
-                os.kill(child, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        return 200, {"stopped": "sheetsage_12w"}
+        return kill_named(pids, "sheetsage_12w")
     try:
         os.killpg(pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -760,9 +831,23 @@ def rerun_job(job_id):
     if job_id == "semantic_probe":
         stop_side()
         return start_side(job_id)
+    if job_id == "semantic_12w":
+        if machine_id() != "node-34178" or sheetsage_pids():
+            return 409, {"error": "semantic extraction runs on 34178, not on the transcription machine"}
+        with LOCK:
+            running = CURRENT.get("job")
+        if running and running != "semantic_12w":
+            return 409, {"error": "a job is already running", "job": running}
+        if running == "semantic_12w":
+            stop_job()
+        elif semantic_pids():
+            kill_named(semantic_pids(), "semantic_12w")
+        return start_job(job_id)
+    if semantic_pids() and job_id != "semantic_12w":
+        return 409, {"error": "semantic extraction is running on this machine"}
     with LOCK:
         running = CURRENT.get("job")
-    if running or sheetsage_pids():
+    if running or sheetsage_pids() or semantic_pids():
         stop_job()
     return start_job(job_id)
 
@@ -772,8 +857,12 @@ def start_job(job_id):
         return 404, {"error": "unknown job"}
     if job_id == "semantic_probe":
         return start_side(job_id)
+    if job_id == "sheetsage_12w" and machine_id() == "node-34178":
+        return 409, {"error": "34178 extracts semantic codes and does not transcribe"}
+    if job_id == "semantic_12w" and (machine_id() != "node-34178" or sheetsage_pids()):
+        return 409, {"error": "semantic extraction runs on 34178, not on the transcription machine"}
     with LOCK:
-        if CURRENT["job"] is not None or sheetsage_pids():
+        if CURRENT["job"] is not None or sheetsage_pids() or semantic_pids():
             return 409, {"error": "a job is already running", "job": CURRENT["job"] or "sheetsage_12w"}
         log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_{job_id}.log"
         CURRENT["job"] = job_id
@@ -1104,17 +1193,23 @@ async function copyAnswers() {
 }
 const copyAnswersButton = document.getElementById("copy-answers");
 if (copyAnswersButton) copyAnswersButton.onclick = copyAnswers;
-function paintSheetsage(info) {
-  const bar = document.getElementById("sheetsage-bar");
+function paintMeter(id, info, label) {
+  const bar = document.getElementById(id);
   if (!bar) return;
   if (!info || !info.total) { bar.hidden = true; return; }
   const pct = Math.max(0, Math.min(100, info.done * 100 / info.total));
   const width = pct.toFixed(1);
-  const text = info.done + " / " + info.total + "（" + width + "%）失敗 " + (info.failed || 0);
+  const text = label + " " + info.done + " / " + info.total + "（" + width + "%）失敗 " + (info.failed || 0);
   bar.hidden = false;
   if (bar.dataset.text === text) return;
   bar.dataset.text = text;
   bar.innerHTML = '<div class="bar"><span style="width:' + width + '%"></span></div><p class="meter">' + esc(text) + "</p>";
+}
+function paintSheetsage(info) {
+  paintMeter("sheetsage-bar", info, "轉譜");
+}
+function paintSemantic(info) {
+  paintMeter("semantic-bar", info, "語義");
 }
 let gpuPage = "";
 let lastStatus = null;
@@ -1305,7 +1400,7 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
   const button = event.target.closest("button[data-job]");
   if (stop && !stop.disabled) {
     const which = stop.dataset.stop;
-    const url = !which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
+    const url = !which || which === "1" || which === "sheetsage_12w" || which === "semantic_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
     controlJob(url, "正在停止");
     return;
   }
@@ -1364,6 +1459,7 @@ function applyStatus(data) {
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintSheetsage(data.sheetsage);
+  paintSemantic(data.semantic);
   lastStatus = data;
   paintGpus(data);
   const board = document.getElementById("task-board");
@@ -2392,6 +2488,7 @@ def pipeline_view():
         cards.append(task_card("next", "請對聽", listen_title, "播放原曲和這次生成。選完選擇題後按複製答案。"))
     else:
         cards.append(task_card("later", "之後", listen_title, "播放原曲和這次生成。選完選擇題後按複製答案。"))
+    append_semantic_batch(cards, visible, running)
     return "".join(cards), visible
 
 
@@ -2429,6 +2526,30 @@ def append_sheetsage(cards, visible, running):
         cards.append(task_card("next", "下一步", title, detail, record))
         visible.append(record)
     append_semantic_probe(cards, visible)
+
+
+def semantic_batch_done():
+    return Path("/cache/yue2_outputs/suno12w_semlat/batch_done.txt").is_file()
+
+
+def append_semantic_batch(cards, visible, running):
+    title = f"{len(PIPELINE) + 9}. 8 進程語義與 latent"
+    detail = JOBS["semantic_12w"]["detail"]
+    on_extractor = machine_id() == "node-34178"
+    if on_extractor or running == "semantic_12w":
+        if running == "semantic_12w":
+            cards.append(task_card("running", "正在進行", title, detail, job_record("semantic_12w")))
+        elif semantic_batch_done():
+            cards.append(task_card("done", "已完成", title, "語義碼已上傳到 suno_sem，latent 已上傳到 suno_lat。"))
+        else:
+            record = job_record("semantic_12w")
+            cards.append(task_card("ready", "在這台執行", title, detail, record))
+            visible.append(record)
+        return
+    cards.append(task_card(
+        "later", "34178", title,
+        "這一步只在 34178 上跑。這台繼續轉譜。進度條在目前進度裡，和轉譜一起更新。",
+    ))
 
 
 def semantic_probe_done():
@@ -2585,7 +2706,7 @@ def render_flows(payload, progress=None):
                     '<div class="step-split"><div><p class="meter">目前進度</p>'
                     + '<ul class="step-list">' + render_items(progress or []) + "</ul>"
                     + '<p id="run-live" class="run-live"></p>'
-                    + '<div id="sheetsage-bar" hidden></div></div><div><p class="meter">下一步</p>'
+                    + '<div id="sheetsage-bar" hidden></div><div id="semantic-bar" hidden></div></div><div><p class="meter">下一步</p>'
                     + '<ul class="step-list">' + render_items(stage.get("next") or []) + "</ul>"
                     + "</div></div>"
                 )
