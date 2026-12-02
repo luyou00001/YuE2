@@ -1205,6 +1205,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YuE2 V100</title>
+<link rel="icon" type="image/png" href="/website_pic.png">
 <style>
   :root { color-scheme: light; --ink:#1c1915; --muted:#5c564c; --line:#e4ddd2; --paper:#f7f4ee; --card:#fffdf9; --accent:#0f6e56; }
   * { box-sizing: border-box; }
@@ -1311,7 +1312,7 @@ PAGE = """<!DOCTYPE html>
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
   .server-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; display:flex; flex-direction:column; gap:14px; }
-  .server-row { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(0, 1.15fr); column-gap:14px; row-gap:4px; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .server-row { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(0, 1.15fr); column-gap:14px; row-gap:4px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
   .host-title { grid-column:1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .log-label { grid-column:2; grid-row:1; font-weight:700; }
   .host-actions { grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; gap:6px; min-width:0; align-items:center; }
@@ -1320,14 +1321,17 @@ PAGE = """<!DOCTYPE html>
   button.hold:disabled { opacity:1; }
   .server-row > .pager { grid-column:2; grid-row:2; margin:0; flex-wrap:nowrap; min-width:0; }
   .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; }
-  .log-pane { grid-column:2; grid-row:3; align-self:stretch; min-width:0; display:flex; flex-direction:column; }
+  .log-pane { grid-column:2; grid-row:3; align-self:stretch; position:relative; min-width:0; min-height:0; }
+  .log-pane .log-limit { position:absolute; top:0; left:0; right:0; margin:0; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .server-row .log-pane pre { position:absolute; left:0; right:0; top:1.45em; bottom:0; height:auto; max-height:none; min-height:0; margin:0; }
   .icon-btn { width:32px; height:32px; min-width:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .pager .icon-btn, .pager select.timepick { height:32px; min-height:32px; box-sizing:border-box; }
   .pager select.timepick { padding:0 12px; line-height:32px; }
   .server-row .timepick { max-width:190px; }
-  .gpu-line { display:grid; grid-template-columns:max-content max-content minmax(0, 1fr); column-gap:8px; row-gap:3px; align-items:center; width:100%; min-width:0; padding:1px 0; }
+  .gpu-line { display:grid; grid-template-columns:max-content max-content minmax(0, 1fr); column-gap:8px; row-gap:0; align-items:center; width:100%; min-width:0; padding:0; font-size:12px; line-height:1.25; }
+  .gpu-line + .gpu-line { margin-top:1px; }
   .gpu-line > strong { grid-column:1; grid-row:1 / span 2; font-size:12px; font-weight:650; line-height:1.25; }
-  .gpu-line > small { grid-column:2; color:var(--muted); font-size:12px; white-space:nowrap; }
+  .gpu-line > small { grid-column:2; color:var(--muted); font-size:12px; line-height:1.25; white-space:nowrap; }
   .gpu-line > small:nth-of-type(1) { grid-row:1; }
   .gpu-line > small:nth-of-type(2) { grid-row:2; }
   .gpu-line > .bar { grid-column:3; height:6px; width:100%; min-width:0; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
@@ -1335,7 +1339,6 @@ PAGE = """<!DOCTYPE html>
   .gpu-line > div:nth-of-type(2) { grid-row:2; }
   .gpu-line .bar > div { height:100%; background:#0f6e56; }
   .gpu-line .bar.mem > div { background:#1d4e89; }
-  .server-row .log-pane pre { flex:1 1 auto; height:272px; max-height:272px; min-height:0; margin:0; }
   .mid > details.block, .right > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
   .mid > details.block > summary, .right > details.block > summary { flex:none; }
   .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
@@ -3262,6 +3265,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
+        if path in ("/website_pic.png", "/favicon.ico"):
+            icon = ROOT / "public" / "website_pic.png"
+            if not icon.is_file():
+                self.send_json(404, {"error": "icon not found"})
+                return
+            body = icon.read_bytes()
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            return
         if path in ("/", "/index.html"):
             body = page_html().encode("utf-8")
             self.send_response(200)

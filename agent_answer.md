@@ -1,3 +1,9 @@
+### [2026-12-02 16:39] GPU 行距收緊，日誌底部對齊
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：利用率和顯存改用 GPU 名稱的行高並對齊。日誌黑底底部跟著最後一張 GPU。網頁圖標指向 `public/website_pic.png`。
+- **AI 備註**：同步後重跑 `.\open_panel_tunnel.ps1`。只重開面板。
+
 ### [2026-12-02 16:26] 位址加寬，百分比條對齊
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

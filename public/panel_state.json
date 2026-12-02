@@ -3,10 +3,10 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 16:26",
+  "updated": "2026-12-02 16:39",
   "progress": [
-    "位址欄加寬，日誌略收窄。閒置的服務器顯示不能按的閒置中。",
-    "百分比條回到名稱旁邊，兩條對齊。日誌圖標和日期同一高度。回答區的上一則、下一則改成圖標，並加回到最新一則。"
+    "利用率和顯存的行距改成跟 GPU 名稱兩行一樣，並上下對齊。",
+    "日誌黑底底部對齊最後一張 GPU。網頁圖標用 public/website_pic.png。"
   ],
   "next": [
     "公司電腦同步後重跑 .\\open_panel_tunnel.ps1 才看得到"
