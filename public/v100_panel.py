@@ -294,12 +294,48 @@ MACHINE_CACHE = {"at": 0.0, "rows": []}
 
 
 def machine_catalog():
-    path = ROOT / "public" / "panel_machines.json"
+    path = ROOT / "public" / "v100_servers.json"
     try:
         rows = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return []
-    return [row for row in rows if row.get("id")]
+    catalog = []
+    for row in rows:
+        port = str(row.get("port") or "").strip()
+        host = str(row.get("host") or "").strip()
+        if not port:
+            continue
+        name = str(row.get("name") or port)
+        catalog.append({
+            "id": "node-" + port,
+            "label": name,
+            "name": name,
+            "host": host,
+            "port": port,
+            "user": str(row.get("user") or "ma-user"),
+            "role": str(row.get("role") or "spare"),
+            "ssh": f"ssh://{host}:{port}" if host else port,
+        })
+    return catalog
+
+
+def machine_logs(snapshot, local):
+    if local:
+        return local_log_rows()
+    machine = str(snapshot.get("id") or "")
+    if not safe_log_part(machine):
+        return []
+    rows = []
+    for row in (snapshot.get("logs") or [])[:8]:
+        filename = str(row.get("name") or "")
+        if not safe_log_part(filename):
+            continue
+        rows.append({
+            "name": f"remote:{machine}:{filename}",
+            "bytes": int(row.get("bytes") or 0),
+            "mtime": row.get("mtime") or "",
+        })
+    return rows
 
 
 def machine_id():
@@ -311,7 +347,7 @@ def machine_id():
     return text or "local"
 
 
-def machine_record(snapshot, local=False):
+def machine_record(snapshot, catalog, local=False):
     gpus = snapshot.get("gpus") or []
     job = snapshot.get("job") or "idle"
     job_label = {
@@ -324,13 +360,24 @@ def machine_record(snapshot, local=False):
     stamp = snapshot.get("time") or ""
     mark = job + "|" + stamp + "|" + ",".join(
         f'{gpu.get("index")}:{gpu.get("memory_used")}:{gpu.get("util")}' for gpu in gpus)
-    label = snapshot.get("label") or snapshot.get("id") or "machine"
+    label = catalog.get("label") or snapshot.get("label") or snapshot.get("id") or "machine"
+    if gpus:
+        gpu_html = render_gpus(gpus)
+    elif local:
+        gpu_html = '<p class="meter">沒有讀到 nvidia-smi</p>'
+    else:
+        gpu_html = '<p class="meter">尚未回報</p>'
     return {
-        "id": snapshot.get("id") or "local",
+        "id": snapshot.get("id") or catalog.get("id") or "local",
         "label": label,
+        "name": catalog.get("name") or label,
+        "ssh": catalog.get("ssh") or "",
+        "port": catalog.get("port") or "",
+        "role": catalog.get("role") or "",
         "local": local,
         "mark": mark,
-        "html": render_gpus(gpus),
+        "html": gpu_html,
+        "logs": machine_logs(snapshot, local),
         "note": f"{label}  {stamp}  {job_label}",
         "job_label": job_label,
         "job": job,
@@ -401,12 +448,23 @@ def remote_snapshots():
 
 
 def machine_views():
+    catalog = machine_catalog()
     local = local_snapshot()
     remotes = {snap.get("id"): snap for snap in remote_snapshots()}
-    views = [machine_record(local, local=True)]
-    seen = {local["id"]}
-    for row in machine_catalog():
-        if row["id"] in seen:
+    known = {row["id"] for row in catalog}
+    views = []
+    if local["id"] not in known:
+        views.append(machine_record(local, {
+            "id": local["id"],
+            "label": local.get("label") or "本機",
+            "name": local.get("label") or "本機",
+            "ssh": "",
+            "port": "",
+            "role": "",
+        }, local=True))
+    for row in catalog:
+        if row["id"] == local["id"]:
+            views.append(machine_record(local, row, local=True))
             continue
         snap = remotes.get(row["id"]) or {
             "id": row["id"],
@@ -414,11 +472,9 @@ def machine_views():
             "gpus": [],
             "job": "尚未回報",
             "time": "",
+            "logs": [],
         }
-        if not snap.get("label"):
-            snap["label"] = row.get("label") or row["id"]
-        views.append(machine_record(snap, local=False))
-        seen.add(row["id"])
+        views.append(machine_record(snap, row, local=False))
     return views
 
 
@@ -1157,7 +1213,7 @@ PAGE = """<!DOCTYPE html>
   .topbar { position:sticky; top:0; z-index:40; background:var(--paper); margin:0 -20px 12px; padding:10px 20px; border-bottom:1px solid var(--line); }
   .topbar h1 { margin:0; display:flex; align-items:baseline; gap:14px; font-size:28px; }
   .topbar .sub { margin:0; font-size:14px; font-weight:400; }
-  .layout { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; align-items:stretch; width:100%; height:calc(100vh - var(--side-top, 64px) - 16px); }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr); gap:12px; align-items:stretch; width:100%; height:calc(100vh - var(--side-top, 64px) - 16px); }
   .col { min-width:0; min-height:0; height:100%; display:flex; flex-direction:column; gap:12px; }
   .left { overflow:auto; }
   .mid, .right { overflow:hidden; }
@@ -1165,7 +1221,7 @@ PAGE = """<!DOCTYPE html>
   .mid > details.block > summary, .right > details.block > summary { flex:none; }
   .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
   .mid .reply.md { max-height:none; flex:1 1 auto; min-height:0; }
-  .pager, .copy-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:nowrap; }
+  .pager, .copy-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
   select.timepick { appearance:none; border:0; background:#efeae2; color:var(--ink); border-radius:999px; padding:8px 14px; font:600 14px/1 sans-serif; max-width:280px; }
   .step-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:10px; }
   .step-split > div { background:#f7f4ee; border-radius:12px; padding:12px; min-width:0; }
@@ -1178,6 +1234,7 @@ PAGE = """<!DOCTYPE html>
   #copy-note { margin:0; }
   @media (max-width: 900px) {
     .layout { grid-template-columns:1fr; height:auto; }
+    .server-row { grid-template-columns:1fr; }
     .mid, .right { overflow:visible; height:auto; }
     .mid > details.block, .right > details.block { height:auto; overflow:visible; }
   }
@@ -1232,15 +1289,8 @@ PAGE = """<!DOCTYPE html>
   .reply.md pre { margin:0 0 12px; }
   .reply.md pre code { display:block; white-space:pre-wrap; background:transparent; color:inherit; padding:0; }
   .logpick { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
-  #machine-work { display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
-  .machine-row { display:flex; flex:1 1 0; min-width:0; justify-content:center; gap:6px; width:auto; text-align:center; border-radius:999px; padding:8px 10px; background:#efeae2; color:var(--ink); }
-  .machine-row span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .machine-row.on { background:var(--accent); color:white; }
-  #job-controls, .task-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  #job-controls { margin:0 0 8px; }
-  #job-controls:empty { display:none; }
-  .task-actions { padding:0 14px 12px; }
-  #job-controls button, .task-actions button { margin:0; }
+  .task-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:0 14px 12px; }
+  .task-actions button { margin:0; }
   .job { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
   .job p { color:var(--muted); margin-top:4px; }
   table { width:100%; border-collapse:collapse; }
@@ -1259,17 +1309,20 @@ PAGE = """<!DOCTYPE html>
   .q { padding:12px 0; border-top:1px solid var(--line); }
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
-  .gpus { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; align-content:start; }
-  .gpu-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; }
-  .gpu-host { margin:0 0 14px; }
-  .gpu-host h3 { margin:0 0 6px; font-size:15px; }
-  .gpu { background:#f7f4ee; border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; justify-content:space-between; gap:8px; min-width:0; min-height:min-content; height:100%; }
-  .gpu strong { flex:none; font-size:12px; font-weight:650; white-space:normal; overflow:visible; overflow-wrap:anywhere; line-height:1.3; display:block; }
-  .gpu .metric { flex:1 1 auto; min-height:min-content; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
-  .gpu small { flex:none; color:var(--muted); font-size:11px; line-height:1.3; }
-  .gpu .bar { flex:none; height:6px; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
-  .gpu .bar > div { height:100%; background:#0f6e56; }
-  .gpu .bar.mem > div { background:#1d4e89; }
+  .server-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; display:flex; flex-direction:column; gap:14px; }
+  .server-row { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(220px, 0.8fr); gap:10px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .host-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 6px; }
+  .host-title { font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .host-actions { display:flex; flex-wrap:wrap; gap:6px; }
+  .host-actions button { padding:6px 10px; font-size:13px; }
+  .gpu-line { display:grid; grid-template-columns:minmax(108px, 0.85fr) minmax(0, 1.3fr); column-gap:10px; row-gap:3px; align-items:center; padding:3px 0; }
+  .gpu-line strong { grid-column:1; grid-row:1 / span 2; font-size:12px; font-weight:650; line-height:1.25; }
+  .gpu-line .metric { display:grid; grid-template-columns:max-content minmax(48px, 1fr); gap:8px; align-items:center; min-width:0; }
+  .gpu-line small { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .gpu-line .bar { height:6px; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
+  .gpu-line .bar > div { height:100%; background:#0f6e56; }
+  .gpu-line .bar.mem > div { background:#1d4e89; }
+  .server-row .log-pane pre { max-height:280px; min-height:160px; margin:0; }
   .mid > details.block, .right > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
   .mid > details.block > summary, .right > details.block > summary { flex:none; }
   .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
@@ -1357,35 +1410,6 @@ PAGE = """<!DOCTYPE html>
   </details>
   __OPTIONAL__
   <div id="flows">__FLOWS__</div>
-  <details class="block" data-fold="logs">
-    <summary>日誌</summary>
-    <div class="log-pane" data-log-pane="local">
-      <h3 id="log-local-title">34456</h3>
-      <div class="pager">
-        <button class="ghost log-prev" type="button">上一則</button>
-        <select class="timepick log-pick"></select>
-        <button class="ghost log-next" type="button">下一則</button>
-        <button class="ghost log-latest" type="button">最新任務日誌</button>
-        <button class="log-copy" type="button">複製完整日誌</button>
-        <span class="meter log-note"></span>
-      </div>
-      <p class="meter log-limit"></p>
-      <pre class="logtext">還沒有日誌</pre>
-    </div>
-    <div class="log-pane" data-log-pane="remote">
-      <h3>34178</h3>
-      <div class="pager">
-        <button class="ghost log-prev" type="button">上一則</button>
-        <select class="timepick log-pick"></select>
-        <button class="ghost log-next" type="button">下一則</button>
-        <button class="ghost log-latest" type="button">最新任務日誌</button>
-        <button class="log-copy" type="button">複製完整日誌</button>
-        <span class="meter log-note"></span>
-      </div>
-      <p class="meter log-limit"></p>
-      <pre class="logtext">還沒有日誌</pre>
-    </div>
-  </details>
   </div>
   <div class="col mid">
   <details class="block" open data-fold="reply">
@@ -1399,8 +1423,6 @@ PAGE = """<!DOCTYPE html>
   </details>
   <details class="block" open data-fold="task">
     <summary>任務</summary>
-    <div id="machine-work"></div>
-    <div id="job-controls"></div>
     <div id="task-board">__TASKS__</div>
     <button id="copy-task-log" type="button" __COPYLOG__>複製目前日誌</button>
     <p id="note"></p>
@@ -1408,8 +1430,8 @@ PAGE = """<!DOCTYPE html>
   </div>
   <div class="col right">
   <details class="block" open data-fold="gpu">
-    <summary>GPU</summary>
-    <div class="gpu-board" id="gpus">__GPUS__</div>
+    <summary>服務器</summary>
+    <div class="server-board" id="servers"></div>
   </details>
   </div>
   </div>
@@ -1503,25 +1525,19 @@ function paintMeter(id, info, label) {
   bar.dataset.text = text;
   bar.innerHTML = '<div class="bar"><span style="width:' + width + '%"></span></div><p class="meter">' + esc(text) + "</p>";
 }
-function paintControls(data) {
-  const controls = document.getElementById("job-controls");
-  if (!controls) return;
-  const machines = (data && data.machines) || [];
-  const current = machines.find(item => item.id === gpuPage) || machines.find(item => item.local);
-  const job = current ? (current.job || "idle") : "idle";
-  const extractor = current && (current.id === "node-34178" || current.label === "34178");
-  let html = "";
+function hostActions(item, data) {
+  const job = item.job || "idle";
+  const extractor = item.role === "semantic";
   if (job === "sheetsage_12w" || job === "semantic_12w") {
-    html = `<button data-stop="${esc(job)}" type="button">殺死進程</button><button data-rerun="${esc(job)}" class="ghost" type="button">重跑</button>`;
-  } else if (extractor && (data.semantic_request === "start" || data.semantic_request === "rerun")) {
-    html = `<button data-stop="semantic_12w" type="button">殺死進程</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
-  } else if (extractor) {
-    html = `<button data-job="semantic_12w" type="button">執行</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
+    return `<button data-stop="${esc(job)}" type="button">殺死進程</button><button data-rerun="${esc(job)}" class="ghost" type="button">重跑</button>`;
   }
-  if (controls.dataset.mark !== html) {
-    controls.dataset.mark = html;
-    controls.innerHTML = html;
+  if (extractor && (data.semantic_request === "start" || data.semantic_request === "rerun")) {
+    return `<button data-stop="semantic_12w" type="button">殺死進程</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
   }
+  if (extractor && job !== "尚未回報") {
+    return `<button data-job="semantic_12w" type="button">執行</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
+  }
+  return "";
 }
 function paintSheetsage(info) {
   paintMeter("sheetsage-bar", info, "轉譜");
@@ -1529,33 +1545,43 @@ function paintSheetsage(info) {
 function paintSemantic(info) {
   paintMeter("semantic-bar", info, "語義");
 }
-let gpuPage = "";
 let lastStatus = null;
-function paintGpus(data) {
+function paintServers(data) {
+  const board = document.getElementById("servers");
+  if (!board) return;
   const machines = (data && data.machines) || [];
-  const box = document.getElementById("gpus");
-  if (!box) return;
-  if (!gpuPage || !machines.some(item => item.id === gpuPage)) {
-    const local = machines.find(item => item.local);
-    gpuPage = local ? local.id : (machines[0] ? machines[0].id : "");
-  }
-  const html = machines.map(item =>
-    `<section class="gpu-host"><h3>${esc(item.label)} <span class="sub">${esc(item.job_label || "")}</span></h3><div class="gpus">${item.html || "<p>尚未回報</p>"}</div></section>`
-  ).join("");
-  if (box.dataset.mark !== html) {
-    box.dataset.mark = html;
-    box.innerHTML = html;
-  }
-  const work = document.getElementById("machine-work");
-  if (work) {
-    const rows = machines.map(item =>
-      `<button type="button" class="machine-row ${item.id === gpuPage ? "on" : ""}" data-gpu-page="${esc(item.id)}"><span>${esc(item.label)}</span><span>${esc(item.job_label || item.note || "")}</span></button>`
+  const ids = machines.map(item => item.id).join("|");
+  if (board.dataset.ids !== ids) {
+    Object.keys(logState).forEach(key => {
+      logState[key].shown = "";
+      logState[key].at = 0;
+    });
+    board.dataset.ids = ids;
+    board.innerHTML = machines.map(item =>
+      `<section class="server-row" data-host="${esc(item.id)}"><div class="server-gpu"><div class="host-head"><span class="host-title"></span><span class="host-actions"></span></div><div class="gpu-lines"></div></div><div class="log-pane" data-log-pane="${esc(item.id)}"><div class="pager"><button class="ghost log-prev" type="button">上一則</button><select class="timepick log-pick"></select><button class="ghost log-next" type="button">下一則</button><button class="ghost log-latest" type="button">最新任務日誌</button><button class="log-copy" type="button">複製完整日誌</button><span class="meter log-note"></span></div><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
     ).join("");
-    if (work.dataset.mark !== rows) {
-      work.dataset.mark = rows;
-      work.innerHTML = rows;
-    }
   }
+  machines.forEach(item => {
+    const host = board.querySelector('[data-host="' + item.id + '"]');
+    if (!host) return;
+    const title = host.querySelector(".host-title");
+    const titleText = ((item.ssh || "") + " " + (item.name || item.label || "")).trim();
+    if (title && title.textContent !== titleText) title.textContent = titleText;
+    const actions = host.querySelector(".host-actions");
+    const buttons = hostActions(item, data);
+    if (actions && actions.dataset.mark !== buttons) {
+      actions.dataset.mark = buttons;
+      actions.innerHTML = buttons;
+    }
+    const lines = host.querySelector(".gpu-lines");
+    const gpuHtml = item.html || '<p class="meter">尚未回報</p>';
+    if (lines && lines.dataset.mark !== gpuHtml) {
+      lines.dataset.mark = gpuHtml;
+      lines.innerHTML = gpuHtml;
+    }
+    const pane = host.querySelector(".log-pane");
+    if (pane) pane.dataset.logLocal = item.local ? "1" : "";
+  });
 }
 function renderFlows(payload) {
   const labels = { done: "已完成", current: "目前", later: "之後", blocked: "受阻" };
@@ -1588,11 +1614,18 @@ let last = "";
 let seenHead = document.body.getAttribute("data-head") || "";
 let taskSig = "";
 let sawJob = false;
-const logState = {
-  local: { selected: "", shown: "", at: 0, rows: [] },
-  remote: { selected: "", shown: "", at: 0, rows: [] },
-};
+const logState = {};
+function stateFor(kind) {
+  if (!kind) return null;
+  if (!logState[kind]) logState[kind] = { selected: "", shown: "", at: 0, rows: [] };
+  return logState[kind];
+}
+function localLogKind() {
+  const pane = document.querySelector('.log-pane[data-log-local="1"]');
+  return pane ? pane.dataset.logPane : "";
+}
 function paneRoot(kind) {
+  if (!kind) return null;
   return document.querySelector('.log-pane[data-log-pane="' + kind + '"]');
 }
 function isTaskLog(row) {
@@ -1601,9 +1634,9 @@ function isTaskLog(row) {
 }
 async function showPaneLog(kind, name, bytes) {
   const root = paneRoot(kind);
-  const state = logState[kind];
+  const state = stateFor(kind);
   if (!root || !state) return;
-  const fold = document.querySelector('details[data-fold="logs"]');
+  const fold = root.closest("details");
   const area = root.querySelector(".logtext");
   if (!area) return;
   if (fold && !fold.open) return;
@@ -1636,7 +1669,7 @@ function clipLog(text) {
 }
 function paintPane(kind, rows, forceName) {
   const root = paneRoot(kind);
-  const state = logState[kind];
+  const state = stateFor(kind);
   if (!root || !state) return;
   state.rows = rows || [];
   const pick = root.querySelector(".log-pick");
@@ -1665,7 +1698,7 @@ function paintPane(kind, rows, forceName) {
   showPaneLog(kind, state.selected, chosen ? chosen.bytes : 0);
 }
 function stepPane(kind, direction) {
-  const state = logState[kind];
+  const state = stateFor(kind);
   const root = paneRoot(kind);
   if (!state || !root) return;
   const index = state.rows.findIndex(row => row.name === state.selected);
@@ -1679,7 +1712,7 @@ function stepPane(kind, direction) {
   showPaneLog(kind, state.selected, state.rows[next].bytes);
 }
 function jumpLatest(kind) {
-  const state = logState[kind];
+  const state = stateFor(kind);
   const root = paneRoot(kind);
   if (!state || !root) return;
   const task = state.rows.find(isTaskLog);
@@ -1724,26 +1757,41 @@ async function copyFullLog(name, note) {
   }
   if (note) note.textContent = "已複製 " + data.lines + " 行";
 }
-const logFold = document.querySelector('details[data-fold="logs"]');
-if (logFold) {
-  logFold.addEventListener("click", function (event) {
+const serverFold = document.querySelector('details[data-fold="gpu"]');
+if (serverFold) {
+  serverFold.addEventListener("click", function (event) {
     const pane = event.target.closest(".log-pane");
-    if (!pane) return;
-    const kind = pane.dataset.logPane;
-    if (event.target.closest(".log-prev")) stepPane(kind, -1);
-    else if (event.target.closest(".log-next")) stepPane(kind, 1);
-    else if (event.target.closest(".log-latest")) jumpLatest(kind);
-    else if (event.target.closest(".log-copy")) {
-      copyFullLog(logState[kind].selected, pane.querySelector(".log-note"));
+    if (pane) {
+      const kind = pane.dataset.logPane;
+      if (event.target.closest(".log-prev")) stepPane(kind, -1);
+      else if (event.target.closest(".log-next")) stepPane(kind, 1);
+      else if (event.target.closest(".log-latest")) jumpLatest(kind);
+      else if (event.target.closest(".log-copy")) {
+        const state = stateFor(kind);
+        copyFullLog(state ? state.selected : "", pane.querySelector(".log-note"));
+      }
+      return;
     }
+    const stop = event.target.closest("button[data-stop]");
+    const rerun = event.target.closest("button[data-rerun]");
+    const button = event.target.closest("button[data-job]");
+    if (stop && !stop.disabled) {
+      const which = stop.dataset.stop;
+      const url = !which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
+      controlJob(url, "正在停止");
+      return;
+    }
+    if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun), "正在重跑"); return; }
+    if (button && !button.disabled) runJob(button.dataset.job);
   });
-  logFold.addEventListener("toggle", function () {
-    if (!logFold.open) return;
-    ["local", "remote"].forEach(kind => {
-      logState[kind].shown = "";
-      logState[kind].at = 0;
-      const row = logState[kind].rows.find(item => item.name === logState[kind].selected);
-      showPaneLog(kind, logState[kind].selected, row ? row.bytes : 0);
+  serverFold.addEventListener("toggle", function () {
+    if (!serverFold.open) return;
+    Object.keys(logState).forEach(kind => {
+      const state = logState[kind];
+      state.shown = "";
+      state.at = 0;
+      const row = state.rows.find(item => item.name === state.selected);
+      showPaneLog(kind, state.selected, row ? row.bytes : 0);
     });
   });
 }
@@ -1765,8 +1813,10 @@ if (logClose) logClose.onclick = function () {
 };
 const copyTaskLog = document.getElementById("copy-task-log");
 if (copyTaskLog) copyTaskLog.onclick = function () {
-  const pane = paneRoot("local");
-  copyFullLog(logState.local.selected, pane ? pane.querySelector(".log-note") : null);
+  const kind = localLogKind();
+  const pane = paneRoot(kind);
+  const state = stateFor(kind);
+  copyFullLog(state ? state.selected : "", pane ? pane.querySelector(".log-note") : null);
 };
 const replies = __REPLIES__;
 let replyIndex = replies.length ? replies.length - 1 : 0;
@@ -1795,38 +1845,7 @@ if (replyPrev) replyPrev.onclick = function () { if (replyIndex > 0) { replyInde
 if (replyNext) replyNext.onclick = function () { if (replyIndex < replies.length - 1) { replyIndex += 1; showReply(); } };
 fillReplyPick();
 showReply();
-const gpuFold = document.querySelector('details[data-fold="gpu"]');
-if (gpuFold) gpuFold.addEventListener("click", event => {
-  const page = event.target.closest("button[data-gpu-page]");
-  if (!page) return;
-  gpuPage = page.dataset.gpuPage;
-  const host = document.getElementById("gpu-switch");
-  const box = document.getElementById("gpus");
-  const work = document.getElementById("machine-work");
-  if (host) host.dataset.mark = "";
-  if (box) box.dataset.mark = "";
-  if (work) work.dataset.mark = "";
-  if (lastStatus) {
-    paintGpus(lastStatus);
-    paintControls(lastStatus);
-  }
-});
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
-  const page = event.target.closest("button[data-gpu-page]");
-  if (page) {
-    gpuPage = page.dataset.gpuPage;
-    const host = document.getElementById("gpu-switch");
-    const box = document.getElementById("gpus");
-    const work = document.getElementById("machine-work");
-    if (host) host.dataset.mark = "";
-    if (box) box.dataset.mark = "";
-    if (work) work.dataset.mark = "";
-    if (lastStatus) {
-      paintGpus(lastStatus);
-      paintControls(lastStatus);
-    }
-    return;
-  }
   const stop = event.target.closest("button[data-stop]");
   const rerun = event.target.closest("button[data-rerun]");
   const button = event.target.closest("button[data-job]");
@@ -1884,7 +1903,11 @@ function applyStatus(data) {
     const ok = data.finished_exit === 0;
     if (doneTitle) doneTitle.textContent = ok ? ((data.finished_title || "任務") + "已完成") : "任務已結束";
     if (doneText) doneText.textContent = ok ? "日誌已留在右側。已完成的任務和對聽保持收起。" : ("exit=" + data.finished_exit);
-  if (data.finished_log) logState.local.selected = data.finished_log;
+  if (data.finished_log) {
+    const kind = localLogKind();
+    const state = stateFor(kind);
+    if (state) state.selected = data.finished_log;
+  }
     if (doneBox) doneBox.hidden = false;
   }
   if (note) note.textContent = "";
@@ -1893,7 +1916,7 @@ function applyStatus(data) {
   paintSheetsage(data.sheetsage);
   paintSemantic(data.semantic);
   lastStatus = data;
-  paintGpus(data);
+  paintServers(data);
   const board = document.getElementById("task-board");
   if (board && data.task_html && data.task_html !== taskSig) {
     taskSig = data.task_html;
@@ -1906,15 +1929,12 @@ function applyStatus(data) {
     else if (id === "semantic_probe") button.disabled = Boolean(data.side);
     else button.disabled = busy;
   });
-  paintControls(data);
   if (busy && !wasBusy) {
     document.querySelectorAll("details.task-card.task-done[open]").forEach(node => node.removeAttribute("open"));
     const listen = document.querySelector('details[data-fold="listen"]');
     if (listen) listen.removeAttribute("open");
   }
   wasBusy = busy;
-  const gpus = document.getElementById("gpus");
-  if (gpus && !data.machines && data.gpu_html) gpus.innerHTML = data.gpu_html;
   const syncHead = document.getElementById("sync-head");
   if (syncHead && data.sync_head) syncHead.textContent = data.sync_head;
   const syncSteps = document.getElementById("sync-steps");
@@ -1928,11 +1948,13 @@ function applyStatus(data) {
   }
   const treeCount = document.getElementById("tree-count");
   if (treeCount && data.tree_count) treeCount.innerHTML = data.tree_count;
-  const localTitle = document.getElementById("log-local-title");
-  if (localTitle) localTitle.textContent = data.log_label || "本機";
   const prefer = (data.running && data.running.log) || "";
-  paintPane("local", data.logs || [], prefer && !logState.local.selected ? prefer : "");
-  paintPane("remote", data.remote_logs || [], "");
+  (data.machines || []).forEach(item => {
+    const state = stateFor(item.id);
+    if (item.local && !data.running && data.finished_log && state && !state.selected) state.selected = data.finished_log;
+    const force = item.local && prefer && state && !state.selected ? prefer : "";
+    paintPane(item.id, item.logs || [], force);
+  });
   } catch (error) {
     document.getElementById("revision").textContent = "頁面填資料失敗：" + error;
   }
@@ -2284,8 +2306,10 @@ const reloadPage = document.getElementById("reload-page");
 if (reloadPage) reloadPage.onclick = function () { location.reload(); };
 const copyDone = document.getElementById("copy-done");
 if (copyDone) copyDone.onclick = async function () {
-  const pane = paneRoot("local");
-  await copyFullLog(logState.local.selected, pane ? pane.querySelector(".log-note") : null);
+  const kind = localLogKind();
+  const pane = paneRoot(kind);
+  const state = stateFor(kind);
+  await copyFullLog(state ? state.selected : "", pane ? pane.querySelector(".log-note") : null);
 };
 const closeDone = document.getElementById("close-done");
 if (closeDone) closeDone.onclick = function () {
@@ -2683,7 +2707,6 @@ def page_html():
         "__FILECOUNT__": html.escape(data.get("tree_count") or ""),
         "__COPYLOG__": "" if data.get("show_copy_log") else "hidden",
         "__TASKS__": pipeline_view()[0],
-        "__GPUS__": render_gpus(gpu_rows()),
         "__OPTIONAL__": optional_blocks(data),
     }
     page = PAGE
@@ -3005,6 +3028,15 @@ def copy_log_visible():
     return running is not None or exit_code is not None
 
 
+def gpu_name_html(index, name):
+    text = f"GPU {index}: {name}"
+    marker = "V100-"
+    if marker in text:
+        head, tail = text.split(marker, 1)
+        return html.escape(head + marker) + "<br>" + html.escape(tail)
+    return html.escape(text)
+
+
 def render_gpus(rows):
     if not rows:
         return "<p>沒有讀到 nvidia-smi</p>"
@@ -3018,10 +3050,11 @@ def render_gpus(rows):
             util, mem_pct = 0, 0
             mem_text = f'{gpu["memory_used"]}/{gpu["memory_total"]} MiB'
         cards.append(
-            f'<div class="gpu"><strong>GPU {html.escape(str(gpu["index"]))}: {html.escape(str(gpu["name"]))}</strong>'
-            f'<div class="metric"><div class="bar"><div style="width:{util}%"></div></div><small>利用率 {util}%</small></div>'
-            f'<div class="metric"><div class="bar mem"><div style="width:{mem_pct}%"></div></div>'
-            f'<small>顯存 {html.escape(mem_text)}</small></div></div>'
+            f'<div class="gpu-line"><strong>{gpu_name_html(gpu["index"], gpu["name"])}</strong>'
+            f'<div class="metric"><small>利用率: {util}%</small>'
+            f'<div class="bar"><div style="width:{util}%"></div></div></div>'
+            f'<div class="metric"><small>顯存: {html.escape(mem_text)}</small>'
+            f'<div class="bar mem"><div style="width:{mem_pct}%"></div></div></div></div>'
         )
     return "".join(cards)
 

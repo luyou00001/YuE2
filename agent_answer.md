@@ -1,3 +1,9 @@
+### [2026-12-02 15:06] 伺服器改讀清單，右邊直排 GPU 與日誌
+
+- **修改的文件**：`public/v100_servers.json`、`v100_servers.ps1`、`set_machine_id.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1`、`watch_sync_to_linux.ps1`、`docs/v100_servers.md`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`。刪掉 `public/panel_machines.json`。
+- **核心邏輯**：主機只留在 `public/v100_servers.json`，腳本和面板都讀它。36398 已移除。右邊每台直排 8 行 GPU，標題放快捷按鈕，日誌放在 GPU 右邊。
+- **AI 備註**：同步後重跑 `.\open_panel_tunnel.ps1` 才看得到新版面。瀏覽器仍是 8765。
+
 ### [2026-12-02 14:40] 每種腳本只留一份，一次操作 7 台
 
 - **修改的文件**：`set_machine_id.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1`、`docs/v100_servers.md`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`。刪掉 `sync_to_linux_34178.ps1`、`sync_to_linux_7.ps1`、`watch_sync_to_linux_34178.ps1`、`set_machine_id_34456.ps1`、`set_machine_id_34178.ps1`、`open_panel_tunnel_34178.ps1`。

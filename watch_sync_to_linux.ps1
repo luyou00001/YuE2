@@ -1,5 +1,5 @@
 # Watch the current branch and run sync_to_linux.ps1 when it moves.
-# That script pulls git once, then pushes to all seven V100 servers.
+# That script pulls git once, then pushes to every server in public/v100_servers.json.
 #
 # Usage (leave this window open):
 #   .\watch_sync_to_linux.ps1

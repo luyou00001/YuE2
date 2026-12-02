@@ -6,7 +6,7 @@
 #   .\sync_to_linux.ps1 -Commit -Confirm
 #   .\sync_to_linux.ps1 -Force
 #
-# Server list: docs/v100_servers.md
+# Server list: public/v100_servers.json
 
 param(
     [switch]$Force,
@@ -17,28 +17,21 @@ param(
 $ErrorActionPreference = "Stop"
 
 $RepoDir = $PSScriptRoot
-$UserHost = "ma-user@10.155.175.163"
+. (Join-Path $RepoDir "v100_servers.ps1")
 $RemoteDir = "/home/ma-user/work/YuE2"
-$Servers = @(
-    @{ Name = "34456"; Key = "C:/Users/c00871154/.ssh/Saxphone.pem"; Port = "34456"; Remote = "rl-node" },
-    @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178"; Remote = "v100-34178" },
-    @{ Name = "39404"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "39404"; Remote = "v100-39404" },
-    @{ Name = "38337"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "38337"; Remote = "v100-38337" },
-    @{ Name = "33496"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "33496"; Remote = "v100-33496" },
-    @{ Name = "36398"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "36398"; Remote = "v100-36398" },
-    @{ Name = "31134"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "31134"; Remote = "v100-31134" }
-)
-$View = $Servers[0]
+$Servers = @(Get-V100Servers)
+$View = $Servers | Where-Object { $_.Role -eq "view" } | Select-Object -First 1
+if (-not $View) { $View = $Servers[0] }
 
 function Invoke-Ssh($Server, [string]$Command) {
-    ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $UserHost $Command
+    ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $Server.Target $Command
     if ($LASTEXITCODE -ne 0) { throw "SSH failed on $($Server.Name): $Command" }
 }
 
 function Get-RemoteHead($Server) {
     $previous = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    $output = ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $UserHost "git -C '$RemoteDir' rev-parse --verify HEAD"
+    $output = ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $Server.Target "git -C '$RemoteDir' rev-parse --verify HEAD"
     $code = $LASTEXITCODE
     $ErrorActionPreference = $previous
     if ($code -ne 0) { return "" }
@@ -61,7 +54,7 @@ function Write-RemoteSyncStatus([string]$State, [string]$Step, [string[]]$Files)
     $fileJson = '[' + ($parts -join ',') + ']'
     $payload = '{"state":"' + $State + '","step":"' + $Step + '","sha":"' + $head + '","time":"' + $stamp + '","files":' + $fileJson + '}'
     $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($payload))
-    ssh -i $View.Key -p $View.Port -o StrictHostKeyChecking=no $UserHost "mkdir -p /cache/yue2_panel && printf '%s' '$b64' | base64 -d > /cache/yue2_panel/sync_status.json"
+    ssh -i $View.Key -p $View.Port -o StrictHostKeyChecking=no $View.Target "mkdir -p /cache/yue2_panel && printf '%s' '$b64' | base64 -d > /cache/yue2_panel/sync_status.json"
 }
 
 function Show-UpdatedFiles([string]$Before, [string]$After) {
@@ -131,7 +124,7 @@ foreach ($server in $Servers) {
     Write-RemoteSyncStatus "syncing" "repo"
     try {
         Invoke-Ssh $server "if [ ! -d '$RemoteDir/.git' ]; then mkdir -p '$RemoteDir' && git -C '$RemoteDir' init -q && git -C '$RemoteDir' symbolic-ref HEAD refs/heads/main && git -C '$RemoteDir' config receive.denyCurrentBranch updateInstead && echo created; else echo exists; fi"
-        $url = "ssh://ma-user@10.155.175.163:$($server.Port)$RemoteDir"
+        $url = "ssh://$($server.UserName)@$($server.HostName):$($server.Port)$RemoteDir"
         Write-RemoteSyncStatus "syncing" "remote"
         $env:GIT_SSH_COMMAND = "ssh -i `"$($server.Key)`" -o StrictHostKeyChecking=no"
         if (-not (git remote | Select-String "^$($server.Remote)$")) {

@@ -1,5 +1,5 @@
-# Restart the panel on all seven V100 servers, open the local tunnel to
-# 34456, then keep one colored status line per server.
+# Restart the panel on every server in public/v100_servers.json, open the
+# local tunnel to the view server, then keep one colored status line per server.
 # Ctrl+C stops this window only. The local tunnel and remote panels keep running.
 # Transcription is not stopped.
 #
@@ -10,15 +10,10 @@ $ErrorActionPreference = "Continue"
 $RepoDir = $PSScriptRoot
 Set-Location $RepoDir
 
-$servers = @(
-    @{ Name = "34456"; Key = "C:/Users/c00871154/.ssh/Saxphone.pem"; Port = "34456" },
-    @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178" },
-    @{ Name = "39404"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "39404" },
-    @{ Name = "38337"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "38337" },
-    @{ Name = "33496"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "33496" },
-    @{ Name = "36398"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "36398" },
-    @{ Name = "31134"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "31134" }
-)
+. (Join-Path $RepoDir "v100_servers.ps1")
+$servers = @(Get-V100Servers)
+$view = $servers | Where-Object { $_.Role -eq "view" } | Select-Object -First 1
+if (-not $view) { $view = $servers[0] }
 $sshOpts = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=8", "-o", "LogLevel=ERROR")
 $start = 'ps -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill >/dev/null 2>&1 || true; cd /home/ma-user/work/YuE2 && mkdir -p /cache/yue2_panel && { nohup env PYTHONPATH=src python public/v100_panel.py >> /cache/yue2_panel/panel.log 2>&1 < /dev/null & }; echo started'
 $probe = 'code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8765/ || true); if [ -z "$code" ]; then code=fail; fi; printf %s "$code"'
@@ -70,7 +65,7 @@ function Write-StatusBlock($Rows) {
 
 foreach ($server in $servers) {
     Write-Host "Restarting panel on $($server.Name)..." -ForegroundColor Cyan
-    & ssh -i $server.Key -p $server.Port @sshOpts "ma-user@10.155.175.163" $start
+    & ssh -i $server.Key -p $server.Port @sshOpts $server.Target $start
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Panel restart failed on $($server.Name)" -ForegroundColor Red
     } else {
@@ -85,14 +80,14 @@ if ($listen) {
     Write-Host "127.0.0.1:8765 is already open, pid $tunnelPid" -ForegroundColor Green
 } else {
     $proc = Start-Process -FilePath ssh -WindowStyle Hidden -PassThru -ArgumentList @(
-        "-i", "C:/Users/c00871154/.ssh/Saxphone.pem",
-        "-p", "34456",
+        "-i", $view.Key,
+        "-p", $view.Port,
         "-N",
         "-o", "ExitOnForwardFailure=yes",
         "-o", "BatchMode=yes",
         "-o", "StrictHostKeyChecking=no",
         "-L", "8765:127.0.0.1:8765",
-        "ma-user@10.155.175.163"
+        $view.Target
     )
     Start-Sleep -Seconds 1
     if ($proc.HasExited) {
@@ -110,13 +105,13 @@ try {
         foreach ($server in $servers) {
             $code = "fail"
             try {
-                $raw = & ssh -i $server.Key -p $server.Port @sshOpts "ma-user@10.155.175.163" $probe 2>$null | Out-String
+                $raw = & ssh -i $server.Key -p $server.Port @sshOpts $server.Target $probe 2>$null | Out-String
                 $text = "$raw".Trim()
                 if ($text -match '([0-9]{3})\s*$') { $code = $Matches[1] }
             } catch {
                 $code = "fail"
             }
-            $rows.Add([pscustomobject]@{ Name = $server.Name; Code = $code })
+            $rows.Add([pscustomobject]@{ Name = "$($server.Name) $($server.Port)"; Code = $code })
         }
         Write-StatusBlock $rows
         Start-Sleep -Seconds 3

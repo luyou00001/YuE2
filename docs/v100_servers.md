@@ -1,16 +1,19 @@
 # V100 servers
 
-All seven hosts are `ma-user@10.155.175.163`. The repo on each machine is `/home/ma-user/work/YuE2`. Code sync is one local git pull, then a push to every server, from `sync_to_linux.ps1`.
+The server list is `public/v100_servers.json`. `set_machine_id.ps1`, `sync_to_linux.ps1`, `open_panel_tunnel.ps1`, and `stop_panel_tunnels.ps1` read that file. Do not copy the hosts into another script.
 
-| Port | Key | Git remote | Role |
-| --- | --- | --- | --- |
-| 34456 | `C:/Users/c00871154/.ssh/Saxphone.pem` | `rl-node` | Daily view. SheetSage ABC. Panel tunnel `http://127.0.0.1:8765`. |
-| 34178 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-34178` | v9 semantic codes and VAE latents. |
-| 39404 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-39404` | Spare. GPUs are busy with other work. |
-| 38337 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-38337` | Spare. GPUs are busy with other work. |
-| 33496 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-33496` | Spare. GPUs are busy with other work. |
-| 36398 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-36398` | Spare. GPUs are busy with other work. |
-| 31134 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-31134` | Spare. GPUs are busy with other work. |
+Each host uses `user@host` from the file. The repo on each machine is `/home/ma-user/work/YuE2`. Code sync is one local git pull, then a push to every server in the list.
+
+| Name | Port | Key | Git remote | Role |
+| --- | --- | --- | --- | --- |
+| hk-train-02 | 34456 | `C:/Users/c00871154/.ssh/Saxphone.pem` | `rl-node` | Daily view. SheetSage ABC. Panel tunnel `http://127.0.0.1:8765`. |
+| hk-sun-dev-01 | 34178 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-34178` | v9 semantic codes and VAE latents. |
+| hk-jukebox-qwen-01 | 39404 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-39404` | Spare. GPUs are busy with other work. |
+| hk-jukebox-qwen-02 | 38337 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-38337` | Spare. GPUs are busy with other work. |
+| hk-jukebox-qwen-03 | 33496 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-33496` | Spare. GPUs are busy with other work. |
+| hk-rl-develop-01 | 31134 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-31134` | Spare. GPUs are busy with other work. |
+
+Port 36398 was removed from the list.
 
 SSH example:
 
@@ -20,8 +23,6 @@ ssh -i C:/Users/c00871154/.ssh/hk-develop.pem -p 39404 ma-user@10.155.175.163
 
 Use `Saxphone.pem` only for port 34456.
 
-Code sync, machine id, and the panel window each have one script:
-
 ```
 .\set_machine_id.ps1
 .\sync_to_linux.ps1
@@ -30,6 +31,6 @@ Code sync, machine id, and the panel window each have one script:
 .\stop_panel_tunnels.ps1
 ```
 
-`open_panel_tunnel.ps1` restarts the panel on every server and keeps seven status lines. The browser tunnel is still only `http://127.0.0.1:8765` to port 34456.
+`open_panel_tunnel.ps1` restarts the panel on every server in the list and keeps one status line per server. The browser tunnel follows the server whose `role` is `view`, still `http://127.0.0.1:8765`.
 
-Do not start a second full ABC pass on these machines. 34456 is already transcribing. 34178 is extracting semantic codes and latents.
+Do not start a second full ABC pass. hk-train-02 is already transcribing. hk-sun-dev-01 is extracting semantic codes and latents.
