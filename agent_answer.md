@@ -1,3 +1,9 @@
+### [2026-12-02 10:10] GPU 顯示全名，隧道狀態改成每台一行
+
+- **修改的文件**：`public/v100_panel.py`、`open_panel_tunnel.ps1`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：GPU 標題改成完整名稱，放不下就換行，卡片間距放寬。隧道狀態不再擠在同一行，每台伺服器各一行並原地刷新。
+- **AI 備註**：公司電腦同步後重新跑 `.\open_panel_tunnel.ps1`，面板才會換成新版面。
+
 ### [2026-12-01 17:45] 修面板重啟的換行 bug，狀態改成同一行顏色
 
 - **修改的文件**：`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

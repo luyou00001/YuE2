@@ -894,10 +894,10 @@ PAGE = """<!DOCTYPE html>
   .q { padding:12px 0; border-top:1px solid var(--line); }
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
-  .gpus { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; align-content:start; }
-  .gpu { background:#f7f4ee; border-radius:10px; padding:6px 8px; display:grid; gap:2px; min-width:0; }
-  .gpu strong { font-size:12px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
-  .gpu small { color:var(--muted); font-size:11px; line-height:1.15; }
+  .gpus { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; align-content:start; }
+  .gpu { background:#f7f4ee; border-radius:10px; padding:8px 10px; display:grid; gap:5px; min-width:0; }
+  .gpu strong { font-size:12px; font-weight:650; white-space:normal; overflow:visible; overflow-wrap:anywhere; line-height:1.3; display:block; }
+  .gpu small { color:var(--muted); font-size:11px; line-height:1.3; }
   .gpu .bar { height:6px; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
   .gpu .bar > div { height:100%; background:#0f6e56; }
   .gpu .bar.mem > div { background:#1d4e89; }

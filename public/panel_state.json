@@ -3,14 +3,13 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-01 17:45",
+  "updated": "2026-12-02 10:10",
   "progress": [
-    "open_panel_tunnel.ps1 的遠端指令改成單行，避免 Windows CRLF 把路徑變成 YuE2\\r。",
-    "兩台 GET 狀態留在同一行，200 綠色，其他紅色，時間原地跳。",
-    "Ctrl+C 只停這個終端，本機隧道和遠端面板繼續跑，轉譜不停。"
+    "GPU 卡片顯示完整名稱，放不下就換行，卡片間距放寬。",
+    "open_panel_tunnel.ps1 改成每台伺服器一行，時間原地跳，200 綠色，其他紅色。"
   ],
   "next": [
-    "公司電腦先 git pull，再跑 .\\open_panel_tunnel.ps1",
-    "同一行變成兩台 GET 200 後，用 http://127.0.0.1:8765 看面板"
+    "公司電腦等同步完成或先 git pull，再重新跑 .\\open_panel_tunnel.ps1",
+    "看到 34456 和 34178 各一行之後，重整 http://127.0.0.1:8765"
   ]
 }

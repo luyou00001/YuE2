@@ -1,5 +1,5 @@
 # Restart the panel on both V100 servers, open the local tunnel to the
-# first server, then keep one colored status line for both panel GET checks.
+# first server, then keep one colored status line per server.
 # Ctrl+C stops this window only. The local tunnel and remote panels keep running.
 # Transcription is not stopped.
 #
@@ -18,41 +18,52 @@ $sshOpts = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "Con
 $start = 'ps -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill >/dev/null 2>&1 || true; cd /home/ma-user/work/YuE2 && mkdir -p /cache/yue2_panel && { nohup env PYTHONPATH=src python public/v100_panel.py >> /cache/yue2_panel/panel.log 2>&1 < /dev/null & }; echo started'
 $probe = 'code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8765/ || true); if [ -z "$code" ]; then code=fail; fi; printf %s "$code"'
 
-$script:QuietLine = $false
+$script:StatusLines = 0
 
-function End-QuietLine {
-    if ($script:QuietLine) {
-        Write-Host ""
-        $script:QuietLine = $false
-    }
+function Enable-VirtualTerminal {
+    try {
+        $sig = @'
+using System;
+using System.Runtime.InteropServices;
+public class VtMode {
+  [DllImport("kernel32.dll", SetLastError=true)]
+  public static extern IntPtr GetStdHandle(int nStdHandle);
+  [DllImport("kernel32.dll", SetLastError=true)]
+  public static extern bool GetConsoleMode(IntPtr h, out uint mode);
+  [DllImport("kernel32.dll", SetLastError=true)]
+  public static extern bool SetConsoleMode(IntPtr h, uint mode);
+}
+'@
+        Add-Type -TypeDefinition $sig -ErrorAction Stop
+    } catch {}
+    try {
+        $handle = [VtMode]::GetStdHandle(-11)
+        $mode = [uint32]0
+        if ([VtMode]::GetConsoleMode($handle, [ref]$mode)) {
+            [VtMode]::SetConsoleMode($handle, ($mode -bor 4)) | Out-Null
+        }
+    } catch {}
 }
 
-function Write-StatusLine($Rows) {
+function Write-StatusBlock($Rows) {
+    $esc = [char]27
+    if ($script:StatusLines -gt 0) {
+        Write-Host ($esc + "[" + $script:StatusLines + "A") -NoNewline
+    }
     $stamp = Get-Date -Format "HH:mm:ss"
-    $width = 72
-    Write-Host ("`r" + (" " * $width)) -NoNewline
-    Write-Host "`r[$stamp]" -NoNewline -ForegroundColor DarkGray
-    $used = 10
-    $first = $true
+    $count = 0
     foreach ($row in $Rows) {
-        $sep = " | "
-        if ($first) { $sep = " " }
-        $first = $false
         $color = "Red"
         if ($row.Code -eq "200") { $color = "Green" }
-        $bit = "$($row.Name) GET $($row.Code)"
-        Write-Host $sep -NoNewline -ForegroundColor DarkGray
-        Write-Host $bit -NoNewline -ForegroundColor $color
-        $used += $sep.Length + $bit.Length
+        Write-Host "[$stamp] " -NoNewline -ForegroundColor DarkGray
+        Write-Host "$($row.Name) GET $($row.Code)" -NoNewline -ForegroundColor $color
+        Write-Host ($esc + "[K")
+        $count += 1
     }
-    if ($used -lt $width) {
-        Write-Host (" " * ($width - $used)) -NoNewline
-    }
-    $script:QuietLine = $true
+    $script:StatusLines = $count
 }
 
 foreach ($server in $servers) {
-    End-QuietLine
     Write-Host "Restarting panel on $($server.Name)..." -ForegroundColor Cyan
     & ssh -i $server.Key -p $server.Port @sshOpts "ma-user@10.155.175.163" $start
     if ($LASTEXITCODE -ne 0) {
@@ -85,21 +96,27 @@ if ($listen) {
     Write-Host "Tunnel pid $($proc.Id). Open http://127.0.0.1:8765" -ForegroundColor Green
 }
 
-Write-Host "Checking both panels on one line. Ctrl+C leaves the tunnel and remote panels running." -ForegroundColor Cyan
+Write-Host "One line per server. Ctrl+C leaves the tunnel and remote panels running." -ForegroundColor Cyan
+Enable-VirtualTerminal
 Start-Sleep -Seconds 2
 try {
     while ($true) {
-        $rows = @()
+        $rows = New-Object System.Collections.Generic.List[object]
         foreach ($server in $servers) {
-            $raw = & ssh -i $server.Key -p $server.Port @sshOpts "ma-user@10.155.175.163" $probe 2>$null | Out-String
-            $code = $raw.Trim()
-            if ($code -notmatch '^[0-9]{3}$') { $code = "fail" }
-            $rows += @{ Name = $server.Name; Code = $code }
+            $code = "fail"
+            try {
+                $raw = & ssh -i $server.Key -p $server.Port @sshOpts "ma-user@10.155.175.163" $probe 2>$null | Out-String
+                $text = "$raw".Trim()
+                if ($text -match '([0-9]{3})\s*$') { $code = $Matches[1] }
+            } catch {
+                $code = "fail"
+            }
+            $rows.Add([pscustomobject]@{ Name = $server.Name; Code = $code })
         }
-        Write-StatusLine $rows
+        Write-StatusBlock $rows
         Start-Sleep -Seconds 3
     }
 } finally {
-    End-QuietLine
+    $script:StatusLines = 0
     Write-Host "Status loop stopped. Tunnel and remote panels are still running." -ForegroundColor Yellow
 }
