@@ -1,3 +1,9 @@
+### [2026-12-02 11:22] 兩塊日誌、完整複製，以及 34178 的 CUDA 失敗
+
+- **修改的文件**：`public/v100_panel.py`、`public/suno12w_semantic.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：日誌分成上下兩塊。複製改讀全文，超過 10000 行改下載。34178 失敗是因為驅動只到 CUDA 11.4，cu121 的 torch 看不到 GPU。
+- **AI 備註**：這次沒有改 torch，也沒有升級驅動。
+
 ### [2026-12-02 11:14] 日誌選單加上 34178 的日誌
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -169,7 +169,10 @@ def encode_shard(worker, workers, gpu, machine, machines):
     import torchaudio
     from yue2.modeling_vae import YuE2VAE
     if not torch.cuda.is_available():
-        raise SystemExit(f"worker {worker} has no CUDA device")
+        raise SystemExit(
+            f"worker {worker} has no CUDA device. "
+            "The driver reported CUDA 11.4, and this PyTorch build is cu121, so the GPU is not visible."
+        )
     torch.set_num_threads(1)
     rows = [rel for index, rel in enumerate(load_rows()) if index % machines == machine]
     rows = [rel for index, rel in enumerate(rows) if index % workers == worker]

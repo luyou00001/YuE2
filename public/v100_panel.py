@@ -213,11 +213,27 @@ def log_entry(path, name=None):
     }
 
 
+def local_log_rows():
+    local = []
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    files = [path for path in LOG_DIR.glob("*.log") if path.is_file()]
+    files.sort(key=lambda path: path.stat().st_mtime, reverse=True)
+    for path in files[:12]:
+        local.append(log_entry(path))
+    return local
+
+
 def log_rows():
+    return local_log_rows()
+
+
+def remote_log_rows():
     remote = []
     for snap in remote_snapshots():
-        label = snap.get("label") or snap.get("id") or "remote"
+        label = str(snap.get("label") or "")
         machine = str(snap.get("id") or "")
+        if "34178" not in label and "34178" not in machine:
+            continue
         if not safe_log_part(machine):
             continue
         for row in (snap.get("logs") or [])[:8]:
@@ -227,15 +243,21 @@ def log_rows():
             remote.append({
                 "name": f"remote:{machine}:{filename}",
                 "bytes": int(row.get("bytes") or 0),
-                "mtime": f"{label} {row.get('mtime') or ''}".strip(),
+                "mtime": row.get("mtime") or "",
             })
-    local = []
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
-    files = [path for path in LOG_DIR.glob("*.log") if path.is_file()]
-    files.sort(key=lambda path: path.stat().st_mtime, reverse=True)
-    for path in files[:12]:
-        local.append(log_entry(path))
-    return remote + local
+    return remote
+
+
+def obs_exists(mox, uri):
+    for name in ("exists", "file_exists"):
+        probe = getattr(mox.file, name, None)
+        if probe is None:
+            continue
+        try:
+            return bool(probe(uri))
+        except Exception:
+            return False
+    return None
 
 
 def safe_log_part(name):
@@ -243,22 +265,28 @@ def safe_log_part(name):
     return bool(text) and text not in (".", "..") and "/" not in text and "\\" not in text and ".." not in text
 
 
-def upload_log_tails(mox, machine, entries):
-    tail_dir = Path("/cache/yue2_panel/log_tails")
-    tail_dir.mkdir(parents=True, exist_ok=True)
-    for entry in entries[:4]:
+LOG_UPLOAD_STAMP = {}
+
+
+def upload_log_files(mox, machine, entries):
+    uploaded = []
+    for entry in entries[:6]:
         filename = entry["name"]
+        if not safe_log_part(filename):
+            continue
         source = Path("/cache/yue2_panel/panel.log") if filename == "panel.log" else LOG_DIR / filename
         if not source.is_file():
             continue
-        size = source.stat().st_size
-        with source.open("rb") as handle:
-            if size > LOG_TAIL_BYTES:
-                handle.seek(size - LOG_TAIL_BYTES)
-            payload = handle.read()
-        dest = tail_dir / filename
-        dest.write_bytes(payload)
-        mox.file.copy(str(dest), f"{OBS_MACHINES}/{machine}/logs/{filename}")
+        sig = str(source.stat().st_size)
+        key = machine + "/" + filename
+        try:
+            if LOG_UPLOAD_STAMP.get(key) != sig:
+                mox.file.copy(str(source), f"{OBS_MACHINES}/{machine}/logs/{filename}")
+                LOG_UPLOAD_STAMP[key] = sig
+            uploaded.append(entry)
+        except Exception:
+            continue
+    return uploaded
 
 
 OBS_MACHINES = "s3://bucket-1857/z60109380/sun_data_processing/yue2_machines"
@@ -334,13 +362,13 @@ def publish_machine_loop():
             snap = local_snapshot()
             path = Path("/cache/yue2_panel/status.json")
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
             try:
                 import moxing as mox
+                snap["logs"] = upload_log_files(mox, snap["id"], snap.get("logs") or [])
+                path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
                 mox.file.copy(str(path), f"{OBS_MACHINES}/{snap['id']}/status.json")
-                upload_log_tails(mox, snap["id"], snap.get("logs") or [])
             except Exception:
-                pass
+                path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
         time.sleep(10)
@@ -430,7 +458,9 @@ def status_payload():
             "running": running,
             "side": {"id": side_job} if side_job else None,
             "machines": machine_views(),
-            "logs": log_rows(),
+            "logs": local_log_rows(),
+            "remote_logs": remote_log_rows(),
+            "log_label": {row["id"]: row.get("label") or row["id"] for row in machine_catalog()}.get(machine_id()) or machine_id(),
             "task_html": task_html,
             "gpu_html": render_gpus(gpu_rows()),
             "jobs_html": render_jobs(visible_jobs),
@@ -464,6 +494,8 @@ def status_payload():
             "side": None,
             "machines": [],
             "logs": [],
+            "remote_logs": [],
+            "log_label": "",
             "task_html": "",
             "gpu_html": "",
             "jobs_html": "",
@@ -513,6 +545,34 @@ def run_detail():
     return f"正在跑 {job}　{latest}"
 
 
+def resolve_log_path(name):
+    if not name:
+        return None
+    if name.startswith("remote:"):
+        parts = name.split(":", 2)
+        if len(parts) != 3 or not safe_log_part(parts[1]) or not safe_log_part(parts[2]):
+            return None
+        machine, filename = parts[1], parts[2]
+        target = Path("/cache/yue2_panel/remote/logs") / machine / filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        uri = f"{OBS_MACHINES}/{machine}/logs/{filename}"
+        try:
+            import moxing as mox
+            exists = obs_exists(mox, uri)
+            if exists is not False:
+                mox.file.copy(uri, str(target))
+        except Exception:
+            pass
+        return target if target.is_file() else None
+    if name == "panel.log":
+        panel_log = Path("/cache/yue2_panel/panel.log")
+        return panel_log if panel_log.is_file() else None
+    target = LOG_DIR / Path(name).name
+    if target.suffix != ".log" or not target.is_file():
+        return None
+    return target
+
+
 def read_log_file(target):
     if not target.is_file():
         return None
@@ -541,26 +601,29 @@ def read_log_file(target):
 
 
 def read_log_view(name):
-    if not name:
-        return None
-    if name.startswith("remote:"):
-        parts = name.split(":", 2)
-        if len(parts) != 3 or not safe_log_part(parts[1]) or not safe_log_part(parts[2]):
-            return None
-        machine, filename = parts[1], parts[2]
-        target = Path("/cache/yue2_panel/remote/logs") / machine / filename
-        target.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            import moxing as mox
-            mox.file.copy(f"{OBS_MACHINES}/{machine}/logs/{filename}", str(target))
-        except Exception:
-            if not target.is_file():
-                return None
-        return read_log_file(target)
-    target = LOG_DIR / Path(name).name
-    if target.suffix != ".log" or not target.is_file():
+    target = resolve_log_path(name)
+    if target is None:
         return None
     return read_log_file(target)
+
+
+def full_log_payload(name):
+    target = resolve_log_path(name)
+    if target is None:
+        return None
+    lines = 0
+    with target.open("rb") as handle:
+        while True:
+            chunk = handle.read(1024 * 1024)
+            if not chunk:
+                break
+            lines += chunk.count(b"\n")
+    if lines > 10000:
+        return {"lines": lines, "too_big": True}
+    text = target.read_text(encoding="utf-8", errors="replace")
+    if lines == 0 and text:
+        lines = text.count("\n") + (0 if text.endswith("\n") else 1)
+    return {"lines": lines, "too_big": False, "text": text}
 
 
 def read_log(name):
@@ -972,8 +1035,12 @@ def apply_remote_command():
     except Exception:
         return
     local = Path("/cache/yue2_panel/command.json")
+    command_uri = f"{OBS_MACHINES}/node-34178/command.json"
     try:
-        mox.file.copy(f"{OBS_MACHINES}/node-34178/command.json", str(local))
+        exists = obs_exists(mox, command_uri)
+        if exists is False:
+            return
+        mox.file.copy(command_uri, str(local))
         payload = json.loads(local.read_text(encoding="utf-8"))
     except Exception:
         return
@@ -1223,9 +1290,11 @@ PAGE = """<!DOCTYPE html>
   .chip.tag-D { background:#f8e8e2; color:#9a3412; }
   .chip.tag-R { background:#e8f1fb; color:#1d4e89; }
   button[hidden] { display:none; }
-  #git-notice, #done-notice { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(28,25,21,.35); }
+  .log-pane + .log-pane { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  .log-pane h3 { margin:0 0 8px; }
+  #git-notice, #done-notice, #log-notice { position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(28,25,21,.35); }
   #done-notice { z-index:81; }
-  #git-notice[hidden], #done-notice[hidden] { display:none; }
+  #git-notice[hidden], #done-notice[hidden], #log-notice[hidden] { display:none; }
   .notice-card { width:min(420px, 100%); background:#fffdf9; border-radius:16px; padding:22px 24px; box-shadow:0 12px 40px rgba(28,25,21,.18); }
   .notice-card h2 { margin:0 0 8px; }
   .notice-card p { margin:0 0 16px; }
@@ -1269,15 +1338,32 @@ PAGE = """<!DOCTYPE html>
   <div id="flows">__FLOWS__</div>
   <details class="block" data-fold="logs">
     <summary>日誌</summary>
-    <div class="pager">
-      <button id="log-prev" class="ghost" type="button">上一則</button>
-      <select id="log-pick" class="timepick"></select>
-      <button id="log-next" class="ghost" type="button">下一則</button>
-      <button id="copy" type="button">複製完整日誌</button>
-      <span id="copy-note" class="meter"></span>
+    <div class="log-pane" data-log-pane="local">
+      <h3 id="log-local-title">34456</h3>
+      <div class="pager">
+        <button class="ghost log-prev" type="button">上一則</button>
+        <select class="timepick log-pick"></select>
+        <button class="ghost log-next" type="button">下一則</button>
+        <button class="ghost log-latest" type="button">最新任務日誌</button>
+        <button class="log-copy" type="button">複製完整日誌</button>
+        <span class="meter log-note"></span>
+      </div>
+      <p class="meter log-limit"></p>
+      <pre class="logtext">還沒有日誌</pre>
     </div>
-    <p id="log-limit" class="meter"></p>
-    <pre id="logtext">還沒有日誌</pre>
+    <div class="log-pane" data-log-pane="remote">
+      <h3>34178</h3>
+      <div class="pager">
+        <button class="ghost log-prev" type="button">上一則</button>
+        <select class="timepick log-pick"></select>
+        <button class="ghost log-next" type="button">下一則</button>
+        <button class="ghost log-latest" type="button">最新任務日誌</button>
+        <button class="log-copy" type="button">複製完整日誌</button>
+        <span class="meter log-note"></span>
+      </div>
+      <p class="meter log-limit"></p>
+      <pre class="logtext">還沒有日誌</pre>
+    </div>
   </details>
   </div>
   <aside class="side">
@@ -1311,6 +1397,14 @@ PAGE = """<!DOCTYPE html>
     <h2>Git 已更新</h2>
     <p>伺服器上的代碼已經換到新版本。重整後才會看到新介面。</p>
     <button id="reload-page" type="button">重整畫面</button>
+  </div>
+</div>
+<div id="log-notice" hidden>
+  <div class="notice-card">
+    <h2>日誌太長</h2>
+    <p id="log-big-text">這份日誌超過 10000 行。</p>
+    <button id="log-download" type="button">下載日誌檔</button>
+    <button id="log-close" class="ghost" type="button">關閉</button>
   </div>
 </div>
 <script>
@@ -1471,31 +1565,42 @@ function renderPlayers(artifacts) {
 }
 let last = "";
 let seenHead = document.body.getAttribute("data-head") || "";
-let selectedLog = "";
-let shownLog = "";
-let logFetchAt = 0;
 let taskSig = "";
 let sawJob = false;
-let logRows = [];
-async function showLog(name, bytes) {
+const logState = {
+  local: { selected: "", shown: "", at: 0, rows: [] },
+  remote: { selected: "", shown: "", at: 0, rows: [] },
+};
+function paneRoot(kind) {
+  return document.querySelector('.log-pane[data-log-pane="' + kind + '"]');
+}
+function isTaskLog(row) {
+  const name = row && row.name ? row.name : "";
+  return name.indexOf("panel.log") < 0;
+}
+async function showPaneLog(kind, name, bytes) {
+  const root = paneRoot(kind);
+  const state = logState[kind];
+  if (!root || !state) return;
   const fold = document.querySelector('details[data-fold="logs"]');
+  const area = root.querySelector(".logtext");
+  if (!area) return;
   if (fold && !fold.open) return;
-  const mark = name + ":" + bytes;
   if (!name) {
-    document.getElementById("logtext").textContent = "還沒有日誌";
-    shownLog = "";
+    area.textContent = "還沒有日誌";
+    state.shown = "";
     return;
   }
-  if (mark === shownLog) return;
-  if (Date.now() - logFetchAt < 5000) return;
-  logFetchAt = Date.now();
-  shownLog = mark;
+  const mark = name + ":" + bytes;
+  if (mark === state.shown) return;
+  if (Date.now() - state.at < 5000) return;
+  state.at = Date.now();
+  state.shown = mark;
   const response = await fetch("/api/log/" + encodeURIComponent(name));
   const payload = await response.json();
   const clipped = clipLog(payload.text || "");
-  const area = document.getElementById("logtext");
   if (area.textContent !== clipped.text) area.textContent = clipped.text;
-  const limit = document.getElementById("log-limit");
+  const limit = root.querySelector(".log-limit");
   if (limit) {
     const total = payload.bytes || 0;
     limit.textContent = (payload.truncated || clipped.clipped)
@@ -1508,34 +1613,140 @@ function clipLog(text) {
   if (lines.length <= 200) return { text: lines.join("\\n"), total: lines.length, clipped: false };
   return { text: lines.slice(-200).join("\\n"), total: lines.length, clipped: true };
 }
-async function copyLog() {
-  const text = document.getElementById("logtext").textContent;
-  const copyNote = document.getElementById("copy-note");
-  try {
-    await navigator.clipboard.writeText(text);
-    copyNote.textContent = "已複製 " + text.length + " 字";
-  } catch (error) {
-    const area = document.getElementById("logtext");
-    const range = document.createRange();
-    range.selectNodeContents(area);
-    const selection = getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    document.execCommand("copy");
-    copyNote.textContent = "已複製 " + text.length + " 字";
+function paintPane(kind, rows, forceName) {
+  const root = paneRoot(kind);
+  const state = logState[kind];
+  if (!root || !state) return;
+  state.rows = rows || [];
+  const pick = root.querySelector(".log-pick");
+  if (!pick) return;
+  const sig = state.rows.map(row => row.name).join("|");
+  if (pick.dataset.sig !== sig) {
+    pick.dataset.sig = sig;
+    pick.innerHTML = state.rows.map(row =>
+      `<option value="${esc(row.name)}">${esc(row.mtime)}</option>`
+    ).join("");
   }
+  if (forceName && state.rows.some(row => row.name === forceName)) state.selected = forceName;
+  if (!state.selected || !state.rows.some(row => row.name === state.selected)) {
+    const task = state.rows.find(isTaskLog);
+    state.selected = task ? task.name : (state.rows[0] ? state.rows[0].name : "");
+  }
+  if (state.selected) pick.value = state.selected;
+  pick.onchange = function () {
+    state.selected = pick.value;
+    state.shown = "";
+    state.at = 0;
+    const row = state.rows.find(item => item.name === state.selected);
+    showPaneLog(kind, state.selected, row ? row.bytes : 0);
+  };
+  const chosen = state.rows.find(row => row.name === state.selected);
+  showPaneLog(kind, state.selected, chosen ? chosen.bytes : 0);
 }
-document.getElementById("copy").onclick = copyLog;
+function stepPane(kind, direction) {
+  const state = logState[kind];
+  const root = paneRoot(kind);
+  if (!state || !root) return;
+  const index = state.rows.findIndex(row => row.name === state.selected);
+  const next = index + direction;
+  if (next < 0 || next >= state.rows.length) return;
+  state.selected = state.rows[next].name;
+  state.shown = "";
+  state.at = 0;
+  const pick = root.querySelector(".log-pick");
+  if (pick) pick.value = state.selected;
+  showPaneLog(kind, state.selected, state.rows[next].bytes);
+}
+function jumpLatest(kind) {
+  const state = logState[kind];
+  const root = paneRoot(kind);
+  if (!state || !root) return;
+  const task = state.rows.find(isTaskLog);
+  if (!task) return;
+  state.selected = task.name;
+  state.shown = "";
+  state.at = 0;
+  const pick = root.querySelector(".log-pick");
+  if (pick) pick.value = task.name;
+  showPaneLog(kind, task.name, task.bytes);
+}
+async function copyFullLog(name, note) {
+  if (!name) {
+    if (note) note.textContent = "沒有日誌";
+    return;
+  }
+  const response = await fetch("/api/log-full/" + encodeURIComponent(name));
+  const data = await response.json();
+  if (!response.ok) {
+    if (note) note.textContent = data.error || "無法複製";
+    return;
+  }
+  if (data.too_big) {
+    const text = document.getElementById("log-big-text");
+    const box = document.getElementById("log-notice");
+    const download = document.getElementById("log-download");
+    if (text) text.textContent = "這份日誌有 " + data.lines + " 行，超過 10000 行。可以下載檔案，也可以關閉不下載。";
+    if (download) download.dataset.name = name;
+    if (box) box.hidden = false;
+    return;
+  }
+  const full = data.text || "";
+  try {
+    await navigator.clipboard.writeText(full);
+  } catch (error) {
+    const area = document.createElement("textarea");
+    area.value = full;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  if (note) note.textContent = "已複製 " + data.lines + " 行";
+}
 const logFold = document.querySelector('details[data-fold="logs"]');
-if (logFold) logFold.addEventListener("toggle", function () {
-  if (!logFold.open) return;
-  shownLog = "";
-  logFetchAt = 0;
-  const row = logRows.find(item => item.name === selectedLog);
-  showLog(selectedLog, row ? row.bytes : 0);
-});
+if (logFold) {
+  logFold.addEventListener("click", function (event) {
+    const pane = event.target.closest(".log-pane");
+    if (!pane) return;
+    const kind = pane.dataset.logPane;
+    if (event.target.closest(".log-prev")) stepPane(kind, -1);
+    else if (event.target.closest(".log-next")) stepPane(kind, 1);
+    else if (event.target.closest(".log-latest")) jumpLatest(kind);
+    else if (event.target.closest(".log-copy")) {
+      copyFullLog(logState[kind].selected, pane.querySelector(".log-note"));
+    }
+  });
+  logFold.addEventListener("toggle", function () {
+    if (!logFold.open) return;
+    ["local", "remote"].forEach(kind => {
+      logState[kind].shown = "";
+      logState[kind].at = 0;
+      const row = logState[kind].rows.find(item => item.name === logState[kind].selected);
+      showPaneLog(kind, logState[kind].selected, row ? row.bytes : 0);
+    });
+  });
+}
+const logDownload = document.getElementById("log-download");
+if (logDownload) logDownload.onclick = function () {
+  const name = logDownload.dataset.name || "";
+  if (!name) return;
+  const link = document.createElement("a");
+  link.href = "/api/log-file/" + encodeURIComponent(name);
+  link.download = name.split(":").pop() || "log.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+const logClose = document.getElementById("log-close");
+if (logClose) logClose.onclick = function () {
+  const box = document.getElementById("log-notice");
+  if (box) box.hidden = true;
+};
 const copyTaskLog = document.getElementById("copy-task-log");
-if (copyTaskLog) copyTaskLog.onclick = copyLog;
+if (copyTaskLog) copyTaskLog.onclick = function () {
+  const pane = paneRoot("local");
+  copyFullLog(logState.local.selected, pane ? pane.querySelector(".log-note") : null);
+};
 const replies = __REPLIES__;
 let replyIndex = replies.length ? replies.length - 1 : 0;
 function showReply() {
@@ -1652,7 +1863,7 @@ function applyStatus(data) {
     const ok = data.finished_exit === 0;
     if (doneTitle) doneTitle.textContent = ok ? ((data.finished_title || "任務") + "已完成") : "任務已結束";
     if (doneText) doneText.textContent = ok ? "日誌已留在右側。已完成的任務和對聽保持收起。" : ("exit=" + data.finished_exit);
-    if (data.finished_log) selectedLog = data.finished_log;
+  if (data.finished_log) logState.local.selected = data.finished_log;
     if (doneBox) doneBox.hidden = false;
   }
   if (note) note.textContent = "";
@@ -1696,48 +1907,11 @@ function applyStatus(data) {
   }
   const treeCount = document.getElementById("tree-count");
   if (treeCount && data.tree_count) treeCount.innerHTML = data.tree_count;
-  if (data.running && data.running.log) selectedLog = data.running.log;
-  else if (!selectedLog && data.logs.length) selectedLog = data.logs[0].name;
-  const logPick = document.getElementById("log-pick");
-  if (logPick) {
-    const sig = data.logs.map(row => row.name).join("|");
-    if (sig !== logPick.dataset.sig) {
-      logPick.dataset.sig = sig;
-      logPick.innerHTML = data.logs.map(row =>
-        `<option value="${esc(row.name)}">${esc(row.mtime)}</option>`
-      ).join("");
-    }
-    if (selectedLog) logPick.value = selectedLog;
-    logPick.onchange = function () {
-      selectedLog = logPick.value;
-      shownLog = "";
-      const row = data.logs.find(item => item.name === selectedLog);
-      showLog(selectedLog, row ? row.bytes : 0);
-    };
-  }
-  logRows = data.logs;
-  const logPrev = document.getElementById("log-prev");
-  const logNext = document.getElementById("log-next");
-  if (logPrev) logPrev.onclick = function () {
-    const index = logRows.findIndex(row => row.name === selectedLog);
-    if (index > 0) {
-      selectedLog = logRows[index - 1].name;
-      shownLog = "";
-      if (logPick) logPick.value = selectedLog;
-      showLog(selectedLog, logRows[index - 1].bytes);
-    }
-  };
-  if (logNext) logNext.onclick = function () {
-    const index = logRows.findIndex(row => row.name === selectedLog);
-    if (index >= 0 && index < logRows.length - 1) {
-      selectedLog = logRows[index + 1].name;
-      shownLog = "";
-      if (logPick) logPick.value = selectedLog;
-      showLog(selectedLog, logRows[index + 1].bytes);
-    }
-  };
-  const chosen = data.logs.find(row => row.name === selectedLog);
-  showLog(selectedLog, chosen ? chosen.bytes : 0);
+  const localTitle = document.getElementById("log-local-title");
+  if (localTitle) localTitle.textContent = data.log_label || "本機";
+  const prefer = (data.running && data.running.log) || "";
+  paintPane("local", data.logs || [], prefer && !logState.local.selected ? prefer : "");
+  paintPane("remote", data.remote_logs || [], "");
   } catch (error) {
     document.getElementById("revision").textContent = "頁面填資料失敗：" + error;
   }
@@ -2089,12 +2263,8 @@ const reloadPage = document.getElementById("reload-page");
 if (reloadPage) reloadPage.onclick = function () { location.reload(); };
 const copyDone = document.getElementById("copy-done");
 if (copyDone) copyDone.onclick = async function () {
-  const row = logRows.find(item => item.name === selectedLog);
-  if (row) {
-    shownLog = "";
-    await showLog(selectedLog, row.bytes);
-  }
-  copyLog();
+  const pane = paneRoot("local");
+  await copyFullLog(logState.local.selected, pane ? pane.querySelector(".log-note") : null);
 };
 const closeDone = document.getElementById("close-done");
 if (closeDone) closeDone.onclick = function () {
@@ -2950,6 +3120,29 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_log_download(self, name):
+        target = resolve_log_path(name)
+        if target is None:
+            self.send_json(404, {"error": "log not found"})
+            return
+        filename = name.split(":")[-1] or "log.txt"
+        filename = "".join(ch for ch in filename if ch.isalnum() or ch in "._-") or "log.txt"
+        size = target.stat().st_size
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            with target.open("rb") as handle:
+                while True:
+                    chunk = handle.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
     def send_audio(self, file_path):
         if not file_path.is_file():
             self.send_json(404, {"error": "audio not found"})
@@ -3013,6 +3206,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(404, {"error": "unknown audio"})
                 return
             self.send_audio(chosen[2])
+            return
+        if path.startswith("/api/log-full/"):
+            payload = full_log_payload(unquote(path[len("/api/log-full/"):]))
+            if payload is None:
+                self.send_json(404, {"error": "log not found"})
+                return
+            self.send_json(200, payload)
+            return
+        if path.startswith("/api/log-file/"):
+            self.send_log_download(unquote(path[len("/api/log-file/"):]))
             return
         if path.startswith("/api/log/"):
             view = read_log_view(path[len("/api/log/"):])
