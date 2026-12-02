@@ -1320,7 +1320,7 @@ PAGE = """<!DOCTYPE html>
   button.hold { background:#efeae2; color:var(--muted); cursor:default; }
   button.hold:disabled { opacity:1; }
   .server-row > .pager { grid-column:2; grid-row:2; margin:0; flex-wrap:nowrap; min-width:0; }
-  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; }
+  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; display:grid; grid-template-columns:max-content 12em 140px; column-gap:8px; justify-content:start; }
   .log-pane { grid-column:2; grid-row:3; align-self:stretch; position:relative; min-width:0; min-height:0; }
   .log-pane .log-limit { position:absolute; top:0; left:0; right:0; margin:0; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .server-row .log-pane pre { position:absolute; left:0; right:0; top:1.45em; bottom:0; height:auto; max-height:none; min-height:0; margin:0; }
@@ -1328,13 +1328,16 @@ PAGE = """<!DOCTYPE html>
   .pager .icon-btn, .pager select.timepick { height:32px; min-height:32px; box-sizing:border-box; }
   .pager select.timepick { padding:0 12px; line-height:32px; }
   .server-row .timepick { max-width:190px; }
-  .gpu-line { display:grid; grid-template-columns:max-content max-content minmax(0, 1fr); column-gap:8px; row-gap:0; align-items:center; width:100%; min-width:0; padding:0; font-size:12px; line-height:1.25; }
+  .gpu-line { display:grid; grid-template-columns:max-content 12em 140px; column-gap:8px; row-gap:0; align-items:center; min-width:0; padding:0; font-size:12px; line-height:1.25; }
+  @supports (grid-template-columns: subgrid) {
+    .gpu-line { grid-template-columns:subgrid; grid-column:1 / -1; }
+  }
   .gpu-line + .gpu-line { margin-top:1px; }
   .gpu-line > strong { grid-column:1; grid-row:1 / span 2; font-size:12px; font-weight:650; line-height:1.25; }
   .gpu-line > small { grid-column:2; color:var(--muted); font-size:12px; line-height:1.25; white-space:nowrap; }
   .gpu-line > small:nth-of-type(1) { grid-row:1; }
   .gpu-line > small:nth-of-type(2) { grid-row:2; }
-  .gpu-line > .bar { grid-column:3; height:6px; width:100%; min-width:0; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
+  .gpu-line > .bar { grid-column:3; height:6px; width:140px; min-width:140px; max-width:140px; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
   .gpu-line > div:nth-of-type(1) { grid-row:1; }
   .gpu-line > div:nth-of-type(2) { grid-row:2; }
   .gpu-line .bar > div { height:100%; background:#0f6e56; }
@@ -1651,6 +1654,15 @@ function isTaskLog(row) {
   const name = row && row.name ? row.name : "";
   return name.indexOf("panel.log") < 0;
 }
+function pinLog(area, state) {
+  const pin = function () {
+    state.pinning = true;
+    area.scrollTop = area.scrollHeight;
+    state.pinning = false;
+  };
+  pin();
+  requestAnimationFrame(pin);
+}
 async function showPaneLog(kind, name, bytes) {
   const root = paneRoot(kind);
   const state = stateFor(kind);
@@ -1659,13 +1671,28 @@ async function showPaneLog(kind, name, bytes) {
   const area = root.querySelector(".logtext");
   if (!area) return;
   if (fold && !fold.open) return;
+  if (state.pinned !== name) {
+    state.pinned = name;
+    state.stick = true;
+  }
+  if (!area.dataset.stickBound) {
+    area.dataset.stickBound = "1";
+    area.addEventListener("scroll", function () {
+      const current = stateFor(kind);
+      if (!current || current.pinning) return;
+      current.stick = area.scrollHeight - area.scrollTop - area.clientHeight < 48;
+    });
+  }
   if (!name) {
     area.textContent = "還沒有日誌";
     state.shown = "";
     return;
   }
   const mark = name + ":" + bytes;
-  if (mark === state.shown) return;
+  if (mark === state.shown) {
+    if (state.stick !== false) pinLog(area, state);
+    return;
+  }
   if (Date.now() - state.at < 5000) return;
   state.at = Date.now();
   state.shown = mark;
@@ -1673,6 +1700,7 @@ async function showPaneLog(kind, name, bytes) {
   const payload = await response.json();
   const clipped = clipLog(payload.text || "");
   if (area.textContent !== clipped.text) area.textContent = clipped.text;
+  if (state.stick !== false) pinLog(area, state);
   const limit = root.querySelector(".log-limit");
   if (limit) {
     const total = payload.bytes || 0;

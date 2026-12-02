@@ -1,3 +1,9 @@
+### [2026-12-02 16:45] 百分比條等長，日誌停在底部
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：百分比條固定 140px。日誌預設捲到最後一行，往上翻時不拉回去。
+- **AI 備註**：同步後重跑 `.\open_panel_tunnel.ps1`。只重開面板。
+
 ### [2026-12-02 16:39] GPU 行距收緊，日誌底部對齊
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

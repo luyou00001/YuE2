@@ -3,10 +3,10 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 16:39",
+  "updated": "2026-12-02 16:45",
   "progress": [
-    "利用率和顯存的行距改成跟 GPU 名稱兩行一樣，並上下對齊。",
-    "日誌黑底底部對齊最後一張 GPU。網頁圖標用 public/website_pic.png。"
+    "百分比條固定 140px，每一條一樣長。",
+    "日誌打開時停在最後一行。往上翻之後留在原處。"
   ],
   "next": [
     "公司電腦同步後重跑 .\\open_panel_tunnel.ps1 才看得到"
