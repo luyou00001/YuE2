@@ -1,23 +1,19 @@
-hk-train-02
-ssh://ma-user@10.155.175.163:34456
-Saxphone
+(base) PS D:\linux_output\AI_MUSIC\YuE2> .\stop_panel_tunnels.ps1
+Stopped local pid 29952
+Warning: Identity file C:/Users/c00871154/.ssh/Saxphone.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem not accessible: No such file or directory.
+Bad port '34456 34178 39404 38337 33496 31134'
+Could not stop panel on hk-train-02 hk-sun-dev-01 hk-jukebox-qwen-01 hk-jukebox-qwen-02 hk-jukebox-qwen-03 hk-rl-develop-01
+Done. Start again with .\open_panel_tunnel.ps1
+(base) PS D:\linux_output\AI_MUSIC\YuE2> .\open_panel_tunnel.ps1
+Restarting panel on hk-train-02 hk-sun-dev-01 hk-jukebox-qwen-01 hk-jukebox-qwen-02 hk-jukebox-qwen-03 hk-rl-develop-01...
+Warning: Identity file C:/Users/c00871154/.ssh/Saxphone.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem C:/Users/c00871154/.ssh/hk-develop.pem not accessible: No such file or directory.
+Bad port '34456 34178 39404 38337 33496 31134'
+Panel restart failed on hk-train-02 hk-sun-dev-01 hk-jukebox-qwen-01 hk-jukebox-qwen-02 hk-jukebox-qwen-03 hk-rl-develop-01
+SSH tunnel exited immediately.
+At D:\linux_output\AI_MUSIC\YuE2\open_panel_tunnel.ps1:94 char:9
++         throw "SSH tunnel exited immediately."
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (SSH tunnel exited immediately.:String) [], RuntimeException
+    + FullyQualifiedErrorId : SSH tunnel exited immediately.
 
-hk-sun-dev-01
-ssh://ma-user@10.155.175.163:34178
-hk-develop
-
-hk-jukebox-qwen-01
-ssh://ma-user@10.155.175.163:39404
-hk-develop
-
-hk-jukebox-qwen-02
-ssh://ma-user@10.155.175.163:38337
-hk-develop
-
-hk-jukebox-qwen-03
-ssh://ma-user@10.155.175.163:33496
-hk-develop
-
-hk-rl-develop-01
-ssh://ma-user@10.155.175.163:31134
-hk-develop
+(base) PS D:\linux_output\AI_MUSIC\YuE2>
