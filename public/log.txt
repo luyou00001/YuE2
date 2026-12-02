@@ -1,22 +1,255 @@
-(base) PS D:\linux_output\AI_MUSIC\YuE2> .\open_panel_tunnel.ps1
-Restarting panel on 34456...
-bash: line 1: cd: $'/home/ma-user/work/YuE2\r': No such file or directory
-Restarting panel on 34178...
-bash: line 1: cd: $'/home/ma-user/work/YuE2\r': No such file or directory
-Tunnel pid 29952. Open http://127.0.0.1:8765
-Checking both panels. Ctrl+C leaves the remote panels running.
-curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
-bash: -c: line 3: syntax error: unexpected end of file
-curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
-bash: -c: line 3: syntax error: unexpected end of file
-[17:40:44] 34456 GET fail | 34178 GET fail                                    curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
-bash: -c: line 3: syntax error: unexpected end of file
-curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
-bash: -c: line 3: syntax error: unexpected end of file
-[17:40:48] 34456 GET fail | 34178 GET fail                                    curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
-bash: -c: line 3: syntax error: unexpected end of file
-curl: (7) Failed to connect to 127.0.0.1 port 8765: Connection refused
-bash: -c: line 3: syntax error: unexpected end of file
-[17:40:52] 34456 GET fail | 34178 GET fail
-Status loop stopped. Remote panels are still running.
-(base) PS D:\linux_output\AI_MUSIC\YuE2> 
+job semantic_12w
+index_start
+indexed=5000
+indexed=10000
+indexed=15000
+indexed=20000
+indexed=25000
+indexed=30000
+indexed=35000
+indexed=40000
+indexed=45000
+indexed=50000
+indexed=55000
+indexed=60000
+indexed=65000
+indexed=70000
+indexed=75000
+indexed=80000
+indexed=85000
+indexed=90000
+indexed=95000
+indexed=100000
+indexed=105000
+indexed=110000
+indexed=115000
+index_rows=116122
+semantic_12w_start gpus=8 workers=8 machine=0 machines=1
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py:118: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at ../c10/cuda/CUDAFunctions.cpp:108.)
+  return torch._C._cuda_getDeviceCount() > 0
+worker 3 has no CUDA device
+worker 1 has no CUDA device
+worker 7 has no CUDA device
+worker 2 has no CUDA deviceworker 6 has no CUDA deviceworker 0 has no CUDA device
+
+
+worker 4 has no CUDA device
+worker 5 has no CUDA device
+semantic_12w_failed exits=[1, 1, 1, 1, 1, 1, 1, 1]
+
+...
+
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-170645_free004.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF01DD85D139E02AE66DA6
+	retry:0
+
+[panel] 11:14:22 127.0.0.1 "GET / HTTP/1.1" 200 -ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-184751_free004_fit32.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1822804EE0D9EAB17115
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-183408_fit32_update.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF184385D23DA2D416BF3F
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-182415_fit32_probe.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF185884CB452B4766D8A1
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-170645_free004.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF187380584328613EB9F8
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-184751_free004_fit32.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1A5484C93AA834CC496F
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-183408_fit32_update.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1A6B84CAD5C39E3C181F
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-182415_fit32_probe.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1A8884CD619BB7AF1887
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-170645_free004.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1AA085D3B643DD1A3D7D
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-184751_free004_fit32.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1B4B84D14D77829EE6A6
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-183408_fit32_update.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1B668013C722B856BD8C
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-182415_fit32_probe.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1B7F805424E75BE619E8
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-170645_free004.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1B9984C454304AE4FC58
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-184751_free004_fit32.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1C9D84CB452B48E1D8AA
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-183408_fit32_update.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1CBE85CA740BC4F18B16
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-182415_fit32_probe.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1CD9805841E864C742F9
+	retry:0
+ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34456/logs/20261127-170645_free004.log')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF1CF884C935B735EC8AC0
+	retry:0
+
+[panel] 11:14:29 127.0.0.1 "GET / HTTP/1.1" 200 -ERROR:root:Failed to call:
+	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f63a4f693a0>>
+	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-34178/command.json')
+	kwargs={loadStreamInMemory:False, cache:False, }
+ERROR:root:
+	stat:404
+	errorCode:NoSuchKey
+	errorMessage:The specified key does not exist.
+	reason:Not Found
+	request-id:000001A234BF22CC85C83C11E46465AD
+	retry:0
