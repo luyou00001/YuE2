@@ -3,10 +3,10 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 16:45",
+  "updated": "2026-12-02 16:53",
   "progress": [
-    "百分比條固定 140px，每一條一樣長。",
-    "日誌打開時停在最後一行。往上翻之後留在原處。"
+    "更新代碼時先只顯示等待，同步完成後才出現重整按鈕。",
+    "百分比條靠近文字並加長到 200px。位址去掉 ssh://，空出來的寬度給日誌。左上角加上圖標。"
   ],
   "next": [
     "公司電腦同步後重跑 .\\open_panel_tunnel.ps1 才看得到"

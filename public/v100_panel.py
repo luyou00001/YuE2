@@ -522,6 +522,7 @@ def status_payload():
             "jobs_html": render_jobs(visible_jobs),
             "sync_head": sync_head,
             "sync_steps": sync_steps,
+            "sync_state": str(sync_record().get("state") or ""),
             "tree_html": tree_html,
             "tree_mark": tree_mark,
             "tree_count": tree_count,
@@ -557,6 +558,7 @@ def status_payload():
             "jobs_html": "",
             "sync_head": "",
             "sync_steps": "",
+            "sync_state": "",
             "tree_html": "",
             "tree_mark": "",
             "tree_count": "",
@@ -1212,7 +1214,8 @@ PAGE = """<!DOCTYPE html>
   body { margin:0; font:16px/1.5 "Iowan Old Style", Palatino, "Songti SC", serif; color:var(--ink); background:var(--paper); }
   main { max-width:none; width:100%; margin:0; padding:0 20px 12px; }
   .topbar { position:sticky; top:0; z-index:40; background:var(--paper); margin:0 -20px 12px; padding:10px 20px; border-bottom:1px solid var(--line); }
-  .topbar h1 { margin:0; display:flex; align-items:baseline; gap:14px; font-size:28px; }
+  .topbar h1 { margin:0; display:flex; align-items:center; gap:10px; font-size:28px; }
+  .brand { width:36px; height:36px; display:block; flex:none; }
   .topbar .sub { margin:0; font-size:14px; font-weight:400; }
   .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr); gap:12px; align-items:stretch; width:100%; height:calc(100vh - var(--side-top, 64px) - 16px); }
   .col { min-width:0; min-height:0; height:100%; display:flex; flex-direction:column; gap:12px; }
@@ -1312,7 +1315,7 @@ PAGE = """<!DOCTYPE html>
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
   .server-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; display:flex; flex-direction:column; gap:14px; }
-  .server-row { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(0, 1.15fr); column-gap:14px; row-gap:4px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .server-row { display:grid; grid-template-columns:minmax(280px, 0.82fr) minmax(0, 1.4fr); column-gap:14px; row-gap:4px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
   .host-title { grid-column:1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .log-label { grid-column:2; grid-row:1; font-weight:700; }
   .host-actions { grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; gap:6px; min-width:0; align-items:center; }
@@ -1320,7 +1323,7 @@ PAGE = """<!DOCTYPE html>
   button.hold { background:#efeae2; color:var(--muted); cursor:default; }
   button.hold:disabled { opacity:1; }
   .server-row > .pager { grid-column:2; grid-row:2; margin:0; flex-wrap:nowrap; min-width:0; }
-  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; display:grid; grid-template-columns:max-content 12em 140px; column-gap:8px; justify-content:start; }
+  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; display:grid; grid-template-columns:max-content max-content 200px; column-gap:8px; justify-content:start; font-size:12px; }
   .log-pane { grid-column:2; grid-row:3; align-self:stretch; position:relative; min-width:0; min-height:0; }
   .log-pane .log-limit { position:absolute; top:0; left:0; right:0; margin:0; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .server-row .log-pane pre { position:absolute; left:0; right:0; top:1.45em; bottom:0; height:auto; max-height:none; min-height:0; margin:0; }
@@ -1328,7 +1331,7 @@ PAGE = """<!DOCTYPE html>
   .pager .icon-btn, .pager select.timepick { height:32px; min-height:32px; box-sizing:border-box; }
   .pager select.timepick { padding:0 12px; line-height:32px; }
   .server-row .timepick { max-width:190px; }
-  .gpu-line { display:grid; grid-template-columns:max-content 12em 140px; column-gap:8px; row-gap:0; align-items:center; min-width:0; padding:0; font-size:12px; line-height:1.25; }
+  .gpu-line { display:grid; grid-template-columns:max-content max-content 200px; column-gap:8px; row-gap:0; align-items:center; min-width:0; padding:0; font-size:12px; line-height:1.25; }
   @supports (grid-template-columns: subgrid) {
     .gpu-line { grid-template-columns:subgrid; grid-column:1 / -1; }
   }
@@ -1337,7 +1340,7 @@ PAGE = """<!DOCTYPE html>
   .gpu-line > small { grid-column:2; color:var(--muted); font-size:12px; line-height:1.25; white-space:nowrap; }
   .gpu-line > small:nth-of-type(1) { grid-row:1; }
   .gpu-line > small:nth-of-type(2) { grid-row:2; }
-  .gpu-line > .bar { grid-column:3; height:6px; width:140px; min-width:140px; max-width:140px; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
+  .gpu-line > .bar { grid-column:3; height:6px; width:200px; min-width:200px; max-width:200px; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
   .gpu-line > div:nth-of-type(1) { grid-row:1; }
   .gpu-line > div:nth-of-type(2) { grid-row:2; }
   .gpu-line .bar > div { height:100%; background:#0f6e56; }
@@ -1416,7 +1419,7 @@ PAGE = """<!DOCTYPE html>
 <body data-head="__HEADFULL__">
 <main>
   <div class="topbar">
-    <h1>YuE2 V100 <span class="sub" id="revision">__REVISION__</span></h1>
+    <h1><img class="brand" src="/website_pic.png" alt="">YuE2 V100 <span class="sub" id="revision">__REVISION__</span></h1>
   </div>
   <div class="layout">
   <div class="col left">
@@ -1466,9 +1469,9 @@ PAGE = """<!DOCTYPE html>
 </div>
 <div id="git-notice" hidden>
   <div class="notice-card">
-    <h2>Git 已更新</h2>
-    <p>伺服器上的代碼已經換到新版本。重整後才會看到新介面。</p>
-    <button id="reload-page" type="button">重整畫面</button>
+    <h2 id="git-title">正在更新代碼</h2>
+    <p id="git-text">正在更新代碼，請等待更新完成。</p>
+    <button id="reload-page" type="button" hidden>重整畫面</button>
   </div>
 </div>
 <div id="log-notice" hidden>
@@ -1588,7 +1591,7 @@ function paintServers(data) {
     const host = board.querySelector('[data-host="' + item.id + '"]');
     if (!host) return;
     const title = host.querySelector(".host-title");
-    const titleText = ((item.ssh || "") + " " + (item.name || item.label || "")).trim();
+    const titleText = (((item.ssh || "").replace(/^ssh:\\/\\//, "")) + " " + (item.name || item.label || "")).trim();
     if (title && title.textContent !== titleText) title.textContent = titleText;
     const actions = host.querySelector(".host-actions");
     const buttons = hostActions(item, data);
@@ -1911,6 +1914,30 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
   if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun), "正在重跑"); return; }
   if (button && !button.disabled) runJob(button.dataset.job);
 });
+let gitPhase = "";
+function paintGitNotice(data) {
+  const box = document.getElementById("git-notice");
+  if (!box) return;
+  const headMoved = Boolean(data.head_full && seenHead && data.head_full !== seenHead);
+  if (data.head_full) seenHead = data.head_full;
+  const syncing = data.sync_state === "syncing";
+  if (syncing) gitPhase = "wait";
+  else if (gitPhase === "wait" || headMoved) gitPhase = "ready";
+  if (gitPhase !== "wait" && gitPhase !== "ready") return;
+  box.hidden = false;
+  const title = document.getElementById("git-title");
+  const text = document.getElementById("git-text");
+  const button = document.getElementById("reload-page");
+  if (gitPhase === "wait") {
+    if (title) title.textContent = "正在更新代碼";
+    if (text) text.textContent = "正在更新代碼，請等待更新完成。";
+    if (button) button.hidden = true;
+  } else {
+    if (title) title.textContent = "代碼已更新";
+    if (text) text.textContent = "更新已經完成。重整後才會看到新介面。";
+    if (button) button.hidden = false;
+  }
+}
 async function refresh() {
   let response;
   try {
@@ -1930,13 +1957,7 @@ async function refresh() {
     document.getElementById("revision").textContent = data.error;
     return;
   }
-  if (data.head_full && seenHead && data.head_full !== seenHead) {
-    seenHead = data.head_full;
-    const gitNotice = document.getElementById("git-notice");
-    if (gitNotice) gitNotice.hidden = false;
-  } else if (data.head_full) {
-    seenHead = data.head_full;
-  }
+  paintGitNotice(data);
   const key = JSON.stringify(data);
   if (key === last) return;
   last = key;

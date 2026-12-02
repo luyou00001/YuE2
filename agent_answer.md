@@ -1,3 +1,9 @@
+### [2026-12-02 16:53] 更新彈窗等待完成，位址縮短
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：同步進行中只顯示等待，完成後才給重整。百分比條改 200px 並貼近文字。位址去掉 ssh://，日誌加寬。標題左邊加上圖標。
+- **AI 備註**：同步後重跑 `.\open_panel_tunnel.ps1`。只重開面板。
+
 ### [2026-12-02 16:45] 百分比條等長，日誌停在底部
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
