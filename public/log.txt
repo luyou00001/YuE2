@@ -18,10 +18,6 @@ hk-jukebox-qwen-03
 ssh://ma-user@10.155.175.163:33496
 hk-develop
 
-hk-rl-develop-00
-ssh://ma-user@10.155.175.163:36398
-hk-develop
-
 hk-rl-develop-01
 ssh://ma-user@10.155.175.163:31134
 hk-develop
