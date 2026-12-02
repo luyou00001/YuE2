@@ -3,13 +3,13 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 10:10",
+  "updated": "2026-12-02 10:20",
   "progress": [
-    "GPU 卡片顯示完整名稱，放不下就換行，卡片間距放寬。",
-    "open_panel_tunnel.ps1 改成每台伺服器一行，時間原地跳，200 綠色，其他紅色。"
+    "GPU 區塊和任務區塊一樣撐滿自己那一半，底部留同樣的空隙。",
+    "8 張卡分成兩排，兩排平分這塊的高度。"
   ],
   "next": [
-    "公司電腦等同步完成或先 git pull，再重新跑 .\\open_panel_tunnel.ps1",
-    "看到 34456 和 34178 各一行之後，重整 http://127.0.0.1:8765"
+    "公司電腦等同步完成後，重新跑 .\\open_panel_tunnel.ps1",
+    "重整 http://127.0.0.1:8765 看 GPU 兩排是否撐開"
   ]
 }

@@ -1,3 +1,9 @@
+### [2026-12-02 10:20] GPU 兩排撐滿區塊並對齊底部間距
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：GPU 網格改成跟任務列表一樣撐滿自己那一塊，底部留同樣的內距。8 張卡兩排用等高的兩列平分剩餘高度。
+- **AI 備註**：公司電腦同步後要重開面板，重整瀏覽器才看得到。
+
 ### [2026-12-02 10:10] GPU 顯示全名，隧道狀態改成每台一行
 
 - **修改的文件**：`public/v100_panel.py`、`open_panel_tunnel.ps1`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
