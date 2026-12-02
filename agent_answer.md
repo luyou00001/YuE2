@@ -1,3 +1,9 @@
+### [2026-12-02 18:40] 複製完成、四台分批轉譜、H200 獨立面板
+
+- **修改的文件**：`public/v100_panel.py`、`public/suno12w_sheetsage.py`、`public/h200_demo.py`、`public/h200_server.json`、`public/panel_state.json`、`public/panel_flow.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：複製任務標成已完成。四台閒置機器按索引分片轉譜，已上傳的 ABC 會跳過，重跑時先停 34456 的整份。語義只留在 34178。H200 不進 V100 清單，資料放在這台能寫的 `/public/liubo/sun`。
+- **AI 備註**：`/public` 只有 root 能建目錄，`/public/sun` 建不出來。H200 面板要登入，密碼在本機 access.txt，沒有進 git。
+
 ### [2026-12-02 18:05] 五台按索引分片抽語義
 
 - **修改的文件**：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

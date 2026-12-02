@@ -1,0 +1,8 @@
+{
+  "name": "h200_hk",
+  "host": "47.82.163.12",
+  "port": "31399",
+  "user": "sun",
+  "data": "/public/liubo/sun",
+  "panel": "http://47.82.163.12:8765/"
+}

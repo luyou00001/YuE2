@@ -1,23 +1,22 @@
-# 五台按索引分片抽語義
+# 複製完成，四台分批轉譜，H200 單獨開面板
 
-四台新服務器的 `yue2_files` 已經複製完。目前 34456 還在批量轉譜，34178 在抽整份語義。新機器有權重之後，下一步就是把它們接上同一件提取，而不是重做轉譜，也不是開始訓練。
+新服務器複製 yue2_files 已標成完成。任務卡不再給執行按鈕。
 
-現在按索引切成 5 份：
+轉譜改由四台閒置機器分片，語義繼續只在 34178：
 
 | 份 | 機器 |
 |---|---|
-| 0 | hk-sun-dev-01，34178 |
-| 1 | hk-jukebox-qwen-01，39404 |
-| 2 | hk-jukebox-qwen-02，38337 |
-| 3 | hk-jukebox-qwen-03，33496 |
-| 4 | hk-rl-develop-01，31134 |
+| 0 | hk-jukebox-qwen-01，39404 |
+| 1 | hk-jukebox-qwen-02，38337 |
+| 2 | hk-jukebox-qwen-03，33496 |
+| 3 | hk-rl-develop-01，31134 |
 
-每台仍是 8 張 GPU、每張 2 個進程。S3 上已經有語義檔和 latent 的歌會跳過，34178 先前上傳的不會重做。34456 的轉譜不會停。
+每台 8 張 GPU、每張 4 個進程。S3 上已經有 ABC 的歌會跳過。同步並重開面板後，在「四台分批轉譜」按重跑。34456 上正在跑的整份轉譜會先停掉，避免和這四台重複做同一首歌。34178 的語義不會停。
 
-34178 現在這輪是整份在跑。任務卡上按重跑，才會把它改成只跑第 1 份，並讓另外四台開始。已經寫到一半、還沒上傳的那幾首會由分到的那台重做。
+H200 不進 V100 的伺服器清單，也不讀 V100 的狀態。這台登入後的 nvidia-smi 是 8 張 L20X。`/public` 只有 root 能新建目錄，這個帳號沒有 sudo，所以 `/public/sun` 建不出來。資料改放在帳號已經擁有的 `/public/liubo/sun`，下面仍是 `yue2_files`、`yue2_outputs`、`yue2_panel`。
 
-請先等同步完成，重跑 `.\open_panel_tunnel.ps1`，再開 `http://127.0.0.1:8765`。在任務卡「五台分片語義與 latent」按重跑。約 10 秒內，這五台的標題會變成「語義提取中」，右邊日誌會打開這次的記錄。進度條是五台已完成的數量加在一起。
+H200 面板綁在 `0.0.0.0:8765`，瀏覽器打開 http://47.82.163.12:8765/ 。登入帳號可以填 `sun`，密碼在這台的 `/public/liubo/sun/yue2_panel/access.txt`，沒有寫進 git。若外網打不開，需要在雲端安全組放行 8765，目前對外開著的是 SSH 端口 31399。
 
-某一台標題上的執行或重跑只動那一台，同時會把 34178 對上同一套分片。複製權重的按鈕還留在任務卡裡，這四台沒在複製時，標題上的按鈕改成語義提取。
+這台會用開源權重跑通一首短歌的推理、SheetSage 轉譜，以及 v9 語義碼和 VAE latent，不連 S3。
 
-本次更新的文件：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：`public/v100_panel.py`、`public/suno12w_sheetsage.py`、`public/h200_demo.py`、`public/h200_server.json`、`public/panel_state.json`、`public/panel_flow.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

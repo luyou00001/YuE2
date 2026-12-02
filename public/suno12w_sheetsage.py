@@ -26,6 +26,32 @@ INDEX = INDEX_DIR / "paths.tsv"
 FAILURES = OUT / "failures.tsv"
 OBS_ABC = "s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc"
 PER_GPU = 4
+DRIVER_LIBCUDA = (
+    "/usr/lib/x86_64-linux-gnu/libcuda.so.1",
+    "/usr/lib64/libcuda.so.1",
+)
+
+
+def driver_libcuda():
+    for path in DRIVER_LIBCUDA:
+        if Path(path).is_file():
+            return path
+    return ""
+
+
+def cuda_env(base):
+    env = dict(base)
+    library = driver_libcuda()
+    parts = []
+    for item in env.get("LD_LIBRARY_PATH", "").split(":"):
+        if item and "/compat" not in item:
+            parts.append(item)
+    if library:
+        parts.insert(0, str(Path(library).parent))
+        preload = env.get("LD_PRELOAD", "")
+        env["LD_PRELOAD"] = library if not preload else library + " " + preload
+    env["LD_LIBRARY_PATH"] = ":".join(parts)
+    return env
 
 
 def gpu_count():
@@ -63,6 +89,27 @@ def record_failure(rel, message):
         fcntl.flock(lock, fcntl.LOCK_UN)
 
 
+def obs_file_exists(mox, uri):
+    for name in ("exists", "file_exists"):
+        probe = getattr(mox.file, name, None)
+        if probe is None:
+            continue
+        try:
+            return bool(probe(uri))
+        except Exception:
+            return False
+    return False
+
+
+def abc_on_obs(rel):
+    try:
+        import moxing as mox
+    except Exception:
+        return False
+    key = Path(rel).with_suffix(".abc").as_posix()
+    return obs_file_exists(mox, f"{OBS_ABC}/{key}")
+
+
 def upload_file(path):
     import moxing as mox
     rel = path.relative_to(OUT).as_posix()
@@ -89,7 +136,7 @@ def copy_audio(rel, dest):
         raise RuntimeError("copy produced an empty file")
 
 
-def transcribe_shard(worker, workers, gpu):
+def transcribe_shard(worker, workers, gpu, machine=0, machines=1):
     os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
@@ -98,8 +145,12 @@ def transcribe_shard(worker, workers, gpu):
     if not torch.cuda.is_available():
         raise SystemExit(f"worker {worker} has no CUDA device")
     torch.set_num_threads(1)
-    rows = [rel for index, rel in enumerate(load_rows()) if index % workers == worker]
-    print(f"worker={worker} gpu={gpu} assigned={len(rows)}", flush=True)
+    rows = [rel for index, rel in enumerate(load_rows()) if index % machines == machine]
+    rows = [rel for index, rel in enumerate(rows) if index % workers == worker]
+    print(
+        f"worker={worker} gpu={gpu} machine={machine}/{machines} assigned={len(rows)}",
+        flush=True,
+    )
     model = AutoModel.from_pretrained(
         SHEET, trust_remote_code=True, local_files_only=True, base_model_path=MERT,
     ).eval().cuda()
@@ -110,10 +161,13 @@ def transcribe_shard(worker, workers, gpu):
         target = destination(rel)
         mark = Path(str(target) + ".obs")
         try:
-            if target.is_file() and target.stat().st_size > 0:
-                if not mark.is_file():
+            if mark.is_file() or (target.is_file() and target.stat().st_size > 0):
+                if target.is_file() and target.stat().st_size > 0 and not mark.is_file():
                     upload_file(target)
                     print(f"worker={worker} uploaded song={Path(rel).stem}", flush=True)
+                skip += 1
+                continue
+            if abc_on_obs(rel):
                 skip += 1
                 continue
             copy_audio(rel, audio)
@@ -150,7 +204,9 @@ def transcribe_shard(worker, workers, gpu):
     return fail
 
 
-def launch(gpus):
+def launch(gpus, machine=0, machines=1):
+    if machine < 0 or machine >= machines:
+        raise SystemExit(f"machine {machine} is outside 0..{machines - 1}")
     workers = gpus * PER_GPU
     load_rows()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -158,16 +214,21 @@ def launch(gpus):
     if FAILURES.exists():
         FAILURES.replace(OUT / "failures.prev.tsv")
     FAILURES.write_text("", encoding="utf-8")
-    print(f"sheetsage_12w_start gpus={gpus} workers={workers} per_gpu={PER_GPU}", flush=True)
+    print(
+        f"sheetsage_12w_start gpus={gpus} workers={workers} per_gpu={PER_GPU} "
+        f"machine={machine} machines={machines}",
+        flush=True,
+    )
     processes = []
     for worker in range(workers):
         gpu = worker // PER_GPU
-        env = os.environ.copy()
+        env = cuda_env(os.environ)
         env["PYTHONUNBUFFERED"] = "1"
         env["CUDA_VISIBLE_DEVICES"] = str(gpu)
         processes.append(subprocess.Popen(
             [sys.executable, str(Path(__file__).resolve()),
-             "--worker", str(worker), "--workers", str(workers), "--gpu", str(gpu)],
+             "--worker", str(worker), "--workers", str(workers), "--gpu", str(gpu),
+             "--machine", str(machine), "--machines", str(machines)],
             cwd=ROOT, env=env))
     codes = [process.wait() for process in processes]
     if any(code != 0 for code in codes):
@@ -186,13 +247,15 @@ def main():
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--gpu", type=int, default=-1)
     parser.add_argument("--gpus", type=int, default=0)
+    parser.add_argument("--machine", type=int, default=0)
+    parser.add_argument("--machines", type=int, default=1)
     args = parser.parse_args()
     gpus = args.gpus or min(8, gpu_count())
     if args.worker >= 0:
         gpu = args.gpu if args.gpu >= 0 else args.worker // PER_GPU
-        transcribe_shard(args.worker, args.workers or gpus * PER_GPU, gpu)
+        transcribe_shard(args.worker, args.workers or gpus * PER_GPU, gpu, args.machine, args.machines)
         return
-    launch(gpus)
+    launch(gpus, args.machine, args.machines)
 
 
 if __name__ == "__main__":

@@ -22,11 +22,38 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE_PATH = ROOT / "public" / "panel_state.json"
 FLOW_PATH = ROOT / "public" / "panel_flow.json"
 QUESTION_PATH = ROOT / "public" / "panel_questions.json"
-LOG_DIR = Path("/cache/yue2_panel/logs") if Path("/cache").is_dir() else ROOT / "public" / "_panel_logs"
+def data_root():
+    chosen = os.environ.get("YUE2_DATA", "").strip()
+    if chosen:
+        return Path(chosen)
+    if Path("/cache").is_dir():
+        return Path("/cache")
+    for candidate in (Path("/public/sun"), Path("/public/liubo/sun")):
+        if candidate.is_dir():
+            return candidate
+    return Path("/public/sun")
+
+
+def standalone():
+    return os.environ.get("YUE2_STANDALONE", "").strip() in {"1", "true", "yes"}
+
+
+def panel_dir():
+    root = data_root()
+    if root.is_dir():
+        return root / "yue2_panel"
+    return ROOT / "public"
+
+
+def panel_path(name):
+    return panel_dir() / name
+
+
+LOG_DIR = panel_path("logs") if data_root().is_dir() else ROOT / "public" / "_panel_logs"
 LOG_TAIL_BYTES = 64 * 1024
 LOG_TAIL_LINES = 200
-HOST = "127.0.0.1"
-PORT = 8765
+HOST = os.environ.get("YUE2_PANEL_HOST", "127.0.0.1")
+PORT = int(os.environ.get("YUE2_PANEL_PORT", "8765"))
 
 JOBS = {
     "transcribe7": {
@@ -70,8 +97,8 @@ JOBS = {
         "script": "suno12w_v9_one.py",
     },
     "sheetsage_12w": {
-        "title": "32 進程批量轉譜",
-        "detail": "8 張 GPU 各跑 4 個進程，共 32 個。失敗記入 failures.tsv。每寫完一首就上傳到 suno_abc，並刪掉暫存 mp3。",
+        "title": "四台分批轉譜",
+        "detail": "四台閒置機器各 8 張 GPU、每張 4 個進程，按索引切成 4 份。已經上傳的 ABC 會跳過。按重跑會先停掉 34456 上的整份轉譜。語義那台不動。",
         "script": "suno12w_sheetsage.py",
     },
     "semantic_probe": {
@@ -80,8 +107,8 @@ JOBS = {
         "script": "suno12w_semantic_probe.py",
     },
     "semantic_12w": {
-        "title": "五台分片語義與 latent",
-        "detail": "執行會把 34178 和四台新服務器按索引切成 5 份一起抽。每台 8 張 GPU、各 2 個進程。已經上傳的歌會跳過。34178 若還在跑整份，按重跑才會改成分片。不在轉譜那台啟動。",
+        "title": "34178 語義與 latent",
+        "detail": "只在 34178 上抽。8 張 GPU 各兩個進程。四台閒置機器改去分批轉譜，不要在那邊按語義提取。",
         "script": "suno12w_semantic.py",
     },
     "copy_yue2_files": {
@@ -89,6 +116,11 @@ JOBS = {
         "detail": "在新加的四台同時執行 copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。不在轉譜和語義那兩台跑。",
         "script": "copy_files_from_s3_roma_sh.py",
         "at_root": True,
+    },
+    "h200_demo": {
+        "title": "H200 跑通推理、轉譜、語義",
+        "detail": "下載開源權重到這台的資料目錄，生成一首短歌，轉成 ABC，再抽出 v9 語義碼和 VAE latent。不連 S3。",
+        "script": "h200_demo.py",
     },
 }
 
@@ -100,6 +132,7 @@ REMOTE_COMMAND = {"action": "", "at": ""}
 COPY_COMMAND = {}
 COPY_ERROR = {"text": ""}
 SEMANTIC_COMMAND = {}
+SHEETSAGE_COMMAND = {}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -207,7 +240,7 @@ def log_entries():
         files.sort(key=lambda path: path.stat().st_mtime, reverse=True)
         for path in files[:8]:
             rows.append(log_entry(path))
-    panel_log = Path("/cache/yue2_panel/panel.log")
+    panel_log = panel_path("panel.log")
     if panel_log.is_file():
         rows.append(log_entry(panel_log, "panel.log"))
     return rows
@@ -283,7 +316,7 @@ def upload_log_files(mox, machine, entries):
         filename = entry["name"]
         if not safe_log_part(filename):
             continue
-        source = Path("/cache/yue2_panel/panel.log") if filename == "panel.log" else LOG_DIR / filename
+        source = panel_path("panel.log") if filename == "panel.log" else LOG_DIR / filename
         if not source.is_file():
             continue
         sig = str(source.stat().st_size)
@@ -302,7 +335,31 @@ OBS_MACHINES = "s3://bucket-1857/z60109380/sun_data_processing/yue2_machines"
 MACHINE_CACHE = {"at": 0.0, "rows": []}
 
 
+def h200_info():
+    path = ROOT / "public" / "h200_server.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    return data if isinstance(data, dict) else {}
+
+
 def machine_catalog():
+    if standalone():
+        info = h200_info()
+        name = str(info.get("name") or "h200_hk")
+        host = str(info.get("host") or "")
+        port = str(info.get("port") or "")
+        return [{
+            "id": "h200",
+            "label": name,
+            "name": name,
+            "host": host,
+            "port": port,
+            "user": str(info.get("user") or "sun"),
+            "role": "h200",
+            "ssh": "",
+        }]
     path = ROOT / "public" / "v100_servers.json"
     try:
         rows = json.loads(path.read_text(encoding="utf-8"))
@@ -348,11 +405,13 @@ def machine_logs(snapshot, local):
 
 
 def machine_id():
-    path = Path("/cache/yue2_panel/machine_id")
+    path = panel_path("machine_id")
     try:
         text = path.read_text(encoding="utf-8").strip()
     except OSError:
         text = ""
+    if standalone():
+        return text or "h200"
     return text or "local"
 
 
@@ -406,6 +465,7 @@ def local_snapshot():
         "log": (CURRENT.get("log") or ""),
         "gpus": gpu_rows(),
         "semantic": semantic_progress(),
+        "sheetsage": sheetsage_progress(),
         "semantic_done": semantic_batch_done(),
         "logs": log_entries(),
     }
@@ -414,20 +474,24 @@ def local_snapshot():
 def publish_machine_loop():
     while True:
         try:
-            if not Path("/cache").is_dir():
+            if not data_root().is_dir():
                 time.sleep(10)
                 continue
-            apply_remote_command()
+            if not standalone():
+                apply_remote_command()
             snap = local_snapshot()
-            path = Path("/cache/yue2_panel/status.json")
+            path = panel_path("status.json")
             path.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                import moxing as mox
-                snap["logs"] = upload_log_files(mox, snap["id"], snap.get("logs") or [])
+            if standalone():
                 path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
-                mox.file.copy(str(path), f"{OBS_MACHINES}/{snap['id']}/status.json")
-            except Exception:
-                path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+            else:
+                try:
+                    import moxing as mox
+                    snap["logs"] = upload_log_files(mox, snap["id"], snap.get("logs") or [])
+                    path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+                    mox.file.copy(str(path), f"{OBS_MACHINES}/{snap['id']}/status.json")
+                except Exception:
+                    path.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
         time.sleep(10)
@@ -443,7 +507,7 @@ def remote_snapshots():
             import moxing as mox
         except Exception:
             mox = None
-        remote_dir = Path("/cache/yue2_panel/remote")
+        remote_dir = panel_path("remote")
         remote_dir.mkdir(parents=True, exist_ok=True)
         for row in machine_catalog():
             if row["id"] == machine_id() or mox is None:
@@ -539,11 +603,13 @@ def status_payload():
             "tree_mark": tree_mark,
             "tree_count": tree_count,
             "run_detail": run_detail(),
-            "sheetsage": sheetsage_progress(),
+            "sheetsage": sheetsage_view(),
             "semantic": semantic_view(),
             "semantic_request": REMOTE_COMMAND["action"],
             "semantic_requests": semantic_request_view(),
             "semantic_note": semantic_note(),
+            "sheetsage_requests": sheetsage_request_view(),
+            "sheetsage_note": sheetsage_note(),
             "copy_requests": copy_request_view(),
             "copy_note": copy_note(),
             "finished_job": None if running else finished_id,
@@ -627,7 +693,7 @@ def resolve_log_path(name):
         if len(parts) != 3 or not safe_log_part(parts[1]) or not safe_log_part(parts[2]):
             return None
         machine, filename = parts[1], parts[2]
-        target = Path("/cache/yue2_panel/remote/logs") / machine / filename
+        target = panel_path("remote/logs") / machine / filename
         target.parent.mkdir(parents=True, exist_ok=True)
         uri = f"{OBS_MACHINES}/{machine}/logs/{filename}"
         try:
@@ -639,7 +705,7 @@ def resolve_log_path(name):
             pass
         return target if target.is_file() else None
     if name == "panel.log":
-        panel_log = Path("/cache/yue2_panel/panel.log")
+        panel_log = panel_path("panel.log")
         return panel_log if panel_log.is_file() else None
     target = LOG_DIR / Path(name).name
     if target.suffix != ".log" or not target.is_file():
@@ -892,6 +958,32 @@ def semantic_view():
     }
 
 
+def sheetsage_view():
+    local = sheetsage_progress()
+    parts = []
+    if int(local.get("done") or 0) or int(local.get("failed") or 0):
+        parts.append(local)
+    for snap in remote_snapshots():
+        remote = snap.get("sheetsage") or {}
+        if int(remote.get("done") or 0) or int(remote.get("failed") or 0):
+            parts.append(remote)
+    if not parts:
+        return {key: local.get(key, 0) for key in ("done", "total", "failed", "eta")}
+    done = sum(int(item.get("done") or 0) for item in parts)
+    failed = sum(int(item.get("failed") or 0) for item in parts)
+    total = max(int(item.get("total") or 0) for item in parts) or 116122
+    done = min(done, total)
+    oldest_values = [float(item.get("oldest") or 0) for item in parts if float(item.get("oldest") or 0) > 0]
+    newest_values = [float(item.get("newest") or 0) for item in parts if float(item.get("newest") or 0) > 0]
+    oldest = min(oldest_values) if oldest_values else None
+    newest = max(newest_values) if newest_values else None
+    eta = format_eta(done, total, oldest, newest)
+    if not eta:
+        richest = max(parts, key=lambda item: int(item.get("done") or 0))
+        eta = richest.get("eta") or ""
+    return {"done": done, "total": total, "failed": failed, "eta": eta}
+
+
 def script_path(job):
     name = job["script"]
     if job.get("at_root"):
@@ -1130,11 +1222,15 @@ def is_spare(mid=None):
 
 
 def extractor_rows():
-    return [row for row in machine_catalog() if row.get("role") in ("semantic", "spare")]
+    return [row for row in machine_catalog() if row.get("role") == "semantic"]
+
+
+def transcribe_rows():
+    return spare_rows()
 
 
 def shard_file():
-    return Path("/cache/yue2_panel/semantic_shard.txt")
+    return panel_path("semantic_shard.txt")
 
 
 def current_shard():
@@ -1156,7 +1252,7 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178", extra=
     }
     if extra:
         payload.update(extra)
-    path = Path("/cache/yue2_panel/command_out.json")
+    path = panel_path("command_out.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     try:
@@ -1172,6 +1268,8 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178", extra=
         SEMANTIC_COMMAND[machine] = action
         REMOTE_COMMAND["action"] = action
         REMOTE_COMMAND["at"] = payload["time"]
+    elif job == "sheetsage_12w" and action in ("start", "rerun"):
+        SHEETSAGE_COMMAND[machine] = action
     else:
         REMOTE_COMMAND["action"] = action
         REMOTE_COMMAND["at"] = payload["time"]
@@ -1247,6 +1345,48 @@ def semantic_note():
     return ""
 
 
+def sheetsage_request_view():
+    for snap in remote_snapshots():
+        if snap.get("job") == "sheetsage_12w":
+            SHEETSAGE_COMMAND.pop(snap.get("id"), None)
+    if observed_job() == "sheetsage_12w":
+        SHEETSAGE_COMMAND.pop(machine_id(), None)
+    return dict(SHEETSAGE_COMMAND)
+
+
+def sheetsage_fleet():
+    snaps = {snap.get("id"): snap for snap in remote_snapshots()}
+    mid = machine_id()
+    running, pending, idle = [], [], []
+    for row in transcribe_rows():
+        if row["id"] == mid:
+            job = observed_job() or "idle"
+        else:
+            job = (snaps.get(row["id"]) or {}).get("job") or "idle"
+        if job == "sheetsage_12w":
+            running.append(row["name"])
+            SHEETSAGE_COMMAND.pop(row["id"], None)
+        elif SHEETSAGE_COMMAND.get(row["id"]) in ("start", "rerun"):
+            pending.append(row["name"])
+        else:
+            idle.append(row["name"])
+    view_running = (not any(row["id"] == mid for row in transcribe_rows())) and (
+        observed_job() == "sheetsage_12w" or bool(sheetsage_pids())
+    )
+    return running, pending, idle, view_running
+
+
+def sheetsage_note():
+    running, pending, _idle, view_running = sheetsage_fleet()
+    if pending:
+        return "已送到 " + "、".join(pending) + "，約 10 秒內開始分片轉譜。已上傳的 ABC 會跳過。"
+    if view_running and not running:
+        return "34456 還在轉整份。按重跑會停掉它，改由四台閒置機器分片。"
+    if running:
+        return "正在分批轉譜：" + "、".join(running)
+    return ""
+
+
 def stop_semantic_local():
     with LOCK:
         job = CURRENT.get("job")
@@ -1280,13 +1420,13 @@ def stop_semantic_local():
 
 def apply_remote_command():
     mid = machine_id()
-    if not Path("/cache").is_dir() or not safe_log_part(mid):
+    if standalone() or not data_root().is_dir() or not safe_log_part(mid):
         return
     try:
         import moxing as mox
     except Exception:
         return
-    local = Path("/cache/yue2_panel/command.json")
+    local = panel_path("command.json")
     command_uri = f"{OBS_MACHINES}/{mid}/command.json"
     try:
         exists = obs_exists(mox, command_uri)
@@ -1297,7 +1437,7 @@ def apply_remote_command():
     except Exception:
         return
     stamp = str(payload.get("time") or "")
-    seen_path = Path("/cache/yue2_panel/command_seen.txt")
+    seen_path = panel_path("command_seen.txt")
     if not stamp or (seen_path.is_file() and seen_path.read_text(encoding="utf-8").strip() == stamp):
         return
     action = payload.get("action")
@@ -1310,6 +1450,11 @@ def apply_remote_command():
         elif action == "rerun":
             stop_copy_local()
             start_copy_local()
+    elif job == "sheetsage_12w":
+        if "34178" not in mid and not semantic_pids():
+            shard = int(payload.get("shard") or 0)
+            shards = int(payload.get("shards") or 1)
+            apply_sheetsage_local(action, shard, shards)
     elif job == "semantic_12w":
         if not sheetsage_pids() and "34456" not in mid:
             shard = int(payload.get("shard") or 0)
@@ -1448,6 +1593,103 @@ def route_semantic(action, machine=""):
     return 202, {"action": action, "job": "semantic_12w", "machines": names, "failed": failed, "note": note}
 
 
+def sheetsage_shard_file():
+    return panel_path("sheetsage_shard.txt")
+
+
+def current_sheetsage_shard():
+    try:
+        return sheetsage_shard_file().read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def stop_view_sheetsage():
+    if observed_job() != "sheetsage_12w" and not sheetsage_pids():
+        return 200, {"stopped": "sheetsage_12w"}
+    return stop_job()
+
+
+def start_sheetsage_local(shard, shards):
+    with LOCK:
+        if CURRENT["job"] not in (None, "sheetsage_12w"):
+            return 409, {"error": "a job is already running", "job": CURRENT["job"]}
+        if semantic_pids():
+            return 409, {"error": "semantic extraction is using this machine"}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_sheetsage_12w.log"
+        CURRENT["job"] = "sheetsage_12w"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+    try:
+        sheetsage_shard_file().parent.mkdir(parents=True, exist_ok=True)
+        sheetsage_shard_file().write_text(f"{shard}/{shards}\n", encoding="utf-8")
+    except OSError:
+        pass
+    threading.Thread(
+        target=run_job,
+        args=("sheetsage_12w", log_name, ["--machine", str(shard), "--machines", str(shards)]),
+        daemon=True,
+    ).start()
+    return 202, {"started": "sheetsage_12w", "log": log_name, "shard": f"{shard}/{shards}"}
+
+
+def apply_sheetsage_local(action, shard, shards):
+    if "34178" in machine_id() or semantic_pids():
+        return 409, {"error": "這台在抽語義，不轉譜"}
+    want = f"{int(shard)}/{int(shards)}"
+    running = observed_job() == "sheetsage_12w" or bool(sheetsage_pids())
+    if action == "stop":
+        return stop_view_sheetsage()
+    if action == "start" and running and current_sheetsage_shard() == want:
+        return 202, {"started": "sheetsage_12w", "shard": want, "kept": True}
+    other = observed_job()
+    if other not in (None, "sheetsage_12w"):
+        return 409, {"error": "a job is already running", "job": other}
+    if running:
+        stop_view_sheetsage()
+    return start_sheetsage_local(int(shard), int(shards))
+
+
+def route_sheetsage(action, machine=""):
+    rows = transcribe_rows()
+    if not rows:
+        return 409, {"error": "清單裡沒有閒置機器"}
+    shards = len(rows)
+    own = machine_id()
+    if machine and not any(row["id"] == machine for row in rows):
+        if machine == own and action == "stop":
+            return stop_view_sheetsage()
+        if machine == own and action in ("start", "rerun"):
+            return route_sheetsage(action, "")
+        return 404, {"error": "這台不參與分批轉譜"}
+    if not machine and action in ("start", "rerun", "stop"):
+        if sheetsage_pids() and not any(row["id"] == own for row in rows):
+            stop_view_sheetsage()
+    picked = [(index, row) for index, row in enumerate(rows) if not machine or row["id"] == machine]
+    failed = []
+    names = []
+    for index, row in picked:
+        if row["id"] == own:
+            code, _payload = apply_sheetsage_local(action, index, shards)
+        else:
+            code, _payload = send_remote_command(
+                action, "sheetsage_12w", row["id"], {"shard": index, "shards": shards})
+        if code >= 400:
+            failed.append(row["name"])
+        else:
+            names.append(row["name"])
+    if failed and len(failed) == len(picked):
+        return 502, {"error": "送不到：" + "、".join(failed)}
+    if action == "stop":
+        note = "已送出停止：" + "、".join(names)
+    elif action == "rerun":
+        note = "已送出重跑：" + "、".join(names) + "。34456 的整份轉譜會停，已上傳的 ABC 會跳過。"
+    else:
+        note = "已送到 " + "、".join(names) + "，約 10 秒內開始分片轉譜。已上傳的 ABC 會跳過。"
+    return 202, {"action": action, "job": "sheetsage_12w", "machines": names, "failed": failed, "note": note}
+
+
 def rerun_job(job_id, machine=""):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
@@ -1455,6 +1697,8 @@ def rerun_job(job_id, machine=""):
         return route_copy("rerun", machine)
     if job_id == "semantic_12w":
         return route_semantic("rerun", machine)
+    if job_id == "sheetsage_12w":
+        return route_sheetsage("rerun", machine)
     if job_id == "semantic_probe":
         stop_side()
         return start_side(job_id)
@@ -1486,10 +1730,12 @@ def start_job(job_id, machine=""):
         return route_copy("start", machine)
     if job_id == "semantic_12w":
         return route_semantic("start", machine)
+    if job_id == "sheetsage_12w":
+        return route_sheetsage("start", machine)
+    if job_id == "h200_demo" and not standalone():
+        return 409, {"error": "H200 demo only runs on the H200 panel"}
     if job_id == "semantic_probe":
         return start_side(job_id)
-    if job_id == "sheetsage_12w" and machine_id() == "node-34178":
-        return 409, {"error": "34178 extracts semantic codes and does not transcribe"}
     with LOCK:
         if CURRENT["job"] is not None or sheetsage_pids() or semantic_pids():
             return 409, {"error": "a job is already running", "job": CURRENT["job"] or "sheetsage_12w"}
@@ -1719,7 +1965,7 @@ PAGE = """<!DOCTYPE html>
 <body data-head="__HEADFULL__">
 <main>
   <div class="topbar">
-    <h1><img class="brand" src="/website_pic.png" alt="">YuE2 V100 <span class="sub" id="revision">__REVISION__</span></h1>
+    <h1><img class="brand" src="/website_pic.png" alt="">__BRAND__ <span class="sub" id="revision">__REVISION__</span></h1>
   </div>
   <div class="layout">
   <div class="col left">
@@ -1732,6 +1978,7 @@ PAGE = """<!DOCTYPE html>
   </details>
   __OPTIONAL__
   <div id="flows">__FLOWS__</div>
+  __H200__
   </div>
   <div class="col mid">
   <details class="block" open data-fold="reply">
@@ -1859,8 +2106,12 @@ function hostActions(item, data) {
   const machine = esc(item.id);
   const copyPending = data.copy_requests && data.copy_requests[item.id];
   const semanticPending = data.semantic_requests && data.semantic_requests[item.id];
-  if (job === "sheetsage_12w") {
-    return `<button data-stop="sheetsage_12w" type="button">殺死進程</button><button data-rerun="sheetsage_12w" class="ghost" type="button">重跑</button>`;
+  const sheetsagePending = data.sheetsage_requests && data.sheetsage_requests[item.id];
+  if (job === "h200_demo") {
+    return pairButtons("h200_demo", machine, true);
+  }
+  if (job === "sheetsage_12w" || sheetsagePending === "start" || sheetsagePending === "rerun") {
+    return pairButtons("sheetsage_12w", machine, true);
   }
   if (job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") {
     return pairButtons("semantic_12w", machine, true);
@@ -1868,8 +2119,14 @@ function hostActions(item, data) {
   if (job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun") {
     return pairButtons("copy_yue2_files", machine, true);
   }
-  if ((item.role === "semantic" || item.role === "spare") && job !== "尚未回報") {
+  if (item.role === "spare" && job !== "尚未回報") {
+    return pairButtons("sheetsage_12w", machine, false);
+  }
+  if (item.role === "semantic" && job !== "尚未回報") {
     return pairButtons("semantic_12w", machine, false);
+  }
+  if (item.role === "h200" && job !== "尚未回報") {
+    return pairButtons("h200_demo", machine, false);
   }
   if (job === "尚未回報") {
     return `<button class="ghost hold" type="button" disabled>尚未回報</button>`;
@@ -1879,8 +2136,10 @@ function hostActions(item, data) {
 function jobPhrase(item, data) {
   const copyPending = data && data.copy_requests && data.copy_requests[item.id];
   const semanticPending = data && data.semantic_requests && data.semantic_requests[item.id];
+  const sheetsagePending = data && data.sheetsage_requests && data.sheetsage_requests[item.id];
   if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
-  if (item.job === "sheetsage_12w") return "批量轉譜中";
+  if (item.job === "h200_demo") return "跑通流程中";
+  if (item.job === "sheetsage_12w" || sheetsagePending === "start" || sheetsagePending === "rerun") return "批量轉譜中";
   if (item.job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") return "語義提取中";
   if (item.job === "尚未回報") return "尚未回報";
   if (!item.job || item.job === "idle") return "閒置中";
@@ -2152,7 +2411,7 @@ if (serverFold) {
     const button = event.target.closest("button[data-job]");
     if (stop && !stop.disabled) {
       const which = stop.dataset.stop;
-      const url = (!which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
+      const url = (!which || which === "1" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
       controlJob(url, "正在停止");
       return;
     }
@@ -2232,7 +2491,7 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
   const button = event.target.closest("button[data-job]");
   if (stop && !stop.disabled) {
     const which = stop.dataset.stop;
-    const url = (!which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
+    const url = (!which || which === "1" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
     controlJob(url, "正在停止");
     return;
   }
@@ -2309,7 +2568,7 @@ function applyStatus(data) {
   }
     if (doneBox) doneBox.hidden = false;
   }
-  if (note) note.textContent = data.copy_note || data.semantic_note || "";
+  if (note) note.textContent = data.copy_note || data.sheetsage_note || data.semantic_note || "";
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintSheetsage(data.sheetsage);
@@ -2324,7 +2583,7 @@ function applyStatus(data) {
   }
   document.querySelectorAll("button[data-job]").forEach(button => {
     const id = button.dataset.job;
-    if (id === "semantic_12w" || id === "copy_yue2_files") button.disabled = false;
+    if (id === "semantic_12w" || id === "copy_yue2_files" || id === "sheetsage_12w") button.disabled = false;
     else if (id === "semantic_probe") button.disabled = Boolean(data.side);
     else button.disabled = busy;
   });
@@ -2790,7 +3049,7 @@ TREE_CACHE = {"head": None, "html": "", "count": ""}
 
 
 def sync_record():
-    path = Path("/cache/yue2_panel/sync_status.json")
+    path = panel_path("sync_status.json")
     if not path.is_file():
         return {}
     try:
@@ -3095,6 +3354,36 @@ def reply_history():
     return items
 
 
+def render_h200_card():
+    info = h200_info()
+    host = str(info.get("host") or "")
+    if not host:
+        return ""
+    name = html.escape(str(info.get("name") or "h200_hk"))
+    user = html.escape(str(info.get("user") or "sun"))
+    port = html.escape(str(info.get("port") or ""))
+    data = html.escape(str(info.get("data") or "/public/sun"))
+    panel = str(info.get("panel") or "")
+    link = ""
+    if panel:
+        link = f'<p><a href="{html.escape(panel, quote=True)}">打開 H200 面板</a></p>'
+    return (
+        '<details class="block" open><summary>H200</summary>'
+        f"<p>{name}　{user}@{host}:{port}</p>"
+        f"<p>權重和輸出在 {data}。這台不讀 V100 的 /cache，也不寫進 V100 的機器狀態。</p>"
+        f"{link}</details>"
+    )
+
+
+def panel_password():
+    if not standalone():
+        return ""
+    try:
+        return panel_path("access.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 def page_html():
     data = status_payload()
     if data.get("error"):
@@ -3123,6 +3412,8 @@ def page_html():
         "__COPYLOG__": "" if data.get("show_copy_log") else "hidden",
         "__TASKS__": pipeline_view()[0],
         "__OPTIONAL__": optional_blocks(data),
+        "__BRAND__": "YuE2 H200" if standalone() else "YuE2 V100",
+        "__H200__": "" if standalone() else render_h200_card(),
     }
     page = PAGE
     for key, value in pieces.items():
@@ -3235,7 +3526,22 @@ def running_detail(task_id):
     return lines[-1] if lines else ""
 
 
+def append_h200_demo(cards, visible):
+    title = "H200 跑通推理、轉譜、語義"
+    detail = JOBS["h200_demo"]["detail"]
+    record = job_record("h200_demo")
+    if observed_job() == "h200_demo":
+        cards.append(task_card("running", "正在進行", title, detail, record))
+    else:
+        cards.append(task_card("ready", "可以開始", title, detail, record))
+        visible.append(record)
+
+
 def pipeline_view():
+    if standalone():
+        cards, visible = [], []
+        append_h200_demo(cards, visible)
+        return "".join(cards), visible
     running = observed_job()
     cards = []
     visible = []
@@ -3336,15 +3642,26 @@ def sheetsage_batch_done():
 
 
 def append_sheetsage(cards, visible, running):
-    title = f"{len(PIPELINE) + 7}. 32 進程批量轉譜"
+    del running
+    title = f"{len(PIPELINE) + 7}. 四台分批轉譜"
     detail = JOBS["sheetsage_12w"]["detail"]
-    if running == "sheetsage_12w":
-        cards.append(task_card("running", "正在進行", title, detail, job_record("sheetsage_12w")))
-    elif sheetsage_batch_done():
+    record = job_record("sheetsage_12w")
+    active, pending, idle, view_running = sheetsage_fleet()
+    if active or pending or view_running:
+        text = "四台閒置機器各 32 個進程，按索引切成 4 份。已經上傳的 ABC 會跳過。34178 繼續抽語義。"
+        if view_running and not active:
+            text += "34456 還在轉整份。按重跑會停掉它，改由這四台分片。"
+        if active:
+            text += "正在跑：" + "、".join(active) + "。"
+        if pending:
+            text += "已送到 " + "、".join(pending) + "，約 10 秒內開始。"
+        if idle and not view_running:
+            text += "還沒開始：" + "、".join(idle) + "。"
+        cards.append(task_card("running", "正在進行" if (active or view_running) else "已送出", title, text, record))
+    elif sheetsage_batch_done() and not idle:
         cards.append(task_card("done", "已完成", title, "ABC 已上傳到 suno_abc。失敗清單在 failures.tsv。"))
     else:
-        record = job_record("sheetsage_12w")
-        cards.append(task_card("next", "下一步", title, detail, record))
+        cards.append(task_card("ready", "可以開始", title, detail, record))
         visible.append(record)
     append_semantic_probe(cards, visible)
 
@@ -3366,6 +3683,9 @@ def append_copy_files(cards, visible):
     record = job_record("copy_yue2_files")
     running = [snap.get("label") or snap.get("id") for snap in remote_snapshots() if snap.get("job") == "copy_yue2_files"]
     pending = [row["name"] for row in spare_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun") and row["name"] not in running]
+    if narrative().get("copy_done") and not running and not pending:
+        cards.append(task_card("done", "已完成", title, "四台新服務器的 /cache/yue2_files 已經複製完成。"))
+        return
     if running:
         cards.append(task_card("running", "正在進行", title, "正在複製：" + "、".join(str(name) for name in running), record))
     elif pending:
@@ -3377,13 +3697,13 @@ def append_copy_files(cards, visible):
 
 def append_semantic_batch(cards, visible, running):
     del running
-    title = f"{len(PIPELINE) + 9}. 五台分片語義與 latent"
+    title = f"{len(PIPELINE) + 9}. 34178 語義與 latent"
     detail = JOBS["semantic_12w"]["detail"]
     record = job_record("semantic_12w")
     active, pending, idle = semantic_fleet()
     shards = len(extractor_rows()) or 5
     if active or pending:
-        text = f"{shards} 台各 16 個進程，按索引切成 {shards} 份。已上傳的歌會跳過。34456 繼續轉譜。"
+        text = "只在 34178 上抽。8 張 GPU 各 2 個進程。四台閒置機器改去分批轉譜。"
         if active:
             text += "正在跑：" + "、".join(active) + "。"
         if pending:
@@ -3660,7 +3980,38 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             return
 
+    def allowed(self):
+        password = panel_password()
+        if not password:
+            if standalone():
+                self.send_json(503, {"error": "missing access.txt"})
+                return False
+            return True
+        import base64
+        header = self.headers.get("Authorization", "")
+        if header.startswith("Basic "):
+            try:
+                decoded = base64.b64decode(header.split(" ", 1)[1].strip()).decode("utf-8")
+            except Exception:
+                decoded = ""
+            _user, _, secret = decoded.partition(":")
+            if secret == password:
+                return True
+        body = "需要登入".encode("utf-8")
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="YuE2 H200"')
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            return False
+        return False
+
     def do_GET(self):
+        if not self.allowed():
+            return
         path = unquote(urlparse(self.path).path)
         if path in ("/website_pic.png", "/favicon.ico"):
             icon = ROOT / "public" / "website_pic.png"
@@ -3718,6 +4069,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(404, {"error": "not found"})
 
     def do_POST(self):
+        if not self.allowed():
+            return
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
         machine = (parse_qs(parsed.query).get("machine") or [""])[0]
@@ -3735,6 +4088,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stop":
             code, payload = stop_job()
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/sheetsage_12w":
+            code, payload = route_sheetsage("stop", machine)
             self.send_json(code, payload)
             return
         if path == "/api/stop/semantic_12w":
