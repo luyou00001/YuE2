@@ -1,3 +1,9 @@
+### [2026-12-02 11:14] 日誌選單加上 34178 的日誌
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：每台面板把最新日誌的末尾上傳。這個頁面的日誌選單把 34178 的任務日誌和面板日誌放在前面，名稱以 34178 開頭。
+- **AI 備註**：同步後重開兩邊面板，展開日誌就能看到失敗原因。
+
 ### [2026-12-02 11:08] 語義執行可按，快捷按鈕跟著機器變
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

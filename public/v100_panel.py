@@ -191,15 +191,74 @@ def question_payload():
         return {"intro": "", "questions": []}
 
 
+def log_entries():
+    rows = []
+    if LOG_DIR.is_dir():
+        files = [path for path in LOG_DIR.glob("*.log") if path.is_file()]
+        files.sort(key=lambda path: path.stat().st_mtime, reverse=True)
+        for path in files[:8]:
+            rows.append(log_entry(path))
+    panel_log = Path("/cache/yue2_panel/panel.log")
+    if panel_log.is_file():
+        rows.append(log_entry(panel_log, "panel.log"))
+    return rows
+
+
+def log_entry(path, name=None):
+    stat = path.stat()
+    return {
+        "name": name or path.name,
+        "bytes": stat.st_size,
+        "mtime": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
 def log_rows():
+    remote = []
+    for snap in remote_snapshots():
+        label = snap.get("label") or snap.get("id") or "remote"
+        machine = str(snap.get("id") or "")
+        if not safe_log_part(machine):
+            continue
+        for row in (snap.get("logs") or [])[:8]:
+            filename = str(row.get("name") or "")
+            if not safe_log_part(filename):
+                continue
+            remote.append({
+                "name": f"remote:{machine}:{filename}",
+                "bytes": int(row.get("bytes") or 0),
+                "mtime": f"{label} {row.get('mtime') or ''}".strip(),
+            })
+    local = []
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     files = [path for path in LOG_DIR.glob("*.log") if path.is_file()]
     files.sort(key=lambda path: path.stat().st_mtime, reverse=True)
-    return [{
-        "name": path.name,
-        "bytes": path.stat().st_size,
-        "mtime": datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
-    } for path in files[:20]]
+    for path in files[:12]:
+        local.append(log_entry(path))
+    return remote + local
+
+
+def safe_log_part(name):
+    text = str(name or "")
+    return bool(text) and text not in (".", "..") and "/" not in text and "\\" not in text and ".." not in text
+
+
+def upload_log_tails(mox, machine, entries):
+    tail_dir = Path("/cache/yue2_panel/log_tails")
+    tail_dir.mkdir(parents=True, exist_ok=True)
+    for entry in entries[:4]:
+        filename = entry["name"]
+        source = Path("/cache/yue2_panel/panel.log") if filename == "panel.log" else LOG_DIR / filename
+        if not source.is_file():
+            continue
+        size = source.stat().st_size
+        with source.open("rb") as handle:
+            if size > LOG_TAIL_BYTES:
+                handle.seek(size - LOG_TAIL_BYTES)
+            payload = handle.read()
+        dest = tail_dir / filename
+        dest.write_bytes(payload)
+        mox.file.copy(str(dest), f"{OBS_MACHINES}/{machine}/logs/{filename}")
 
 
 OBS_MACHINES = "s3://bucket-1857/z60109380/sun_data_processing/yue2_machines"
@@ -261,6 +320,7 @@ def local_snapshot():
         "gpus": gpu_rows(),
         "semantic": semantic_progress(),
         "semantic_done": semantic_batch_done(),
+        "logs": log_entries(),
     }
 
 
@@ -278,6 +338,7 @@ def publish_machine_loop():
             try:
                 import moxing as mox
                 mox.file.copy(str(path), f"{OBS_MACHINES}/{snap['id']}/status.json")
+                upload_log_tails(mox, snap["id"], snap.get("logs") or [])
             except Exception:
                 pass
         except Exception:
@@ -452,11 +513,8 @@ def run_detail():
     return f"正在跑 {job}　{latest}"
 
 
-def read_log_view(name):
-    if not name:
-        return None
-    target = LOG_DIR / Path(name).name
-    if target.suffix != ".log" or not target.is_file():
+def read_log_file(target):
+    if not target.is_file():
         return None
     size = target.stat().st_size
     with target.open("rb") as handle:
@@ -480,6 +538,29 @@ def read_log_view(name):
         "lines": len(lines),
         "truncated": truncated,
     }
+
+
+def read_log_view(name):
+    if not name:
+        return None
+    if name.startswith("remote:"):
+        parts = name.split(":", 2)
+        if len(parts) != 3 or not safe_log_part(parts[1]) or not safe_log_part(parts[2]):
+            return None
+        machine, filename = parts[1], parts[2]
+        target = Path("/cache/yue2_panel/remote/logs") / machine / filename
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            import moxing as mox
+            mox.file.copy(f"{OBS_MACHINES}/{machine}/logs/{filename}", str(target))
+        except Exception:
+            if not target.is_file():
+                return None
+        return read_log_file(target)
+    target = LOG_DIR / Path(name).name
+    if target.suffix != ".log" or not target.is_file():
+        return None
+    return read_log_file(target)
 
 
 def read_log(name):
