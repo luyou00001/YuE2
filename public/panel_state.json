@@ -3,14 +3,13 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 11:22",
+  "updated": "2026-12-02 11:32",
   "progress": [
-    "34178 的 8 個進程都因為驅動是 CUDA 11.4、環境裡的 torch 是 cu121，看不到 GPU。",
-    "日誌分成上下兩塊，上面是目前這台，下面是 34178。每塊都能跳到最新任務日誌。",
-    "複製完整日誌會複製全文。超過 10000 行就改成下載檔案。"
+    "34178 的 nvitop 12.2 是驅動版本。8 個進程看到的 11.4 是它們載入的 libcuda。",
+    "public/cuda_check.py 會印出 nvidia-smi、LD_LIBRARY_PATH、每份 libcuda 的版本，以及 torch 實際載入哪一份。"
   ],
   "next": [
-    "同步後重開兩邊面板，打開日誌看兩塊",
-    "34178 要能跑，驅動得支援 cu121，或改用對得上 CUDA 11.4 的 torch。這次沒有改環境。"
+    "在 34178 執行 python public/cuda_check.py",
+    "把輸出貼回來，再決定要不要改 LD_LIBRARY_PATH。這次沒有改 torch。"
   ]
 }

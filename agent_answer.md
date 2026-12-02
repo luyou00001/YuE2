@@ -1,3 +1,9 @@
+### [2026-12-02 11:32] 用腳本區分 nvitop 的 12.2 和進程看到的 11.4
+
+- **修改的文件**：`public/cuda_check.py`、`public/panel_state.json`
+- **核心邏輯**：nvitop 的 12.2 是核心驅動。torch 的 11040 是它載入的 libcuda.so.1。檢查腳本會把兩份版本和實際載入路徑印出來。
+- **AI 備註**：在 34178 跑 `python public/cuda_check.py`。這次沒有改 torch。
+
 ### [2026-12-02 11:22] 兩塊日誌、完整複製，以及 34178 的 CUDA 失敗
 
 - **修改的文件**：`public/v100_panel.py`、`public/suno12w_semantic.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

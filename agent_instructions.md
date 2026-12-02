@@ -1,13 +1,13 @@
-# 34178 為什麼失敗
+# 為什麼 nvitop 是 12.2，進程卻說 11.4
 
-索引已經建好，116122 首。8 個進程一啟動就全部退出，`exits=[1, 1, 1, 1, 1, 1, 1, 1]`。原因是這台的 NVIDIA 驅動只支援到 CUDA 11.4，而 PyTorch-2.0.0 裡的 torch 是 cu121。cu121 需要較新的驅動，所以 8 張卡都被看成沒有 CUDA 裝置，模型還沒載入。34456 的驅動較新，所以同一套環境在那邊可以轉譜。這次沒有改 torch，也沒有升級驅動。
+nvitop 讀的是核心驅動，所以顯示 CUDA 12.2。那 8 個進程印出的 `found version 11040` 是它們透過動態連結載入的 `libcuda.so.1` 回報的版本，11040 就是 CUDA 11.4。驅動是 12.2 時，Python 仍然可能先載到一份舊的相容函式庫，cu121 的 torch 就會認為驅動太舊，8 張卡全部變成沒有 CUDA 裝置。
 
-# 日誌
+在 34178 上，用和面板相同的 Python 執行：
 
-日誌現在分成上下兩塊。上面是目前這台，下面是 34178。兩塊各自有上一則、下一則、最新任務日誌和複製完整日誌。最新任務日誌會跳過 `panel.log`，直接打開最近的任務日誌。
+```
+python public/cuda_check.py
+```
 
-畫面上仍只顯示最後 200 行。複製會讀檔案全文。不超過 10000 行就直接複製；超過就彈出視窗，可以下載日誌檔，也可以關閉不下載。
+它會印出 nvidia-smi 的驅動版本、`LD_LIBRARY_PATH`、系統裡每一份 `libcuda.so` 的版本，以及 torch 最後實際載入的是哪一個檔案。把這份輸出貼回來。如果預設那份是 11040，而 `/usr/lib64/libcuda.so.1` 是 12020 左右，下一步就是讓提取進程改載那份 12.2 的函式庫，不必換 torch。
 
-同步完成後重開兩邊面板，再重整 `http://127.0.0.1:8765`。
-
-本次更新的文件：`public/v100_panel.py`、`public/suno12w_semantic.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：`public/cuda_check.py`、`public/panel_state.json`
