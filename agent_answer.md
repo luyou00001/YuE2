@@ -1,3 +1,9 @@
+### [2026-12-02 10:30] 利用率顯存鋪滿子塊，第二排底部對齊任務
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：每張卡的利用率和顯存各自撐滿半塊，長條和文字在子塊裡分散。兩排之間的 10px 只留在中間，第二排底部不再多加那層間距，和任務底部對齊。
+- **AI 備註**：公司電腦同步後重開面板再重整瀏覽器。
+
 ### [2026-12-02 10:20] GPU 兩排撐滿區塊並對齊底部間距
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
