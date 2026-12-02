@@ -1,3 +1,9 @@
+### [2026-12-02 12:05] 目前進度加上剩餘時間
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：轉譜和語義進度用完成檔的最早和最新時間計算速度，把剩餘時間寫在進度後面。至少要有兩首完成才會出現。
+- **AI 備註**：日誌裡沒有每首的時鐘，所以數字由面板按檔案時間現算。
+
 ### [2026-12-02 11:54] 語義提取改成每卡 2 個進程
 
 - **修改的文件**：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -1,9 +1,9 @@
-# 已經在跑
+# 目前進度會顯示剩餘時間
 
-日誌開頭是 `semantic_12w_start gpus=8 workers=8`。8 張卡各 1 個進程，每張卡大約 14515 首。後面一直是 `done=... fail=0`，例如 GPU 3 已經到 `done=38`，沒有失敗。那些 transformer 和 weight_norm 的警告可以忽略。
+這份日誌沒有每首歌的時鐘，所以不能從文字裡算出一個固定小時數。面板改成用完成檔自己的時間：最早一首到最新一首的間隔就是目前速度，再用剩下的首數估計還要多久。
 
-現在單卡是 1 個 worker。你看到的峰值約 10GB，32GB 的卡再開 1 個還有餘量。我改成每卡 2 個進程，一共 16 個。不開到 3 個，因為現在的歌還短，後面較長的歌峰值可能高過 10GB，3 個會貼近 32GB。
+轉譜和語義兩條都會寫，例如 `語義 240 / 116122（0.2%）失敗 0　剩餘約 18 小時 20 分`。完成少於兩首時先不顯示。每 15 秒重算一次。
 
-正在跑的這 8 個進程不會自己變成 16 個。等同步完成後，在面板上對 34178 按重跑。已經上傳的歌會跳過。
+同步完成後重開面板，再看目前進度。
 
-本次更新的文件：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

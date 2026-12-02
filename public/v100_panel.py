@@ -88,8 +88,8 @@ JOBS = {
 
 LOCK = threading.Lock()
 CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None, "side_job": None, "side_proc": None, "side_pid": None}
-SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
-SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
+SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": ""}
+SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": ""}
 REMOTE_COMMAND = {"action": "", "at": ""}
 START_HEAD = ""
 RESTART = False
@@ -703,60 +703,88 @@ def live_text():
     return "\n".join(lines)
 
 
-def sheetsage_progress():
+def format_eta(done, total, oldest, newest):
+    if done < 2 or oldest is None or newest is None or newest <= oldest or total <= done:
+        return ""
+    rate = (done - 1) / (newest - oldest)
+    if rate <= 0:
+        return ""
+    seconds = int((total - done) / rate)
+    days, rem = divmod(seconds, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes = rem // 60
+    if days:
+        return f"剩餘約 {days} 天 {hours} 小時"
+    if hours:
+        return f"剩餘約 {hours} 小時 {minutes} 分"
+    return f"剩餘約 {max(1, minutes)} 分"
+
+
+def scan_markers(folder, suffix):
+    counted = 0
+    oldest = None
+    newest = None
+    if not folder.is_dir():
+        return counted, oldest, newest
+    for root, _dirs, files in os.walk(folder):
+        for name in files:
+            if not name.endswith(suffix):
+                continue
+            counted += 1
+            try:
+                mtime = os.stat(os.path.join(root, name)).st_mtime
+            except OSError:
+                continue
+            if oldest is None or mtime < oldest:
+                oldest = mtime
+            if newest is None or mtime > newest:
+                newest = mtime
+    return counted, oldest, newest
+
+
+def progress_view(store, folder, suffix, index):
     now = time.time()
-    if now - SHEETSAGE_PROGRESS["at"] < 15:
-        return {key: SHEETSAGE_PROGRESS[key] for key in ("done", "total", "failed")}
-    out = Path("/cache/yue2_outputs/suno12w_abc")
-    index = Path("/cache/yue2_outputs/suno12w_index/paths.tsv")
+    keys = ("done", "total", "failed", "eta")
+    if now - store["at"] < 15:
+        return {key: store[key] for key in keys}
     total = 116122
-    done = SHEETSAGE_PROGRESS["done"]
-    failed = SHEETSAGE_PROGRESS["failed"]
+    done = store["done"]
+    failed = store["failed"]
+    oldest = newest = None
     try:
         if index.is_file():
             with index.open("rb") as handle:
                 total = sum(1 for line in handle if line.strip()) or total
-        counted = 0
-        if out.is_dir():
-            for _root, _dirs, files in os.walk(out):
-                counted += sum(name.endswith(".abc") for name in files)
+        counted, oldest, newest = scan_markers(folder, suffix)
+        if folder.is_dir():
             done = counted
-        fail_path = out / "failures.tsv"
+        fail_path = folder / "failures.tsv"
         if fail_path.is_file():
             with fail_path.open("rb") as handle:
                 failed = sum(1 for line in handle if line.strip())
     except OSError:
         pass
-    SHEETSAGE_PROGRESS.update(at=now, done=done, total=total, failed=failed)
-    return {key: SHEETSAGE_PROGRESS[key] for key in ("done", "total", "failed")}
+    eta = format_eta(done, total, oldest, newest)
+    store.update(at=now, done=done, total=total, failed=failed, eta=eta)
+    return {key: store[key] for key in keys}
+
+
+def sheetsage_progress():
+    return progress_view(
+        SHEETSAGE_PROGRESS,
+        Path("/cache/yue2_outputs/suno12w_abc"),
+        ".abc",
+        Path("/cache/yue2_outputs/suno12w_index/paths.tsv"),
+    )
 
 
 def semantic_progress():
-    now = time.time()
-    if now - SEMANTIC_PROGRESS["at"] < 15:
-        return {key: SEMANTIC_PROGRESS[key] for key in ("done", "total", "failed")}
-    out = Path("/cache/yue2_outputs/suno12w_semlat")
-    index = Path("/cache/yue2_outputs/suno12w_index/paths.tsv")
-    total = 116122
-    done = SEMANTIC_PROGRESS["done"]
-    failed = SEMANTIC_PROGRESS["failed"]
-    try:
-        if index.is_file():
-            with index.open("rb") as handle:
-                total = sum(1 for line in handle if line.strip()) or total
-        counted = 0
-        if out.is_dir():
-            for _root, _dirs, files in os.walk(out):
-                counted += sum(name.endswith(".lat.npy.obs") for name in files)
-            done = counted
-        fail_path = out / "failures.tsv"
-        if fail_path.is_file():
-            with fail_path.open("rb") as handle:
-                failed = sum(1 for line in handle if line.strip())
-    except OSError:
-        pass
-    SEMANTIC_PROGRESS.update(at=now, done=done, total=total, failed=failed)
-    return {key: SEMANTIC_PROGRESS[key] for key in ("done", "total", "failed")}
+    return progress_view(
+        SEMANTIC_PROGRESS,
+        Path("/cache/yue2_outputs/suno12w_semlat"),
+        ".lat.npy.obs",
+        Path("/cache/yue2_outputs/suno12w_index/paths.tsv"),
+    )
 
 
 def semantic_view():
@@ -770,6 +798,7 @@ def semantic_view():
         "done": int(best.get("done") or 0),
         "total": int(best.get("total") or 116122),
         "failed": int(best.get("failed") or 0),
+        "eta": best.get("eta") or "",
     }
 
 
@@ -1467,7 +1496,7 @@ function paintMeter(id, info, label) {
   if (!info || !info.total) { bar.hidden = true; return; }
   const pct = Math.max(0, Math.min(100, info.done * 100 / info.total));
   const width = pct.toFixed(1);
-  const text = label + " " + info.done + " / " + info.total + "（" + width + "%）失敗 " + (info.failed || 0);
+  const text = label + " " + info.done + " / " + info.total + "（" + width + "%）失敗 " + (info.failed || 0) + (info.eta ? "　" + info.eta : "");
   bar.hidden = false;
   if (bar.dataset.text === text) return;
   bar.dataset.text = text;
