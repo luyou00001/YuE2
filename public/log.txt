@@ -1,14 +1,27 @@
+hk-train-02
+ssh://ma-user@10.155.175.163:34456
+Saxphone
+
+hk-sun-dev-01
+ssh://ma-user@10.155.175.163:34178
+hk-develop
+
+hk-jukebox-qwen-01
 ssh://ma-user@10.155.175.163:39404
 hk-develop
 
+hk-jukebox-qwen-02
 ssh://ma-user@10.155.175.163:38337
 hk-develop
 
+hk-jukebox-qwen-03
 ssh://ma-user@10.155.175.163:33496
 hk-develop
 
+hk-rl-develop-00
 ssh://ma-user@10.155.175.163:36398
 hk-develop
 
+hk-rl-develop-01
 ssh://ma-user@10.155.175.163:31134
 hk-develop
