@@ -1,3 +1,9 @@
+### [2026-12-02 11:00] 語義任務改成面板一鍵執行
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：任務卡有執行和重跑。開始後變成殺死進程和重跑，進度條在目前進度。在 34456 的頁面按下，指令送到 34178 執行，不在轉譜那台啟動。
+- **AI 備註**：同步後要重開兩邊面板，34178 的面板才會接按鈕。
+
 ### [2026-12-02 10:50] 34178 整首語義與 latent 批次，面板同時顯示進度
 
 - **修改的文件**：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

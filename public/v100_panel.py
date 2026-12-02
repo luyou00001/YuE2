@@ -81,7 +81,7 @@ JOBS = {
     },
     "semantic_12w": {
         "title": "8 進程語義與 latent",
-        "detail": "只在 34178 上跑。每張 GPU 一個進程，抽整首 v9 語義碼和 VAE latent，上傳後刪掉暫存。不載入 3B，也不重做轉譜。",
+        "detail": "按執行會在 34178 啟動。8 張 GPU 各一個進程，抽整首 v9 語義碼和 VAE latent。開始後可以殺死進程或重跑。不載入 3B，也不在轉譜那台啟動。",
         "script": "suno12w_semantic.py",
     },
 }
@@ -258,6 +258,7 @@ def local_snapshot():
         "job": observed_job() or "idle",
         "gpus": gpu_rows(),
         "semantic": semantic_progress(),
+        "semantic_done": semantic_batch_done(),
     }
 
 
@@ -267,6 +268,7 @@ def publish_machine_loop():
             if not Path("/cache").is_dir():
                 time.sleep(10)
                 continue
+            apply_remote_command()
             snap = local_snapshot()
             path = Path("/cache/yue2_panel/status.json")
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -825,12 +827,95 @@ def stop_side():
     return 200, {"stopped": "semantic_probe"}
 
 
+def send_remote_command(action):
+    if not Path("/cache").is_dir():
+        return 409, {"error": "這台沒有 /cache，送不到 34178"}
+    payload = {
+        "action": action,
+        "job": "semantic_12w",
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    path = Path("/cache/yue2_panel/command_out.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    try:
+        import moxing as mox
+        mox.file.copy(str(path), f"{OBS_MACHINES}/node-34178/command.json")
+    except Exception as exc:
+        return 502, {"error": f"送不到 34178：{exc}"}
+    return 202, {"started": "semantic_12w", "via": "node-34178", "action": action}
+
+
+def stop_semantic_local():
+    with LOCK:
+        job = CURRENT.get("job")
+        proc = CURRENT.get("proc") if job == "semantic_12w" else None
+        pid = CURRENT.get("pid") if job == "semantic_12w" else None
+    if proc is not None and pid is not None:
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait(timeout=5)
+        with LOCK:
+            if CURRENT.get("pid") == pid:
+                CURRENT["exit"] = proc.returncode
+                CURRENT["finished_id"] = "semantic_12w"
+                CURRENT["proc"] = None
+                CURRENT["pid"] = None
+                CURRENT["job"] = None
+        return 200, {"stopped": "semantic_12w"}
+    if semantic_pids():
+        return kill_named(semantic_pids(), "semantic_12w")
+    return 200, {"stopped": "semantic_12w"}
+
+
+def apply_remote_command():
+    if machine_id() != "node-34178" or not Path("/cache").is_dir():
+        return
+    try:
+        import moxing as mox
+    except Exception:
+        return
+    local = Path("/cache/yue2_panel/command.json")
+    try:
+        mox.file.copy(f"{OBS_MACHINES}/node-34178/command.json", str(local))
+        payload = json.loads(local.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    stamp = str(payload.get("time") or "")
+    seen_path = Path("/cache/yue2_panel/command_seen.txt")
+    if not stamp or (seen_path.is_file() and seen_path.read_text(encoding="utf-8").strip() == stamp):
+        return
+    action = payload.get("action")
+    if action == "start" and observed_job() != "semantic_12w" and not semantic_pids():
+        start_job("semantic_12w")
+    elif action == "stop":
+        stop_semantic_local()
+    elif action == "rerun":
+        rerun_job("semantic_12w")
+    seen_path.write_text(stamp, encoding="utf-8")
+    try:
+        mox.file.remove(f"{OBS_MACHINES}/node-34178/command.json")
+    except Exception:
+        pass
+
+
 def rerun_job(job_id):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
     if job_id == "semantic_probe":
         stop_side()
         return start_side(job_id)
+    if job_id == "semantic_12w" and machine_id() != "node-34178":
+        return send_remote_command("rerun")
     if job_id == "semantic_12w":
         if machine_id() != "node-34178" or sheetsage_pids():
             return 409, {"error": "semantic extraction runs on 34178, not on the transcription machine"}
@@ -857,6 +942,8 @@ def start_job(job_id):
         return 404, {"error": "unknown job"}
     if job_id == "semantic_probe":
         return start_side(job_id)
+    if job_id == "semantic_12w" and machine_id() != "node-34178":
+        return send_remote_command("start")
     if job_id == "sheetsage_12w" and machine_id() == "node-34178":
         return 409, {"error": "34178 extracts semantic codes and does not transcribe"}
     if job_id == "semantic_12w" and (machine_id() != "node-34178" or sheetsage_pids()):
@@ -1400,7 +1487,7 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
   const button = event.target.closest("button[data-job]");
   if (stop && !stop.disabled) {
     const which = stop.dataset.stop;
-    const url = !which || which === "1" || which === "sheetsage_12w" || which === "semantic_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
+    const url = !which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
     controlJob(url, "正在停止");
     return;
   }
@@ -2532,24 +2619,35 @@ def semantic_batch_done():
     return Path("/cache/yue2_outputs/suno12w_semlat/batch_done.txt").is_file()
 
 
+def extractor_semantic_state():
+    if machine_id() == "node-34178" or semantic_pids():
+        if observed_job() == "semantic_12w" or semantic_pids():
+            return "running"
+        if semantic_batch_done():
+            return "done"
+        return "ready"
+    for snap in remote_snapshots():
+        if snap.get("id") != "node-34178":
+            continue
+        if snap.get("job") == "semantic_12w":
+            return "running"
+        if snap.get("semantic_done"):
+            return "done"
+    return "ready"
+
+
 def append_semantic_batch(cards, visible, running):
     title = f"{len(PIPELINE) + 9}. 8 進程語義與 latent"
     detail = JOBS["semantic_12w"]["detail"]
-    on_extractor = machine_id() == "node-34178"
-    if on_extractor or running == "semantic_12w":
-        if running == "semantic_12w":
-            cards.append(task_card("running", "正在進行", title, detail, job_record("semantic_12w")))
-        elif semantic_batch_done():
-            cards.append(task_card("done", "已完成", title, "語義碼已上傳到 suno_sem，latent 已上傳到 suno_lat。"))
-        else:
-            record = job_record("semantic_12w")
-            cards.append(task_card("ready", "在這台執行", title, detail, record))
-            visible.append(record)
-        return
-    cards.append(task_card(
-        "later", "34178", title,
-        "這一步只在 34178 上跑。這台繼續轉譜。進度條在目前進度裡，和轉譜一起更新。",
-    ))
+    record = job_record("semantic_12w")
+    state = "running" if running == "semantic_12w" else extractor_semantic_state()
+    if state == "running":
+        cards.append(task_card("running", "正在進行", title, detail, record))
+    elif state == "done":
+        cards.append(task_card("done", "已完成", title, "語義碼已上傳到 suno_sem，latent 已上傳到 suno_lat。"))
+    else:
+        cards.append(task_card("ready", "可以開始", title, detail, record))
+        visible.append(record)
 
 
 def semantic_probe_done():
@@ -2823,6 +2921,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stop":
             code, payload = stop_job()
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/semantic_12w":
+            if machine_id() == "node-34178" or semantic_pids():
+                code, payload = stop_semantic_local()
+            else:
+                code, payload = send_remote_command("stop")
             self.send_json(code, payload)
             return
         if path == "/api/stop/semantic_probe":

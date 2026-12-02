@@ -3,14 +3,14 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 10:50",
+  "updated": "2026-12-02 11:00",
   "progress": [
-    "34178 用 public/suno12w_semantic.py 抽整首 v9 語義碼和 VAE latent，每張卡一個進程。",
-    "不重做轉譜，也不載入 3B。上傳到 suno_sem 和 suno_lat。",
-    "目前進度同時顯示轉譜和語義兩條進度。"
+    "8 進程語義與 latent 和其他任務一樣有執行、重跑。開始後有殺死進程和重跑。",
+    "在目前這個頁面按執行，會送到 34178 啟動，不會在轉譜那台跑。",
+    "目前進度同時有轉譜和語義兩條進度條。"
   ],
   "next": [
-    "等同步完成後，在 34178 執行 PYTHONPATH=src python public/suno12w_semantic.py",
-    "重整 http://127.0.0.1:8765，看語義進度條"
+    "同步後重開兩邊面板",
+    "在頁面按「8 進程語義與 latent」的執行"
   ]
 }
