@@ -16,7 +16,7 @@ import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE_PATH = ROOT / "public" / "panel_state.json"
@@ -84,6 +84,12 @@ JOBS = {
         "detail": "按執行會在 34178 啟動。8 張 GPU 各兩個進程，抽整首 v9 語義碼和 VAE latent。開始後可以殺死進程或重跑。不載入 3B，也不在轉譜那台啟動。",
         "script": "suno12w_semantic.py",
     },
+    "copy_yue2_files": {
+        "title": "新服務器複製 yue2_files",
+        "detail": "在新加的四台同時執行 copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。不在轉譜和語義那兩台跑。",
+        "script": "copy_files_from_s3_roma_sh.py",
+        "at_root": True,
+    },
 }
 
 LOCK = threading.Lock()
@@ -91,6 +97,7 @@ CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id
 SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": ""}
 SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": ""}
 REMOTE_COMMAND = {"action": "", "at": ""}
+COPY_COMMAND = {}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -355,6 +362,7 @@ def machine_record(snapshot, catalog, local=False):
         "sheetsage_12w": "批量轉譜",
         "semantic_probe": "語義測試",
         "semantic_12w": "語義與 latent",
+        "copy_yue2_files": "複製權重",
         "尚未回報": "尚未回報",
     }.get(job, job)
     stamp = snapshot.get("time") or ""
@@ -530,6 +538,7 @@ def status_payload():
             "sheetsage": sheetsage_progress(),
             "semantic": semantic_view(),
             "semantic_request": REMOTE_COMMAND["action"],
+            "copy_requests": copy_request_view(),
             "finished_job": None if running else finished_id,
             "finished_title": "" if running else (JOBS.get(finished_id) or {}).get("title", ""),
             "finished_exit": None if running else finished_exit,
@@ -860,6 +869,13 @@ def semantic_view():
     }
 
 
+def script_path(job):
+    name = job["script"]
+    if job.get("at_root"):
+        return ROOT / name
+    return ROOT / "public" / name
+
+
 def named_pids(script_name):
     try:
         completed = subprocess.run(
@@ -879,6 +895,20 @@ def semantic_pids():
     return named_pids("[s]uno12w_semantic.py")
 
 
+def copy_pids():
+    return named_pids("[c]opy_files_from_s3_roma_sh.py")
+
+
+def pids_for(label):
+    if label == "sheetsage_12w":
+        return sheetsage_pids()
+    if label == "semantic_12w":
+        return semantic_pids()
+    if label == "copy_yue2_files":
+        return copy_pids()
+    return []
+
+
 def kill_named(pids, label):
     for child in pids:
         try:
@@ -886,13 +916,10 @@ def kill_named(pids, label):
         except ProcessLookupError:
             pass
     for _ in range(20):
-        if label == "sheetsage_12w" and not sheetsage_pids():
-            break
-        if label == "semantic_12w" and not semantic_pids():
+        if not pids_for(label):
             break
         time.sleep(0.25)
-    leftover = sheetsage_pids() if label == "sheetsage_12w" else semantic_pids()
-    for child in leftover:
+    for child in pids_for(label):
         try:
             os.kill(child, signal.SIGKILL)
         except ProcessLookupError:
@@ -909,6 +936,8 @@ def observed_job():
         return "sheetsage_12w"
     if semantic_pids():
         return "semantic_12w"
+    if copy_pids():
+        return "copy_yue2_files"
     return None
 
 
@@ -918,7 +947,7 @@ def watch_git():
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or sheetsage_pids() or semantic_pids() or not START_HEAD:
+        if busy or sheetsage_pids() or semantic_pids() or copy_pids() or not START_HEAD:
             continue
         head = git_text(["rev-parse", "HEAD"])
         if head and head != START_HEAD:
@@ -942,7 +971,7 @@ def run_job(job_id, log_name):
         handle.write(f"job {job_id}\n")
         handle.flush()
         proc = subprocess.Popen(
-            [sys.executable, str(ROOT / "public" / job["script"])],
+            [sys.executable, str(script_path(job))],
             cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
             start_new_session=True)
         with LOCK:
@@ -965,8 +994,10 @@ def stop_job():
         pid = CURRENT.get("pid")
         job = CURRENT.get("job")
     if proc is None or pid is None:
-        if semantic_pids() and not sheetsage_pids():
+        if semantic_pids() and not sheetsage_pids() and not copy_pids():
             return kill_named(semantic_pids(), "semantic_12w")
+        if copy_pids() and not sheetsage_pids():
+            return kill_named(copy_pids(), "copy_yue2_files")
         pids = sheetsage_pids()
         if not pids:
             return 409, {"error": "no job"}
@@ -1006,7 +1037,7 @@ def run_side(job_id, log_name):
         handle.write(f"job {job_id}\n")
         handle.flush()
         proc = subprocess.Popen(
-            [sys.executable, str(ROOT / "public" / job["script"])],
+            [sys.executable, str(script_path(job))],
             cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
             start_new_session=True)
         with LOCK:
@@ -1061,12 +1092,23 @@ def stop_side():
     return 200, {"stopped": "semantic_probe"}
 
 
-def send_remote_command(action):
+def spare_rows():
+    return [row for row in machine_catalog() if row.get("role") == "spare"]
+
+
+def is_spare(mid=None):
+    mid = mid or machine_id()
+    return any(row["id"] == mid for row in spare_rows())
+
+
+def send_remote_command(action, job="semantic_12w", machine="node-34178"):
     if not Path("/cache").is_dir():
-        return 409, {"error": "這台沒有 /cache，送不到 34178"}
+        return 409, {"error": "這台沒有 /cache，送不出去"}
+    if not safe_log_part(machine):
+        return 400, {"error": "bad machine"}
     payload = {
         "action": action,
-        "job": "semantic_12w",
+        "job": job,
         "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
     path = Path("/cache/yue2_panel/command_out.json")
@@ -1074,13 +1116,31 @@ def send_remote_command(action):
     path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     try:
         import moxing as mox
-        mox.file.copy(str(path), f"{OBS_MACHINES}/node-34178/command.json")
+        mox.file.copy(str(path), f"{OBS_MACHINES}/{machine}/command.json")
     except Exception as exc:
-        REMOTE_COMMAND["action"] = ""
-        return 502, {"error": f"送不到 34178：{exc}"}
-    REMOTE_COMMAND["action"] = action
-    REMOTE_COMMAND["at"] = payload["time"]
-    return 202, {"started": "semantic_12w", "via": "node-34178", "action": action}
+        if job == "semantic_12w":
+            REMOTE_COMMAND["action"] = ""
+        return 502, {"error": f"送不到 {machine}：{exc}"}
+    if job == "copy_yue2_files":
+        COPY_COMMAND[machine] = action
+    else:
+        REMOTE_COMMAND["action"] = action
+        REMOTE_COMMAND["at"] = payload["time"]
+    return 202, {"started": job, "via": machine, "action": action}
+
+
+def fan_copy(action):
+    rows = spare_rows()
+    if not rows:
+        return 409, {"error": "清單裡沒有新服務器"}
+    failed = []
+    for row in rows:
+        code, _payload = send_remote_command(action, "copy_yue2_files", row["id"])
+        if code >= 400:
+            failed.append(row["id"])
+    if failed and len(failed) == len(rows):
+        return 502, {"error": "送不到新服務器"}
+    return 202, {"action": action, "job": "copy_yue2_files", "machines": [row["id"] for row in rows], "failed": failed}
 
 
 def stop_semantic_local():
@@ -1115,14 +1175,15 @@ def stop_semantic_local():
 
 
 def apply_remote_command():
-    if not Path("/cache").is_dir() or sheetsage_pids() or "34456" in machine_id():
+    mid = machine_id()
+    if not Path("/cache").is_dir() or not safe_log_part(mid):
         return
     try:
         import moxing as mox
     except Exception:
         return
     local = Path("/cache/yue2_panel/command.json")
-    command_uri = f"{OBS_MACHINES}/node-34178/command.json"
+    command_uri = f"{OBS_MACHINES}/{mid}/command.json"
     try:
         exists = obs_exists(mox, command_uri)
         if exists is False:
@@ -1136,22 +1197,80 @@ def apply_remote_command():
     if not stamp or (seen_path.is_file() and seen_path.read_text(encoding="utf-8").strip() == stamp):
         return
     action = payload.get("action")
-    if action == "start" and observed_job() != "semantic_12w" and not semantic_pids():
-        start_job("semantic_12w")
-    elif action == "stop":
-        stop_semantic_local()
-    elif action == "rerun":
-        rerun_job("semantic_12w")
+    job = str(payload.get("job") or "semantic_12w")
+    if job == "copy_yue2_files":
+        if action == "start" and observed_job() != "copy_yue2_files" and not copy_pids():
+            start_copy_local()
+        elif action == "stop":
+            stop_copy_local()
+        elif action == "rerun":
+            stop_copy_local()
+            start_copy_local()
+    elif job == "semantic_12w" and not sheetsage_pids() and "34456" not in mid:
+        if action == "start" and observed_job() != "semantic_12w" and not semantic_pids():
+            start_job("semantic_12w")
+        elif action == "stop":
+            stop_semantic_local()
+        elif action == "rerun":
+            rerun_job("semantic_12w")
+    else:
+        return
     seen_path.write_text(stamp, encoding="utf-8")
     try:
-        mox.file.remove(f"{OBS_MACHINES}/node-34178/command.json")
+        mox.file.remove(command_uri)
     except Exception:
         pass
 
 
-def rerun_job(job_id):
+def start_copy_local():
+    with LOCK:
+        if CURRENT["job"] not in (None, "copy_yue2_files") or copy_pids():
+            return 409, {"error": "copy is already running", "job": CURRENT["job"] or "copy_yue2_files"}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_copy_yue2_files.log"
+        CURRENT["job"] = "copy_yue2_files"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+    threading.Thread(target=run_job, args=("copy_yue2_files", log_name), daemon=True).start()
+    return 202, {"started": "copy_yue2_files", "log": log_name}
+
+
+def stop_copy_local():
+    with LOCK:
+        job = CURRENT.get("job")
+        proc = CURRENT.get("proc") if job == "copy_yue2_files" else None
+        pid = CURRENT.get("pid") if job == "copy_yue2_files" else None
+    if proc is not None and pid is not None:
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait(timeout=5)
+        with LOCK:
+            if CURRENT.get("pid") == pid:
+                CURRENT["exit"] = proc.returncode
+                CURRENT["finished_id"] = "copy_yue2_files"
+                CURRENT["proc"] = None
+                CURRENT["pid"] = None
+                CURRENT["job"] = None
+        return 200, {"stopped": "copy_yue2_files"}
+    if copy_pids():
+        return kill_named(copy_pids(), "copy_yue2_files")
+    return 200, {"stopped": "copy_yue2_files"}
+
+
+def rerun_job(job_id, machine=""):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
+    if job_id == "copy_yue2_files":
+        return route_copy("rerun", machine)
     if job_id == "semantic_probe":
         stop_side()
         return start_side(job_id)
@@ -1178,9 +1297,23 @@ def rerun_job(job_id):
     return start_job(job_id)
 
 
-def start_job(job_id):
+def route_copy(action, machine=""):
+    if machine and machine != machine_id():
+        return send_remote_command(action, "copy_yue2_files", machine)
+    if is_spare():
+        if action == "stop":
+            return stop_copy_local()
+        if action == "rerun":
+            stop_copy_local()
+        return start_copy_local()
+    return fan_copy(action)
+
+
+def start_job(job_id, machine=""):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
+    if job_id == "copy_yue2_files":
+        return route_copy("start", machine)
     if job_id == "semantic_probe":
         return start_side(job_id)
     if job_id == "semantic_12w" and machine_id() != "node-34178":
@@ -1560,6 +1693,14 @@ function hostActions(item, data) {
   if (extractor && job !== "尚未回報") {
     return `<button data-job="semantic_12w" type="button">執行</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
   }
+  if (item.role === "spare" && job !== "尚未回報") {
+    const pending = data.copy_requests && data.copy_requests[item.id];
+    const machine = esc(item.id);
+    if (job === "copy_yue2_files" || pending === "start" || pending === "rerun") {
+      return `<button data-stop="copy_yue2_files" data-machine="${machine}" type="button">殺死進程</button><button data-rerun="copy_yue2_files" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
+    }
+    return `<button data-job="copy_yue2_files" data-machine="${machine}" type="button">執行</button><button data-rerun="copy_yue2_files" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
+  }
   if (job === "尚未回報") {
     return `<button class="ghost hold" type="button" disabled>尚未回報</button>`;
   }
@@ -1827,12 +1968,12 @@ if (serverFold) {
     const button = event.target.closest("button[data-job]");
     if (stop && !stop.disabled) {
       const which = stop.dataset.stop;
-      const url = !which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
+      const url = (!which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
       controlJob(url, "正在停止");
       return;
     }
-    if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun), "正在重跑"); return; }
-    if (button && !button.disabled) runJob(button.dataset.job);
+    if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
+    if (button && !button.disabled) runJob(button.dataset.job, button.dataset.machine);
   });
   serverFold.addEventListener("toggle", function () {
     if (!serverFold.open) return;
@@ -1907,12 +2048,12 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
   const button = event.target.closest("button[data-job]");
   if (stop && !stop.disabled) {
     const which = stop.dataset.stop;
-    const url = !which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which);
+    const url = (!which || which === "1" || which === "sheetsage_12w" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
     controlJob(url, "正在停止");
     return;
   }
-  if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun), "正在重跑"); return; }
-  if (button && !button.disabled) runJob(button.dataset.job);
+  if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
+  if (button && !button.disabled) runJob(button.dataset.job, button.dataset.machine);
 });
 let gitPhase = "";
 function paintGitNotice(data) {
@@ -1999,7 +2140,7 @@ function applyStatus(data) {
   }
   document.querySelectorAll("button[data-job]").forEach(button => {
     const id = button.dataset.job;
-    if (id === "semantic_12w") button.disabled = false;
+    if (id === "semantic_12w" || id === "copy_yue2_files") button.disabled = false;
     else if (id === "semantic_probe") button.disabled = Boolean(data.side);
     else button.disabled = busy;
   });
@@ -2033,6 +2174,10 @@ function applyStatus(data) {
     document.getElementById("revision").textContent = "頁面填資料失敗：" + error;
   }
 }
+function machineQuery(button) {
+  const machine = button && button.dataset.machine;
+  return machine ? "?machine=" + encodeURIComponent(machine) : "";
+}
 async function controlJob(url, label) {
   const live = document.getElementById("run-live");
   if (live) live.textContent = label;
@@ -2041,10 +2186,11 @@ async function controlJob(url, label) {
   if (live) live.textContent = response.ok ? label : (data.error || "無法執行");
   refresh();
 }
-async function runJob(id) {
+async function runJob(id, machine) {
   const live = document.getElementById("run-live");
   if (live) live.textContent = "啟動中";
-  const response = await fetch("/api/run/" + encodeURIComponent(id), { method: "POST" });
+  const url = "/api/run/" + encodeURIComponent(id) + (machine ? "?machine=" + encodeURIComponent(machine) : "");
+  const response = await fetch(url, { method: "POST" });
   const data = await response.json();
   if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
   refresh();
@@ -2968,6 +3114,7 @@ def pipeline_view():
     else:
         cards.append(task_card("later", "之後", listen_title, "播放原曲和這次生成。選完選擇題後按複製答案。"))
     append_semantic_batch(cards, visible, running)
+    append_copy_files(cards, visible)
     return "".join(cards), visible
 
 
@@ -3030,6 +3177,28 @@ def extractor_semantic_state():
     if REMOTE_COMMAND["action"] in ("start", "rerun"):
         return "pending"
     return "ready"
+
+
+def copy_request_view():
+    for snap in remote_snapshots():
+        if snap.get("job") == "copy_yue2_files":
+            COPY_COMMAND.pop(snap.get("id"), None)
+    return dict(COPY_COMMAND)
+
+
+def append_copy_files(cards, visible):
+    title = "新服務器複製 yue2_files"
+    detail = JOBS["copy_yue2_files"]["detail"]
+    record = job_record("copy_yue2_files")
+    running = [snap.get("label") or snap.get("id") for snap in remote_snapshots() if snap.get("job") == "copy_yue2_files"]
+    pending = [row["name"] for row in spare_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun") and row["name"] not in running]
+    if running:
+        cards.append(task_card("running", "正在進行", title, "正在複製：" + "、".join(str(name) for name in running), record))
+    elif pending:
+        cards.append(task_card("running", "已送出", title, "已送到 " + "、".join(pending) + "，約 10 秒內會開始。", record))
+    else:
+        cards.append(task_card("ready", "可以開始", title, detail, record))
+        visible.append(record)
 
 
 def append_semantic_batch(cards, visible, running):
@@ -3370,10 +3539,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(404, {"error": "not found"})
 
     def do_POST(self):
-        path = unquote(urlparse(self.path).path)
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        machine = (parse_qs(parsed.query).get("machine") or [""])[0]
+        if machine and not safe_log_part(machine):
+            self.send_json(400, {"error": "bad machine"})
+            return
         prefix = "/api/run/"
         if path.startswith(prefix):
-            code, payload = start_job(path[len(prefix):])
+            code, payload = start_job(path[len(prefix):], machine)
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/copy_yue2_files":
+            code, payload = route_copy("stop", machine)
             self.send_json(code, payload)
             return
         if path == "/api/stop":
@@ -3393,7 +3571,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         rerun = "/api/rerun/"
         if path.startswith(rerun):
-            code, payload = rerun_job(path[len(rerun):])
+            code, payload = rerun_job(path[len(rerun):], machine)
             self.send_json(code, payload)
             return
         self.send_json(404, {"error": "not found"})

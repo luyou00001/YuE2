@@ -3,12 +3,12 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 16:53",
+  "updated": "2026-12-02 17:14",
   "progress": [
-    "更新代碼時先只顯示等待，同步完成後才出現重整按鈕。",
-    "百分比條靠近文字並加長到 200px。位址去掉 ssh://，空出來的寬度給日誌。左上角加上圖標。"
+    "任務欄新增「新服務器複製 yue2_files」。按下後四台同時跑 copy_files_from_s3_roma_sh.py。",
+    "每台新服務器的標題上也有執行、殺死進程和重跑。不在 34456 和 34178 上跑。"
   ],
   "next": [
-    "公司電腦同步後重跑 .\\open_panel_tunnel.ps1 才看得到"
+    "公司電腦同步後重跑 .\\open_panel_tunnel.ps1，再按任務欄的執行"
   ]
 }

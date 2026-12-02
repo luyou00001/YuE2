@@ -42,4 +42,4 @@ description: >-
 - 每張 GPU 佔兩行。利用率、顯存和 GPU 名稱的兩行使用同一行高，上下對齊。名稱、文字、百分比條之間都是 8px。百分比條固定 200px，每一條一樣長。名稱含 `V100-` 時從那裡換行。日誌黑底的底部對齊最後一張 GPU，打開時停在最後一行。往上翻之後就留在原處，回到底部會再跟著最新內容。
 - `set_machine_id.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1` 都讀 `public/v100_servers.json`。機器編號是 `node-端口`。`watch_sync_to_linux.ps1` 只留這一份。`stop_panel_tunnels.ps1` 停本機 8765 和清單上每台的面板。`open_panel_tunnel.ps1` 重開清單上每台面板，隧道只開 `role` 為 `view` 的那台，終端每台一行。不要再留按端口拆開的副本腳本。
 - 34178 的語義提取是 8 張 GPU、每張 2 個行程，共 16 個。已上傳的歌會跳過。單進程峰值約 10GB 時不要開到每卡 3 個。
-- 快捷按鈕跟該台的狀態走：轉譜那台在跑時是殺死進程和重跑；語義那台沒在跑時是執行和重跑。語義的執行按鈕不會因為轉譜還在而被關掉。
+- 新加的四台各有「執行」，任務欄也有「新服務器複製 yue2_files」。按下後四台同時跑 `copy_files_from_s3_roma_sh.py`，把 s3 的 yue2_files 複製到各台 `/cache/yue2_files`。不在轉譜和語義那兩台跑。開始後可以殺死進程或重跑。

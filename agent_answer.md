@@ -1,3 +1,9 @@
+### [2026-12-02 17:14] 新服務器一起複製 yue2_files
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：任務欄一個執行按鈕把 copy_files_from_s3_roma_sh.py 同時送到四台新服務器。每台標題上也能單獨執行、殺死或重跑。
+- **AI 備註**：先重開面板。四台約 10 秒內開始，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。
+
 ### [2026-12-02 16:53] 更新彈窗等待完成，位址縮短
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
