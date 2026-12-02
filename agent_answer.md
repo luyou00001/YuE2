@@ -1,3 +1,9 @@
+### [2026-12-02 14:40] 每種腳本只留一份，一次操作 7 台
+
+- **修改的文件**：`set_machine_id.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1`、`docs/v100_servers.md`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`。刪掉 `sync_to_linux_34178.ps1`、`sync_to_linux_7.ps1`、`watch_sync_to_linux_34178.ps1`、`set_machine_id_34456.ps1`、`set_machine_id_34178.ps1`、`open_panel_tunnel_34178.ps1`。
+- **核心邏輯**：同步、監看、設機器編號、開關面板都只留一支，迴圈打 7 台。開面板的終端改成 7 行 GET。
+- **AI 備註**：重開前先跑 `.\set_machine_id.ps1`，再跑 `.\open_panel_tunnel.ps1`。瀏覽器仍只開 8765。
+
 ### [2026-12-02 14:30] 7 台伺服器清單、一次 git 分推、三欄版面
 
 - **修改的文件**：`docs/v100_servers.md`、`sync_to_linux.ps1`、`sync_to_linux_34178.ps1`、`watch_sync_to_linux.ps1`、`watch_sync_to_linux_34178.ps1`、`public/panel_machines.json`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

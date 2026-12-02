@@ -20,13 +20,16 @@ ssh -i C:/Users/c00871154/.ssh/hk-develop.pem -p 39404 ma-user@10.155.175.163
 
 Use `Saxphone.pem` only for port 34456.
 
-Machine id on a server, so the panel can tell the machines apart:
+Code sync, machine id, and the panel window each have one script:
 
 ```
-mkdir -p /cache/yue2_panel
-printf '%s\n' node-39404 > /cache/yue2_panel/machine_id
+.\set_machine_id.ps1
+.\sync_to_linux.ps1
+.\watch_sync_to_linux.ps1
+.\open_panel_tunnel.ps1
+.\stop_panel_tunnels.ps1
 ```
 
-Replace `39404` with that server's port. 34456 is `node-34456`. 34178 is `node-34178`.
+`open_panel_tunnel.ps1` restarts the panel on every server and keeps seven status lines. The browser tunnel is still only `http://127.0.0.1:8765` to port 34456.
 
 Do not start a second full ABC pass on these machines. 34456 is already transcribing. 34178 is extracting semantic codes and latents.

@@ -1,5 +1,5 @@
-# Restart the panel on both V100 servers, open the local tunnel to the
-# first server, then keep one colored status line per server.
+# Restart the panel on all seven V100 servers, open the local tunnel to
+# 34456, then keep one colored status line per server.
 # Ctrl+C stops this window only. The local tunnel and remote panels keep running.
 # Transcription is not stopped.
 #
@@ -12,7 +12,12 @@ Set-Location $RepoDir
 
 $servers = @(
     @{ Name = "34456"; Key = "C:/Users/c00871154/.ssh/Saxphone.pem"; Port = "34456" },
-    @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178" }
+    @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178" },
+    @{ Name = "39404"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "39404" },
+    @{ Name = "38337"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "38337" },
+    @{ Name = "33496"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "33496" },
+    @{ Name = "36398"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "36398" },
+    @{ Name = "31134"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "31134" }
 )
 $sshOpts = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=8", "-o", "LogLevel=ERROR")
 $start = 'ps -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill >/dev/null 2>&1 || true; cd /home/ma-user/work/YuE2 && mkdir -p /cache/yue2_panel && { nohup env PYTHONPATH=src python public/v100_panel.py >> /cache/yue2_panel/panel.log 2>&1 < /dev/null & }; echo started'

@@ -3,13 +3,14 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 14:30",
+  "updated": "2026-12-02 14:40",
   "progress": [
-    "7 台伺服器整理在 docs/v100_servers.md。同步先 git 一次，再分別推到 7 台。",
-    "版面改成左中右三等份。右邊同時顯示 7 台的 4x2 GPU。中間上面是本輪 Agent 回答，下面是任務。左邊 Git 步驟收成一排 8 格，代碼樹在下面。"
+    "set、sync、watch、open、stop 各留一份，都對 7 台操作。",
+    "set_machine_id.ps1 一次寫 7 台 node-端口。",
+    "open_panel_tunnel.ps1 重開 7 台面板，終端顯示 7 行 GET。"
   ],
   "next": [
-    "公司電腦改留一個 .\\watch_sync_to_linux.ps1",
-    "新的 5 台要先寫 machine_id，並在那台跑面板，GPU 才會出現"
+    "公司電腦先跑 .\\set_machine_id.ps1",
+    "再跑 .\\open_panel_tunnel.ps1，看 7 行狀態"
   ]
 }

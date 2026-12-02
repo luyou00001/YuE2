@@ -1,5 +1,5 @@
-# Stop local tunnels on 8765 and 8766, and stop the panel process
-# on both V100 servers. Does not stop transcription.
+# Stop the local 8765 tunnel and the panel process on all seven V100
+# servers. Does not stop transcription or semantic extraction.
 
 $ErrorActionPreference = "Continue"
 $RepoDir = $PSScriptRoot
@@ -19,7 +19,12 @@ if ($ids) {
 
 $servers = @(
     @{ Name = "34456"; Key = "C:/Users/c00871154/.ssh/Saxphone.pem"; Port = "34456" },
-    @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178" }
+    @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178" },
+    @{ Name = "39404"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "39404" },
+    @{ Name = "38337"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "38337" },
+    @{ Name = "33496"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "33496" },
+    @{ Name = "36398"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "36398" },
+    @{ Name = "31134"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "31134" }
 )
 $kill = 'ps -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill'
 foreach ($server in $servers) {
