@@ -1,11 +1,9 @@
-# 檢查結果
+# 已經在跑
 
-這台機器的驅動是 535.183.01，nvidia-smi 的 CUDA 是 12.2。`/usr/lib/x86_64-linux-gnu/libcuda.so.1` 回報 12020。torch 2.3.1+cu121 在你這個 shell 裡 `cuda_available=True`，`device_count=8`。
+日誌開頭是 `semantic_12w_start gpus=8 workers=8`。8 張卡各 1 個進程，每張卡大約 14515 首。後面一直是 `done=... fail=0`，例如 GPU 3 已經到 `done=38`，沒有失敗。那些 transformer 和 weight_norm 的警告可以忽略。
 
-先前 8 個進程失敗，是因為系統裡還有 `/usr/local/cuda/compat/libcuda.so.1`，版本是 11070，而且行程也載入了 `/usr/local/cuda-11.7/compat`。cu121 若先綁到這份舊相容庫，就會報驅動太舊。nvitop 讀的是 535 那份真正的驅動，所以兩邊數字不同。
+現在單卡是 1 個 worker。你看到的峰值約 10GB，32GB 的卡再開 1 個還有餘量。我改成每卡 2 個進程，一共 16 個。不開到 3 個，因為現在的歌還短，後面較長的歌峰值可能高過 10GB，3 個會貼近 32GB。
 
-提取進程現在會拿掉路徑裡的 `compat`，並預先載入 `/usr/lib/x86_64-linux-gnu/libcuda.so.1`。沒有改 torch。
+正在跑的這 8 個進程不會自己變成 16 個。等同步完成後，在面板上對 34178 按重跑。已經上傳的歌會跳過。
 
-等同步完成後，在面板上對 34178 按重跑。
-
-本次更新的文件：`public/suno12w_semantic.py`、`public/panel_state.json`
+本次更新的文件：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

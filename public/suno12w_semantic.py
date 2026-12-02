@@ -1,6 +1,6 @@
 """Extract full-song v9 semantic codes and VAE latents on one 8-GPU server.
 
-One process per GPU. Does not load YuE2-3B and does not transcribe ABC.
+Two processes share each GPU. Does not load YuE2-3B and does not transcribe ABC.
 Each finished song is uploaded, then the local mp3 and npy files are deleted.
 """
 from __future__ import annotations
@@ -27,6 +27,7 @@ OBS_LAT = "s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_lat"
 RATIO = 1920
 CORE_FRAMES = 750
 HALO_FRAMES = 16
+PER_GPU = 2
 DRIVER_LIBCUDA = (
     "/usr/lib/x86_64-linux-gnu/libcuda.so.1",
     "/usr/lib64/libcuda.so.1",
@@ -262,18 +263,19 @@ def launch(gpus, machine, machines):
     load_rows()
     OUT.mkdir(parents=True, exist_ok=True)
     TMP.mkdir(parents=True, exist_ok=True)
-    workers = gpus
+    workers = gpus * PER_GPU
     print(
-        f"semantic_12w_start gpus={gpus} workers={workers} machine={machine} machines={machines}",
+        f"semantic_12w_start gpus={gpus} workers={workers} per_gpu={PER_GPU} machine={machine} machines={machines}",
         flush=True)
     processes = []
     for worker in range(workers):
+        gpu = worker // PER_GPU
         env = cuda_env(os.environ)
         env["PYTHONUNBUFFERED"] = "1"
-        env["CUDA_VISIBLE_DEVICES"] = str(worker)
+        env["CUDA_VISIBLE_DEVICES"] = str(gpu)
         processes.append(subprocess.Popen(
             [sys.executable, str(Path(__file__).resolve()),
-             "--worker", str(worker), "--workers", str(workers), "--gpu", str(worker),
+             "--worker", str(worker), "--workers", str(workers), "--gpu", str(gpu),
              "--machine", str(machine), "--machines", str(machines)],
             cwd=ROOT, env=env))
     codes = [process.wait() for process in processes]
@@ -296,7 +298,7 @@ def main():
     args = parser.parse_args()
     gpus = args.gpus or min(8, gpu_count())
     if args.worker >= 0:
-        gpu = args.gpu if args.gpu >= 0 else args.worker
+        gpu = args.gpu if args.gpu >= 0 else args.worker // PER_GPU
         encode_shard(args.worker, args.workers or gpus, gpu, args.machine, args.machines)
         return
     launch(gpus, args.machine, args.machines)

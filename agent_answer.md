@@ -1,3 +1,9 @@
+### [2026-12-02 11:54] 語義提取改成每卡 2 個進程
+
+- **修改的文件**：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：目前日誌是 8 卡各 1 個進程而且在正常寫歌。每卡峰值約 10GB，所以改成每卡 2 個、共 16 個。重跑會跳過已上傳的歌。
+- **AI 備註**：不要開到每卡 3 個，長歌的峰值可能超過現在這 10GB。
+
 ### [2026-12-02 11:42] 提取進程改載 12.2 的 libcuda
 
 - **修改的文件**：`public/suno12w_semantic.py`、`public/panel_state.json`

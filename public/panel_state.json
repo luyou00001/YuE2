@@ -3,12 +3,12 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 11:42",
+  "updated": "2026-12-02 11:54",
   "progress": [
-    "cuda_check 顯示驅動 535.183.01、CUDA 12.2，torch 2.3.1+cu121 看得到 8 張卡。",
-    "先前失敗是進程載到 /usr/local/cuda/compat 的舊 libcuda。提取進程現在改載 /usr/lib/x86_64-linux-gnu/libcuda.so.1。"
+    "34178 已經在跑。日誌是 8 張卡各 1 個進程，失敗 0，歌在連續寫出。",
+    "每卡峰值約 10GB。已改成每卡 2 個進程、共 16 個。要按重跑才會換成新數量，已完成的歌會跳過。"
   ],
   "next": [
-    "等同步完成後，在面板上對 34178 按重跑"
+    "等同步完成後，在面板對 34178 按重跑"
   ]
 }

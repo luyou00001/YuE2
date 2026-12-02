@@ -80,8 +80,8 @@ JOBS = {
         "script": "suno12w_semantic_probe.py",
     },
     "semantic_12w": {
-        "title": "8 進程語義與 latent",
-        "detail": "按執行會在 34178 啟動。8 張 GPU 各一個進程，抽整首 v9 語義碼和 VAE latent。開始後可以殺死進程或重跑。不載入 3B，也不在轉譜那台啟動。",
+        "title": "16 進程語義與 latent",
+        "detail": "按執行會在 34178 啟動。8 張 GPU 各兩個進程，抽整首 v9 語義碼和 VAE latent。開始後可以殺死進程或重跑。不載入 3B，也不在轉譜那台啟動。",
         "script": "suno12w_semantic.py",
     },
 }
@@ -2916,7 +2916,7 @@ def extractor_semantic_state():
 
 
 def append_semantic_batch(cards, visible, running):
-    title = f"{len(PIPELINE) + 9}. 8 進程語義與 latent"
+    title = f"{len(PIPELINE) + 9}. 16 進程語義與 latent"
     detail = JOBS["semantic_12w"]["detail"]
     record = job_record("semantic_12w")
     state = "running" if running == "semantic_12w" else extractor_semantic_state()
