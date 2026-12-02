@@ -1,13 +1,11 @@
-# 為什麼 nvitop 是 12.2，進程卻說 11.4
+# 檢查結果
 
-nvitop 讀的是核心驅動，所以顯示 CUDA 12.2。那 8 個進程印出的 `found version 11040` 是它們透過動態連結載入的 `libcuda.so.1` 回報的版本，11040 就是 CUDA 11.4。驅動是 12.2 時，Python 仍然可能先載到一份舊的相容函式庫，cu121 的 torch 就會認為驅動太舊，8 張卡全部變成沒有 CUDA 裝置。
+這台機器的驅動是 535.183.01，nvidia-smi 的 CUDA 是 12.2。`/usr/lib/x86_64-linux-gnu/libcuda.so.1` 回報 12020。torch 2.3.1+cu121 在你這個 shell 裡 `cuda_available=True`，`device_count=8`。
 
-在 34178 上，用和面板相同的 Python 執行：
+先前 8 個進程失敗，是因為系統裡還有 `/usr/local/cuda/compat/libcuda.so.1`，版本是 11070，而且行程也載入了 `/usr/local/cuda-11.7/compat`。cu121 若先綁到這份舊相容庫，就會報驅動太舊。nvitop 讀的是 535 那份真正的驅動，所以兩邊數字不同。
 
-```
-python public/cuda_check.py
-```
+提取進程現在會拿掉路徑裡的 `compat`，並預先載入 `/usr/lib/x86_64-linux-gnu/libcuda.so.1`。沒有改 torch。
 
-它會印出 nvidia-smi 的驅動版本、`LD_LIBRARY_PATH`、系統裡每一份 `libcuda.so` 的版本，以及 torch 最後實際載入的是哪一個檔案。把這份輸出貼回來。如果預設那份是 11040，而 `/usr/lib64/libcuda.so.1` 是 12020 左右，下一步就是讓提取進程改載那份 12.2 的函式庫，不必換 torch。
+等同步完成後，在面板上對 34178 按重跑。
 
-本次更新的文件：`public/cuda_check.py`、`public/panel_state.json`
+本次更新的文件：`public/suno12w_semantic.py`、`public/panel_state.json`

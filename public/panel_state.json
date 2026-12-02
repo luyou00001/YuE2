@@ -3,13 +3,12 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 11:32",
+  "updated": "2026-12-02 11:42",
   "progress": [
-    "34178 的 nvitop 12.2 是驅動版本。8 個進程看到的 11.4 是它們載入的 libcuda。",
-    "public/cuda_check.py 會印出 nvidia-smi、LD_LIBRARY_PATH、每份 libcuda 的版本，以及 torch 實際載入哪一份。"
+    "cuda_check 顯示驅動 535.183.01、CUDA 12.2，torch 2.3.1+cu121 看得到 8 張卡。",
+    "先前失敗是進程載到 /usr/local/cuda/compat 的舊 libcuda。提取進程現在改載 /usr/lib/x86_64-linux-gnu/libcuda.so.1。"
   ],
   "next": [
-    "在 34178 執行 python public/cuda_check.py",
-    "把輸出貼回來，再決定要不要改 LD_LIBRARY_PATH。這次沒有改 torch。"
+    "等同步完成後，在面板上對 34178 按重跑"
   ]
 }

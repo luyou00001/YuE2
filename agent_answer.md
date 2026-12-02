@@ -1,3 +1,9 @@
+### [2026-12-02 11:42] 提取進程改載 12.2 的 libcuda
+
+- **修改的文件**：`public/suno12w_semantic.py`、`public/panel_state.json`
+- **核心邏輯**：檢查結果是驅動 535、CUDA 12.2，目前這個 shell 的 torch 看得到 8 張卡。工作進程會排除 compat 目錄，並預先載入 `/usr/lib/x86_64-linux-gnu/libcuda.so.1`。
+- **AI 備註**：沒有改 torch。同步後在面板對 34178 按重跑。
+
 ### [2026-12-02 11:32] 用腳本區分 nvitop 的 12.2 和進程看到的 11.4
 
 - **修改的文件**：`public/cuda_check.py`、`public/panel_state.json`

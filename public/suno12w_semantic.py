@@ -27,6 +27,32 @@ OBS_LAT = "s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_lat"
 RATIO = 1920
 CORE_FRAMES = 750
 HALO_FRAMES = 16
+DRIVER_LIBCUDA = (
+    "/usr/lib/x86_64-linux-gnu/libcuda.so.1",
+    "/usr/lib64/libcuda.so.1",
+)
+
+
+def driver_libcuda():
+    for path in DRIVER_LIBCUDA:
+        if Path(path).is_file():
+            return path
+    return ""
+
+
+def cuda_env(base):
+    env = dict(base)
+    library = driver_libcuda()
+    parts = []
+    for item in env.get("LD_LIBRARY_PATH", "").split(":"):
+        if item and "/compat" not in item:
+            parts.append(item)
+    if library:
+        parts.insert(0, str(Path(library).parent))
+        preload = env.get("LD_PRELOAD", "")
+        env["LD_PRELOAD"] = library if not preload else library + " " + preload
+    env["LD_LIBRARY_PATH"] = ":".join(parts)
+    return env
 
 
 def gpu_count():
@@ -171,7 +197,7 @@ def encode_shard(worker, workers, gpu, machine, machines):
     if not torch.cuda.is_available():
         raise SystemExit(
             f"worker {worker} has no CUDA device. "
-            "The driver reported CUDA 11.4, and this PyTorch build is cu121, so the GPU is not visible."
+            f"LD_LIBRARY_PATH={os.environ.get('LD_LIBRARY_PATH', '')}"
         )
     torch.set_num_threads(1)
     rows = [rel for index, rel in enumerate(load_rows()) if index % machines == machine]
@@ -242,7 +268,7 @@ def launch(gpus, machine, machines):
         flush=True)
     processes = []
     for worker in range(workers):
-        env = os.environ.copy()
+        env = cuda_env(os.environ)
         env["PYTHONUNBUFFERED"] = "1"
         env["CUDA_VISIBLE_DEVICES"] = str(worker)
         processes.append(subprocess.Popen(
