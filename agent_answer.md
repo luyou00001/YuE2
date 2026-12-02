@@ -1,3 +1,9 @@
+### [2026-12-02 14:30] 7 台伺服器清單、一次 git 分推、三欄版面
+
+- **修改的文件**：`docs/v100_servers.md`、`sync_to_linux.ps1`、`sync_to_linux_34178.ps1`、`watch_sync_to_linux.ps1`、`watch_sync_to_linux_34178.ps1`、`public/panel_machines.json`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：伺服器清單收成一份。同步腳本只 pull 一次，再逐台推送。版面改成三等份，右邊一次顯示 7 組 4x2 GPU。
+- **AI 備註**：新的 5 台還沒寫 machine_id、也還沒跑面板，所以 GPU 會先顯示尚未回報。不要在那幾台重做轉譜。
+
 ### [2026-12-02 12:05] 目前進度加上剩餘時間
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

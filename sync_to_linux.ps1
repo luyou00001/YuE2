@@ -1,20 +1,12 @@
-# Sync YuE2 -> Linux server via git-over-SSH (incremental).
+# Sync YuE2 to every V100. Git runs once, then each server is pushed.
 #
 # Usage:
-#   .\sync_to_linux.ps1                  pull from GitHub + push to Linux (default: skip commit, NO prompts)
-#   .\sync_to_linux.ps1 -Commit          also auto add-all + commit local uncommitted changes first (NO prompts)
-#   .\sync_to_linux.ps1 -Commit -Confirm ask y/N before committing and before pushing
-#   .\sync_to_linux.ps1 -Force           force push (overwrite server-side divergence)
+#   .\sync_to_linux.ps1
+#   .\sync_to_linux.ps1 -Commit
+#   .\sync_to_linux.ps1 -Commit -Confirm
+#   .\sync_to_linux.ps1 -Force
 #
-# Notes:
-#   - Requires: git + OpenSSH (both already installed on this Windows box).
-#   - The server folder /home/ma-user/work/YuE2 is created on
-#     first run and becomes a git repo checked out on branch `main`, so pushed
-#     code lands directly at that path (receive.denyCurrentBranch=updateInstead).
-#   - Files ignored by .gitignore (audio, outputs, checkpoints, venv...) are NOT
-#     pushed; only committed source/config/data text files are synced.
-#   - Uncommitted local changes are never synced unless -Commit is given; the
-#     script no longer prompts for confirmation.
+# Server list: docs/v100_servers.md
 
 param(
     [switch]$Force,
@@ -24,25 +16,29 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$RepoDir     = $PSScriptRoot
-$SshKey      = "C:/Users/c00871154/.ssh/Saxphone.pem"
-$SshPort     = "34456"
-$SshUserHost = "ma-user@10.155.175.163"
-$RemoteDir   = "/home/ma-user/work/YuE2"
-$RemoteUrl   = "ssh://ma-user@10.155.175.163:34456/home/ma-user/work/YuE2"
-$RemoteName  = "rl-node"
+$RepoDir = $PSScriptRoot
+$UserHost = "ma-user@10.155.175.163"
+$RemoteDir = "/home/ma-user/work/YuE2"
+$Servers = @(
+    @{ Name = "34456"; Key = "C:/Users/c00871154/.ssh/Saxphone.pem"; Port = "34456"; Remote = "rl-node" },
+    @{ Name = "34178"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "34178"; Remote = "v100-34178" },
+    @{ Name = "39404"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "39404"; Remote = "v100-39404" },
+    @{ Name = "38337"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "38337"; Remote = "v100-38337" },
+    @{ Name = "33496"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "33496"; Remote = "v100-33496" },
+    @{ Name = "36398"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "36398"; Remote = "v100-36398" },
+    @{ Name = "31134"; Key = "C:/Users/c00871154/.ssh/hk-develop.pem"; Port = "31134"; Remote = "v100-31134" }
+)
+$View = $Servers[0]
 
-$env:GIT_SSH_COMMAND = "ssh -i `"$SshKey`" -o StrictHostKeyChecking=no"
-
-function Invoke-Ssh([string]$Command) {
-    ssh -i $SshKey -p $SshPort -o StrictHostKeyChecking=no $SshUserHost $Command
-    if ($LASTEXITCODE -ne 0) { throw "SSH command failed: $Command" }
+function Invoke-Ssh($Server, [string]$Command) {
+    ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $UserHost $Command
+    if ($LASTEXITCODE -ne 0) { throw "SSH failed on $($Server.Name): $Command" }
 }
 
-function Get-RemoteHead {
+function Get-RemoteHead($Server) {
     $previous = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    $output = ssh -i $SshKey -p $SshPort -o StrictHostKeyChecking=no $SshUserHost "git -C '$RemoteDir' rev-parse --verify HEAD"
+    $output = ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $UserHost "git -C '$RemoteDir' rev-parse --verify HEAD"
     $code = $LASTEXITCODE
     $ErrorActionPreference = $previous
     if ($code -ne 0) { return "" }
@@ -65,7 +61,7 @@ function Write-RemoteSyncStatus([string]$State, [string]$Step, [string[]]$Files)
     $fileJson = '[' + ($parts -join ',') + ']'
     $payload = '{"state":"' + $State + '","step":"' + $Step + '","sha":"' + $head + '","time":"' + $stamp + '","files":' + $fileJson + '}'
     $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($payload))
-    ssh -i $SshKey -p $SshPort -o StrictHostKeyChecking=no $SshUserHost "mkdir -p /cache/yue2_panel && printf '%s' '$b64' | base64 -d > /cache/yue2_panel/sync_status.json"
+    ssh -i $View.Key -p $View.Port -o StrictHostKeyChecking=no $UserHost "mkdir -p /cache/yue2_panel && printf '%s' '$b64' | base64 -d > /cache/yue2_panel/sync_status.json"
 }
 
 function Show-UpdatedFiles([string]$Before, [string]$After) {
@@ -94,23 +90,19 @@ function Show-UpdatedFiles([string]$Before, [string]$After) {
 }
 
 Set-Location $RepoDir
-
-Write-Host "-> (1/5) Testing SSH connectivity..." -ForegroundColor Cyan
+Write-Host "-> (1/8) SSH check on $($View.Name)..." -ForegroundColor Cyan
 Write-RemoteSyncStatus "syncing" "ssh"
-Invoke-Ssh "echo ok > /dev/null"
+Invoke-Ssh $View "echo ok > /dev/null"
 Write-Host "   SSH OK" -ForegroundColor Green
+
+Write-Host "-> (2/8) Pulling latest from origin once..." -ForegroundColor Cyan
 Write-RemoteSyncStatus "syncing" "pull"
-
-Write-Host "-> (2/5) Pulling latest from origin (GitHub)..." -ForegroundColor Cyan
 git pull
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "   git pull failed; aborting to avoid pushing stale/conflicting code." -ForegroundColor Red
-    throw "git pull failed"
-}
+if ($LASTEXITCODE -ne 0) { throw "git pull failed" }
 Write-Host "   pull OK" -ForegroundColor Green
-Write-RemoteSyncStatus "syncing" "dirty"
 
-Write-Host "-> (3/5) Checking uncommitted local changes..." -ForegroundColor Cyan
+Write-Host "-> (3/8) Checking uncommitted local changes..." -ForegroundColor Cyan
+Write-RemoteSyncStatus "syncing" "dirty"
 $Dirty = @(git status --porcelain)
 if ($Dirty.Count -gt 0) {
     Write-Host "   Uncommitted changes (will NOT be synced unless -Commit):" -ForegroundColor Yellow
@@ -118,15 +110,12 @@ if ($Dirty.Count -gt 0) {
     if ($Commit) {
         if ($Confirm) {
             $ans = Read-Host "   Commit all changes above? [y/N]"
-            if ($ans -notmatch '^[yY]') {
-                Write-Host "   Skipped commit." -ForegroundColor Yellow
-                $Commit = $false
-            }
+            if ($ans -notmatch '^[yY]') { $Commit = $false }
         }
         if ($Commit) {
             git add -A
             if ($LASTEXITCODE -ne 0) { throw "git add failed" }
-            git commit -m "sync to linux node $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+            git commit -m "sync to linux nodes $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
             if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
             Write-Host "   Committed." -ForegroundColor Green
         }
@@ -134,46 +123,40 @@ if ($Dirty.Count -gt 0) {
 } else {
     Write-Host "   Working tree clean." -ForegroundColor Green
 }
-Write-RemoteSyncStatus "syncing" "repo"
 
-Write-Host "-> (4/5) Ensuring server repo exists at $RemoteDir ..." -ForegroundColor Cyan
-Invoke-Ssh "if [ ! -d '$RemoteDir/.git' ]; then mkdir -p '$RemoteDir' && git -C '$RemoteDir' init -q && git -C '$RemoteDir' symbolic-ref HEAD refs/heads/main && git -C '$RemoteDir' config receive.denyCurrentBranch updateInstead && echo created; else echo exists; fi"
-Write-RemoteSyncStatus "syncing" "remote"
-
-Write-Host "-> (5/5) Setting git remote '$RemoteName' ..." -ForegroundColor Cyan
-if (-not (git remote | Select-String "^$RemoteName$")) {
-    git remote add $RemoteName $RemoteUrl
-} else {
-    git remote set-url $RemoteName $RemoteUrl
-}
-
-$RemoteBefore = Get-RemoteHead
-Write-RemoteSyncStatus "syncing" "push"
-
-Write-Host "-> Pushing to server (branch: main) ..." -ForegroundColor Cyan
-if ($Confirm) {
-    $ans = Read-Host "   Push to server? [y/N]"
-    if ($ans -notmatch '^[yY]') {
-        Write-Host "Aborted by user." -ForegroundColor Yellow
-        exit 0
+$failed = @()
+$changedFiles = @()
+foreach ($server in $Servers) {
+    Write-Host "-> Server $($server.Name)" -ForegroundColor Cyan
+    Write-RemoteSyncStatus "syncing" "repo"
+    try {
+        Invoke-Ssh $server "if [ ! -d '$RemoteDir/.git' ]; then mkdir -p '$RemoteDir' && git -C '$RemoteDir' init -q && git -C '$RemoteDir' symbolic-ref HEAD refs/heads/main && git -C '$RemoteDir' config receive.denyCurrentBranch updateInstead && echo created; else echo exists; fi"
+        $url = "ssh://ma-user@10.155.175.163:$($server.Port)$RemoteDir"
+        Write-RemoteSyncStatus "syncing" "remote"
+        $env:GIT_SSH_COMMAND = "ssh -i `"$($server.Key)`" -o StrictHostKeyChecking=no"
+        if (-not (git remote | Select-String "^$($server.Remote)$")) {
+            git remote add $server.Remote $url
+        } else {
+            git remote set-url $server.Remote $url
+        }
+        $before = Get-RemoteHead $server
+        Write-RemoteSyncStatus "syncing" "push"
+        if ($Force) { git push $server.Remote HEAD:main --force } else { git push $server.Remote HEAD:main }
+        if ($LASTEXITCODE -ne 0) { throw "git push failed" }
+        Write-RemoteSyncStatus "syncing" "verify"
+        Invoke-Ssh $server "cd '$RemoteDir' && git status --short --branch"
+        $after = (git rev-parse HEAD).Trim()
+        $changedFiles = @(Show-UpdatedFiles $before $after)
+        Write-Host "   $($server.Name) OK" -ForegroundColor Green
+    } catch {
+        Write-Host "   $($server.Name) FAILED: $($_.Exception.Message)" -ForegroundColor Red
+        $failed += $server.Name
     }
 }
-if ($Force) {
-    git push $RemoteName HEAD:main --force
-} else {
-    git push $RemoteName HEAD:main
-}
-if ($LASTEXITCODE -ne 0) {
-    Write-Host ""
-    Write-Host "Push failed. If the server has local commits that diverge, re-run with:" -ForegroundColor Red
-    Write-Host "   .\sync_to_linux.ps1 -Force" -ForegroundColor Red
-    throw "git push failed"
-}
 
-Write-RemoteSyncStatus "syncing" "verify"
-Write-Host "-> Verifying server side..." -ForegroundColor Cyan
-Invoke-Ssh "cd '$RemoteDir' && git status --short --branch && echo '---' && ls -1"
-$LocalHead = (git rev-parse HEAD).Trim()
-$changedFiles = @(Show-UpdatedFiles $RemoteBefore $LocalHead)
+if ($failed.Count -gt 0) {
+    Write-RemoteSyncStatus "syncing" "push"
+    throw ("Push failed: " + ($failed -join ", "))
+}
 Write-RemoteSyncStatus "synced" "done" $changedFiles
-Write-Host "Done." -ForegroundColor Green
+Write-Host "Done. Pushed to $($Servers.Count) servers." -ForegroundColor Green

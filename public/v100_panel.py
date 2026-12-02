@@ -1157,9 +1157,14 @@ PAGE = """<!DOCTYPE html>
   .topbar { position:sticky; top:0; z-index:40; background:var(--paper); margin:0 -20px 12px; padding:10px 20px; border-bottom:1px solid var(--line); }
   .topbar h1 { margin:0; display:flex; align-items:baseline; gap:14px; font-size:28px; }
   .topbar .sub { margin:0; font-size:14px; font-weight:400; }
-  .layout { display:grid; grid-template-columns:minmax(0, 1fr) minmax(420px, 600px); gap:16px; align-items:start; width:100%; }
-  .main-col, .side { min-width:0; }
-  .side { position:sticky; top:var(--side-top, 64px); height:calc(100vh - var(--side-top, 64px) - 12px); max-height:calc(100vh - var(--side-top, 64px) - 12px); display:flex; flex-direction:column; gap:12px; overflow:hidden; padding-right:2px; }
+  .layout { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; align-items:stretch; width:100%; height:calc(100vh - var(--side-top, 64px) - 16px); }
+  .col { min-width:0; min-height:0; height:100%; display:flex; flex-direction:column; gap:12px; }
+  .left { overflow:auto; }
+  .mid, .right { overflow:hidden; }
+  .mid > details.block, .right > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
+  .mid > details.block > summary, .right > details.block > summary { flex:none; }
+  .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+  .mid .reply.md { max-height:none; flex:1 1 auto; min-height:0; }
   .pager, .copy-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:nowrap; }
   select.timepick { appearance:none; border:0; background:#efeae2; color:var(--ink); border-radius:999px; padding:8px 14px; font:600 14px/1 sans-serif; max-width:280px; }
   .step-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:10px; }
@@ -1172,8 +1177,9 @@ PAGE = """<!DOCTYPE html>
   .bar > span { display:block; height:100%; background:var(--accent); }
   #copy-note { margin:0; }
   @media (max-width: 900px) {
-    .layout { grid-template-columns:1fr; }
-    .side { position:static; height:auto; max-height:none; overflow:visible; }
+    .layout { grid-template-columns:1fr; height:auto; }
+    .mid, .right { overflow:visible; height:auto; }
+    .mid > details.block, .right > details.block { height:auto; overflow:visible; }
   }
   h1 { font-size:32px; margin:0 0 4px; }
   h2 { font-size:18px; margin:0 0 12px; }
@@ -1226,7 +1232,7 @@ PAGE = """<!DOCTYPE html>
   .reply.md pre { margin:0 0 12px; }
   .reply.md pre code { display:block; white-space:pre-wrap; background:transparent; color:inherit; padding:0; }
   .logpick { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
-  #machine-work { display:flex; flex-direction:row; gap:8px; margin:0 0 10px; }
+  #machine-work { display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
   .machine-row { display:flex; flex:1 1 0; min-width:0; justify-content:center; gap:6px; width:auto; text-align:center; border-radius:999px; padding:8px 10px; background:#efeae2; color:var(--ink); }
   .machine-row span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .machine-row.on { background:var(--accent); color:white; }
@@ -1253,7 +1259,10 @@ PAGE = """<!DOCTYPE html>
   .q { padding:12px 0; border-top:1px solid var(--line); }
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
-  .gpus { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:repeat(2, minmax(min-content, 1fr)); gap:12px; align-content:stretch; align-items:stretch; }
+  .gpus { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; align-content:start; }
+  .gpu-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; }
+  .gpu-host { margin:0 0 14px; }
+  .gpu-host h3 { margin:0 0 6px; font-size:15px; }
   .gpu { background:#f7f4ee; border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; justify-content:space-between; gap:8px; min-width:0; min-height:min-content; height:100%; }
   .gpu strong { flex:none; font-size:12px; font-weight:650; white-space:normal; overflow:visible; overflow-wrap:anywhere; line-height:1.3; display:block; }
   .gpu .metric { flex:1 1 auto; min-height:min-content; display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
@@ -1261,11 +1270,10 @@ PAGE = """<!DOCTYPE html>
   .gpu .bar { flex:none; height:6px; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
   .gpu .bar > div { height:100%; background:#0f6e56; }
   .gpu .bar.mem > div { background:#1d4e89; }
-  .side > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
-  .side > details.block > summary { flex:none; }
-  .side > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
-  #task-board, .side .gpus { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; margin:0 0 8px; }
-  #task-board { display:flex; flex-direction:column; gap:12px; }
+  .mid > details.block, .right > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
+  .mid > details.block > summary, .right > details.block > summary { flex:none; }
+  .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+  #task-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; margin:0 0 8px; display:flex; flex-direction:column; gap:12px; }
   .task-card { border:1px solid; border-radius:14px; padding:0; margin:0; display:block; }
   .task-card > summary { cursor:pointer; padding:12px 14px; }
   .task-card > p { margin:0; padding:0 14px 14px; color:var(--muted); }
@@ -1282,17 +1290,16 @@ PAGE = """<!DOCTYPE html>
   .sync-col, .tree-pane { display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0; }
   .sync-col .meter, #tree-count { margin:0; }
   #tree-count { display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden; }
-  .sync-steps { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
-  .sync-step { display:flex; gap:8px; align-items:baseline; padding:4px 8px; border-radius:8px; background:#f7f4ee; }
-  .sync-step .mark { font:700 12px/1 sans-serif; min-width:48px; }
+  .sync-steps { list-style:none; margin:8px 0; padding:0; display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:6px; }
+  .sync-step { display:flex; align-items:center; justify-content:center; text-align:center; min-height:42px; padding:6px 2px; border-radius:8px; background:#f7f4ee; font:650 12px/1.2 sans-serif; }
   .sync-step.done { background:#e7f6ef; }
   .sync-step.current { background:#e8f1fb; }
   .sync-step.wait { color:var(--muted); }
   .tree-pane { position:relative; }
+  .tree-scroll { position:relative; top:auto; height:320px; overflow:auto; border:1px solid var(--line); border-radius:12px; background:#fffdf9; }
   .tree-label { flex:none; }
   .chip-row { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .chip { display:inline-block; margin-right:6px; padding:2px 6px; border-radius:6px; font:700 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .tree-scroll { position:absolute; left:0; right:0; top:28px; bottom:0; overflow:auto; border:1px solid var(--line); border-radius:12px; background:#fffdf9; }
   .tree, .tree ul { list-style:none; margin:0; padding:0; }
   .tree { margin:2px 0 2px 8px; padding-left:10px; border-left:1px solid #d4cbbf; position:relative; font:12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .tree ul { margin-left:6px; padding-left:10px; border-left:1px solid #d4cbbf; position:relative; }
@@ -1340,28 +1347,13 @@ PAGE = """<!DOCTYPE html>
     <h1>YuE2 V100 <span class="sub" id="revision">__REVISION__</span></h1>
   </div>
   <div class="layout">
-  <div class="main-col">
+  <div class="col left">
   <details class="block" open data-fold="sync">
     <summary>Git 同步</summary>
-    <div class="sync-split">
-      <div class="sync-col">
-        <p class="meter" id="sync-head">__SYNCHEAD__</p>
-        <ol class="sync-steps" id="sync-steps">__SYNCSTEPS__</ol>
-      </div>
-      <div class="tree-pane">
-        <p class="meter" id="tree-count">__FILECOUNT__</p>
-        <div class="tree-scroll" id="code-tree" data-mark="__FILEMARK__">__FILETREE__</div>
-      </div>
-    </div>
-  </details>
-  <details class="block" open data-fold="reply">
-    <summary>本輪回答</summary>
-    <div class="pager">
-      <button id="reply-prev" class="ghost" type="button">上一則</button>
-      <select id="reply-pick" class="timepick"></select>
-      <button id="reply-next" class="ghost" type="button">下一則</button>
-    </div>
-    <div class="reply md" id="reply">__REPLY__</div>
+    <p class="meter" id="sync-head">__SYNCHEAD__</p>
+    <ol class="sync-steps" id="sync-steps">__SYNCSTEPS__</ol>
+    <p class="meter" id="tree-count">__FILECOUNT__</p>
+    <div class="tree-scroll" id="code-tree" data-mark="__FILEMARK__">__FILETREE__</div>
   </details>
   __OPTIONAL__
   <div id="flows">__FLOWS__</div>
@@ -1395,7 +1387,16 @@ PAGE = """<!DOCTYPE html>
     </div>
   </details>
   </div>
-  <aside class="side">
+  <div class="col mid">
+  <details class="block" open data-fold="reply">
+    <summary>本輪Agent回答</summary>
+    <div class="pager">
+      <button id="reply-prev" class="ghost" type="button">上一則</button>
+      <select id="reply-pick" class="timepick"></select>
+      <button id="reply-next" class="ghost" type="button">下一則</button>
+    </div>
+    <div class="reply md" id="reply">__REPLY__</div>
+  </details>
   <details class="block" open data-fold="task">
     <summary>任務</summary>
     <div id="machine-work"></div>
@@ -1404,13 +1405,13 @@ PAGE = """<!DOCTYPE html>
     <button id="copy-task-log" type="button" __COPYLOG__>複製目前日誌</button>
     <p id="note"></p>
   </details>
+  </div>
+  <div class="col right">
   <details class="block" open data-fold="gpu">
     <summary>GPU</summary>
-    <div class="pager" id="gpu-switch"></div>
-    <p id="gpu-note" class="meter"></p>
-    <div class="gpus" id="gpus">__GPUS__</div>
+    <div class="gpu-board" id="gpus">__GPUS__</div>
   </details>
-  </aside>
+  </div>
   </div>
 </main>
 <div id="done-notice" hidden>
@@ -1532,28 +1533,19 @@ let gpuPage = "";
 let lastStatus = null;
 function paintGpus(data) {
   const machines = (data && data.machines) || [];
-  const host = document.getElementById("gpu-switch");
   const box = document.getElementById("gpus");
-  const note = document.getElementById("gpu-note");
-  if (!host || !box) return;
+  if (!box) return;
   if (!gpuPage || !machines.some(item => item.id === gpuPage)) {
     const local = machines.find(item => item.local);
     gpuPage = local ? local.id : (machines[0] ? machines[0].id : "");
   }
-  const buttons = machines.map(item =>
-    `<button type="button" class="${item.id === gpuPage ? "" : "ghost"}" data-gpu-page="${esc(item.id)}">${esc(item.label)}</button>`
+  const html = machines.map(item =>
+    `<section class="gpu-host"><h3>${esc(item.label)} <span class="sub">${esc(item.job_label || "")}</span></h3><div class="gpus">${item.html || "<p>尚未回報</p>"}</div></section>`
   ).join("");
-  if (host.dataset.mark !== buttons) {
-    host.dataset.mark = buttons;
-    host.innerHTML = buttons;
+  if (box.dataset.mark !== html) {
+    box.dataset.mark = html;
+    box.innerHTML = html;
   }
-  const current = machines.find(item => item.id === gpuPage);
-  if (!current) return;
-  if (box.dataset.mark !== (current.mark || "")) {
-    box.dataset.mark = current.mark || "";
-    box.innerHTML = current.html || "<p>沒有讀到 nvidia-smi</p>";
-  }
-  if (note) note.textContent = current.note || "";
   const work = document.getElementById("machine-work");
   if (work) {
     const rows = machines.map(item =>
@@ -2346,14 +2338,14 @@ def optional_blocks(data):
 
 
 SYNC_STEPS = (
-    ("ssh", "(1/5) Testing SSH connectivity"),
-    ("pull", "(2/5) Pulling latest from origin"),
-    ("dirty", "(3/5) Checking uncommitted local changes"),
-    ("repo", "(4/5) Ensuring server repo exists"),
-    ("remote", "(5/5) Setting git remote"),
-    ("push", "Pushing to server"),
-    ("verify", "Verifying server side"),
-    ("done", "Done"),
+    ("ssh", "SSH"),
+    ("pull", "拉取"),
+    ("dirty", "檢查"),
+    ("repo", "建庫"),
+    ("remote", "遠端"),
+    ("push", "推送"),
+    ("verify", "核對"),
+    ("done", "完成"),
 )
 TREE_CACHE = {"head": None, "html": "", "count": ""}
 
@@ -2393,8 +2385,7 @@ def sync_parts():
         else:
             mark, klass = "等待", "wait"
         rows.append(
-            f'<li class="sync-step {klass}"><span class="mark">{mark}</span>'
-            f"<span>{html.escape(title)}</span></li>"
+            f'<li class="sync-step {klass}">{html.escape(title)}</li>'
         )
     return head, "".join(rows)
 

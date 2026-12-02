@@ -3,11 +3,13 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 12:05",
+  "updated": "2026-12-02 14:30",
   "progress": [
-    "目前進度的轉譜和語義兩條，會用第一首和最新一首完成檔的時間差估算剩餘時間。"
+    "7 台伺服器整理在 docs/v100_servers.md。同步先 git 一次，再分別推到 7 台。",
+    "版面改成左中右三等份。右邊同時顯示 7 台的 4x2 GPU。中間上面是本輪 Agent 回答，下面是任務。左邊 Git 步驟收成一排 8 格，代碼樹在下面。"
   ],
   "next": [
-    "同步後重開面板，進度條後面會出現剩餘約多久"
+    "公司電腦改留一個 .\\watch_sync_to_linux.ps1",
+    "新的 5 台要先寫 machine_id，並在那台跑面板，GPU 才會出現"
   ]
 }

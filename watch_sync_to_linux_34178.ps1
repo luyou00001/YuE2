@@ -1,4 +1,7 @@
-# Watch the current branch and run sync_to_linux_34178.ps1 when it moves.
+# Watch the current branch and run the shared sync once.
+# sync_to_linux.ps1 pulls git one time, then pushes to all seven servers.
+# Leave .\watch_sync_to_linux.ps1 open. This file calls the same script so an
+# older window does not pull git a second time.
 #
 # Usage (leave this window open):
 #   .\watch_sync_to_linux_34178.ps1
@@ -18,9 +21,9 @@ $ErrorActionPreference = "Continue"
 $env:GIT_TERMINAL_PROMPT = "0"
 
 $RepoDir = $PSScriptRoot
-$SyncScript = Join-Path $RepoDir "sync_to_linux_34178.ps1"
-$StateFile = Join-Path $RepoDir ".git/watch_sync_to_linux_34178_sha"
-$LockFile = Join-Path $RepoDir ".git/watch_sync_to_linux_34178.lock"
+$SyncScript = Join-Path $RepoDir "sync_to_linux.ps1"
+$StateFile = Join-Path $RepoDir ".git/watch_sync_to_linux_sha"
+$LockFile = Join-Path $RepoDir ".git/watch_sync_to_linux.lock"
 
 $script:QuietLine = $false
 
