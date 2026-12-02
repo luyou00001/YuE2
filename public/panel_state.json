@@ -3,13 +3,13 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 15:06",
+  "updated": "2026-12-02 15:13",
   "progress": [
-    "伺服器清單改為 public/v100_servers.json，拿掉 36398，剩下 6 台並寫上名稱。腳本改為讀這份清單。",
-    "版面改成左 25%、中 25%、右 50%。每台 GPU 直排 8 行，標題帶快捷按鈕，右邊是該台日誌。"
+    "公司電腦的同步和開面板失敗，是因為 PowerShell 5.1 把 6 台收成一次 SSH。",
+    "清單讀取已改成一台一個物件。這次修正要在公司電腦手動 git pull，自動同步過不了 SSH 檢查。"
   ],
   "next": [
-    "公司電腦同步後重跑 .\\open_panel_tunnel.ps1，終端應有 6 行",
-    "瀏覽器仍開 http://127.0.0.1:8765"
+    "在跑 watch 的視窗按 Ctrl+C，然後 git pull",
+    "再跑 .\\watch_sync_to_linux.ps1 和 .\\open_panel_tunnel.ps1"
   ]
 }

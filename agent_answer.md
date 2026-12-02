@@ -1,3 +1,9 @@
+### [2026-12-02 15:13] 修正清單被收成一次 SSH
+
+- **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panel_state.json`
+- **核心邏輯**：PowerShell 5.1 把回傳的陣列再包一層，6 台的端口和密鑰被當成一個 SSH 參數。改成每台各輸出一個物件。
+- **AI 備註**：自動同步停在 SSH 檢查，公司電腦要先手動 `git pull`，再重跑 watch 和 open panel。
+
 ### [2026-12-02 15:06] 伺服器改讀清單，右邊直排 GPU 與日誌
 
 - **修改的文件**：`public/v100_servers.json`、`v100_servers.ps1`、`set_machine_id.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1`、`watch_sync_to_linux.ps1`、`docs/v100_servers.md`、`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`。刪掉 `public/panel_machines.json`。

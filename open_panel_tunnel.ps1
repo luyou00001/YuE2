@@ -12,8 +12,7 @@ Set-Location $RepoDir
 
 . (Join-Path $RepoDir "v100_servers.ps1")
 $servers = @(Get-V100Servers)
-$view = $servers | Where-Object { $_.Role -eq "view" } | Select-Object -First 1
-if (-not $view) { $view = $servers[0] }
+$view = Get-V100View $servers
 $sshOpts = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=8", "-o", "LogLevel=ERROR")
 $start = 'ps -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill >/dev/null 2>&1 || true; cd /home/ma-user/work/YuE2 && mkdir -p /cache/yue2_panel && { nohup env PYTHONPATH=src python public/v100_panel.py >> /cache/yue2_panel/panel.log 2>&1 < /dev/null & }; echo started'
 $probe = 'code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8765/ || true); if [ -z "$code" ]; then code=fail; fi; printf %s "$code"'

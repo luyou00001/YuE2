@@ -20,8 +20,7 @@ $RepoDir = $PSScriptRoot
 . (Join-Path $RepoDir "v100_servers.ps1")
 $RemoteDir = "/home/ma-user/work/YuE2"
 $Servers = @(Get-V100Servers)
-$View = $Servers | Where-Object { $_.Role -eq "view" } | Select-Object -First 1
-if (-not $View) { $View = $Servers[0] }
+$View = Get-V100View $Servers
 
 function Invoke-Ssh($Server, [string]$Command) {
     ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $Server.Target $Command
