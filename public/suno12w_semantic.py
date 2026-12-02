@@ -2,6 +2,8 @@
 
 Two processes share each GPU. Does not load YuE2-3B and does not transcribe ABC.
 Each finished song is uploaded, then the local mp3 and npy files are deleted.
+`--machine` and `--machines` split the index across servers. A song already on
+OBS is skipped, so another server does not encode it again.
 """
 from __future__ import annotations
 
@@ -96,6 +98,28 @@ def sem_path(rel):
 
 def lat_path(rel):
     return OUT / Path(rel).with_suffix(".lat.npy")
+
+
+def obs_file_exists(mox, uri):
+    for name in ("exists", "file_exists"):
+        probe = getattr(mox.file, name, None)
+        if probe is None:
+            continue
+        try:
+            return bool(probe(uri))
+        except Exception:
+            return False
+    return False
+
+
+def pair_on_obs(rel):
+    try:
+        import moxing as mox
+    except Exception:
+        return False
+    sem_rel = Path(rel).with_suffix(".sem.npy").as_posix()
+    lat_rel = Path(rel).with_suffix(".lat.npy").as_posix()
+    return obs_file_exists(mox, f"{OBS_SEM}/{sem_rel}") and obs_file_exists(mox, f"{OBS_LAT}/{lat_rel}")
 
 
 def upload_pair(sem, lat):
@@ -217,6 +241,9 @@ def encode_shard(worker, workers, gpu, machine, machines):
         lat_mark = Path(str(lat) + ".obs")
         try:
             if sem_mark.is_file() and lat_mark.is_file():
+                skip += 1
+                continue
+            if pair_on_obs(rel):
                 skip += 1
                 continue
             if not (sem.is_file() and lat.is_file()):

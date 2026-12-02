@@ -1,3 +1,9 @@
+### [2026-12-02 18:05] 五台按索引分片抽語義
+
+- **修改的文件**：`public/suno12w_semantic.py`、`public/v100_panel.py`、`public/panel_flow.json`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：yue2_files 已經在四台新服務器上。語義提取改成 34178 加這四台，按索引切成 5 份。S3 上已有的歌會跳過，所以 34178 先前上傳的不會重做。34456 繼續轉譜。
+- **AI 備註**：同步後重開面板，在任務卡按重跑。34178 會從整份改成第 1 份，另外四台各跑自己的一份。
+
 ### [2026-12-02 17:26] 複製按鈕改成看得到進度
 
 - **修改的文件**：`public/v100_panel.py`、`copy_files_from_s3_roma_sh.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -80,8 +80,8 @@ JOBS = {
         "script": "suno12w_semantic_probe.py",
     },
     "semantic_12w": {
-        "title": "16 進程語義與 latent",
-        "detail": "按執行會在 34178 啟動。8 張 GPU 各兩個進程，抽整首 v9 語義碼和 VAE latent。開始後可以殺死進程或重跑。不載入 3B，也不在轉譜那台啟動。",
+        "title": "五台分片語義與 latent",
+        "detail": "執行會把 34178 和四台新服務器按索引切成 5 份一起抽。每台 8 張 GPU、各 2 個進程。已經上傳的歌會跳過。34178 若還在跑整份，按重跑才會改成分片。不在轉譜那台啟動。",
         "script": "suno12w_semantic.py",
     },
     "copy_yue2_files": {
@@ -94,11 +94,12 @@ JOBS = {
 
 LOCK = threading.Lock()
 CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None, "side_job": None, "side_proc": None, "side_pid": None}
-SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": ""}
-SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": ""}
+SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": "", "oldest": 0, "newest": 0}
+SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": "", "oldest": 0, "newest": 0}
 REMOTE_COMMAND = {"action": "", "at": ""}
 COPY_COMMAND = {}
 COPY_ERROR = {"text": ""}
+SEMANTIC_COMMAND = {}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -541,6 +542,8 @@ def status_payload():
             "sheetsage": sheetsage_progress(),
             "semantic": semantic_view(),
             "semantic_request": REMOTE_COMMAND["action"],
+            "semantic_requests": semantic_request_view(),
+            "semantic_note": semantic_note(),
             "copy_requests": copy_request_view(),
             "copy_note": copy_note(),
             "finished_job": None if running else finished_id,
@@ -815,9 +818,9 @@ def scan_markers(folder, suffix):
 
 def progress_view(store, folder, suffix, index):
     now = time.time()
-    keys = ("done", "total", "failed", "eta")
+    keys = ("done", "total", "failed", "eta", "oldest", "newest")
     if now - store["at"] < 15:
-        return {key: store[key] for key in keys}
+        return {key: store.get(key, 0) for key in keys}
     total = 116122
     done = store["done"]
     failed = store["failed"]
@@ -836,7 +839,7 @@ def progress_view(store, folder, suffix, index):
     except OSError:
         pass
     eta = format_eta(done, total, oldest, newest)
-    store.update(at=now, done=done, total=total, failed=failed, eta=eta)
+    store.update(at=now, done=done, total=total, failed=failed, eta=eta, oldest=oldest or 0, newest=newest or 0)
     return {key: store[key] for key in keys}
 
 
@@ -859,17 +862,33 @@ def semantic_progress():
 
 
 def semantic_view():
-    rows = [semantic_progress()]
+    local = semantic_progress()
+    parts = []
+    if int(local.get("done") or 0) or int(local.get("failed") or 0):
+        parts.append(local)
     for snap in remote_snapshots():
         remote = snap.get("semantic") or {}
-        if remote.get("total"):
-            rows.append(remote)
-    best = max(rows, key=lambda item: int(item.get("done") or 0))
+        if int(remote.get("done") or 0) or int(remote.get("failed") or 0):
+            parts.append(remote)
+    if not parts:
+        return {key: local.get(key, 0) for key in ("done", "total", "failed", "eta")}
+    done = sum(int(item.get("done") or 0) for item in parts)
+    failed = sum(int(item.get("failed") or 0) for item in parts)
+    total = max(int(item.get("total") or 0) for item in parts) or 116122
+    done = min(done, total)
+    oldest_values = [float(item.get("oldest") or 0) for item in parts if float(item.get("oldest") or 0) > 0]
+    newest_values = [float(item.get("newest") or 0) for item in parts if float(item.get("newest") or 0) > 0]
+    oldest = min(oldest_values) if oldest_values else None
+    newest = max(newest_values) if newest_values else None
+    eta = format_eta(done, total, oldest, newest)
+    if not eta:
+        richest = max(parts, key=lambda item: int(item.get("done") or 0))
+        eta = richest.get("eta") or ""
     return {
-        "done": int(best.get("done") or 0),
-        "total": int(best.get("total") or 116122),
-        "failed": int(best.get("failed") or 0),
-        "eta": best.get("eta") or "",
+        "done": done,
+        "total": total,
+        "failed": failed,
+        "eta": eta,
     }
 
 
@@ -962,7 +981,7 @@ def watch_git():
             return
 
 
-def run_job(job_id, log_name):
+def run_job(job_id, log_name, args=None):
     job = JOBS[job_id]
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     log_path = LOG_DIR / log_name
@@ -971,11 +990,16 @@ def run_job(job_id, log_name):
     env["PYTHONUNBUFFERED"] = "1"
     env["HF_HUB_OFFLINE"] = "1"
     env["TRANSFORMERS_OFFLINE"] = "1"
+    command = [sys.executable, str(script_path(job))]
+    if args:
+        command.extend(str(item) for item in args)
     with log_path.open("w", encoding="utf-8") as handle:
         handle.write(f"job {job_id}\n")
+        if args:
+            handle.write("args " + " ".join(str(item) for item in args) + "\n")
         handle.flush()
         proc = subprocess.Popen(
-            [sys.executable, str(script_path(job))],
+            command,
             cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
             start_new_session=True)
         with LOCK:
@@ -1105,7 +1129,22 @@ def is_spare(mid=None):
     return any(row["id"] == mid for row in spare_rows())
 
 
-def send_remote_command(action, job="semantic_12w", machine="node-34178"):
+def extractor_rows():
+    return [row for row in machine_catalog() if row.get("role") in ("semantic", "spare")]
+
+
+def shard_file():
+    return Path("/cache/yue2_panel/semantic_shard.txt")
+
+
+def current_shard():
+    try:
+        return shard_file().read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def send_remote_command(action, job="semantic_12w", machine="node-34178", extra=None):
     if not Path("/cache").is_dir():
         return 409, {"error": "這台沒有 /cache，送不出去"}
     if not safe_log_part(machine):
@@ -1115,6 +1154,8 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178"):
         "job": job,
         "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"),
     }
+    if extra:
+        payload.update(extra)
     path = Path("/cache/yue2_panel/command_out.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
@@ -1127,6 +1168,10 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178"):
         return 502, {"error": f"送不到 {machine}：{exc}"}
     if job == "copy_yue2_files":
         COPY_COMMAND[machine] = action
+    elif job == "semantic_12w" and action in ("start", "rerun"):
+        SEMANTIC_COMMAND[machine] = action
+        REMOTE_COMMAND["action"] = action
+        REMOTE_COMMAND["at"] = payload["time"]
     else:
         REMOTE_COMMAND["action"] = action
         REMOTE_COMMAND["at"] = payload["time"]
@@ -1163,6 +1208,43 @@ def copy_note():
     if pending:
         return "已送到 " + "、".join(pending) + "，約 10 秒內開始"
     return COPY_ERROR["text"]
+
+
+def semantic_request_view():
+    for snap in remote_snapshots():
+        if snap.get("job") == "semantic_12w":
+            SEMANTIC_COMMAND.pop(snap.get("id"), None)
+    if observed_job() == "semantic_12w":
+        SEMANTIC_COMMAND.pop(machine_id(), None)
+    return dict(SEMANTIC_COMMAND)
+
+
+def semantic_fleet():
+    snaps = {snap.get("id"): snap for snap in remote_snapshots()}
+    mid = machine_id()
+    running, pending, idle = [], [], []
+    for row in extractor_rows():
+        if row["id"] == mid:
+            job = observed_job() or "idle"
+        else:
+            job = (snaps.get(row["id"]) or {}).get("job") or "idle"
+        if job == "semantic_12w":
+            running.append(row["name"])
+            SEMANTIC_COMMAND.pop(row["id"], None)
+        elif SEMANTIC_COMMAND.get(row["id"]) in ("start", "rerun"):
+            pending.append(row["name"])
+        else:
+            idle.append(row["name"])
+    return running, pending, idle
+
+
+def semantic_note():
+    running, pending, _idle = semantic_fleet()
+    if pending:
+        return "已送到 " + "、".join(pending) + "，約 10 秒內按分片開始。已上傳的歌會跳過。"
+    if running:
+        return "正在抽語義：" + "、".join(running)
+    return ""
 
 
 def stop_semantic_local():
@@ -1228,13 +1310,11 @@ def apply_remote_command():
         elif action == "rerun":
             stop_copy_local()
             start_copy_local()
-    elif job == "semantic_12w" and not sheetsage_pids() and "34456" not in mid:
-        if action == "start" and observed_job() != "semantic_12w" and not semantic_pids():
-            start_job("semantic_12w")
-        elif action == "stop":
-            stop_semantic_local()
-        elif action == "rerun":
-            rerun_job("semantic_12w")
+    elif job == "semantic_12w":
+        if not sheetsage_pids() and "34456" not in mid:
+            shard = int(payload.get("shard") or 0)
+            shards = int(payload.get("shards") or 1)
+            apply_semantic_local(action, shard, shards)
     else:
         return
     seen_path.write_text(stamp, encoding="utf-8")
@@ -1288,28 +1368,96 @@ def stop_copy_local():
     return 200, {"stopped": "copy_yue2_files"}
 
 
+def start_semantic_local(shard, shards):
+    with LOCK:
+        if CURRENT["job"] not in (None, "semantic_12w"):
+            return 409, {"error": "a job is already running", "job": CURRENT["job"]}
+        if sheetsage_pids():
+            return 409, {"error": "transcription is using this machine"}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_semantic_12w.log"
+        CURRENT["job"] = "semantic_12w"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+    try:
+        shard_file().parent.mkdir(parents=True, exist_ok=True)
+        shard_file().write_text(f"{shard}/{shards}\n", encoding="utf-8")
+    except OSError:
+        pass
+    threading.Thread(
+        target=run_job,
+        args=("semantic_12w", log_name, ["--machine", str(shard), "--machines", str(shards)]),
+        daemon=True,
+    ).start()
+    return 202, {"started": "semantic_12w", "log": log_name, "shard": f"{shard}/{shards}"}
+
+
+def apply_semantic_local(action, shard, shards):
+    if sheetsage_pids() or "34456" in machine_id():
+        return 409, {"error": "這台在轉譜，不抽語義"}
+    want = f"{int(shard)}/{int(shards)}"
+    running = observed_job() == "semantic_12w" or bool(semantic_pids())
+    if action == "stop":
+        return stop_semantic_local()
+    if action == "start" and running and current_shard() == want:
+        return 202, {"started": "semantic_12w", "shard": want, "kept": True}
+    other = observed_job()
+    if other not in (None, "semantic_12w"):
+        return 409, {"error": "a job is already running", "job": other}
+    if running:
+        stop_semantic_local()
+    return start_semantic_local(int(shard), int(shards))
+
+
+def route_semantic(action, machine=""):
+    rows = extractor_rows()
+    if not rows:
+        return 409, {"error": "清單裡沒有抽語義的機器"}
+    shards = len(rows)
+    picked = [(index, row) for index, row in enumerate(rows) if not machine or row["id"] == machine]
+    if machine and not picked:
+        return 404, {"error": "這台不抽語義"}
+    if machine and action in ("start", "rerun"):
+        for index, row in enumerate(rows):
+            if row.get("role") == "semantic" and row["id"] != machine and all(item[1]["id"] != row["id"] for item in picked):
+                picked.insert(0, (index, row))
+    failed = []
+    names = []
+    mid = machine_id()
+    for index, row in picked:
+        this_action = action
+        if machine and row["id"] != machine:
+            this_action = "start"
+        if row["id"] == mid:
+            code, _payload = apply_semantic_local(this_action, index, shards)
+        else:
+            code, _payload = send_remote_command(
+                this_action, "semantic_12w", row["id"], {"shard": index, "shards": shards})
+        if code >= 400:
+            failed.append(row["name"])
+        else:
+            names.append(row["name"])
+    if failed and len(failed) == len(picked):
+        return 502, {"error": "送不到：" + "、".join(failed)}
+    if action == "stop":
+        note = "已送出停止：" + "、".join(names)
+    elif action == "rerun":
+        note = "已送出重跑：" + "、".join(names) + "。已上傳的歌會跳過，34456 的轉譜不會停。"
+    else:
+        note = "已送到 " + "、".join(names) + "，約 10 秒內按分片開始。已上傳的歌會跳過。"
+    return 202, {"action": action, "job": "semantic_12w", "machines": names, "failed": failed, "note": note}
+
+
 def rerun_job(job_id, machine=""):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
     if job_id == "copy_yue2_files":
         return route_copy("rerun", machine)
+    if job_id == "semantic_12w":
+        return route_semantic("rerun", machine)
     if job_id == "semantic_probe":
         stop_side()
         return start_side(job_id)
-    if job_id == "semantic_12w" and machine_id() != "node-34178":
-        return send_remote_command("rerun")
-    if job_id == "semantic_12w":
-        if machine_id() != "node-34178" or sheetsage_pids():
-            return 409, {"error": "semantic extraction runs on 34178, not on the transcription machine"}
-        with LOCK:
-            running = CURRENT.get("job")
-        if running and running != "semantic_12w":
-            return 409, {"error": "a job is already running", "job": running}
-        if running == "semantic_12w":
-            stop_job()
-        elif semantic_pids():
-            kill_named(semantic_pids(), "semantic_12w")
-        return start_job(job_id)
     if semantic_pids() and job_id != "semantic_12w":
         return 409, {"error": "semantic extraction is running on this machine"}
     with LOCK:
@@ -1336,14 +1484,12 @@ def start_job(job_id, machine=""):
         return 404, {"error": "unknown job"}
     if job_id == "copy_yue2_files":
         return route_copy("start", machine)
+    if job_id == "semantic_12w":
+        return route_semantic("start", machine)
     if job_id == "semantic_probe":
         return start_side(job_id)
-    if job_id == "semantic_12w" and machine_id() != "node-34178":
-        return send_remote_command("start")
     if job_id == "sheetsage_12w" and machine_id() == "node-34178":
         return 409, {"error": "34178 extracts semantic codes and does not transcribe"}
-    if job_id == "semantic_12w" and (machine_id() != "node-34178" or sheetsage_pids()):
-        return 409, {"error": "semantic extraction runs on 34178, not on the transcription machine"}
     with LOCK:
         if CURRENT["job"] is not None or sheetsage_pids() or semantic_pids():
             return 409, {"error": "a job is already running", "job": CURRENT["job"] or "sheetsage_12w"}
@@ -1702,25 +1848,28 @@ function paintMeter(id, info, label) {
   bar.dataset.text = text;
   bar.innerHTML = '<div class="bar"><span style="width:' + width + '%"></span></div><p class="meter">' + esc(text) + "</p>";
 }
+function pairButtons(job, machine, running) {
+  if (running) {
+    return `<button data-stop="${job}" data-machine="${machine}" type="button">殺死進程</button><button data-rerun="${job}" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
+  }
+  return `<button data-job="${job}" data-machine="${machine}" type="button">執行</button><button data-rerun="${job}" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
+}
 function hostActions(item, data) {
   const job = item.job || "idle";
-  const extractor = item.role === "semantic";
-  if (job === "sheetsage_12w" || job === "semantic_12w") {
-    return `<button data-stop="${esc(job)}" type="button">殺死進程</button><button data-rerun="${esc(job)}" class="ghost" type="button">重跑</button>`;
+  const machine = esc(item.id);
+  const copyPending = data.copy_requests && data.copy_requests[item.id];
+  const semanticPending = data.semantic_requests && data.semantic_requests[item.id];
+  if (job === "sheetsage_12w") {
+    return `<button data-stop="sheetsage_12w" type="button">殺死進程</button><button data-rerun="sheetsage_12w" class="ghost" type="button">重跑</button>`;
   }
-  if (extractor && (data.semantic_request === "start" || data.semantic_request === "rerun")) {
-    return `<button data-stop="semantic_12w" type="button">殺死進程</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
+  if (job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") {
+    return pairButtons("semantic_12w", machine, true);
   }
-  if (extractor && job !== "尚未回報") {
-    return `<button data-job="semantic_12w" type="button">執行</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
+  if (job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun") {
+    return pairButtons("copy_yue2_files", machine, true);
   }
-  if (item.role === "spare" && job !== "尚未回報") {
-    const pending = data.copy_requests && data.copy_requests[item.id];
-    const machine = esc(item.id);
-    if (job === "copy_yue2_files" || pending === "start" || pending === "rerun") {
-      return `<button data-stop="copy_yue2_files" data-machine="${machine}" type="button">殺死進程</button><button data-rerun="copy_yue2_files" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
-    }
-    return `<button data-job="copy_yue2_files" data-machine="${machine}" type="button">執行</button><button data-rerun="copy_yue2_files" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
+  if ((item.role === "semantic" || item.role === "spare") && job !== "尚未回報") {
+    return pairButtons("semantic_12w", machine, false);
   }
   if (job === "尚未回報") {
     return `<button class="ghost hold" type="button" disabled>尚未回報</button>`;
@@ -1728,11 +1877,11 @@ function hostActions(item, data) {
   return `<button class="ghost hold" type="button" disabled>閒置中</button>`;
 }
 function jobPhrase(item, data) {
-  const pending = data && data.copy_requests && data.copy_requests[item.id];
-  if (item.job === "copy_yue2_files" || pending === "start" || pending === "rerun" || pending === "stop") return "複製s3文件中";
+  const copyPending = data && data.copy_requests && data.copy_requests[item.id];
+  const semanticPending = data && data.semantic_requests && data.semantic_requests[item.id];
+  if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
   if (item.job === "sheetsage_12w") return "批量轉譜中";
-  if (item.job === "semantic_12w") return "語義提取中";
-  if (item.role === "semantic" && (data.semantic_request === "start" || data.semantic_request === "rerun")) return "語義提取中";
+  if (item.job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") return "語義提取中";
   if (item.job === "尚未回報") return "尚未回報";
   if (!item.job || item.job === "idle") return "閒置中";
   return item.job_label || item.job;
@@ -2160,7 +2309,7 @@ function applyStatus(data) {
   }
     if (doneBox) doneBox.hidden = false;
   }
-  if (note) note.textContent = data.copy_note || "";
+  if (note) note.textContent = data.copy_note || data.semantic_note || "";
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintSheetsage(data.sheetsage);
@@ -2237,7 +2386,7 @@ async function runJob(id, machine) {
   const url = "/api/run/" + encodeURIComponent(id) + (machine ? "?machine=" + encodeURIComponent(machine) : "");
   const response = await fetch(url, { method: "POST" });
   const data = await response.json();
-  if (note) note.textContent = response.ok ? "已送到新服務器，約 10 秒內開始" : (data.error || "無法啟動");
+  if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
   if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
   refresh();
 }
@@ -3204,27 +3353,6 @@ def semantic_batch_done():
     return Path("/cache/yue2_outputs/suno12w_semlat/batch_done.txt").is_file()
 
 
-def extractor_semantic_state():
-    if machine_id() == "node-34178" or semantic_pids():
-        if observed_job() == "semantic_12w" or semantic_pids():
-            return "running"
-        if semantic_batch_done():
-            return "done"
-        return "ready"
-    for snap in remote_snapshots():
-        if snap.get("id") != "node-34178":
-            continue
-        if snap.get("job") == "semantic_12w":
-            REMOTE_COMMAND["action"] = ""
-            return "running"
-        if snap.get("semantic_done"):
-            REMOTE_COMMAND["action"] = ""
-            return "done"
-    if REMOTE_COMMAND["action"] in ("start", "rerun"):
-        return "pending"
-    return "ready"
-
-
 def copy_request_view():
     for snap in remote_snapshots():
         if snap.get("job") == "copy_yue2_files":
@@ -3248,16 +3376,21 @@ def append_copy_files(cards, visible):
 
 
 def append_semantic_batch(cards, visible, running):
-    title = f"{len(PIPELINE) + 9}. 16 進程語義與 latent"
+    del running
+    title = f"{len(PIPELINE) + 9}. 五台分片語義與 latent"
     detail = JOBS["semantic_12w"]["detail"]
     record = job_record("semantic_12w")
-    state = "running" if running == "semantic_12w" else extractor_semantic_state()
-    if state == "running":
-        cards.append(task_card("running", "正在進行", title, detail, record))
-    elif state == "pending":
-        cards.append(task_card("running", "已送出", title, "已送到 34178，約 10 秒內會開始。這台轉譜不會停。", record))
-    elif state == "done":
-        cards.append(task_card("done", "已完成", title, "語義碼已上傳到 suno_sem，latent 已上傳到 suno_lat。"))
+    active, pending, idle = semantic_fleet()
+    shards = len(extractor_rows()) or 5
+    if active or pending:
+        text = f"{shards} 台各 16 個進程，按索引切成 {shards} 份。已上傳的歌會跳過。34456 繼續轉譜。"
+        if active:
+            text += "正在跑：" + "、".join(active) + "。"
+        if pending:
+            text += "已送到 " + "、".join(pending) + "，約 10 秒內開始。"
+        if idle:
+            text += "還沒開始：" + "、".join(idle) + "。按重跑會把這 " + str(shards) + " 台一起改成分片。"
+        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record))
     else:
         cards.append(task_card("ready", "可以開始", title, detail, record))
         visible.append(record)
@@ -3605,10 +3738,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(code, payload)
             return
         if path == "/api/stop/semantic_12w":
-            if machine_id() == "node-34178" or semantic_pids():
-                code, payload = stop_semantic_local()
-            else:
-                code, payload = send_remote_command("stop")
+            code, payload = route_semantic("stop", machine)
             self.send_json(code, payload)
             return
         if path == "/api/stop/semantic_probe":
