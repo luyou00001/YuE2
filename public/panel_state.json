@@ -3,10 +3,10 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 10:30",
+  "updated": "2026-12-02 10:36",
   "progress": [
-    "每張 GPU 卡裡，利用率和顯存各佔一個子塊，長條和文字分散鋪滿該子塊。",
-    "兩排之間的間距只留在中間。第二排底部改成和任務底部同一個空隙。"
+    "GPU 網格改回和任務列表同一組 padding、margin，卡片間距改成同樣的 12px。",
+    "利用率與顯存的長條固定 6px，只把子塊裡的空隙稍微分開。"
   ],
   "next": [
     "公司電腦等同步完成後，重新跑 .\\open_panel_tunnel.ps1",

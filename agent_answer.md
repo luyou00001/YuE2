@@ -1,3 +1,9 @@
+### [2026-12-02 10:36] GPU 間距改回和任務同一組，長條高度固定
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：GPU 網格用回任務列表的 `padding: 2px 6px 8px 0` 和 `margin: 0 0 8px`，卡片 `gap` 也是 12px。長條固定 6px，不再被拉高，子塊裡只把空隙稍微分開。
+- **AI 備註**：公司電腦同步後重開面板再重整瀏覽器。
+
 ### [2026-12-02 10:30] 利用率顯存鋪滿子塊，第二排底部對齊任務
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
