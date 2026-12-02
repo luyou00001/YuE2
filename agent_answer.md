@@ -1,3 +1,9 @@
+### [2026-12-02 11:08] 語義執行可按，快捷按鈕跟著機器變
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：轉譜在跑時把語義的執行按鈕關掉了，所以點下去沒反應。現在這顆按鈕保持可按，送去 34178。機器切換改成同一行，上方快捷按鈕跟選中的那台的狀態走。
+- **AI 備註**：同步後重開兩邊面板，再切到 34178 按執行。
+
 ### [2026-12-02 11:00] 語義任務改成面板一鍵執行
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

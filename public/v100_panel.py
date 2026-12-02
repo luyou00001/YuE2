@@ -90,6 +90,7 @@ LOCK = threading.Lock()
 CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None, "side_job": None, "side_proc": None, "side_pid": None}
 SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
 SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0}
+REMOTE_COMMAND = {"action": "", "at": ""}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -245,6 +246,7 @@ def machine_record(snapshot, local=False):
         "html": render_gpus(gpus),
         "note": f"{label}  {stamp}  {job_label}",
         "job_label": job_label,
+        "job": job,
     }
 
 
@@ -379,6 +381,7 @@ def status_payload():
             "run_detail": run_detail(),
             "sheetsage": sheetsage_progress(),
             "semantic": semantic_view(),
+            "semantic_request": REMOTE_COMMAND["action"],
             "finished_job": None if running else finished_id,
             "finished_title": "" if running else (JOBS.get(finished_id) or {}).get("title", ""),
             "finished_exit": None if running else finished_exit,
@@ -842,7 +845,10 @@ def send_remote_command(action):
         import moxing as mox
         mox.file.copy(str(path), f"{OBS_MACHINES}/node-34178/command.json")
     except Exception as exc:
+        REMOTE_COMMAND["action"] = ""
         return 502, {"error": f"送不到 34178：{exc}"}
+    REMOTE_COMMAND["action"] = action
+    REMOTE_COMMAND["at"] = payload["time"]
     return 202, {"started": "semantic_12w", "via": "node-34178", "action": action}
 
 
@@ -878,7 +884,7 @@ def stop_semantic_local():
 
 
 def apply_remote_command():
-    if machine_id() != "node-34178" or not Path("/cache").is_dir():
+    if not Path("/cache").is_dir() or sheetsage_pids() or "34456" in machine_id():
         return
     try:
         import moxing as mox
@@ -1043,8 +1049,8 @@ PAGE = """<!DOCTYPE html>
   .reply.md pre { margin:0 0 12px; }
   .reply.md pre code { display:block; white-space:pre-wrap; background:transparent; color:inherit; padding:0; }
   .logpick { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
-  #machine-work { display:flex; flex-direction:column; gap:6px; margin:0 0 10px; }
-  .machine-row { display:flex; justify-content:space-between; gap:8px; width:100%; text-align:left; border-radius:10px; background:#efeae2; color:var(--ink); }
+  #machine-work { display:flex; flex-direction:row; gap:8px; margin:0 0 10px; }
+  .machine-row { display:flex; flex:1 1 0; min-width:0; justify-content:center; gap:6px; width:auto; text-align:center; border-radius:999px; padding:8px 10px; background:#efeae2; color:var(--ink); }
   .machine-row span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .machine-row.on { background:var(--accent); color:white; }
   #job-controls, .task-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -1292,6 +1298,26 @@ function paintMeter(id, info, label) {
   bar.dataset.text = text;
   bar.innerHTML = '<div class="bar"><span style="width:' + width + '%"></span></div><p class="meter">' + esc(text) + "</p>";
 }
+function paintControls(data) {
+  const controls = document.getElementById("job-controls");
+  if (!controls) return;
+  const machines = (data && data.machines) || [];
+  const current = machines.find(item => item.id === gpuPage) || machines.find(item => item.local);
+  const job = current ? (current.job || "idle") : "idle";
+  const extractor = current && (current.id === "node-34178" || current.label === "34178");
+  let html = "";
+  if (job === "sheetsage_12w" || job === "semantic_12w") {
+    html = `<button data-stop="${esc(job)}" type="button">殺死進程</button><button data-rerun="${esc(job)}" class="ghost" type="button">重跑</button>`;
+  } else if (extractor && (data.semantic_request === "start" || data.semantic_request === "rerun")) {
+    html = `<button data-stop="semantic_12w" type="button">殺死進程</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
+  } else if (extractor) {
+    html = `<button data-job="semantic_12w" type="button">執行</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
+  }
+  if (controls.dataset.mark !== html) {
+    controls.dataset.mark = html;
+    controls.innerHTML = html;
+  }
+}
 function paintSheetsage(info) {
   paintMeter("sheetsage-bar", info, "轉譜");
 }
@@ -1467,7 +1493,10 @@ if (gpuFold) gpuFold.addEventListener("click", event => {
   if (host) host.dataset.mark = "";
   if (box) box.dataset.mark = "";
   if (work) work.dataset.mark = "";
-  if (lastStatus) paintGpus(lastStatus);
+  if (lastStatus) {
+    paintGpus(lastStatus);
+    paintControls(lastStatus);
+  }
 });
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
   const page = event.target.closest("button[data-gpu-page]");
@@ -1479,7 +1508,10 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
     if (host) host.dataset.mark = "";
     if (box) box.dataset.mark = "";
     if (work) work.dataset.mark = "";
-    if (lastStatus) paintGpus(lastStatus);
+    if (lastStatus) {
+      paintGpus(lastStatus);
+      paintControls(lastStatus);
+    }
     return;
   }
   const stop = event.target.closest("button[data-stop]");
@@ -1556,20 +1588,12 @@ function applyStatus(data) {
     board.scrollTop = board.scrollHeight;
   }
   document.querySelectorAll("button[data-job]").forEach(button => {
-    const probe = button.dataset.job === "semantic_probe";
-    button.disabled = probe ? Boolean(data.side) : busy;
+    const id = button.dataset.job;
+    if (id === "semantic_12w") button.disabled = false;
+    else if (id === "semantic_probe") button.disabled = Boolean(data.side);
+    else button.disabled = busy;
   });
-  const controls = document.getElementById("job-controls");
-  if (controls) {
-    const runningId = data.running && data.running.id;
-    const html = runningId
-      ? `<button data-stop="1" type="button">殺死進程</button><button data-rerun="${esc(runningId)}" class="ghost" type="button">重跑</button>`
-      : "";
-    if (controls.dataset.mark !== html) {
-      controls.dataset.mark = html;
-      controls.innerHTML = html;
-    }
-  }
+  paintControls(data);
   if (busy && !wasBusy) {
     document.querySelectorAll("details.task-card.task-done[open]").forEach(node => node.removeAttribute("open"));
     const listen = document.querySelector('details[data-fold="listen"]');
@@ -2630,9 +2654,13 @@ def extractor_semantic_state():
         if snap.get("id") != "node-34178":
             continue
         if snap.get("job") == "semantic_12w":
+            REMOTE_COMMAND["action"] = ""
             return "running"
         if snap.get("semantic_done"):
+            REMOTE_COMMAND["action"] = ""
             return "done"
+    if REMOTE_COMMAND["action"] in ("start", "rerun"):
+        return "pending"
     return "ready"
 
 
@@ -2643,6 +2671,8 @@ def append_semantic_batch(cards, visible, running):
     state = "running" if running == "semantic_12w" else extractor_semantic_state()
     if state == "running":
         cards.append(task_card("running", "正在進行", title, detail, record))
+    elif state == "pending":
+        cards.append(task_card("running", "已送出", title, "已送到 34178，約 10 秒內會開始。這台轉譜不會停。", record))
     elif state == "done":
         cards.append(task_card("done", "已完成", title, "語義碼已上傳到 suno_sem，latent 已上傳到 suno_lat。"))
     else:
