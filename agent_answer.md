@@ -1,3 +1,9 @@
+### [2026-12-02 16:26] 位址加寬，百分比條對齊
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：位址欄加寬。閒置顯示不能按的「閒置中」。百分比條和文字放回同一列。圖標和日期同一高度。回答區改成圖標，並能回到最新一則。
+- **AI 備註**：同步後重跑 `.\open_panel_tunnel.ps1`。只重開面板。
+
 ### [2026-12-02 16:10] 進度改上下兩行，日誌加寬
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -1311,21 +1311,28 @@ PAGE = """<!DOCTYPE html>
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
   .server-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; display:flex; flex-direction:column; gap:14px; }
-  .server-row { display:grid; grid-template-columns:minmax(0, 0.72fr) minmax(0, 1.45fr); column-gap:14px; row-gap:4px; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--line); }
-  .host-title { grid-column:1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; }
+  .server-row { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(0, 1.15fr); column-gap:14px; row-gap:4px; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .host-title { grid-column:1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .log-label { grid-column:2; grid-row:1; font-weight:700; }
-  .host-actions { grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
-  .host-actions button { padding:6px 10px; font-size:13px; }
+  .host-actions { grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; gap:6px; min-width:0; align-items:center; }
+  .host-actions button { height:32px; padding:0 12px; font-size:13px; }
+  button.hold { background:#efeae2; color:var(--muted); cursor:default; }
+  button.hold:disabled { opacity:1; }
   .server-row > .pager { grid-column:2; grid-row:2; margin:0; flex-wrap:nowrap; min-width:0; }
-  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; }
+  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; }
   .log-pane { grid-column:2; grid-row:3; align-self:stretch; min-width:0; display:flex; flex-direction:column; }
-  .icon-btn { width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:none; }
-  .server-row .timepick { max-width:190px; padding:6px 10px; }
-  .gpu-line { display:grid; grid-template-columns:max-content minmax(0, 1fr); column-gap:6px; row-gap:2px; align-items:center; padding:1px 0; }
-  .gpu-line strong { grid-column:1; grid-row:1 / span 2; font-size:12px; font-weight:650; line-height:1.25; }
-  .gpu-line .metric { grid-column:2; display:grid; grid-template-columns:11em minmax(64px, 1fr); column-gap:6px; align-items:center; min-width:0; }
-  .gpu-line small { color:var(--muted); font-size:12px; white-space:nowrap; }
-  .gpu-line .bar { height:6px; width:100%; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
+  .icon-btn { width:32px; height:32px; min-width:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .pager .icon-btn, .pager select.timepick { height:32px; min-height:32px; box-sizing:border-box; }
+  .pager select.timepick { padding:0 12px; line-height:32px; }
+  .server-row .timepick { max-width:190px; }
+  .gpu-line { display:grid; grid-template-columns:max-content max-content minmax(0, 1fr); column-gap:8px; row-gap:3px; align-items:center; width:100%; min-width:0; padding:1px 0; }
+  .gpu-line > strong { grid-column:1; grid-row:1 / span 2; font-size:12px; font-weight:650; line-height:1.25; }
+  .gpu-line > small { grid-column:2; color:var(--muted); font-size:12px; white-space:nowrap; }
+  .gpu-line > small:nth-of-type(1) { grid-row:1; }
+  .gpu-line > small:nth-of-type(2) { grid-row:2; }
+  .gpu-line > .bar { grid-column:3; height:6px; width:100%; min-width:0; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
+  .gpu-line > div:nth-of-type(1) { grid-row:1; }
+  .gpu-line > div:nth-of-type(2) { grid-row:2; }
   .gpu-line .bar > div { height:100%; background:#0f6e56; }
   .gpu-line .bar.mem > div { background:#1d4e89; }
   .server-row .log-pane pre { flex:1 1 auto; height:272px; max-height:272px; min-height:0; margin:0; }
@@ -1421,9 +1428,10 @@ PAGE = """<!DOCTYPE html>
   <details class="block" open data-fold="reply">
     <summary>本輪Agent回答</summary>
     <div class="pager">
-      <button id="reply-prev" class="ghost" type="button">上一則</button>
+      <button id="reply-prev" class="ghost icon-btn" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <select id="reply-pick" class="timepick"></select>
-      <button id="reply-next" class="ghost" type="button">下一則</button>
+      <button id="reply-next" class="ghost icon-btn" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="reply-latest" class="ghost icon-btn" type="button" title="最新一則" aria-label="最新一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="reply md" id="reply">__REPLY__</div>
   </details>
@@ -1543,7 +1551,10 @@ function hostActions(item, data) {
   if (extractor && job !== "尚未回報") {
     return `<button data-job="semantic_12w" type="button">執行</button><button data-rerun="semantic_12w" class="ghost" type="button">重跑</button>`;
   }
-  return "";
+  if (job === "尚未回報") {
+    return `<button class="ghost hold" type="button" disabled>尚未回報</button>`;
+  }
+  return `<button class="ghost hold" type="button" disabled>閒置中</button>`;
 }
 function paintSheetsage(info) {
   paintMeter("sheetsage-bar", info, "轉譜");
@@ -1848,6 +1859,12 @@ const replyPrev = document.getElementById("reply-prev");
 const replyNext = document.getElementById("reply-next");
 if (replyPrev) replyPrev.onclick = function () { if (replyIndex > 0) { replyIndex -= 1; showReply(); } };
 if (replyNext) replyNext.onclick = function () { if (replyIndex < replies.length - 1) { replyIndex += 1; showReply(); } };
+const replyLatest = document.getElementById("reply-latest");
+if (replyLatest) replyLatest.onclick = function () {
+  if (!replies.length) return;
+  replyIndex = replies.length - 1;
+  showReply();
+};
 fillReplyPick();
 showReply();
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
@@ -3056,10 +3073,10 @@ def render_gpus(rows):
             mem_text = f'{gpu["memory_used"]}/{gpu["memory_total"]} MiB'
         cards.append(
             f'<div class="gpu-line"><strong>{gpu_name_html(gpu["index"], gpu["name"])}</strong>'
-            f'<div class="metric"><small>利用率: {util}%</small>'
-            f'<div class="bar"><div style="width:{util}%"></div></div></div>'
-            f'<div class="metric"><small>顯存: {html.escape(mem_text)}</small>'
-            f'<div class="bar mem"><div style="width:{mem_pct}%"></div></div></div></div>'
+            f'<small>利用率: {util}%</small>'
+            f'<div class="bar"><div style="width:{util}%"></div></div>'
+            f'<small>顯存: {html.escape(mem_text)}</small>'
+            f'<div class="bar mem"><div style="width:{mem_pct}%"></div></div></div>'
         )
     return "".join(cards)
 
