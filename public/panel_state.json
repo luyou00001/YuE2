@@ -3,12 +3,12 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 17:14",
+  "updated": "2026-12-02 17:26",
   "progress": [
-    "任務欄新增「新服務器複製 yue2_files」。按下後四台同時跑 copy_files_from_s3_roma_sh.py。",
-    "每台新服務器的標題上也有執行、殺死進程和重跑。不在 34456 和 34178 上跑。"
+    "執行後任務欄會留下「已送到…」，位址後面立刻寫複製s3文件中。",
+    "去掉「日誌」標題。位址改成主機:端口 名稱 任務。跑起來的記錄會自動出現在該台日誌。"
   ],
   "next": [
-    "公司電腦同步後重跑 .\\open_panel_tunnel.ps1，再按任務欄的執行"
+    "重跑 .\\open_panel_tunnel.ps1 後再按執行。約 10 秒內四台標題會變成複製s3文件中"
   ]
 }

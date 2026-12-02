@@ -1,3 +1,9 @@
+### [2026-12-02 17:26] 複製按鈕改成看得到進度
+
+- **修改的文件**：`public/v100_panel.py`、`copy_files_from_s3_roma_sh.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：執行結果改留在任務欄。位址後面直接寫任務，不再單獨顯示「日誌」。複製開始後該台日誌自動切到這份記錄。
+- **AI 備註**：先重開面板再按執行。四台約 10 秒內變成「複製s3文件中」。
+
 ### [2026-12-02 17:14] 新服務器一起複製 yue2_files
 
 - **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

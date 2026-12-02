@@ -1,16 +1,18 @@
-# 新服務器一起複製 yue2_files
+# 複製按鈕改成看得到進度
 
-任務欄加了「新服務器複製 yue2_files」。按執行之後，這四台會同時跑 `copy_files_from_s3_roma_sh.py`：
+上次按執行之後，提示被下一輪狀態清掉了，所以看起來像沒反應。指令會送到四台，但各台面板大約每 10 秒才收一次。
 
-- hk-jukebox-qwen-01，39404
-- hk-jukebox-qwen-02，38337
-- hk-jukebox-qwen-03，33496
-- hk-rl-develop-01，31134
+現在按下去，任務欄會留下「已送到 hk-jukebox-qwen-01、…，約 10 秒內開始」。位址後面也會立刻變成：
 
-每台把 `s3://bucket-1857/z60109380/sun_data_processing/yue2_files` 複製到自己的 `/cache/yue2_files`。不在 hk-train-02 和 hk-sun-dev-01 上跑。
+```
+10.155.175.163:39404 hk-jukebox-qwen-01 複製s3文件中
+10.155.175.163:34456 hk-train-02 批量轉譜中
+```
 
-每台標題上也有自己的執行、殺死進程和重跑。任務欄的執行是四台一起開始。約 10 秒內會看到狀態從「已送出」變成「複製權重」。
+「日誌」這兩個字拿掉了，空出來的位置給這行標題。
 
-公司電腦同步後，重跑 `.\open_panel_tunnel.ps1`，再開 `http://127.0.0.1:8765` 按執行。這只重開面板，不殺正在跑的轉譜和語義進程。
+複製真正開始後，該台右邊的日誌會自動打開這次的記錄。記錄一開始會寫 `copy_start`，複製完會寫 `copy_done`。
 
-本次更新的文件：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+請先重跑 `.\open_panel_tunnel.ps1`，再開 `http://127.0.0.1:8765` 按執行。這只重開面板，不殺正在跑的轉譜和語義進程。
+
+本次更新的文件：`public/v100_panel.py`、`copy_files_from_s3_roma_sh.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

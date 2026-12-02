@@ -98,6 +98,7 @@ SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta":
 SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": ""}
 REMOTE_COMMAND = {"action": "", "at": ""}
 COPY_COMMAND = {}
+COPY_ERROR = {"text": ""}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -386,6 +387,7 @@ def machine_record(snapshot, catalog, local=False):
         "mark": mark,
         "html": gpu_html,
         "logs": machine_logs(snapshot, local),
+        "log": snapshot.get("log") or "",
         "note": f"{label}  {stamp}  {job_label}",
         "job_label": job_label,
         "job": job,
@@ -400,6 +402,7 @@ def local_snapshot():
         "label": labels.get(mid) or ("本機" if mid == "local" else mid),
         "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "job": observed_job() or "idle",
+        "log": (CURRENT.get("log") or ""),
         "gpus": gpu_rows(),
         "semantic": semantic_progress(),
         "semantic_done": semantic_batch_done(),
@@ -539,6 +542,7 @@ def status_payload():
             "semantic": semantic_view(),
             "semantic_request": REMOTE_COMMAND["action"],
             "copy_requests": copy_request_view(),
+            "copy_note": copy_note(),
             "finished_job": None if running else finished_id,
             "finished_title": "" if running else (JOBS.get(finished_id) or {}).get("title", ""),
             "finished_exit": None if running else finished_exit,
@@ -1109,7 +1113,7 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178"):
     payload = {
         "action": action,
         "job": job,
-        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"),
     }
     path = Path("/cache/yue2_panel/command_out.json")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1132,15 +1136,33 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178"):
 def fan_copy(action):
     rows = spare_rows()
     if not rows:
-        return 409, {"error": "清單裡沒有新服務器"}
+        COPY_ERROR["text"] = "清單裡沒有新服務器"
+        return 409, {"error": COPY_ERROR["text"]}
     failed = []
     for row in rows:
         code, _payload = send_remote_command(action, "copy_yue2_files", row["id"])
         if code >= 400:
-            failed.append(row["id"])
+            failed.append(row["name"])
     if failed and len(failed) == len(rows):
-        return 502, {"error": "送不到新服務器"}
-    return 202, {"action": action, "job": "copy_yue2_files", "machines": [row["id"] for row in rows], "failed": failed}
+        COPY_ERROR["text"] = "送不到新服務器：" + "、".join(failed)
+        return 502, {"error": COPY_ERROR["text"]}
+    COPY_ERROR["text"] = ""
+    names = [row["name"] for row in rows if row["name"] not in failed]
+    return 202, {"action": action, "job": "copy_yue2_files", "machines": names, "failed": failed}
+
+
+def copy_note():
+    running = []
+    for snap in remote_snapshots():
+        if snap.get("job") == "copy_yue2_files":
+            running.append(snap.get("label") or snap.get("id"))
+            COPY_COMMAND.pop(snap.get("id"), None)
+    pending = [row["name"] for row in spare_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun")]
+    if running:
+        return "正在複製：" + "、".join(str(name) for name in running)
+    if pending:
+        return "已送到 " + "、".join(pending) + "，約 10 秒內開始"
+    return COPY_ERROR["text"]
 
 
 def stop_semantic_local():
@@ -1449,8 +1471,7 @@ PAGE = """<!DOCTYPE html>
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
   .server-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; display:flex; flex-direction:column; gap:14px; }
   .server-row { display:grid; grid-template-columns:minmax(280px, 0.82fr) minmax(0, 1.4fr); column-gap:14px; row-gap:4px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
-  .host-title { grid-column:1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .log-label { grid-column:2; grid-row:1; font-weight:700; }
+  .host-title { grid-column:1 / -1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .host-actions { grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; gap:6px; min-width:0; align-items:center; }
   .host-actions button { height:32px; padding:0 12px; font-size:13px; }
   button.hold { background:#efeae2; color:var(--muted); cursor:default; }
@@ -1706,6 +1727,20 @@ function hostActions(item, data) {
   }
   return `<button class="ghost hold" type="button" disabled>閒置中</button>`;
 }
+function jobPhrase(item, data) {
+  const pending = data && data.copy_requests && data.copy_requests[item.id];
+  if (item.job === "copy_yue2_files" || pending === "start" || pending === "rerun" || pending === "stop") return "複製s3文件中";
+  if (item.job === "sheetsage_12w") return "批量轉譜中";
+  if (item.job === "semantic_12w") return "語義提取中";
+  if (item.role === "semantic" && (data.semantic_request === "start" || data.semantic_request === "rerun")) return "語義提取中";
+  if (item.job === "尚未回報") return "尚未回報";
+  if (!item.job || item.job === "idle") return "閒置中";
+  return item.job_label || item.job;
+}
+function activeLogName(item) {
+  if (!item.log) return "";
+  return item.local ? item.log : "remote:" + item.id + ":" + item.log;
+}
 function paintSheetsage(info) {
   paintMeter("sheetsage-bar", info, "轉譜");
 }
@@ -1725,14 +1760,14 @@ function paintServers(data) {
     });
     board.dataset.ids = ids;
     board.innerHTML = machines.map(item =>
-      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="log-label">日誌</span><span class="host-actions"></span><div class="pager"><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span></div><div class="gpu-lines"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
+      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="host-actions"></span><div class="pager"><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span></div><div class="gpu-lines"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
     ).join("");
   }
   machines.forEach(item => {
     const host = board.querySelector('[data-host="' + item.id + '"]');
     if (!host) return;
     const title = host.querySelector(".host-title");
-    const titleText = (((item.ssh || "").replace(/^ssh:\\/\\//, "")) + " " + (item.name || item.label || "")).trim();
+    const titleText = ((((item.ssh || "").replace(/^ssh:\\/\\//, "")) + " " + (item.name || item.label || "")).trim() + " " + jobPhrase(item, data)).trim();
     if (title && title.textContent !== titleText) title.textContent = titleText;
     const actions = host.querySelector(".host-actions");
     const buttons = hostActions(item, data);
@@ -2125,7 +2160,7 @@ function applyStatus(data) {
   }
     if (doneBox) doneBox.hidden = false;
   }
-  if (note) note.textContent = "";
+  if (note) note.textContent = data.copy_note || "";
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintSheetsage(data.sheetsage);
@@ -2163,11 +2198,21 @@ function applyStatus(data) {
   }
   const treeCount = document.getElementById("tree-count");
   if (treeCount && data.tree_count) treeCount.innerHTML = data.tree_count;
-  const prefer = (data.running && data.running.log) || "";
   (data.machines || []).forEach(item => {
     const state = stateFor(item.id);
+    const active = activeLogName(item);
+    let force = "";
     if (item.local && !data.running && data.finished_log && state && !state.selected) state.selected = data.finished_log;
-    const force = item.local && prefer && state && !state.selected ? prefer : "";
+    if (active && state && item.job && item.job !== "idle" && item.job !== "尚未回報" && (item.logs || []).some(row => row.name === active)) {
+      if (state.follow !== active) {
+        state.follow = active;
+        state.selected = "";
+        state.shown = "";
+        state.at = 0;
+        state.stick = true;
+      }
+      force = active;
+    }
     paintPane(item.id, item.logs || [], force);
   });
   } catch (error) {
@@ -2192,6 +2237,7 @@ async function runJob(id, machine) {
   const url = "/api/run/" + encodeURIComponent(id) + (machine ? "?machine=" + encodeURIComponent(machine) : "");
   const response = await fetch(url, { method: "POST" });
   const data = await response.json();
+  if (note) note.textContent = response.ok ? "已送到新服務器，約 10 秒內開始" : (data.error || "無法啟動");
   if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
   refresh();
 }
