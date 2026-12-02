@@ -1,17 +1,16 @@
-# 6 台被收成一次 SSH
+# 進度改上下兩行，日誌加寬
 
-`Bad port '34456 34178 39404 38337 33496 31134'` 是 Windows PowerShell 5.1 把清單回傳的陣列又包了一層。腳本以為只有一台，於是把 6 個端口、6 把密鑰、6 個名稱都塞進同一個 `ssh -p` 和 `-i`。所以密鑰檔找不到，面板也沒重開。
+訓練流程目前這一步的「目前進度」和「下一步」改成上下兩行。
 
-`stop_panel_tunnels.ps1` 只停掉了公司電腦上的隧道（pid 29952）。遠端面板沒停到，因為 SSH 在送出前就失敗了。
+每台服務器改成：
 
-這次已改成每台各輸出一個物件。自動同步停在 SSH 檢查，還沒執行 `git pull`，所以公司電腦不會自己拿到修正。請在那個 watch 視窗按 Ctrl+C，然後手動：
+- 第一行左邊是 `ssh://10.155.175.163:端口 名稱`，右邊是「日誌」
+- 第二行左邊是殺死進程、重跑，右邊是上一則、日期、下一則、最新任務日誌、複製完整日誌
+- 日期以外的日誌按鈕改成圖標，滑過看得到文字
+- 下面左邊是 8 行 GPU，右邊是日誌內容
 
-```
-git pull
-.\watch_sync_to_linux.ps1
-.\open_panel_tunnel.ps1
-```
+GPU 名稱和利用率、顯存靠在一起。兩條百分比一樣長。日誌欄比 GPU 欄寬。
 
-瀏覽器仍是 `http://127.0.0.1:8765`。
+公司電腦同步後，重跑 `.\open_panel_tunnel.ps1` 才看得到。這只重開面板，不殺正在跑的轉譜和語義進程。瀏覽器仍是 `http://127.0.0.1:8765`。
 
-本次更新的文件：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panel_state.json`
+本次更新的文件：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

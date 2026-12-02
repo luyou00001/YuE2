@@ -1223,7 +1223,7 @@ PAGE = """<!DOCTYPE html>
   .mid .reply.md { max-height:none; flex:1 1 auto; min-height:0; }
   .pager, .copy-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
   select.timepick { appearance:none; border:0; background:#efeae2; color:var(--ink); border-radius:999px; padding:8px 14px; font:600 14px/1 sans-serif; max-width:280px; }
-  .step-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:10px; }
+  .step-split { display:flex; flex-direction:column; gap:12px; margin-top:10px; }
   .step-split > div { background:#f7f4ee; border-radius:12px; padding:12px; min-width:0; }
   .step-split .meter { margin:0 0 8px; font-weight:700; color:var(--ink); }
   .step-list { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
@@ -1234,7 +1234,8 @@ PAGE = """<!DOCTYPE html>
   #copy-note { margin:0; }
   @media (max-width: 900px) {
     .layout { grid-template-columns:1fr; height:auto; }
-    .server-row { grid-template-columns:1fr; }
+    .server-row { display:flex; flex-direction:column; align-items:stretch; }
+    .server-row .pager { flex-wrap:wrap; }
     .mid, .right { overflow:visible; height:auto; }
     .mid > details.block, .right > details.block { height:auto; overflow:visible; }
   }
@@ -1310,19 +1311,24 @@ PAGE = """<!DOCTYPE html>
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
   .server-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; display:flex; flex-direction:column; gap:14px; }
-  .server-row { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(220px, 0.8fr); gap:10px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
-  .host-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 6px; }
-  .host-title { font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .host-actions { display:flex; flex-wrap:wrap; gap:6px; }
+  .server-row { display:grid; grid-template-columns:minmax(0, 0.72fr) minmax(0, 1.45fr); column-gap:14px; row-gap:4px; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .host-title { grid-column:1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; }
+  .log-label { grid-column:2; grid-row:1; font-weight:700; }
+  .host-actions { grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
   .host-actions button { padding:6px 10px; font-size:13px; }
-  .gpu-line { display:grid; grid-template-columns:minmax(108px, 0.85fr) minmax(0, 1.3fr); column-gap:10px; row-gap:3px; align-items:center; padding:3px 0; }
+  .server-row > .pager { grid-column:2; grid-row:2; margin:0; flex-wrap:nowrap; min-width:0; }
+  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; }
+  .log-pane { grid-column:2; grid-row:3; align-self:stretch; min-width:0; display:flex; flex-direction:column; }
+  .icon-btn { width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .server-row .timepick { max-width:190px; padding:6px 10px; }
+  .gpu-line { display:grid; grid-template-columns:max-content minmax(0, 1fr); column-gap:6px; row-gap:2px; align-items:center; padding:1px 0; }
   .gpu-line strong { grid-column:1; grid-row:1 / span 2; font-size:12px; font-weight:650; line-height:1.25; }
-  .gpu-line .metric { display:grid; grid-template-columns:max-content minmax(48px, 1fr); gap:8px; align-items:center; min-width:0; }
+  .gpu-line .metric { grid-column:2; display:grid; grid-template-columns:11em minmax(64px, 1fr); column-gap:6px; align-items:center; min-width:0; }
   .gpu-line small { color:var(--muted); font-size:12px; white-space:nowrap; }
-  .gpu-line .bar { height:6px; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
+  .gpu-line .bar { height:6px; width:100%; background:#e4ddd2; border-radius:99px; overflow:hidden; margin:0; }
   .gpu-line .bar > div { height:100%; background:#0f6e56; }
   .gpu-line .bar.mem > div { background:#1d4e89; }
-  .server-row .log-pane pre { max-height:280px; min-height:160px; margin:0; }
+  .server-row .log-pane pre { flex:1 1 auto; height:272px; max-height:272px; min-height:0; margin:0; }
   .mid > details.block, .right > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
   .mid > details.block > summary, .right > details.block > summary { flex:none; }
   .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
@@ -1558,7 +1564,7 @@ function paintServers(data) {
     });
     board.dataset.ids = ids;
     board.innerHTML = machines.map(item =>
-      `<section class="server-row" data-host="${esc(item.id)}"><div class="server-gpu"><div class="host-head"><span class="host-title"></span><span class="host-actions"></span></div><div class="gpu-lines"></div></div><div class="log-pane" data-log-pane="${esc(item.id)}"><div class="pager"><button class="ghost log-prev" type="button">上一則</button><select class="timepick log-pick"></select><button class="ghost log-next" type="button">下一則</button><button class="ghost log-latest" type="button">最新任務日誌</button><button class="log-copy" type="button">複製完整日誌</button><span class="meter log-note"></span></div><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
+      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="log-label">日誌</span><span class="host-actions"></span><div class="pager"><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span></div><div class="gpu-lines"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
     ).join("");
   }
   machines.forEach(item => {
@@ -1579,8 +1585,7 @@ function paintServers(data) {
       lines.dataset.mark = gpuHtml;
       lines.innerHTML = gpuHtml;
     }
-    const pane = host.querySelector(".log-pane");
-    if (pane) pane.dataset.logLocal = item.local ? "1" : "";
+    host.dataset.logLocal = item.local ? "1" : "";
   });
 }
 function renderFlows(payload) {
@@ -1621,12 +1626,12 @@ function stateFor(kind) {
   return logState[kind];
 }
 function localLogKind() {
-  const pane = document.querySelector('.log-pane[data-log-local="1"]');
+  const pane = document.querySelector('.server-row[data-log-local="1"]');
   return pane ? pane.dataset.logPane : "";
 }
 function paneRoot(kind) {
   if (!kind) return null;
-  return document.querySelector('.log-pane[data-log-pane="' + kind + '"]');
+  return document.querySelector('.server-row[data-log-pane="' + kind + '"]');
 }
 function isTaskLog(row) {
   const name = row && row.name ? row.name : "";
@@ -1760,15 +1765,15 @@ async function copyFullLog(name, note) {
 const serverFold = document.querySelector('details[data-fold="gpu"]');
 if (serverFold) {
   serverFold.addEventListener("click", function (event) {
-    const pane = event.target.closest(".log-pane");
-    if (pane) {
-      const kind = pane.dataset.logPane;
+    const row = event.target.closest(".server-row");
+    if (row && event.target.closest(".pager, .log-pane")) {
+      const kind = row.dataset.logPane;
       if (event.target.closest(".log-prev")) stepPane(kind, -1);
       else if (event.target.closest(".log-next")) stepPane(kind, 1);
       else if (event.target.closest(".log-latest")) jumpLatest(kind);
       else if (event.target.closest(".log-copy")) {
         const state = stateFor(kind);
-        copyFullLog(state ? state.selected : "", pane.querySelector(".log-note"));
+        copyFullLog(state ? state.selected : "", row.querySelector(".log-note"));
       }
       return;
     }

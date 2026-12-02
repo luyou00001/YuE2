@@ -1,3 +1,9 @@
+### [2026-12-02 16:10] 進度改上下兩行，日誌加寬
+
+- **修改的文件**：`public/v100_panel.py`、`public/panel_state.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：目前進度和下一步改成上下排列。服務器第一行是位址和「日誌」，第二行左邊是快捷按鈕，右邊是圖標和日期。日誌欄加寬，GPU 名稱和兩條等長百分比靠攏。
+- **AI 備註**：同步後重跑 `.\open_panel_tunnel.ps1` 才看得到。這只重開面板，不殺轉譜和語義進程。
+
 ### [2026-12-02 15:13] 修正清單被收成一次 SSH
 
 - **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panel_state.json`

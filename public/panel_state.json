@@ -3,13 +3,12 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "updated": "2026-12-02 15:13",
+  "updated": "2026-12-02 16:10",
   "progress": [
-    "公司電腦的同步和開面板失敗，是因為 PowerShell 5.1 把 6 台收成一次 SSH。",
-    "清單讀取已改成一台一個物件。這次修正要在公司電腦手動 git pull，自動同步過不了 SSH 檢查。"
+    "訓練流程目前這一步的目前進度和下一步改成上下兩行。",
+    "每台服務器第一行是位址和日誌，第二行是快捷按鈕和圖標。日誌欄加寬，GPU 名稱和兩條一樣長的百分比靠攏。"
   ],
   "next": [
-    "在跑 watch 的視窗按 Ctrl+C，然後 git pull",
-    "再跑 .\\watch_sync_to_linux.ps1 和 .\\open_panel_tunnel.ps1"
+    "公司電腦同步後重跑 .\\open_panel_tunnel.ps1 才看得到新版面"
   ]
 }
