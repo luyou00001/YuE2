@@ -3541,6 +3541,38 @@ def running_detail(task_id):
     return lines[-1] if lines else ""
 
 
+def h200_pilot_view():
+    path = data_root() / "yue2_llm_pilot" / "progress.json"
+    try:
+        info = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "尚未開始", "100 首還沒開始。進度會寫在這張卡上。"
+    gpus = info.get("gpus") or {}
+    parts = []
+    for key in sorted(gpus, key=lambda item: int(item)):
+        row = gpus[key]
+        parts.append(f"GPU {key} {int(row.get('done') or 0)}/{int(row.get('total') or 0)}")
+    detail = str(info.get("note") or "")
+    if parts:
+        detail = (detail + " " + "，".join(parts)).strip()
+    stage = str(info.get("stage") or "準備中")
+    return stage, detail
+
+
+def append_h200_pilot(cards):
+    view = h200_pilot_view()
+    if view is None:
+        return
+    stage, detail = view
+    if stage in {"過擬合完成", "完成"}:
+        state = "done"
+    elif stage == "尚未開始":
+        state = "ready"
+    else:
+        state = "running"
+    cards.append(task_card(state, stage, "100 首語言模型過擬合", detail))
+
+
 def append_h200_demo(cards, visible):
     title = "H200 跑通推理、轉譜、語義"
     detail = JOBS["h200_demo"]["detail"]
@@ -3555,6 +3587,7 @@ def append_h200_demo(cards, visible):
 def pipeline_view():
     if standalone():
         cards, visible = [], []
+        append_h200_pilot(cards)
         append_h200_demo(cards, visible)
         return "".join(cards), visible
     running = observed_job()

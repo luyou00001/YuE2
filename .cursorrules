@@ -36,6 +36,19 @@
 venv、權重、輸出、下載的工具和面板日誌都只能放在 `/public/sun` 底下。
 如果 `/public/sun` 不存在或沒有寫入權限，立刻停下來，請使用者建立並把所有權交給目前這個帳號。不要改用 `/public` 裡的其他目錄。
 
+## 7. H200 顯卡調度（之後要留意）
+跑任務前先看 `gpus`。`✓ 可直接用` 和 `✓ 可搶占` 可以上；`✗ 不可用` 是同事的正式任務，不要碰。
+佔位進程 `gpu-idle-filler` 會在真正的 CUDA 任務起來後讓卡。批量數據準備用 `GPU_PRIO=spot`，忙時可以讓給同事。正式訓練直接跑，會受 P1 保護。
+指定卡用 `CUDA_VISIBLE_DEVICES`。目標卡上若已有同事的真任務，調度會直接報錯，不要硬撞。
+這次 100 首按使用者指定，直接使用 GPU 4、5、6、7。
+
+## 8. 訓練必須能在 V100 上跑（永遠遵守）
+後續大規模訓練在 V100。V100 不支援 bfloat16。
+新的訓練迴圈一律用 fp16 權重和 fp16 autocast，損失與優化器狀態用 fp32，並加 GradScaler。不要寫 `torch.bfloat16`，不要 `torch_dtype=torch.bfloat16`，不要 `autocast(..., dtype=torch.bfloat16)`。
+同一份腳本在 H200 上也用 fp16，搬去 V100 時不改 dtype。
+顯存按 V100 32GB 設計，不要按 H200 的 140GB。可訓練參數只放 LoRA 和語義碼嵌入行的優化器狀態，長序列打不進 32GB 時開 gradient checkpointing，並縮短序列。
+舊的探針腳本仍用 bfloat16，不要把它們當成這次訓練的範本。
+
 ## 6. 回答同步到面板（永遠遵守）
 每一輪給使用者的完整回答，都要追加到 `public/panel_replies.jsonl`，欄位是 `time` 和 `text`。同一份全文也寫進 `agent_instructions.md`。
 提交並推送到 `agent-auto-draft` 之後，V100 面板在代碼同步並重整後看得到。H200 面板讀同一份倉庫文件，重整後看得到。不要只把回答留在對話裡。
