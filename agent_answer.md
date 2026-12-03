@@ -1,3 +1,9 @@
+### [2026-12-03 09:44] 公開目錄只准 /public/sun
+
+- **修改的文件**：`.cursorrules`、`public/v100_panel.py`、`public/h200_demo.py`、`public/h200_server.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：規則寫明 `/public` 底下只能動 `/public/sun`。代碼裡的其他 `/public` 後備路徑已刪。誤放在別處的 venv 和權重已清掉，面板已停。
+- **AI 備註**：目前帳號沒有權限建立 `/public/sun`。請用有權限的帳號建立並把目錄交給 sun，之後才重新下載權重和開 venv。
+
 ### [2026-12-02 18:40] 複製完成、四台分批轉譜、H200 獨立面板
 
 - **修改的文件**：`public/v100_panel.py`、`public/suno12w_sheetsage.py`、`public/h200_demo.py`、`public/h200_server.json`、`public/panel_state.json`、`public/panel_flow.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -28,9 +28,6 @@ def data_root():
         return Path(chosen)
     if Path("/cache").is_dir():
         return Path("/cache")
-    for candidate in (Path("/public/sun"), Path("/public/liubo/sun")):
-        if candidate.is_dir():
-            return candidate
     return Path("/public/sun")
 
 

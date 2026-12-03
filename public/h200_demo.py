@@ -16,9 +16,6 @@ def choose_data():
     chosen = os.environ.get("YUE2_DATA", "").strip()
     if chosen:
         return Path(chosen)
-    for candidate in (Path("/public/sun"), Path("/public/liubo/sun")):
-        if candidate.is_dir():
-            return candidate
     return Path("/public/sun")
 
 
@@ -71,7 +68,7 @@ def generate():
         return audio
     if OUT.exists():
         shutil.rmtree(OUT)
-    OUT.mkdir(parents=True, exist_ok=True)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
     env["PYTHONUNBUFFERED"] = "1"
@@ -110,7 +107,7 @@ def to_mp3(audio):
 
 
 def transcribe(audio):
-    target = OUT / "score.abc"
+    target = OUT / "sheetsage.abc"
     if target.is_file() and target.stat().st_size > 0:
         step(f"transcribe_skip {target}")
         return target
@@ -140,8 +137,8 @@ def transcribe(audio):
 
 
 def semantic(audio):
-    codes_path = OUT / "semantic.npy"
-    latent_path = OUT / "latent.npy"
+    codes_path = OUT / "semantic_v9.npy"
+    latent_path = OUT / "latent_v9.npy"
     if codes_path.is_file() and latent_path.is_file():
         step("semantic_skip")
         return
@@ -192,7 +189,11 @@ def semantic(audio):
 
 
 def main():
+    os.environ["HF_HUB_OFFLINE"] = "0"
+    os.environ["TRANSFORMERS_OFFLINE"] = "0"
     os.environ.setdefault("HF_HOME", str(DATA / "hf-home"))
+    ffmpeg_bin = str(DATA / "bin")
+    os.environ["PATH"] = ffmpeg_bin + os.pathsep + os.environ.get("PATH", "")
     download()
     audio = generate()
     to_mp3(audio)
