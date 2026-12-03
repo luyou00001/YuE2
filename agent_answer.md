@@ -1,3 +1,9 @@
+### [2026-12-03 12:16] H200 用 Muse jsonl 在 GPU 4 跑通一首
+
+- **修改的文件**：無。數據在 `/public/sun/muse/`。
+- **核心邏輯**：train 分中英兩份 jsonl，音頻在 tar 裡，沒有 ABC。GPU 4 上對 `suno_en_000941` track 0 轉出 ABC 和 7372 幀 v9 碼。
+- **AI 備註**：英文第一包已在 `/public/sun/muse/tars`。指定卡用 `CUDA_VISIBLE_DEVICES=4`。
+
 ### [2026-12-03 12:02] 列出 H200 試點、V100 批量和歌詞抽樣
 
 - **修改的文件**：無。
