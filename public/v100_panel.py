@@ -623,6 +623,7 @@ def status_payload():
             "sheetsage_note": sheetsage_note(),
             "retrain_requests": retrain_request_view(),
             "retrain_note": "",
+            "h200_run": h200_run_view() if standalone() else None,
             "copy_requests": copy_request_view(),
             "copy_note": copy_note(),
             "finished_job": None if running else finished_id,
@@ -2347,6 +2348,23 @@ function paintSemantic(info) {
 function paintRetrain(info) {
   paintMeter("retrain-bar", info, "推理");
 }
+function paintH200(info) {
+  const box = document.getElementById("h200-monitor");
+  if (!box || !info) return;
+  const mark = JSON.stringify(info);
+  if (box.dataset.mark === mark) return;
+  box.dataset.mark = mark;
+  const pct = info.gen_total ? Math.max(0, Math.min(100, (info.gen_done || 0) * 100 / info.gen_total)) : 0;
+  const fails = (info.failures || []).map(row => "<li><code>" + esc(row.song || "") + "</code> " + esc(row.error || "") + "</li>").join("");
+  box.innerHTML = "<p class='meter'>階段 " + esc(info.stage || "") + "　GPU " + esc(info.gpus || "") + "</p>"
+    + "<p class='meter'>生成 " + (info.gen_done || 0) + " / " + (info.gen_total || 0) + "，失敗 " + (info.gen_failed || 0) + "</p>"
+    + "<div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>"
+    + "<p>" + esc(info.gen_note || "") + "</p>"
+    + (fails ? "<ul class='step-list'>" + fails + "</ul>" : "<p class='meter'>目前沒有失敗記錄。</p>")
+    + "<p class='meter'>訓練</p><p>" + esc(info.train_note || "") + "</p>"
+    + "<p class='meter'>TensorBoard</p><p><code>" + esc(info.tb_dir || "") + "</code></p><p>" + esc(info.tb_note || "") + "</p>"
+    + "<p class='meter'>時延</p><p>" + esc(info.latency || "") + "</p>";
+}
 let lastStatus = null;
 function paintServers(data) {
   const board = document.getElementById("servers");
@@ -2780,6 +2798,7 @@ function applyStatus(data) {
   paintSheetsage(data.sheetsage);
   paintSemantic(data.semantic);
   paintRetrain(data.retrain);
+  paintH200(data.h200_run);
   lastStatus = data;
   paintServers(data);
   const board = document.getElementById("task-board");
@@ -3602,10 +3621,6 @@ def page_html():
         "__PLAYERS__": render_players(data.get("artifacts") or []),
         "__QUESTION_INTRO__": html.escape((data.get("questions") or {}).get("intro") or ""),
         "__QUESTIONS__": render_questions(data.get("questions") or {}),
-        "__FLOWS__": render_flows(
-            data.get("flow") or {},
-            (data.get("narrative") or {}).get("progress") or [],
-        ),
         "__HEADFULL__": html.escape(data.get("head_full") or ""),
         "__JOBS__": render_jobs(pipeline_view()[1]),
         "__JOBS_ATTR__": "open" if pipeline_view()[1] else "hidden",
@@ -3618,9 +3633,13 @@ def page_html():
         "__FILECOUNT__": html.escape(data.get("tree_count") or ""),
         "__COPYLOG__": "" if data.get("show_copy_log") else "hidden",
         "__TASKS__": pipeline_view()[0],
-        "__OPTIONAL__": optional_blocks(data),
+        "__OPTIONAL__": "" if standalone() else optional_blocks(data),
         "__BRAND__": "YuE2 H200" if standalone() else "YuE2 V100",
-        "__H200__": "" if standalone() else render_h200_card(),
+        "__H200__": render_h200_monitor() if standalone() else render_h200_card(),
+        "__FLOWS__": "" if standalone() else render_flows(
+            data.get("flow") or {},
+            (data.get("narrative") or {}).get("progress") or [],
+        ),
     }
     page = PAGE
     for key, value in pieces.items():
@@ -3752,19 +3771,82 @@ def h200_pilot_view():
     return stage, detail
 
 
-def append_h200_pilot(cards):
-    view = h200_pilot_view()
-    if view is None:
-        return
-    stage, detail = view
-    if stage in {"過擬合完成", "完成"}:
+def h200_workers_alive():
+    logs = data_root() / "yue2_llm_valid" / "logs"
+    if not logs.is_dir():
+        return False
+    for pid_path in logs.glob("*.pid"):
+        try:
+            os.kill(int(pid_path.read_text(encoding="utf-8").strip()), 0)
+        except (OSError, ValueError):
+            continue
+        return True
+    return False
+
+
+def h200_run_view():
+    root = data_root() / "yue2_llm_valid"
+    try:
+        progress = json.loads((root / "progress.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        progress = {}
+    failures = []
+    try:
+        lines = (root / "failures.tsv").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = []
+    for line in lines[-8:]:
+        song, _, error = line.partition("\t")
+        if song:
+            failures.append({"song": song, "error": error[:180]})
+    stage = str(progress.get("stage") or "等待確認")
+    alive = h200_workers_alive()
+    if not alive and stage not in {"驗證完成", "完成", "過擬合完成"}:
+        stage = "等待確認"
+    tb_dir = root / "tb"
+    try:
+        tb_note = (root / "tb_latest.json").read_text(encoding="utf-8")
+    except OSError:
+        tb_note = "尚未寫入。正式開跑後這裡會顯示 loss、留出損失和每步秒數。"
+    return {
+        "stage": stage,
+        "gpus": "0、1、2、3",
+        "gen_done": int(progress.get("done") or 0),
+        "gen_total": int(progress.get("total") or 2064),
+        "gen_failed": int(progress.get("failed") or 0) or len(lines),
+        "gen_note": (
+            str(progress.get("note") or "")
+            if alive else
+            "正式生成還沒開始。GPU 0-3 會做 2000 首訓練和 64 首留出。"
+            + (f" 上次中斷前寫出 {int(progress.get('done') or 0)} 首。" if int(progress.get("done") or 0) else "")
+        ),
+        "failures": failures,
+        "train_note": str(progress.get("train_note") or "訓練還沒開始。"),
+        "tb_dir": str(tb_dir),
+        "tb_note": tb_note,
+        "latency": str(progress.get("latency") or "生成與訓練的牆鐘時間還沒有。"),
+        "task_line": "GPU 0-3。2000 首訓練、64 首留出。介面先給你看，確認後才開始。",
+    }
+
+
+def render_h200_monitor():
+    return (
+        '<details class="block" open data-fold="h200-run"><summary>H200 2000 首驗證</summary>'
+        '<div id="h200-monitor"><p class="meter">正在讀取這一輪的生成、失敗、訓練和時延。</p></div>'
+        "</details>"
+    )
+
+
+def append_h200_valid(cards):
+    info = h200_run_view()
+    stage = info["stage"]
+    if stage in {"過擬合完成", "完成", "驗證完成"}:
         state = "done"
-    elif stage == "尚未開始":
+    elif stage == "等待確認":
         state = "ready"
     else:
         state = "running"
-    title = "2000 首語言模型驗證" if (data_root() / "yue2_llm_valid" / "progress.json").is_file() else "100 首語言模型過擬合"
-    cards.append(task_card(state, stage, title, detail))
+    cards.append(task_card(state, stage, "2000 首語言模型驗證", info["task_line"] + " " + info["gen_note"]))
 
 
 def append_h200_demo(cards, visible):
@@ -3780,10 +3862,9 @@ def append_h200_demo(cards, visible):
 
 def pipeline_view():
     if standalone():
-        cards, visible = [], []
-        append_h200_pilot(cards)
-        append_h200_demo(cards, visible)
-        return "".join(cards), visible
+        cards = []
+        append_h200_valid(cards)
+        return "".join(cards), []
     running = observed_job()
     cards = []
     visible = []
