@@ -25,14 +25,13 @@ from suno12w_sheetsage import cuda_env, gpu_count
 from suno12w_v9_one import lyrics_from_sections, style_text
 
 OUT = Path("/cache/yue2_retrain")
-SONGS = OUT / "songs"
-DONE = OUT / "done"
 FAILURES = OUT / "failures.tsv"
 MODEL = "/cache/yue2_files/YuE2-3B"
 VAE = "/cache/yue2_files/YuE2-Vae"
 OBS_ROOT = "s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain"
 TOTAL = 50000
 PER_MACHINE = 10000
+KINDS = ("audio", "prompt", "abc", "token", "latent", "meta")
 
 
 def step(text):
@@ -139,6 +138,30 @@ def song_id(row):
     return f"{row['song_id']}_0"
 
 
+def batch_rel(global_index):
+    top = (global_index // 10000) * 10000
+    sub = (global_index // 100) * 100
+    return Path(f"batch_{top:05d}") / f"batch_{sub:05d}"
+
+
+def clear_machine(machine):
+    import shutil
+    batch_name = f"batch_{machine * PER_MACHINE:05d}"
+    for kind in KINDS:
+        folder = OUT / kind / batch_name
+        if folder.exists():
+            shutil.rmtree(folder)
+    for legacy in (OUT / "songs", OUT / "done", OUT / "work"):
+        if legacy.exists():
+            shutil.rmtree(legacy)
+    if FAILURES.exists():
+        FAILURES.unlink()
+    prompt = prompt_path(machine)
+    if prompt.exists():
+        prompt.unlink()
+    step(f"cleared machine={machine} batch={batch_name}")
+
+
 def seed_for(ident):
     digest = hashlib.sha256(ident.encode("utf-8")).digest()
     return int.from_bytes(digest[:8], "little") % (2**31)
@@ -156,23 +179,46 @@ def obs_exists(mox, uri):
     return False
 
 
-def upload_tree(folder, ident):
-    import moxing as mox
-    mapping = {
-        folder / "audio.mp3": f"{OBS_ROOT}/audio/{ident}.mp3",
-        folder / "audio.flac": f"{OBS_ROOT}/audio/{ident}.flac",
-        folder / "request.json": f"{OBS_ROOT}/prompt/{ident}.json",
-        folder / "score.abc": f"{OBS_ROOT}/abc/{ident}.abc",
-        folder / "semantic.npy": f"{OBS_ROOT}/token/{ident}.semantic.npy",
-        folder / "abc_tokens.npy": f"{OBS_ROOT}/token/{ident}.abc_tokens.npy",
-        folder / "prefix.npy": f"{OBS_ROOT}/token/{ident}.prefix.npy",
-        folder / "latent.npy": f"{OBS_ROOT}/latent/{ident}.npy",
-        folder / "result.json": f"{OBS_ROOT}/meta/{ident}.result.json",
+def placed_files(ident, rel):
+    return {
+        OUT / "audio" / rel / f"{ident}.mp3": f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.mp3",
+        OUT / "audio" / rel / f"{ident}.flac": f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.flac",
+        OUT / "prompt" / rel / f"{ident}.json": f"{OBS_ROOT}/prompt/{rel.as_posix()}/{ident}.json",
+        OUT / "abc" / rel / f"{ident}.abc": f"{OBS_ROOT}/abc/{rel.as_posix()}/{ident}.abc",
+        OUT / "token" / rel / f"{ident}.semantic.npy": f"{OBS_ROOT}/token/{rel.as_posix()}/{ident}.semantic.npy",
+        OUT / "token" / rel / f"{ident}.abc_tokens.npy": f"{OBS_ROOT}/token/{rel.as_posix()}/{ident}.abc_tokens.npy",
+        OUT / "token" / rel / f"{ident}.prefix.npy": f"{OBS_ROOT}/token/{rel.as_posix()}/{ident}.prefix.npy",
+        OUT / "latent" / rel / f"{ident}.npy": f"{OBS_ROOT}/latent/{rel.as_posix()}/{ident}.npy",
+        OUT / "meta" / rel / f"{ident}.result.json": f"{OBS_ROOT}/meta/{rel.as_posix()}/{ident}.result.json",
     }
-    for path, uri in mapping.items():
+
+
+def distribute(work, ident, rel):
+    mapping = {
+        "audio.mp3": OUT / "audio" / rel / f"{ident}.mp3",
+        "audio.flac": OUT / "audio" / rel / f"{ident}.flac",
+        "request.json": OUT / "prompt" / rel / f"{ident}.json",
+        "score.abc": OUT / "abc" / rel / f"{ident}.abc",
+        "semantic.npy": OUT / "token" / rel / f"{ident}.semantic.npy",
+        "abc_tokens.npy": OUT / "token" / rel / f"{ident}.abc_tokens.npy",
+        "prefix.npy": OUT / "token" / rel / f"{ident}.prefix.npy",
+        "latent.npy": OUT / "latent" / rel / f"{ident}.npy",
+        "result.json": OUT / "meta" / rel / f"{ident}.result.json",
+    }
+    for name, dest in mapping.items():
+        source = work / name
+        if source.is_file() and source.stat().st_size > 0:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            source.replace(dest)
+
+
+def upload_placed(ident, rel):
+    import moxing as mox
+    for path, uri in placed_files(ident, rel).items():
         if path.is_file() and path.stat().st_size > 0:
             mox.file.copy(str(path), uri)
-    return obs_exists(mox, f"{OBS_ROOT}/audio/{ident}.mp3") or obs_exists(mox, f"{OBS_ROOT}/audio/{ident}.flac")
+    return obs_exists(mox, f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.mp3") or obs_exists(
+        mox, f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.flac")
 
 
 def record_failure(ident, message):
@@ -188,29 +234,24 @@ def generate_shard(worker, workers, machine, machines):
     from yue2.pipeline import YuE2Pipeline
 
     rows = shard_rows(machine, machines)
-    rows = [row for index, row in enumerate(rows) if index % workers == worker]
-    step(f"worker_start worker={worker} songs={len(rows)} machine={machine}")
+    assigned = [(index, row) for index, row in enumerate(rows) if index % workers == worker]
+    step(f"worker_start worker={worker} songs={len(assigned)} machine={machine}")
     pipe = YuE2Pipeline.from_pretrained(
         MODEL, vae=VAE, local_files_only=True, device="cuda",
         memory_budget_gib=30, backend="torch-eager", progress=False)
     done = 0
     failed = 0
-    for row in rows:
+    for local_index, row in assigned:
         ident = song_id(row)
-        marker = DONE / f"{ident}.ok"
+        rel = batch_rel(machine * PER_MACHINE + local_index)
+        marker = OUT / "audio" / rel / f"{ident}.ok"
         if marker.is_file():
             done += 1
             continue
-        folder = SONGS / ident
+        folder = OUT / "work" / ident
         try:
-            import moxing as mox
-            if obs_exists(mox, f"{OBS_ROOT}/audio/{ident}.mp3") or obs_exists(mox, f"{OBS_ROOT}/audio/{ident}.flac"):
-                marker.parent.mkdir(parents=True, exist_ok=True)
-                marker.write_text("obs\n", encoding="utf-8")
-                done += 1
-                continue
+            import shutil
             if folder.exists():
-                import shutil
                 shutil.rmtree(folder)
             folder.mkdir(parents=True, exist_ok=True)
             result = pipe(
@@ -221,12 +262,14 @@ def generate_shard(worker, workers, machine, machines):
                 seed=seed_for(ident),
             )
             result.save_artifacts(folder)
-            if not upload_tree(folder, ident):
+            distribute(folder, ident, rel)
+            shutil.rmtree(folder, ignore_errors=True)
+            if not upload_placed(ident, rel):
                 raise RuntimeError("upload did not leave an audio object")
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text("ok\n", encoding="utf-8")
             done += 1
-            step(f"done={done} fail={failed} song={ident} seconds={result.timing.get('e2e_seconds')}")
+            step(f"done={done} fail={failed} song={ident} dir={rel.as_posix()} seconds={result.timing.get('e2e_seconds')}")
         except Exception as exc:
             failed += 1
             record_failure(ident, f"{type(exc).__name__}: {exc}")
@@ -235,12 +278,14 @@ def generate_shard(worker, workers, machine, machines):
     return failed
 
 
-def launch(machine, machines, gpus):
+def launch(machine, machines, gpus, fresh=False):
     if not 0 <= machine < machines:
         raise SystemExit(f"machine {machine} is outside 0..{machines - 1}")
     OUT.mkdir(parents=True, exist_ok=True)
-    DONE.mkdir(parents=True, exist_ok=True)
-    (OUT / "shard.txt").write_text(f"{machine}/{machines}\n", encoding="utf-8")
+    batch_name = f"batch_{machine * PER_MACHINE:05d}"
+    if fresh:
+        clear_machine(machine)
+    (OUT / "shard.txt").write_text(f"{machine}/{machines} {batch_name}\n", encoding="utf-8")
     write_shard(machine, machines)
     step(f"retrain_start gpus={gpus} machine={machine} machines={machines}")
     processes = []
@@ -269,12 +314,13 @@ def main():
     parser.add_argument("--machine", type=int, default=0)
     parser.add_argument("--machines", type=int, default=5)
     parser.add_argument("--gpus", type=int, default=0)
+    parser.add_argument("--fresh", action="store_true")
     args = parser.parse_args()
     gpus = args.gpus or min(8, gpu_count())
     if args.worker >= 0:
         generate_shard(args.worker, args.workers or gpus, args.machine, args.machines)
         return
-    launch(args.machine, args.machines, gpus)
+    launch(args.machine, args.machines, gpus, fresh=args.fresh)
 
 
 if __name__ == "__main__":

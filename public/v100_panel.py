@@ -116,7 +116,7 @@ JOBS = {
     },
     "retrain_50k": {
         "title": "五台批量推理 5 萬首",
-        "detail": "除了 34456，其餘五台各生成 1 萬首。每張 V100 一個行程，顯存預算 30GB。結果留在 /cache/yue2_retrain，並分資料夾上傳到 yue2_retrain。34456 的轉譜不停。",
+        "detail": "除了 34456，其餘五台各生成 1 萬首，分別寫入 batch_00000、batch_10000、batch_20000、batch_30000、batch_40000。重跑會先刪掉該台舊目錄。34456 的轉譜不停。",
         "script": "yue2_retrain.py",
     },
     "h200_demo": {
@@ -932,7 +932,7 @@ def sheetsage_progress():
 
 
 def retrain_progress():
-    folder = Path("/cache/yue2_retrain/done")
+    folder = Path("/cache/yue2_retrain/audio")
     now = time.time()
     if now - RETRAIN_PROGRESS["at"] < 15 and RETRAIN_PROGRESS["total"]:
         return {key: RETRAIN_PROGRESS.get(key, 0) for key in ("done", "total", "failed", "eta", "oldest", "newest")}
@@ -1525,7 +1525,8 @@ def apply_remote_command():
         if "34456" not in mid:
             shard = int(payload.get("shard") or 0)
             shards = int(payload.get("shards") or 5)
-            apply_retrain_local(action, shard, shards)
+            fresh = bool(payload.get("fresh")) or action == "rerun"
+            apply_retrain_local(action, shard, shards, fresh)
     elif job == "semantic_12w":
         if not sheetsage_pids() and "34456" not in mid:
             shard = int(payload.get("shard") or 0)
@@ -1804,7 +1805,7 @@ def stop_retrain_local():
     return stop_job()
 
 
-def start_retrain_local(shard, shards):
+def start_retrain_local(shard, shards, fresh=False):
     if "34456" in machine_id():
         return 409, {"error": "34456 繼續轉譜，不在這台生成"}
     if observed_job() in ("sheetsage_12w", "semantic_12w"):
@@ -1823,18 +1824,19 @@ def start_retrain_local(shard, shards):
         CURRENT["exit"] = None
     threading.Thread(
         target=run_job,
-        args=("retrain_50k", log_name, ["--machine", str(shard), "--machines", str(shards)]),
+        args=("retrain_50k", log_name, ["--machine", str(shard), "--machines", str(shards)] + (["--fresh"] if fresh else [])),
         daemon=True,
     ).start()
     return 202, {"started": "retrain_50k", "log": log_name, "shard": f"{shard}/{shards}"}
 
 
-def apply_retrain_local(action, shard, shards):
+def apply_retrain_local(action, shard, shards, fresh=False):
     if action == "stop":
         return stop_retrain_local()
     if action == "rerun":
         stop_retrain_local()
-    return start_retrain_local(shard, shards)
+        fresh = True
+    return start_retrain_local(shard, shards, fresh=fresh)
 
 
 def route_retrain(action, machine=""):
@@ -1852,8 +1854,11 @@ def route_retrain(action, machine=""):
         if row["id"] == own:
             code, _payload = apply_retrain_local(action, index, shards)
         else:
+            extra = {"shard": index, "shards": shards}
+            if action == "rerun":
+                extra["fresh"] = True
             code, _payload = send_remote_command(
-                action, "retrain_50k", row["id"], {"shard": index, "shards": shards})
+                action, "retrain_50k", row["id"], extra)
         if code >= 400:
             failed.append(row["name"])
         else:
