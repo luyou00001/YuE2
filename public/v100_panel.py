@@ -2348,22 +2348,20 @@ function paintSemantic(info) {
 function paintRetrain(info) {
   paintMeter("retrain-bar", info, "推理");
 }
+function h200Bar(text, pct) {
+  const width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1);
+  return "<p class='meter'>" + esc(text || "") + "</p><div class='bar'><span style='width:" + width + "%'></span></div>";
+}
 function paintH200(info) {
   const box = document.getElementById("h200-monitor");
   if (!box || !info) return;
   const mark = JSON.stringify(info);
   if (box.dataset.mark === mark) return;
   box.dataset.mark = mark;
-  const pct = info.gen_total ? Math.max(0, Math.min(100, (info.gen_done || 0) * 100 / info.gen_total)) : 0;
-  const fails = (info.failures || []).map(row => "<li><code>" + esc(row.song || "") + "</code> " + esc(row.error || "") + "</li>").join("");
   box.innerHTML = "<p class='meter'>階段 " + esc(info.stage || "") + "　GPU " + esc(info.gpus || "") + "</p>"
-    + "<p class='meter'>生成 " + (info.gen_done || 0) + " / " + (info.gen_total || 0) + "，失敗 " + (info.gen_failed || 0) + "</p>"
-    + "<div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>"
-    + "<p>" + esc(info.gen_note || "") + "</p>"
-    + (fails ? "<ul class='step-list'>" + fails + "</ul>" : "<p class='meter'>目前沒有失敗記錄。</p>")
-    + "<p class='meter'>訓練</p><p>" + esc(info.train_note || "") + "</p>"
-    + "<p class='meter'>TensorBoard</p><p><code>" + esc(info.tb_dir || "") + "</code></p><p>" + esc(info.tb_note || "") + "</p>"
-    + "<p class='meter'>時延</p><p>" + esc(info.latency || "") + "</p>";
+    + h200Bar(info.gen_text, info.gen_pct)
+    + h200Bar(info.train_text, info.train_pct)
+    + "<p class='meter'>TensorBoard</p><p><code>" + esc(info.tb_dir || "") + "</code></p><p>" + esc(info.tb_note || "") + "</p>";
 }
 let lastStatus = null;
 function paintServers(data) {
@@ -3784,25 +3782,67 @@ def h200_workers_alive():
     return False
 
 
+def format_span(seconds):
+    seconds = int(max(0, round(seconds)))
+    days, rem = divmod(seconds, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes, secs = divmod(rem, 60)
+    if days:
+        return f"{days} 天 {hours} 小時"
+    if hours:
+        return f"{hours} 小時 {minutes} 分"
+    if minutes:
+        return f"{minutes} 分 {secs} 秒"
+    return f"{secs} 秒"
+
+
 def h200_run_view():
     root = data_root() / "yue2_llm_valid"
     try:
         progress = json.loads((root / "progress.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         progress = {}
-    failures = []
-    try:
-        lines = (root / "failures.tsv").read_text(encoding="utf-8", errors="replace").splitlines()
-    except OSError:
-        lines = []
-    for line in lines[-8:]:
-        song, _, error = line.partition("\t")
-        if song:
-            failures.append({"song": song, "error": error[:180]})
     stage = str(progress.get("stage") or "等待確認")
     alive = h200_workers_alive()
     if not alive and stage not in {"驗證完成", "完成", "過擬合完成"}:
         stage = "等待確認"
+    done = int(progress.get("done") or 0)
+    total = int(progress.get("total") or 2064)
+    gen_pct = (done * 100 / total) if total else 0
+    started = float(progress.get("gen_started") or 0)
+    elapsed = max(0.0, time.time() - started) if started else 0.0
+    if done >= 1 and elapsed > 0 and total > done and stage == "轉譜與 v9":
+        remain = elapsed / done * (total - done)
+        gen_text = (
+            f"生成 {done} / {total}（{gen_pct:.1f}%）　已跑 {format_span(elapsed)}　剩餘約 {format_span(remain)}"
+        )
+    elif done >= total > 0 or stage in {"驗證訓練", "過擬合完成", "驗證完成", "完成"}:
+        gen_text = f"生成 {done} / {total}（100%）　用時 {format_span(elapsed)}" if elapsed else f"生成 {done} / {total}（100%）"
+        gen_pct = 100
+    else:
+        gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　時延估算中"
+    train_note = str(progress.get("train_note") or "")
+    train_songs = max(total - 64, 0)
+    forecast_steps = max(1, -(-train_songs // 8) * 2)
+    forecast = forecast_steps * 0.55 + (train_songs + 64) * 0.06
+    found = re.search(r"第 (\d+)/(\d+) 步.*每步 ([0-9.]+) 秒", train_note)
+    if found:
+        step_no = int(found.group(1))
+        step_total = int(found.group(2))
+        per_step = float(found.group(3))
+        train_pct = step_no * 100 / step_total if step_total else 0
+        ran = step_no * per_step
+        left = max(0, step_total - step_no) * per_step
+        train_text = (
+            f"訓練 {step_no} / {step_total} 步（{train_pct:.1f}%）　已跑 {format_span(ran)}　剩餘約 {format_span(left)}"
+        )
+    elif stage in {"過擬合完成", "驗證完成", "完成"}:
+        spent = float(progress.get("train_seconds") or 0)
+        train_pct = 100
+        train_text = f"訓練完成　用時 {format_span(spent)}" if spent else "訓練完成"
+    else:
+        train_pct = 0
+        train_text = f"訓練 0 / {forecast_steps} 步（0%）　預計約 {format_span(forecast)}，生成結束後自動開始"
     tb_dir = root / "tb"
     try:
         tb_note = (root / "tb_latest.json").read_text(encoding="utf-8")
@@ -3811,21 +3851,13 @@ def h200_run_view():
     return {
         "stage": stage,
         "gpus": "0、1、2、3",
-        "gen_done": int(progress.get("done") or 0),
-        "gen_total": int(progress.get("total") or 2064),
-        "gen_failed": int(progress.get("failed") or 0) or len(lines),
-        "gen_note": (
-            str(progress.get("note") or "")
-            if alive else
-            "正式生成還沒開始。GPU 0-3 會做 2000 首訓練和 64 首留出。"
-            + (f" 上次中斷前寫出 {int(progress.get('done') or 0)} 首。" if int(progress.get("done") or 0) else "")
-        ),
-        "failures": failures,
-        "train_note": str(progress.get("train_note") or "訓練還沒開始。"),
+        "gen_text": gen_text,
+        "gen_pct": round(gen_pct, 1),
+        "train_text": train_text,
+        "train_pct": round(train_pct, 1),
         "tb_dir": str(tb_dir),
         "tb_note": tb_note,
-        "latency": str(progress.get("latency") or "生成與訓練的牆鐘時間還沒有。"),
-        "task_line": "GPU 0-3。2000 首訓練、64 首留出。" if alive else "GPU 0-3。2000 首訓練、64 首留出。確認後才開始。",
+        "task_line": gen_text,
     }
 
 
@@ -3846,7 +3878,7 @@ def append_h200_valid(cards):
         state = "ready"
     else:
         state = "running"
-    cards.append(task_card(state, stage, "2000 首語言模型驗證", info["task_line"] + " " + info["gen_note"]))
+    cards.append(task_card(state, stage, "2000 首語言模型驗證", info["gen_text"] + "。" + info["train_text"]))
 
 
 def append_h200_demo(cards, visible):
