@@ -1,3 +1,9 @@
+### [2026-12-03 17:32] 三張卡沒起來的原因
+
+- **修改的文件**：public/yue2_retrain.py
+- **核心邏輯**：八個行程同時讀還沒寫完的 jsonl，開頭變成 0x83，UTF-8 失敗。改成主行程先寫好分片。
+- **AI 備註**：34178 的 GPU 6、7 和 31134 的 GPU 6 死在載入模型之前。同步後再重啟。
+
 ### [2026-12-03 17:20] V100 五萬首推理按鈕
 
 - **修改的文件**：public/v100_panel.py、public/yue2_retrain.py、public/panel_flow.json、public/panel_state.json、.cursorrules、public/h200_llm_prep.py、public/h200_llm_overfit.py

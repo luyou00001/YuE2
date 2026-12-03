@@ -8,6 +8,7 @@ copied to separate OBS folders.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -21,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "public"))
 
 from suno12w_sheetsage import cuda_env, gpu_count
-from suno12w_v9_one import ensure_jsonl, lyrics_from_sections, style_text
+from suno12w_v9_one import lyrics_from_sections, style_text
 
 OUT = Path("/cache/yue2_retrain")
 SONGS = OUT / "songs"
@@ -42,9 +43,29 @@ def lyric_chars(sections):
     return sum(len(str(sec.get("text") or "").strip()) for sec in sections or [])
 
 
+def usable_jsonl():
+    """One locked reader. A half-written copy starts with a binary byte and breaks UTF-8."""
+    from suno12w_v9_one import INDEX_DIR, LOCAL_TREE, OBS, obs_copy
+    OUT.mkdir(parents=True, exist_ok=True)
+    candidates = [INDEX_DIR / "suno_12w.jsonl", LOCAL_TREE / "suno_12w.jsonl"]
+    with (OUT / "jsonl.lock").open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        for path in candidates:
+            if path.is_file() and path.stat().st_size > 0 and path.read_bytes()[:1] == b"{":
+                return path
+        target = candidates[0]
+        if target.exists():
+            target.unlink()
+        step("jsonl_recopy")
+        obs_copy(f"{OBS}/suno_12w.jsonl", target)
+        if target.read_bytes()[:1] != b"{":
+            raise SystemExit(f"jsonl is not text after copy: {target}")
+        return target
+
+
 def choose_rows():
     buckets = defaultdict(list)
-    with ensure_jsonl().open(encoding="utf-8") as handle:
+    with usable_jsonl().open(encoding="utf-8") as handle:
         for line in handle:
             row = json.loads(line)
             if int(row.get("track_index", -1)) != 0:
@@ -74,13 +95,44 @@ def choose_rows():
     return chosen
 
 
-def shard_rows(machine, machines):
+def prompt_path(machine):
+    return OUT / f"prompts_{machine}.jsonl"
+
+
+def write_shard(machine, machines):
+    path = prompt_path(machine)
+    if path.is_file() and sum(1 for line in path.open(encoding="utf-8") if line.strip()) == PER_MACHINE:
+        return path
     rows = choose_rows()
     start = machine * PER_MACHINE
     stop = start + PER_MACHINE
     if machines * PER_MACHINE != TOTAL or stop > len(rows):
         raise SystemExit(f"bad shard {machine}/{machines}")
-    return rows[start:stop]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8") as handle:
+        for row in rows[start:stop]:
+            handle.write(json.dumps({
+                "song_id": row["song_id"],
+                "style": row["style"],
+                "sections": row["sections"],
+            }, ensure_ascii=False) + "\n")
+    tmp.replace(path)
+    return path
+
+
+def shard_rows(machine, machines):
+    path = prompt_path(machine)
+    if not path.is_file():
+        write_shard(machine, machines)
+    rows = []
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if line.strip():
+                rows.append(json.loads(line))
+    if len(rows) != PER_MACHINE:
+        raise SystemExit(f"shard {path} has {len(rows)} rows")
+    return rows
 
 
 def song_id(row):
@@ -189,6 +241,7 @@ def launch(machine, machines, gpus):
     OUT.mkdir(parents=True, exist_ok=True)
     DONE.mkdir(parents=True, exist_ok=True)
     (OUT / "shard.txt").write_text(f"{machine}/{machines}\n", encoding="utf-8")
+    write_shard(machine, machines)
     step(f"retrain_start gpus={gpus} machine={machine} machines={machines}")
     processes = []
     for worker in range(gpus):
