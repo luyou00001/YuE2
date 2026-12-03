@@ -1,3 +1,9 @@
+### [2026-12-03 10:30] 回答同步到兩個面板
+
+- **修改的文件**：`.cursorrules`、`public/v100_panel.py`、`public/panel_replies.jsonl`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：每輪完整回答追加到 `panel_replies.jsonl`。兩個面板都讀這份，狀態輪詢會把新的一則放進回答選單。
+- **AI 備註**：激活環境是 `source /public/sun/venv/bin/activate`。外網 8765 不通，用 SSH 把 H200 的 8765 轉到公司電腦的 8766 再開瀏覽器。
+
 ### [2026-12-03 10:10] H200 在 /public/sun 跑通推理、轉譜、語義
 
 - **修改的文件**：無。環境、權重和結果都在 `/public/sun`。

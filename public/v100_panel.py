@@ -600,6 +600,10 @@ def status_payload():
             "tree_mark": tree_mark,
             "tree_count": tree_count,
             "run_detail": run_detail(),
+            "replies": [
+                {"time": item.get("time") or "", "html": item.get("html") or ""}
+                for item in reply_history()
+            ],
             "sheetsage": sheetsage_view(),
             "semantic": semantic_view(),
             "semantic_request": REMOTE_COMMAND["action"],
@@ -2449,7 +2453,9 @@ if (copyTaskLog) copyTaskLog.onclick = function () {
   const state = stateFor(kind);
   copyFullLog(state ? state.selected : "", pane ? pane.querySelector(".log-note") : null);
 };
-const replies = __REPLIES__;
+const repliesSeed = __REPLIES__;
+let replies = repliesSeed;
+let repliesSig = "";
 let replyIndex = replies.length ? replies.length - 1 : 0;
 function showReply() {
   const box = document.getElementById("reply");
@@ -2482,6 +2488,17 @@ if (replyLatest) replyLatest.onclick = function () {
 };
 fillReplyPick();
 showReply();
+function paintReplies(items) {
+  if (!items || !items.length) return;
+  const sig = items.map(item => (item.time || "") + ":" + String(item.html || "").length).join("|");
+  if (sig === repliesSig) return;
+  const stay = replyIndex === replies.length - 1;
+  replies = items;
+  repliesSig = sig;
+  fillReplyPick();
+  if (stay) replyIndex = replies.length - 1;
+  showReply();
+}
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
   const stop = event.target.closest("button[data-stop]");
   const rerun = event.target.closest("button[data-rerun]");
@@ -2547,6 +2564,7 @@ async function refresh() {
 function applyStatus(data) {
   try {
   document.getElementById("revision").textContent = `${data.branch} @ ${data.head}，未提交 ${data.dirty_count} 個路徑`;
+  paintReplies(data.replies);
   pinSide();
   const busy = Boolean(data.running);
   if (data.running) sawJob = true;

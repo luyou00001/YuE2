@@ -44,4 +44,5 @@ description: >-
 - 語義提取只在 `role` 為 `semantic` 的 34178。8 張 GPU、每張 2 個行程。S3 上已經有語義檔和 latent 的歌會跳過。單進程峰值約 10GB 時不要開到每卡 3 個。
 - 轉譜由 `role` 為 `spare` 的四台分片。每台 8 張 GPU、每張 4 個行程。索引切成 4 份。S3 上已經有 ABC 的歌會跳過。任務卡的重跑會先停掉 34456 上的整份轉譜。34178 不轉譜。進度條把各台已完成的 ABC 加在一起。
 - 新服務器複製 yue2_files 完成後，任務卡標成已完成。這四台閒置時，標題上的按鈕是轉譜，不是語義提取。
+- 每一輪完整回答追加到 `public/panel_replies.jsonl`。V100 和 H200 面板都讀這份文件，顯示在「本輪Agent回答」。狀態輪詢會帶上回答，新的一則會出現在選單裡。
 - H200 的清單在 `public/h200_server.json`，不進 `public/v100_servers.json`，也不寫 V100 的機器狀態。資料根目錄只能是 `/public/sun`，分層是 `yue2_files`、`yue2_outputs`、`yue2_panel`。不要寫到 `/public` 的其他子目錄。它自己的面板用 `YUE2_STANDALONE=1`，只顯示這一台，並用本機密碼檔做登入。
