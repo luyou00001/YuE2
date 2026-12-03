@@ -1,3 +1,9 @@
+### [2026-12-03 10:39] 面板密碼改為指定值，bashrc 先不改
+
+- **修改的文件**：`public/panel_replies.jsonl`。密碼檔在 `/public/sun/yue2_panel/access.txt`，不進 git。
+- **核心邏輯**：`~/.bashrc` 最後一個 PATH 引號沒閉，激活那三行沒有執行。外網 8765 仍被雲端轉發擋住，面板本身已經聽在 0.0.0.0:8765。
+- **AI 備註**：bashrc 等確認後只補上那個引號。登入密碼已改成指定的 sun123。
+
 ### [2026-12-03 10:30] 回答同步到兩個面板
 
 - **修改的文件**：`.cursorrules`、`public/v100_panel.py`、`public/panel_replies.jsonl`、`.cursor/skills/yue2-v100-panel/SKILL.md`

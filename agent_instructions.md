@@ -1,35 +1,29 @@
-# 環境、外網面板、回答同步
+# 環境自動激活，以及外網打開 H200 面板
 
-## 激活環境
+`~/.bashrc` 先沒改。最後那一行 `export PATH="$HOME/.local/bin:$PATH` 少了一個結束引號，後面的 `source` 和兩個 `export` 被收進同一個字串，所以每次開終端都不會執行。
 
-在這台 H200 上執行：
+準備只把檔案最後改成這四行，其餘不動：
 
 ```bash
+export PATH="$HOME/.local/bin:$PATH"
+
 source /public/sun/venv/bin/activate
 export YUE2_DATA=/public/sun
 export PATH="/public/sun/bin:$PATH"
 ```
 
-這個環境用的是機器上原有的 PyTorch。ffmpeg 在 `/public/sun/bin`。
+確認後我再寫進 `~/.bashrc`。新開一個 bash 終端就會生效。
 
-## 在瀏覽器打開 H200 面板
+H200 面板已經聽在這台的 `0.0.0.0:8765`。登入密碼已改成 `sun123`，帳號填 `sun`。`8766` 不是伺服器上的端口，它只是公司電腦做 SSH 隧道時用的本機端口。
 
-面板已經在這台機器的 `8765` 上聽。從外網直接連 `http://47.82.163.12:8765/` 目前會超時，雲端只把 `31399` 轉到 SSH。
+從外網連 `http://47.82.163.12:8765/` 目前仍會超時。雲端只把 `31399` 轉到 SSH，我在機器裡改不了這條轉發。要讓同事直接打開這個網址，需要在安全組或端口映射裡把外網 `8765` 轉到這台的 `8765`。
 
-在公司電腦另開一個終端，把 H200 的 8765 接到本機 8766，這樣不會和 V100 已經佔用的 8765 撞在一起：
+在轉發還沒開之前，公司電腦可以用：
 
 ```powershell
 ssh -p 31399 -L 8766:127.0.0.1:8765 sun@47.82.163.12
 ```
 
-瀏覽器打開 http://127.0.0.1:8766/ 。登入帳號填 `sun`，密碼在這台的 `/public/sun/yue2_panel/access.txt`。
+然後瀏覽器開 http://127.0.0.1:8766/ ，帳號 `sun`，密碼 `sun123`。
 
-如果要不用隧道、直接用外網網址打開，需要在安全組把一個外網端口轉到這台的 8765。我這邊改不了那條轉發。
-
-## 回答同步到兩個面板
-
-之後每一輪完整回答都會追加到 `public/panel_replies.jsonl`。V100 和 H200 的「本輪Agent回答」讀的是同一份文件。這條已經寫進 `.cursorrules`。
-
-V100 等代碼同步完成後，重整 http://127.0.0.1:8765 。H200 面板已重開，走上面的隧道後重整 http://127.0.0.1:8766 ，這一則就在回答選單的最新一項。
-
-本次更新的文件：`.cursorrules`、`public/v100_panel.py`、`public/panel_replies.jsonl`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次沒有改 `~/.bashrc`。本次更新的文件：`public/panel_replies.jsonl`
