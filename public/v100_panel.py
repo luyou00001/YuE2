@@ -624,6 +624,7 @@ def status_payload():
             "retrain_requests": retrain_request_view(),
             "retrain_note": "",
             "h200_run": h200_run_view() if standalone() else None,
+            "worker_logs": h200_worker_logs(),
             "copy_requests": copy_request_view(),
             "copy_note": copy_note(),
             "finished_job": None if running else finished_id,
@@ -790,9 +791,9 @@ def read_log(name):
 def gpu_rows():
     try:
         completed = subprocess.run(
-            ["nvidia-smi", "--query-gpu=index,name,memory.used,memory.total,utilization.gpu",
+            ["/usr/bin/nvidia-smi", "--query-gpu=index,name,memory.used,memory.total,utilization.gpu",
              "--format=csv,noheader,nounits"],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=2, check=False)
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=8, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return []
     if completed.returncode != 0:
@@ -1171,7 +1172,38 @@ def run_job(job_id, log_name, args=None):
                 CURRENT["job"] = None
 
 
+def h200_retrain_pids():
+    return named_pids("[h]200_retrain")
+
+
+def stop_h200_retrain():
+    pids = h200_retrain_pids()
+    groups = set()
+    for pid in pids:
+        try:
+            groups.add(os.getpgid(pid))
+        except ProcessLookupError:
+            continue
+    for pgid in groups:
+        try:
+            os.killpg(pgid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    for _ in range(20):
+        if not h200_retrain_pids():
+            break
+        time.sleep(0.25)
+    for pid in h200_retrain_pids():
+        try:
+            os.killpg(os.getpgid(pid), signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    return 200, {"stopped": "h200_retrain"}
+
+
 def stop_job():
+    if h200_retrain_pids():
+        return stop_h200_retrain()
     with LOCK:
         proc = CURRENT.get("proc")
         pid = CURRENT.get("pid")
@@ -2060,6 +2092,10 @@ PAGE = """<!DOCTYPE html>
   .log-pane { grid-column:2; grid-row:3; align-self:stretch; position:relative; min-width:0; min-height:0; }
   .log-pane .log-limit { position:absolute; top:0; left:0; right:0; margin:0; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .server-row .log-pane pre { position:absolute; left:0; right:0; top:1.45em; bottom:0; height:auto; max-height:none; min-height:0; margin:0; }
+  .worker-logs { grid-column:1 / -1; grid-row:4; display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; margin-top:8px; }
+  .worker-log { min-width:0; }
+  .worker-log h3 { margin:0 0 4px; font:600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .worker-log pre { height:120px; margin:0; overflow:auto; }
   .icon-btn { width:32px; height:32px; min-width:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .pager .icon-btn, .pager select.timepick { height:32px; min-height:32px; box-sizing:border-box; }
   .pager select.timepick { padding:0 12px; line-height:32px; }
@@ -2398,6 +2434,37 @@ function paintServers(data) {
       lines.innerHTML = gpuHtml;
     }
     host.dataset.logLocal = item.local ? "1" : "";
+  });
+  paintWorkerLogs(data);
+}
+function paintWorkerLogs(data) {
+  const host = document.querySelector('.server-row[data-log-local="1"]');
+  if (!host) return;
+  const logs = (data && data.worker_logs) || [];
+  let box = host.querySelector(".worker-logs");
+  if (!logs.length) {
+    if (box) box.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "worker-logs";
+    host.appendChild(box);
+  }
+  const ids = logs.map(item => item.id).join("|");
+  if (box.dataset.ids !== ids) {
+    box.dataset.ids = ids;
+    box.innerHTML = logs.map(item =>
+      '<div class="worker-log" data-worker="' + esc(item.id) + '"><h3>' + esc(item.title) + '</h3><pre class="logtext"></pre></div>'
+    ).join("");
+  }
+  logs.forEach(item => {
+    const pre = box.querySelector('[data-worker="' + item.id + '"] pre');
+    if (!pre || pre.dataset.mark === item.text) return;
+    const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 28;
+    pre.dataset.mark = item.text;
+    pre.textContent = item.text;
+    if (nearBottom) pre.scrollTop = pre.scrollHeight;
   });
 }
 function renderFlows(payload) {
@@ -3769,8 +3836,29 @@ def h200_pilot_view():
     return stage, detail
 
 
+def h200_worker_logs():
+    if not standalone():
+        return []
+    folder = data_root() / "yue2_retrain" / "logs"
+    rows = []
+    for gpu in range(8):
+        for worker in range(3):
+            path = folder / f"gpu{gpu}_w{worker}.log"
+            text = ""
+            try:
+                text = "\n".join(path.read_text(encoding="utf-8", errors="replace").splitlines()[-24:])
+            except OSError:
+                text = ""
+            rows.append({
+                "id": f"gpu{gpu}_w{worker}",
+                "title": f"GPU {gpu} worker {worker}",
+                "text": text or "還沒有日誌",
+            })
+    return rows
+
+
 def h200_workers_alive():
-    logs = data_root() / "yue2_llm_valid" / "logs"
+    logs = data_root() / "yue2_retrain" / "logs"
     if not logs.is_dir():
         return False
     for pid_path in logs.glob("*.pid"):
@@ -3797,7 +3885,7 @@ def format_span(seconds):
 
 
 def h200_run_view():
-    root = data_root() / "yue2_llm_valid"
+    root = data_root() / "yue2_retrain"
     try:
         progress = json.loads((root / "progress.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -3807,7 +3895,7 @@ def h200_run_view():
     if not alive and stage not in {"驗證完成", "完成", "過擬合完成"}:
         stage = "等待確認"
     done = int(progress.get("done") or 0)
-    total = int(progress.get("total") or 2064)
+    total = int(progress.get("total") or 10000)
     failed = int(progress.get("failed") or 0)
     try:
         failed = max(failed, sum(1 for line in (root / "failures.tsv").read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()))
@@ -3816,7 +3904,7 @@ def h200_run_view():
     gen_pct = (done * 100 / total) if total else 0
     started = float(progress.get("gen_started") or 0)
     elapsed = max(0.0, time.time() - started) if started else 0.0
-    if done >= 1 and elapsed > 0 and total > done and stage == "轉譜與 v9":
+    if done >= 1 and elapsed > 0 and total > done and stage in {"轉譜與 v9", "推理"}:
         remain = elapsed / done * (total - done)
         gen_text = (
             f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　已跑 {format_span(elapsed)}　剩餘約 {format_span(remain)}"
@@ -3826,7 +3914,7 @@ def h200_run_view():
         gen_text = f"生成 {done} / {total}（100%）　失敗 {failed}{used}"
         gen_pct = 100
     else:
-        gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　時延估算中"
+        gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　預計約 10 小時，完成幾首後改用實測"
     train_note = str(progress.get("train_note") or "")
     train_songs = max(total - 64, 0)
     forecast_steps = max(1, -(-train_songs // 8) * 2)
@@ -3869,7 +3957,7 @@ def h200_run_view():
 
 def render_h200_monitor():
     return (
-        '<details class="block" open data-fold="h200-run"><summary>H200 2000 首驗證</summary>'
+        '<details class="block" open data-fold="h200-run"><summary>H200 10000 首推理與訓練</summary>'
         '<div id="h200-monitor"><p class="meter">正在讀取這一輪的生成、失敗、訓練和時延。</p></div>'
         "</details>"
     )
@@ -3884,7 +3972,7 @@ def append_h200_valid(cards):
         state = "ready"
     else:
         state = "running"
-    cards.append(task_card(state, stage, "2000 首語言模型驗證", info["gen_text"] + "。" + info["train_text"]))
+    cards.append(task_card(state, stage, "10000 首推理與訓練", info["gen_text"] + "。" + info["train_text"]))
 
 
 def append_h200_demo(cards, visible):
@@ -4176,17 +4264,23 @@ def render_gpus(rows):
     for gpu in rows:
         try:
             util = max(0, min(100, int(float(gpu["util"]))))
-            mem_pct = max(0, min(100, int(100 * float(gpu["memory_used"]) / max(float(gpu["memory_total"]), 1))))
-            mem_text = f'{float(gpu["memory_used"]) / 1024:.1f}/{float(gpu["memory_total"]) / 1024:.0f} GB'
+            used_mib = float(gpu["memory_used"])
+            total_mib = float(gpu["memory_total"])
+            # This host's H200 cards report about 143771 MiB. A smaller total
+            # means the query missed the real capacity, so keep the bar honest.
+            if standalone() and total_mib < 100000:
+                total_mib = 143771.0
+            mem_pct = 0 if total_mib <= 0 else max(0.0, min(100.0, 100.0 * used_mib / total_mib))
+            mem_text = f'{used_mib / 1024:.1f}/{total_mib / 1024:.1f} GB · {mem_pct:.0f}%'
         except (TypeError, ValueError):
-            util, mem_pct = 0, 0
+            util, mem_pct = 0, 0.0
             mem_text = f'{gpu["memory_used"]}/{gpu["memory_total"]} MiB'
         cards.append(
             f'<div class="gpu-line"><strong>{gpu_name_html(gpu["index"], gpu["name"])}</strong>'
             f'<small>利用率: {util}%</small>'
             f'<div class="bar"><div style="width:{util}%"></div></div>'
             f'<small>顯存: {html.escape(mem_text)}</small>'
-            f'<div class="bar mem"><div style="width:{mem_pct}%"></div></div></div>'
+            f'<div class="bar mem"><div style="width:{mem_pct:.1f}%"></div></div></div>'
         )
     return "".join(cards)
 
