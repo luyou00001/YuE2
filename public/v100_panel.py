@@ -114,6 +114,11 @@ JOBS = {
         "script": "copy_files_from_s3_roma_sh.py",
         "at_root": True,
     },
+    "retrain_50k": {
+        "title": "五台批量推理 5 萬首",
+        "detail": "除了 34456，其餘五台各生成 1 萬首。每張 V100 一個行程，顯存預算 30GB。結果留在 /cache/yue2_retrain，並分資料夾上傳到 yue2_retrain。34456 的轉譜不停。",
+        "script": "yue2_retrain.py",
+    },
     "h200_demo": {
         "title": "H200 跑通推理、轉譜、語義",
         "detail": "下載開源權重到這台的資料目錄，生成一首短歌，轉成 ABC，再抽出 v9 語義碼和 VAE latent。不連 S3。",
@@ -130,6 +135,8 @@ COPY_COMMAND = {}
 COPY_ERROR = {"text": ""}
 SEMANTIC_COMMAND = {}
 SHEETSAGE_COMMAND = {}
+RETRAIN_COMMAND = {}
+RETRAIN_PROGRESS = {"at": 0.0, "done": 0, "total": 0, "failed": 0, "eta": "", "oldest": 0, "newest": 0}
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -421,6 +428,7 @@ def machine_record(snapshot, catalog, local=False):
         "semantic_probe": "語義測試",
         "semantic_12w": "語義與 latent",
         "copy_yue2_files": "複製權重",
+        "retrain_50k": "批量推理",
         "尚未回報": "尚未回報",
     }.get(job, job)
     stamp = snapshot.get("time") or ""
@@ -463,6 +471,7 @@ def local_snapshot():
         "gpus": gpu_rows(),
         "semantic": semantic_progress(),
         "sheetsage": sheetsage_progress(),
+        "retrain": retrain_progress(),
         "semantic_done": semantic_batch_done(),
         "logs": log_entries(),
     }
@@ -606,11 +615,14 @@ def status_payload():
             ],
             "sheetsage": sheetsage_view(),
             "semantic": semantic_view(),
+            "retrain": retrain_view(),
             "semantic_request": REMOTE_COMMAND["action"],
             "semantic_requests": semantic_request_view(),
             "semantic_note": semantic_note(),
             "sheetsage_requests": sheetsage_request_view(),
             "sheetsage_note": sheetsage_note(),
+            "retrain_requests": retrain_request_view(),
+            "retrain_note": "",
             "copy_requests": copy_request_view(),
             "copy_note": copy_note(),
             "finished_job": None if running else finished_id,
@@ -919,6 +931,47 @@ def sheetsage_progress():
     )
 
 
+def retrain_progress():
+    folder = Path("/cache/yue2_retrain/done")
+    now = time.time()
+    if now - RETRAIN_PROGRESS["at"] < 15 and RETRAIN_PROGRESS["total"]:
+        return {key: RETRAIN_PROGRESS.get(key, 0) for key in ("done", "total", "failed", "eta", "oldest", "newest")}
+    total = 10000 if Path("/cache/yue2_retrain/shard.txt").is_file() else 0
+    done, oldest, newest = scan_markers(folder, ".ok")
+    failed = 0
+    fail_path = Path("/cache/yue2_retrain/failures.tsv")
+    try:
+        if fail_path.is_file():
+            with fail_path.open("rb") as handle:
+                failed = sum(1 for line in handle if line.strip())
+    except OSError:
+        pass
+    eta = format_eta(done, total, oldest, newest) if total else ""
+    RETRAIN_PROGRESS.update(at=now, done=done, total=total, failed=failed, eta=eta, oldest=oldest or 0, newest=newest or 0)
+    return {key: RETRAIN_PROGRESS[key] for key in ("done", "total", "failed", "eta", "oldest", "newest")}
+
+
+def retrain_view():
+    parts = []
+    local = retrain_progress()
+    if int(local.get("total") or 0) or int(local.get("done") or 0):
+        parts.append(local)
+    for snap in remote_snapshots():
+        remote = snap.get("retrain") or {}
+        if int(remote.get("total") or 0) or int(remote.get("done") or 0):
+            parts.append(remote)
+    if not parts:
+        return {"done": 0, "total": 0, "failed": 0, "eta": ""}
+    done = sum(int(item.get("done") or 0) for item in parts)
+    failed = sum(int(item.get("failed") or 0) for item in parts)
+    oldest_values = [float(item.get("oldest") or 0) for item in parts if float(item.get("oldest") or 0) > 0]
+    newest_values = [float(item.get("newest") or 0) for item in parts if float(item.get("newest") or 0) > 0]
+    oldest = min(oldest_values) if oldest_values else None
+    newest = max(newest_values) if newest_values else None
+    eta = format_eta(done, 50000, oldest, newest)
+    return {"done": done, "total": 50000, "failed": failed, "eta": eta}
+
+
 def semantic_progress():
     return progress_view(
         SEMANTIC_PROGRESS,
@@ -1015,6 +1068,10 @@ def copy_pids():
     return named_pids("[c]opy_files_from_s3_roma_sh.py")
 
 
+def retrain_pids():
+    return named_pids("[y]ue2_retrain.py")
+
+
 def pids_for(label):
     if label == "sheetsage_12w":
         return sheetsage_pids()
@@ -1022,6 +1079,8 @@ def pids_for(label):
         return semantic_pids()
     if label == "copy_yue2_files":
         return copy_pids()
+    if label == "retrain_50k":
+        return retrain_pids()
     return []
 
 
@@ -1054,6 +1113,8 @@ def observed_job():
         return "semantic_12w"
     if copy_pids():
         return "copy_yue2_files"
+    if retrain_pids():
+        return "retrain_50k"
     return None
 
 
@@ -1063,7 +1124,7 @@ def watch_git():
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or sheetsage_pids() or semantic_pids() or copy_pids() or not START_HEAD:
+        if busy or sheetsage_pids() or semantic_pids() or copy_pids() or retrain_pids() or not START_HEAD:
             continue
         head = git_text(["rev-parse", "HEAD"])
         if head and head != START_HEAD:
@@ -1119,6 +1180,8 @@ def stop_job():
             return kill_named(semantic_pids(), "semantic_12w")
         if copy_pids() and not sheetsage_pids():
             return kill_named(copy_pids(), "copy_yue2_files")
+        if retrain_pids():
+            return kill_named(retrain_pids(), "retrain_50k")
         pids = sheetsage_pids()
         if not pids:
             return 409, {"error": "no job"}
@@ -1271,6 +1334,8 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178", extra=
         REMOTE_COMMAND["at"] = payload["time"]
     elif job == "sheetsage_12w" and action in ("start", "rerun"):
         SHEETSAGE_COMMAND[machine] = action
+    elif job == "retrain_50k" and action in ("start", "rerun"):
+        RETRAIN_COMMAND[machine] = action
     else:
         REMOTE_COMMAND["action"] = action
         REMOTE_COMMAND["at"] = payload["time"]
@@ -1456,6 +1521,11 @@ def apply_remote_command():
             shard = int(payload.get("shard") or 0)
             shards = int(payload.get("shards") or 1)
             apply_sheetsage_local(action, shard, shards)
+    elif job == "retrain_50k":
+        if "34456" not in mid:
+            shard = int(payload.get("shard") or 0)
+            shards = int(payload.get("shards") or 5)
+            apply_retrain_local(action, shard, shards)
     elif job == "semantic_12w":
         if not sheetsage_pids() and "34456" not in mid:
             shard = int(payload.get("shard") or 0)
@@ -1691,6 +1761,112 @@ def route_sheetsage(action, machine=""):
     return 202, {"action": action, "job": "sheetsage_12w", "machines": names, "failed": failed, "note": note}
 
 
+def retrain_rows():
+    rows = []
+    for row in machine_catalog():
+        if str(row.get("port") or "") == "34456" or row.get("role") == "view":
+            continue
+        rows.append(row)
+    return rows
+
+
+def retrain_request_view():
+    for snap in remote_snapshots():
+        if snap.get("job") == "retrain_50k":
+            RETRAIN_COMMAND.pop(snap.get("id"), None)
+    if observed_job() == "retrain_50k":
+        RETRAIN_COMMAND.pop(machine_id(), None)
+    return dict(RETRAIN_COMMAND)
+
+
+def retrain_fleet():
+    snaps = {snap.get("id"): snap for snap in remote_snapshots()}
+    mid = machine_id()
+    running, pending, idle = [], [], []
+    for row in retrain_rows():
+        if row["id"] == mid:
+            job = observed_job() or "idle"
+        else:
+            job = (snaps.get(row["id"]) or {}).get("job") or "idle"
+        if job == "retrain_50k":
+            running.append(row["name"])
+            RETRAIN_COMMAND.pop(row["id"], None)
+        elif RETRAIN_COMMAND.get(row["id"]) in ("start", "rerun"):
+            pending.append(row["name"])
+        else:
+            idle.append(row["name"])
+    return running, pending, idle
+
+
+def stop_retrain_local():
+    if observed_job() != "retrain_50k" and not retrain_pids():
+        return 200, {"stopped": "retrain_50k"}
+    return stop_job()
+
+
+def start_retrain_local(shard, shards):
+    if "34456" in machine_id():
+        return 409, {"error": "34456 繼續轉譜，不在這台生成"}
+    if observed_job() in ("sheetsage_12w", "semantic_12w"):
+        stop_job()
+    if sheetsage_pids():
+        kill_named(sheetsage_pids(), "sheetsage_12w")
+    if semantic_pids():
+        kill_named(semantic_pids(), "semantic_12w")
+    with LOCK:
+        if CURRENT["job"] not in (None, "retrain_50k"):
+            return 409, {"error": "a job is already running", "job": CURRENT["job"]}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_retrain_50k.log"
+        CURRENT["job"] = "retrain_50k"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+    threading.Thread(
+        target=run_job,
+        args=("retrain_50k", log_name, ["--machine", str(shard), "--machines", str(shards)]),
+        daemon=True,
+    ).start()
+    return 202, {"started": "retrain_50k", "log": log_name, "shard": f"{shard}/{shards}"}
+
+
+def apply_retrain_local(action, shard, shards):
+    if action == "stop":
+        return stop_retrain_local()
+    if action == "rerun":
+        stop_retrain_local()
+    return start_retrain_local(shard, shards)
+
+
+def route_retrain(action, machine=""):
+    rows = retrain_rows()
+    if not rows:
+        return 409, {"error": "清單裡沒有可生成的機器"}
+    shards = len(rows)
+    own = machine_id()
+    if machine and not any(row["id"] == machine for row in rows):
+        return 404, {"error": "這台不參與 5 萬首生成"}
+    picked = [(index, row) for index, row in enumerate(rows) if not machine or row["id"] == machine]
+    failed = []
+    names = []
+    for index, row in picked:
+        if row["id"] == own:
+            code, _payload = apply_retrain_local(action, index, shards)
+        else:
+            code, _payload = send_remote_command(
+                action, "retrain_50k", row["id"], {"shard": index, "shards": shards})
+        if code >= 400:
+            failed.append(row["name"])
+        else:
+            names.append(row["name"])
+    if failed and len(failed) == len(picked):
+        return 502, {"error": "送不到：" + "、".join(failed)}
+    if action == "stop":
+        note = "已送出停止：" + "、".join(names) + "。34456 的轉譜不停。"
+    else:
+        note = "已送到 " + "、".join(names) + "。每台 1 萬首，34456 的轉譜不停。"
+    return 202, {"action": action, "job": "retrain_50k", "machines": names, "failed": failed, "note": note}
+
+
 def rerun_job(job_id, machine=""):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
@@ -1700,6 +1876,8 @@ def rerun_job(job_id, machine=""):
         return route_semantic("rerun", machine)
     if job_id == "sheetsage_12w":
         return route_sheetsage("rerun", machine)
+    if job_id == "retrain_50k":
+        return route_retrain("rerun", machine)
     if job_id == "semantic_probe":
         stop_side()
         return start_side(job_id)
@@ -1733,6 +1911,8 @@ def start_job(job_id, machine=""):
         return route_semantic("start", machine)
     if job_id == "sheetsage_12w":
         return route_sheetsage("start", machine)
+    if job_id == "retrain_50k":
+        return route_retrain("start", machine)
     if job_id == "h200_demo" and not standalone():
         return 409, {"error": "H200 demo only runs on the H200 panel"}
     if job_id == "semantic_probe":
@@ -2108,6 +2288,7 @@ function hostActions(item, data) {
   const copyPending = data.copy_requests && data.copy_requests[item.id];
   const semanticPending = data.semantic_requests && data.semantic_requests[item.id];
   const sheetsagePending = data.sheetsage_requests && data.sheetsage_requests[item.id];
+  const retrainPending = data.retrain_requests && data.retrain_requests[item.id];
   if (job === "h200_demo") {
     return pairButtons("h200_demo", machine, true);
   }
@@ -2120,11 +2301,11 @@ function hostActions(item, data) {
   if (job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun") {
     return pairButtons("copy_yue2_files", machine, true);
   }
-  if (item.role === "spare" && job !== "尚未回報") {
-    return pairButtons("sheetsage_12w", machine, false);
+  if (job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") {
+    return pairButtons("retrain_50k", machine, true);
   }
-  if (item.role === "semantic" && job !== "尚未回報") {
-    return pairButtons("semantic_12w", machine, false);
+  if ((item.role === "spare" || item.role === "semantic") && job !== "尚未回報") {
+    return pairButtons("retrain_50k", machine, false);
   }
   if (item.role === "h200" && job !== "尚未回報") {
     return pairButtons("h200_demo", machine, false);
@@ -2138,10 +2319,12 @@ function jobPhrase(item, data) {
   const copyPending = data && data.copy_requests && data.copy_requests[item.id];
   const semanticPending = data && data.semantic_requests && data.semantic_requests[item.id];
   const sheetsagePending = data && data.sheetsage_requests && data.sheetsage_requests[item.id];
+  const retrainPending = data && data.retrain_requests && data.retrain_requests[item.id];
   if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
   if (item.job === "h200_demo") return "跑通流程中";
   if (item.job === "sheetsage_12w" || sheetsagePending === "start" || sheetsagePending === "rerun") return "批量轉譜中";
   if (item.job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") return "語義提取中";
+  if (item.job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") return "批量推理中";
   if (item.job === "尚未回報") return "尚未回報";
   if (!item.job || item.job === "idle") return "閒置中";
   return item.job_label || item.job;
@@ -2155,6 +2338,9 @@ function paintSheetsage(info) {
 }
 function paintSemantic(info) {
   paintMeter("semantic-bar", info, "語義");
+}
+function paintRetrain(info) {
+  paintMeter("retrain-bar", info, "推理");
 }
 let lastStatus = null;
 function paintServers(data) {
@@ -2588,6 +2774,7 @@ function applyStatus(data) {
   if (live) live.textContent = data.run_detail || "";
   paintSheetsage(data.sheetsage);
   paintSemantic(data.semantic);
+  paintRetrain(data.retrain);
   lastStatus = data;
   paintServers(data);
   const board = document.getElementById("task-board");
@@ -2598,7 +2785,7 @@ function applyStatus(data) {
   }
   document.querySelectorAll("button[data-job]").forEach(button => {
     const id = button.dataset.job;
-    if (id === "semantic_12w" || id === "copy_yue2_files" || id === "sheetsage_12w") button.disabled = false;
+    if (id === "semantic_12w" || id === "copy_yue2_files" || id === "sheetsage_12w" || id === "retrain_50k") button.disabled = false;
     else if (id === "semantic_probe") button.disabled = Boolean(data.side);
     else button.disabled = busy;
   });
@@ -3542,7 +3729,8 @@ def running_detail(task_id):
 
 
 def h200_pilot_view():
-    path = data_root() / "yue2_llm_pilot" / "progress.json"
+    valid = data_root() / "yue2_llm_valid" / "progress.json"
+    path = valid if valid.is_file() else data_root() / "yue2_llm_pilot" / "progress.json"
     try:
         info = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -3553,7 +3741,7 @@ def h200_pilot_view():
         row = gpus[key]
         parts.append(f"GPU {key} {int(row.get('done') or 0)}/{int(row.get('total') or 0)}")
     detail = str(info.get("note") or "")
-    if parts:
+    if parts and int(info.get("total") or 0) <= 100:
         detail = (detail + " " + "，".join(parts)).strip()
     stage = str(info.get("stage") or "準備中")
     return stage, detail
@@ -3570,7 +3758,8 @@ def append_h200_pilot(cards):
         state = "ready"
     else:
         state = "running"
-    cards.append(task_card(state, stage, "100 首語言模型過擬合", detail))
+    title = "2000 首語言模型驗證" if (data_root() / "yue2_llm_valid" / "progress.json").is_file() else "100 首語言模型過擬合"
+    cards.append(task_card(state, stage, title, detail))
 
 
 def append_h200_demo(cards, visible):
@@ -3664,6 +3853,7 @@ def pipeline_view():
         cards.append(task_card("later", "之後", listen_title, "播放原曲和這次生成。選完選擇題後按複製答案。"))
     append_semantic_batch(cards, visible, running)
     append_copy_files(cards, visible)
+    append_retrain(cards, visible)
     return "".join(cards), visible
 
 
@@ -3745,7 +3935,7 @@ def append_copy_files(cards, visible):
 
 def append_semantic_batch(cards, visible, running):
     del running
-    title = f"{len(PIPELINE) + 9}. 34178 語義與 latent"
+    title = "五台分片語義與 latent"
     detail = JOBS["semantic_12w"]["detail"]
     record = job_record("semantic_12w")
     active, pending, idle = semantic_fleet()
@@ -3759,8 +3949,36 @@ def append_semantic_batch(cards, visible, running):
         if idle:
             text += "還沒開始：" + "、".join(idle) + "。按重跑會把這 " + str(shards) + " 台一起改成分片。"
         cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record))
+    elif narrative().get("semantic_done"):
+        cards.append(task_card("done", "已完成", title, "五台的語義碼和 latent 已完成。"))
     else:
         cards.append(task_card("ready", "可以開始", title, detail, record))
+        visible.append(record)
+
+
+def append_retrain(cards, visible):
+    title = "五台批量推理 5 萬首"
+    detail = JOBS["retrain_50k"]["detail"]
+    record = job_record("retrain_50k")
+    active, pending, idle = retrain_fleet()
+    view = retrain_view()
+    if active or pending:
+        text = f"五台各 1 萬首，已完成 {int(view.get('done') or 0)} / 50000。"
+        if view.get("eta"):
+            text += view["eta"] + "。"
+        if active:
+            text += "正在跑：" + "、".join(active) + "。"
+        if pending:
+            text += "已送到 " + "、".join(pending) + "。"
+        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record))
+    elif int(view.get("done") or 0) >= 50000:
+        cards.append(task_card("done", "已完成", title, "5 萬首已上傳到 yue2_retrain。"))
+    else:
+        cards.append(task_card(
+            "ready", "可以開始", title,
+            detail + " 依先前 217 秒音頻花 501 秒估算，每台約 6 天，五台同時也是約 6 天。",
+            record,
+        ))
         visible.append(record)
 
 
@@ -3928,7 +4146,7 @@ def render_flows(payload, progress=None):
                     '<div class="step-split"><div><p class="meter">目前進度</p>'
                     + '<ul class="step-list">' + render_items(progress or []) + "</ul>"
                     + '<p id="run-live" class="run-live"></p>'
-                    + '<div id="sheetsage-bar" hidden></div><div id="semantic-bar" hidden></div></div><div><p class="meter">下一步</p>'
+                    + '<div id="sheetsage-bar" hidden></div><div id="semantic-bar" hidden></div><div id="retrain-bar" hidden></div></div><div><p class="meter">下一步</p>'
                     + '<ul class="step-list">' + render_items(stage.get("next") or []) + "</ul>"
                     + "</div></div>"
                 )
@@ -4136,6 +4354,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stop":
             code, payload = stop_job()
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/retrain_50k":
+            code, payload = route_retrain("stop", machine)
             self.send_json(code, payload)
             return
         if path == "/api/stop/sheetsage_12w":

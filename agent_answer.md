@@ -1,3 +1,9 @@
+### [2026-12-03 17:20] V100 五萬首推理按鈕
+
+- **修改的文件**：public/v100_panel.py、public/yue2_retrain.py、public/panel_flow.json、public/panel_state.json、.cursorrules、public/h200_llm_prep.py、public/h200_llm_overfit.py
+- **核心邏輯**：除 34456 外五台各 1 萬首，按鈕等使用者按才啟動。語義分片和複製權重標成已完成。H200 提前啟動的行程已停。
+- **AI 備註**：按 217 秒音頻花 501 秒估算，每台約 6 天。
+
 ### [2026-12-03 16:45] 兩首失敗原因和損失是否算過擬合
 
 - **修改的文件**：無。

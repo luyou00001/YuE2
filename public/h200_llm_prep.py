@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "public"))
 DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
 SUNO = DATA / "suno_12w"
 JSONL = SUNO / "suno_12w.jsonl"
-PILOT = DATA / "yue2_llm_pilot"
+PILOT = Path(os.environ.get("YUE2_PILOT", str(DATA / "yue2_llm_pilot")))
 FILES = DATA / "yue2_files"
 PROGRESS = PILOT / "progress.json"
 GPUS = (2, 3, 4, 5)
@@ -132,6 +132,22 @@ def load_manifest():
     return rows
 
 
+def count_ready():
+    manifest = PILOT / "manifest.jsonl"
+    if not manifest.is_file():
+        return 0, 0
+    ready = 0
+    total = 0
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        total += 1
+        row = json.loads(line)
+        if (PILOT / row["id"] / "request.json").is_file():
+            ready += 1
+    return ready, total
+
+
 def update_gpu(gpu, done, failed, seconds, song):
     PROGRESS.parent.mkdir(parents=True, exist_ok=True)
     with PROGRESS.open("a+", encoding="utf-8") as handle:
@@ -143,15 +159,16 @@ def update_gpu(gpu, done, failed, seconds, song):
         payload["gpus"][str(gpu)] = {
             "done": done, "total": 25, "seconds": round(seconds, 1), "song": song, "failed": failed,
         }
+        ready, manifest_total = count_ready()
         rows = list(payload["gpus"].values())
-        payload["done"] = sum(int(item.get("done") or 0) for item in rows)
+        payload["done"] = ready or sum(int(item.get("done") or 0) for item in rows)
         payload["failed"] = sum(int(item.get("failed") or 0) for item in rows)
-        payload["total"] = 100
+        payload["total"] = manifest_total or 100
         payload["stage"] = "轉譜與 v9"
         names = "、".join(sorted(payload["gpus"], key=lambda item: int(item)))
         spent = max(float(item.get("seconds") or 0) for item in rows)
         payload["note"] = (
-            f"GPU {names} 正在準備數據 {payload['done']} / 100，失敗 {payload['failed']}，"
+            f"GPU {names} 正在準備數據 {payload['done']} / {payload['total']}，失敗 {payload['failed']}，"
             f"已跑 {spent / 60:.1f} 分"
         )
         text = json.dumps(payload, ensure_ascii=False, indent=2)
@@ -162,10 +179,13 @@ def update_gpu(gpu, done, failed, seconds, song):
         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
-def prepare(gpu):
+def prepare(gpu, list_path=None):
     os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    os.environ["OMP_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
     os.environ["PATH"] = str(DATA / "bin") + os.pathsep + os.environ.get("PATH", "")
     from suno12w_v9_one import lyrics_from_sections, style_text
     from transformers import AutoModel
@@ -176,7 +196,7 @@ def prepare(gpu):
     import suno12w_v9_one as v9
 
     rows = load_manifest()
-    ids = (PILOT / f"shard_gpu{gpu}.txt").read_text(encoding="utf-8").split()
+    ids = Path(list_path or (PILOT / f"shard_gpu{gpu}.txt")).read_text(encoding="utf-8").split()
     step(f"worker_start gpu={gpu} songs={len(ids)}")
     load_started = time.perf_counter()
     sheet = AutoModel.from_pretrained(
@@ -242,12 +262,113 @@ def prepare(gpu):
     step(f"worker_done gpu={gpu} done={done} failed={failed} elapsed_s={time.perf_counter() - started:.1f}")
 
 
+def select_valid():
+    excluded = set()
+    old = DATA / "yue2_llm_pilot" / "manifest.jsonl"
+    if old.is_file():
+        for line in old.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                excluded.add(json.loads(line)["id"])
+    buckets = defaultdict(list)
+    accepted = 0
+    with JSONL.open(encoding="utf-8") as handle:
+        for idx, line in enumerate(handle):
+            row = json.loads(line)
+            if int(row.get("track_index", -1)) != 0:
+                continue
+            ident = f"{row['song_id']}_0"
+            if ident in excluded:
+                continue
+            if lyric_chars(row.get("sections")) < 20 or not str(row.get("style") or "").strip():
+                continue
+            path = audio_path(idx, row["song_id"], 0)
+            if not path.is_file():
+                continue
+            try:
+                seconds = duration_seconds(path)
+            except Exception:
+                continue
+            if not 30 <= seconds <= 240:
+                continue
+            tag = str(row["style"]).split(",")[0].strip() or "other"
+            buckets[tag].append({
+                "id": ident,
+                "song_id": row["song_id"],
+                "track_index": 0,
+                "style": row["style"],
+                "sections": row["sections"],
+                "audio": str(path),
+                "seconds": round(seconds, 2),
+            })
+            accepted += 1
+            if accepted >= 8000:
+                break
+    chosen = []
+    tags = sorted(buckets)
+    cursor = 0
+    while len(chosen) < 2064:
+        grew = False
+        for tag in tags:
+            rows = buckets[tag]
+            if cursor >= len(rows):
+                continue
+            chosen.append(rows[cursor])
+            grew = True
+            if len(chosen) >= 2064:
+                break
+        if not grew:
+            break
+        cursor += 1
+    if len(chosen) < 2064:
+        raise SystemExit(f"only found {len(chosen)} validation songs")
+    dest = DATA / "yue2_llm_valid"
+    dest.mkdir(parents=True, exist_ok=True)
+    with (dest / "manifest.jsonl").open("w", encoding="utf-8") as handle:
+        for row in chosen:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    holdout = [row["id"] for row in chosen[::32][:64]]
+    (dest / "holdout.txt").write_text("\n".join(holdout) + "\n", encoding="utf-8")
+    (dest / "all.ids").write_text("\n".join(row["id"] for row in chosen) + "\n", encoding="utf-8")
+    write_target = dest / "progress.json"
+    write_target.write_text(json.dumps({
+        "stage": "已抽樣",
+        "done": 0,
+        "total": 2064,
+        "gpus": {},
+        "note": "2000 首訓練加 64 首留出已抽好，準備把顯存疊滿。",
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    step(f"valid_selected={len(chosen)} holdout={len(holdout)}")
+
+
+def group(gpu, per):
+    import subprocess
+    processes = []
+    logs = PILOT / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    for index in range(per):
+        listing = PILOT / "lists" / f"gpu{gpu}_w{index}.txt"
+        handle = (logs / f"gpu{gpu}_w{index}.log").open("w", encoding="utf-8")
+        processes.append(subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), "worker", str(gpu), str(listing)],
+            stdout=handle, stderr=subprocess.STDOUT,
+        ))
+    codes = [process.wait() for process in processes]
+    if any(code != 0 for code in codes):
+        raise SystemExit(f"group gpu={gpu} exits={codes}")
+
+
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "select":
         select()
         return
-    if len(sys.argv) == 3 and sys.argv[1] == "worker":
-        prepare(int(sys.argv[2]))
+    if len(sys.argv) == 2 and sys.argv[1] == "select-valid":
+        select_valid()
+        return
+    if len(sys.argv) == 4 and sys.argv[1] == "group":
+        group(int(sys.argv[2]), int(sys.argv[3]))
+        return
+    if sys.argv[1] == "worker" and len(sys.argv) in (3, 4):
+        prepare(int(sys.argv[2]), sys.argv[3] if len(sys.argv) == 4 else None)
         return
     raise SystemExit("usage: h200_llm_prep.py select | worker GPU")
 

@@ -15,12 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
-PILOT = DATA / "yue2_llm_pilot"
+PILOT = Path(os.environ.get("YUE2_PILOT", str(DATA / "yue2_llm_pilot")))
 PROGRESS = PILOT / "progress.json"
 MODEL = DATA / "yue2_files" / "YuE2-3B"
-CKPT = DATA / "yue2_ckpts" / "llm-v9-pilot"
-GPUS = (2, 3, 4, 5)
-TRAIN_GPU = 2
+CKPT = Path(os.environ.get("YUE2_CKPT", str(DATA / "yue2_ckpts" / "llm-v9-pilot")))
+GPUS = tuple(int(item) for item in os.environ.get("YUE2_GPUS", "2,3,4,5").split(",") if item)
+TRAIN_GPU = GPUS[0]
 MAX_LEN = 2048
 MIN_CODES = 128
 RANK = 8
@@ -58,13 +58,15 @@ def pid_alive(path):
 
 def wait_for_prep():
     step("wait_prep")
+    listed = PILOT / "logs" / "workers.txt"
+    names = listed.read_text(encoding="utf-8").split() if listed.is_file() else [f"gpu{gpu}.log" for gpu in GPUS]
     while True:
         texts = []
         alive = 0
-        for gpu in GPUS:
-            log = PILOT / "logs" / f"gpu{gpu}.log"
+        for name in names:
+            log = PILOT / "logs" / name
             texts.append(log.read_text(encoding="utf-8", errors="replace") if log.is_file() else "")
-            if pid_alive(PILOT / "logs" / f"gpu{gpu}.pid"):
+            if pid_alive(log.with_suffix(".pid")):
                 alive += 1
         if all("worker_done" in text for text in texts):
             step("prep_done")
@@ -130,17 +132,26 @@ def pack(row, tokenizer):
 
 
 def load_examples(tokenizer):
-    examples = []
+    holdout_ids = set()
+    holdout_path = PILOT / "holdout.txt"
+    if holdout_path.is_file():
+        holdout_ids = set(holdout_path.read_text(encoding="utf-8").split())
+    train, held = [], []
     skipped = 0
     for path in sorted(PILOT.glob("*/request.json")):
         row = json.loads(path.read_text(encoding="utf-8"))
         try:
-            examples.append(pack(row, tokenizer))
+            packed = pack(row, tokenizer)
         except Exception as exc:
             skipped += 1
             step(f"skip id={row.get('id')} error={type(exc).__name__}")
-    step(f"examples={len(examples)} skipped={skipped} max_len={MAX_LEN}")
-    return examples
+            continue
+        if row.get("id") in holdout_ids:
+            held.append(packed)
+        else:
+            train.append(packed)
+    step(f"train={len(train)} holdout={len(held)} skipped={skipped} max_len={MAX_LEN}")
+    return train, held
 
 
 def pad_batch(pairs):
@@ -182,7 +193,7 @@ def train():
     if CKPT == MODEL or MODEL in CKPT.parents:
         raise SystemExit("refusing to write inside the base checkpoint")
     tokenizer = YuE2TextTokenizer(MODEL / "qwen.tiktoken")
-    examples = load_examples(tokenizer)
+    examples, holdout = load_examples(tokenizer)
     if len(examples) < 80:
         patch_progress(stage="準備不足", note=f"可用樣本 {len(examples)}，少於 80，沒有開始過擬合。")
         raise SystemExit(f"too few examples: {len(examples)}")
@@ -240,8 +251,10 @@ def train():
     step(f"batch={batch_size} mem_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
     model.eval()
     baseline = mean_loss(model, examples)
-    step(f"baseline={baseline:.4f} tie={tied} load_s={time.perf_counter() - started:.1f}")
-    patch_progress(stage="過擬合", note=f"GPU {TRAIN_GPU} 第 0 步損失 {baseline:.4f}，開始更新。樣本 {len(examples)}。")
+    hold_base = mean_loss(model, holdout) if holdout else None
+    hold_text = f"，留出 {hold_base:.4f}" if hold_base is not None else ""
+    step(f"baseline={baseline:.4f}{hold_text} tie={tied} load_s={time.perf_counter() - started:.1f}")
+    patch_progress(stage="驗證訓練", note=f"GPU {TRAIN_GPU} 第 0 步損失 {baseline:.4f}{hold_text}，開始更新。訓練樣本 {len(examples)}。")
     model.train()
     history = []
     order = list(range(len(examples)))
@@ -274,6 +287,7 @@ def train():
                 )
     model.eval()
     final = mean_loss(model, examples)
+    hold_final = mean_loss(model, holdout) if holdout else None
     elapsed = time.perf_counter() - train_started
     CKPT.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -287,14 +301,19 @@ def train():
             "alpha": ALPHA,
             "baseline": baseline,
             "final": final,
+            "holdout_baseline": hold_base,
+            "holdout_final": hold_final,
             "history": history,
             "dtype": "float16",
         },
         CKPT / "adapter.pt",
     )
+    hold_note = ""
+    if hold_base is not None and hold_final is not None:
+        hold_note = f"留出 {len(holdout)} 首從 {hold_base:.4f} 到 {hold_final:.4f}。"
     note = (
-        f"過擬合完成。樣本 {len(examples)}，第 0 步 {baseline:.4f}，訓完平均 {final:.4f}，"
-        f"訓練 {elapsed / 60:.1f} 分，每步 {elapsed / max(1, step_no):.2f} 秒。權重在 {CKPT}。"
+        f"驗證訓練完成。訓練 {len(examples)} 首，第 0 步 {baseline:.4f}，訓完 {final:.4f}。"
+        f"{hold_note}訓練 {elapsed / 60:.1f} 分，每步 {elapsed / max(1, step_no):.2f} 秒。權重在 {CKPT}。"
     )
     patch_progress(stage="過擬合完成", note=note, baseline=baseline, final=final, train_seconds=round(elapsed, 1))
     step(f"final={final:.4f} train_s={elapsed:.1f} saved={CKPT}")
