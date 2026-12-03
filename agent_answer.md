@@ -1,3 +1,9 @@
+### [2026-12-03 10:10] H200 在 /public/sun 跑通推理、轉譜、語義
+
+- **修改的文件**：無。環境、權重和結果都在 `/public/sun`。
+- **核心邏輯**：venv 保留機器上的 PyTorch。開源權重下載到 `/public/sun/yue2_files`。短歌生成 63.3 秒，SheetSage 寫出 ABC，v9 頭寫出 1583 幀語義碼和 VAE latent。
+- **AI 備註**：面板在本機 8765 需要登入，密碼在 `/public/sun/yue2_panel/access.txt`。外網 8765 還沒通，要在安全組放行。
+
 ### [2026-12-03 09:44] 公開目錄只准 /public/sun
 
 - **修改的文件**：`.cursorrules`、`public/v100_panel.py`、`public/h200_demo.py`、`public/h200_server.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -1,18 +1,9 @@
-# 公開目錄只准 /public/sun
+# H200 已在 /public/sun 跑通
 
-這條已經寫進 `.cursorrules`，之後都會遵守：`/public` 底下只使用 `/public/sun`。venv、權重、輸出和面板日誌都只能放在那裡。不能寫到 `/public` 的其他子目錄。
+venv、權重和輸出都只在 `/public/sun`。
 
-先前誤放在 `/public/liubo/sun` 的內容已經整份刪掉，包括 venv、權重、ffmpeg 和面板日誌。`/public/liubo` 裡原有的其他目錄沒有動。用那個路徑開的面板已經停掉。
+短歌已經生成：63.3 秒，檔案是 `/public/sun/yue2_outputs/h200_demo/audio.flac`，同目錄有 `audio.mp3`。SheetSage 寫出 `sheetsage.abc`，796 bytes。v9 語義碼是 `semantic_v9.npy`，1583 幀；VAE latent 是 `latent_v9.npy`，形狀 1×64×1583。權重在 `/public/sun/yue2_files`。
 
-代碼裡不再把別的 `/public` 目錄當成後備。H200 的資料路徑改回 `/public/sun`。
+面板程序在這台機器上，綁 `0.0.0.0:8765`。本機打開會要求登入，帳號填 `sun`，密碼在 `/public/sun/yue2_panel/access.txt`。從外網連 `http://47.82.163.12:8765/` 目前連不上，安全組或端口轉發還沒有放行 8765。SSH 仍然是 31399。放行 8765 之後，用同一個網址和這份密碼就能從瀏覽器打開。
 
-現在這個帳號仍然不能建立 `/public/sun`，`mkdir` 會得到 Permission denied，而且不在 sudoers 裡。請用有權限的帳號執行：
-
-```bash
-mkdir -p /public/sun
-chown sun:sun /public/sun
-```
-
-目錄建好並能寫入之後告訴我，我會只在 `/public/sun` 底下重建 venv、下載權重，再繼續推理、轉譜和語義。
-
-本次更新的文件：`.cursorrules`、`public/v100_panel.py`、`public/h200_demo.py`、`public/h200_server.json`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次沒有更新任何文件。
