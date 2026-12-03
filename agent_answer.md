@@ -1,3 +1,9 @@
+### [2026-12-03 10:42] bashrc 補上引號後會自動激活
+
+- **修改的文件**：無。只改了家目錄的 `~/.bashrc`。
+- **核心邏輯**：最後一行 PATH 的引號補上，後面的 source 和 export 才會執行。新開的 bash 會進入 `/public/sun/venv`。
+- **AI 備註**：外網 8765 仍要安全組放行。面板密碼已是 sun123。
+
 ### [2026-12-03 10:39] 面板密碼改為指定值，bashrc 先不改
 
 - **修改的文件**：`public/panel_replies.jsonl`。密碼檔在 `/public/sun/yue2_panel/access.txt`，不進 git。
