@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
 PILOT = Path(os.environ.get("YUE2_PILOT", str(DATA / "yue2_llm_pilot")))
-PROGRESS = PILOT / "progress.json"
+PROGRESS = Path(os.environ.get("YUE2_PROGRESS", str(PILOT / "progress.json")))
 MODEL = DATA / "yue2_files" / "YuE2-3B"
 CKPT = Path(os.environ.get("YUE2_CKPT", str(DATA / "yue2_ckpts" / "llm-v9-pilot")))
 GPUS = tuple(int(item) for item in os.environ.get("YUE2_GPUS", "2,3,4,5").split(",") if item)

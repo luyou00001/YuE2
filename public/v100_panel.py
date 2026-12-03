@@ -3895,7 +3895,7 @@ def h200_run_view():
     if not alive and stage not in {"驗證完成", "完成", "過擬合完成"}:
         stage = "等待確認"
     done = int(progress.get("done") or 0)
-    total = int(progress.get("total") or 10000)
+    total = int(progress.get("total") or 2000)
     failed = int(progress.get("failed") or 0)
     try:
         failed = max(failed, sum(1 for line in (root / "failures.tsv").read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()))
@@ -3904,7 +3904,16 @@ def h200_run_view():
     gen_pct = (done * 100 / total) if total else 0
     started = float(progress.get("gen_started") or 0)
     elapsed = max(0.0, time.time() - started) if started else 0.0
-    if done >= 1 and elapsed > 0 and total > done and stage in {"轉譜與 v9", "推理"}:
+    ready_dir = root / "logs" / "ready"
+    workers_file = root / "logs" / "workers.txt"
+    expect = 0
+    if workers_file.is_file():
+        expect = sum(1 for line in workers_file.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip())
+    ready = sum(1 for path in ready_dir.glob("gpu*_w*") if path.is_file()) if ready_dir.is_dir() else 0
+    if stage == "載入權重":
+        gen_pct = (ready * 100 / expect) if expect else 0
+        gen_text = f"載入權重 {ready} / {expect}　到齊後開始生成 {total} 首　預計約 9.6 小時，不含載入時間"
+    elif done >= 1 and elapsed > 0 and total > done and stage in {"轉譜與 v9", "推理"}:
         remain = elapsed / done * (total - done)
         gen_text = (
             f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　已跑 {format_span(elapsed)}　剩餘約 {format_span(remain)}"
@@ -3914,11 +3923,13 @@ def h200_run_view():
         gen_text = f"生成 {done} / {total}（100%）　失敗 {failed}{used}"
         gen_pct = 100
     else:
-        gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　預計約 10 小時，完成幾首後改用實測"
+        hint = str(progress.get("latency") or "預計約 9.6 小時，完成幾首後改用實測")
+        gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　{hint}"
     train_note = str(progress.get("train_note") or "")
-    train_songs = max(total - 64, 0)
-    forecast_steps = max(1, -(-train_songs // 8) * 2)
-    forecast = forecast_steps * 0.55 + (train_songs + 64) * 0.06
+    holdout_n = ((total - 1) // 156 + 1) if total else 0
+    train_songs = max(total - holdout_n, 0)
+    forecast_steps = max(1, -(-train_songs // 8) * 2) if train_songs else 1
+    forecast = forecast_steps * 0.55 + total * 0.06
     found = re.search(r"第 (\d+)/(\d+) 步.*每步 ([0-9.]+) 秒", train_note)
     if found:
         step_no = int(found.group(1))
@@ -3944,7 +3955,7 @@ def h200_run_view():
         tb_note = "尚未寫入。正式開跑後這裡會顯示 loss、留出損失和每步秒數。"
     return {
         "stage": stage,
-        "gpus": "0、1、2、3",
+        "gpus": "0–7",
         "gen_text": gen_text,
         "gen_pct": round(gen_pct, 1),
         "train_text": train_text,
@@ -3957,7 +3968,7 @@ def h200_run_view():
 
 def render_h200_monitor():
     return (
-        '<details class="block" open data-fold="h200-run"><summary>H200 10000 首推理與訓練</summary>'
+        '<details class="block" open data-fold="h200-run"><summary>H200 2000 首推理與訓練</summary>'
         '<div id="h200-monitor"><p class="meter">正在讀取這一輪的生成、失敗、訓練和時延。</p></div>'
         "</details>"
     )
@@ -3972,7 +3983,7 @@ def append_h200_valid(cards):
         state = "ready"
     else:
         state = "running"
-    cards.append(task_card(state, stage, "10000 首推理與訓練", info["gen_text"] + "。" + info["train_text"]))
+    cards.append(task_card(state, stage, "2000 首推理與訓練", info["gen_text"] + "。" + info["train_text"]))
 
 
 def append_h200_demo(cards, visible):
