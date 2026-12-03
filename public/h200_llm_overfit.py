@@ -31,6 +31,23 @@ def step(text):
     print(text, flush=True)
 
 
+def write_tb(step_no, scalars):
+    payload = {"step": step_no, **scalars}
+    (PILOT / "tb_latest.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        from torch.utils.tensorboard import SummaryWriter
+        writer = getattr(write_tb, "writer", None)
+        if writer is None:
+            writer = SummaryWriter(log_dir=str(PILOT / "tb"))
+            write_tb.writer = writer
+        for key, value in scalars.items():
+            if isinstance(value, (int, float)):
+                writer.add_scalar(key, value, step_no)
+        writer.flush()
+    except Exception as exc:
+        step(f"tb_skip {type(exc).__name__}")
+
+
 def patch_progress(**fields):
     PROGRESS.parent.mkdir(parents=True, exist_ok=True)
     with PROGRESS.open("a+", encoding="utf-8") as handle:
@@ -68,10 +85,16 @@ def wait_for_prep():
             texts.append(log.read_text(encoding="utf-8", errors="replace") if log.is_file() else "")
             if pid_alive(log.with_suffix(".pid")):
                 alive += 1
-        if all("worker_done" in text for text in texts):
+        if texts and all("worker_done" in text for text in texts):
             step("prep_done")
             return True
-        if alive == 0 and all(texts):
+        groups = [PILOT / "logs" / f"gpu{gpu}_group.pid" for gpu in GPUS]
+        group_alive = any(pid_alive(path) for path in groups)
+        finished = texts and all(
+            text and any(mark in text for mark in ("worker_done", "Traceback", "gpu_guard"))
+            for text in texts
+        )
+        if alive == 0 and not group_alive and finished:
             step("prep_stopped")
             return False
         time.sleep(20)
@@ -254,7 +277,9 @@ def train():
     hold_base = mean_loss(model, holdout) if holdout else None
     hold_text = f"，留出 {hold_base:.4f}" if hold_base is not None else ""
     step(f"baseline={baseline:.4f}{hold_text} tie={tied} load_s={time.perf_counter() - started:.1f}")
-    patch_progress(stage="驗證訓練", note=f"GPU {TRAIN_GPU} 第 0 步損失 {baseline:.4f}{hold_text}，開始更新。訓練樣本 {len(examples)}。")
+    train_note = f"GPU {TRAIN_GPU} 第 0 步損失 {baseline:.4f}{hold_text}，開始更新。訓練樣本 {len(examples)}。"
+    write_tb(0, {"baseline": baseline, **({"holdout": hold_base} if hold_base is not None else {})})
+    patch_progress(stage="驗證訓練", train_note=train_note, latency=f"訓練剛開始。載入和第 0 步用了 {time.perf_counter() - started:.1f} 秒。")
     model.train()
     history = []
     order = list(range(len(examples)))
@@ -278,12 +303,14 @@ def train():
             if step_no == 1 or step_no % 10 == 0:
                 elapsed = time.perf_counter() - train_started
                 step(f"step={step_no} loss={value:.4f} step_s={elapsed / step_no:.2f}")
+                write_tb(step_no, {"loss": value, "seconds_per_step": elapsed / step_no})
                 patch_progress(
-                    stage="過擬合",
-                    note=(
-                        f"GPU {TRAIN_GPU} 過擬合 {step_no}/{total_steps}，目前損失 {value:.4f}，"
+                    stage="驗證訓練",
+                    train_note=(
+                        f"GPU {TRAIN_GPU} 第 {step_no}/{total_steps} 步，損失 {value:.4f}，"
                         f"第 0 步 {baseline:.4f}，每步 {elapsed / step_no:.2f} 秒"
                     ),
+                    latency=f"訓練已跑 {elapsed / 60:.1f} 分，每步 {elapsed / step_no:.2f} 秒。",
                 )
     model.eval()
     final = mean_loss(model, examples)
@@ -315,13 +342,17 @@ def train():
         f"驗證訓練完成。訓練 {len(examples)} 首，第 0 步 {baseline:.4f}，訓完 {final:.4f}。"
         f"{hold_note}訓練 {elapsed / 60:.1f} 分，每步 {elapsed / max(1, step_no):.2f} 秒。權重在 {CKPT}。"
     )
-    patch_progress(stage="過擬合完成", note=note, baseline=baseline, final=final, train_seconds=round(elapsed, 1))
+    write_tb(step_no, {"loss": final, **({"holdout": hold_final} if hold_final is not None else {})})
+    patch_progress(
+        stage="過擬合完成", note=note, train_note=note, latency=f"訓練共 {elapsed / 60:.1f} 分。",
+        baseline=baseline, final=final, train_seconds=round(elapsed, 1),
+    )
     step(f"final={final:.4f} train_s={elapsed:.1f} saved={CKPT}")
 
 
 def main():
     if not wait_for_prep():
-        patch_progress(stage="準備中斷", note="四張卡的準備行程已停，但沒有全部完成。沒有開始過擬合。")
+        patch_progress(stage="準備中斷", note="生成行程已停，但沒有全部完成。沒有開始訓練。")
         raise SystemExit("prep did not finish")
     train()
 

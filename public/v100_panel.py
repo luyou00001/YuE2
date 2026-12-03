@@ -3825,7 +3825,7 @@ def h200_run_view():
         "tb_dir": str(tb_dir),
         "tb_note": tb_note,
         "latency": str(progress.get("latency") or "生成與訓練的牆鐘時間還沒有。"),
-        "task_line": "GPU 0-3。2000 首訓練、64 首留出。介面先給你看，確認後才開始。",
+        "task_line": "GPU 0-3。2000 首訓練、64 首留出。" if alive else "GPU 0-3。2000 首訓練、64 首留出。確認後才開始。",
     }
 
 

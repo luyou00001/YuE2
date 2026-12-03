@@ -148,6 +148,17 @@ def count_ready():
     return ready, total
 
 
+def record_failure(song, message):
+    path = PILOT / "failures.tsv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = " ".join(str(message).split())[:180]
+    with path.open("a", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.write(f"{song}\t{text}\n")
+        handle.flush()
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
 def update_gpu(gpu, done, failed, seconds, song):
     PROGRESS.parent.mkdir(parents=True, exist_ok=True)
     with PROGRESS.open("a+", encoding="utf-8") as handle:
@@ -162,15 +173,27 @@ def update_gpu(gpu, done, failed, seconds, song):
         ready, manifest_total = count_ready()
         rows = list(payload["gpus"].values())
         payload["done"] = ready or sum(int(item.get("done") or 0) for item in rows)
-        payload["failed"] = sum(int(item.get("failed") or 0) for item in rows)
+        fail_path = PILOT / "failures.tsv"
+        file_failed = 0
+        if fail_path.is_file():
+            file_failed = sum(1 for line in fail_path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip())
+        payload["failed"] = file_failed or sum(int(item.get("failed") or 0) for item in rows)
         payload["total"] = manifest_total or 100
         payload["stage"] = "轉譜與 v9"
+        payload.setdefault("gen_started", time.time())
+        elapsed = max(0.0, time.time() - float(payload["gen_started"]))
         names = "、".join(sorted(payload["gpus"], key=lambda item: int(item)))
-        spent = max(float(item.get("seconds") or 0) for item in rows)
+        per = elapsed / payload["done"] if payload["done"] else 0
+        left = ((payload["total"] - payload["done"]) * per) if per else 0
         payload["note"] = (
             f"GPU {names} 正在準備數據 {payload['done']} / {payload['total']}，失敗 {payload['failed']}，"
-            f"已跑 {spent / 60:.1f} 分"
+            f"已跑 {elapsed / 60:.1f} 分"
         )
+        payload["latency"] = (
+            f"生成已跑 {elapsed / 60:.1f} 分。"
+            + (f"完成 {payload['done']} 首，約每首 {per:.1f} 秒，剩餘約 {left / 60:.0f} 分。" if payload["done"] else "還沒有完成的歌。")
+        )
+        payload.setdefault("train_note", "訓練還沒開始。")
         text = json.dumps(payload, ensure_ascii=False, indent=2)
         handle.seek(0)
         handle.truncate()
@@ -192,6 +215,7 @@ def prepare(gpu, list_path=None):
     import numpy as np
     import soundfile as sf
     import torch
+    torch.set_num_threads(1)
     import suno12w_semantic as sem
     import suno12w_v9_one as v9
 
@@ -257,6 +281,7 @@ def prepare(gpu, list_path=None):
         except Exception as exc:
             failed += 1
             shutil.rmtree(folder / "score_tmp", ignore_errors=True)
+            record_failure(song_id, f"{type(exc).__name__}: {exc}")
             update_gpu(gpu, done, failed, time.perf_counter() - started, song_id)
             step(f"gpu={gpu} fail song={song_id} error={type(exc).__name__}")
     step(f"worker_done gpu={gpu} done={done} failed={failed} elapsed_s={time.perf_counter() - started:.1f}")
