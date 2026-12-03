@@ -3808,19 +3808,25 @@ def h200_run_view():
         stage = "等待確認"
     done = int(progress.get("done") or 0)
     total = int(progress.get("total") or 2064)
+    failed = int(progress.get("failed") or 0)
+    try:
+        failed = max(failed, sum(1 for line in (root / "failures.tsv").read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()))
+    except OSError:
+        pass
     gen_pct = (done * 100 / total) if total else 0
     started = float(progress.get("gen_started") or 0)
     elapsed = max(0.0, time.time() - started) if started else 0.0
     if done >= 1 and elapsed > 0 and total > done and stage == "轉譜與 v9":
         remain = elapsed / done * (total - done)
         gen_text = (
-            f"生成 {done} / {total}（{gen_pct:.1f}%）　已跑 {format_span(elapsed)}　剩餘約 {format_span(remain)}"
+            f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　已跑 {format_span(elapsed)}　剩餘約 {format_span(remain)}"
         )
     elif done >= total > 0 or stage in {"驗證訓練", "過擬合完成", "驗證完成", "完成"}:
-        gen_text = f"生成 {done} / {total}（100%）　用時 {format_span(elapsed)}" if elapsed else f"生成 {done} / {total}（100%）"
+        used = f"　用時 {format_span(elapsed)}" if elapsed else ""
+        gen_text = f"生成 {done} / {total}（100%）　失敗 {failed}{used}"
         gen_pct = 100
     else:
-        gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　時延估算中"
+        gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　時延估算中"
     train_note = str(progress.get("train_note") or "")
     train_songs = max(total - 64, 0)
     forecast_steps = max(1, -(-train_songs // 8) * 2)
