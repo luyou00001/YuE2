@@ -136,7 +136,9 @@ COPY_ERROR = {"text": ""}
 SEMANTIC_COMMAND = {}
 SHEETSAGE_COMMAND = {}
 RETRAIN_COMMAND = {}
-RETRAIN_PROGRESS = {"at": 0.0, "done": 0, "total": 0, "failed": 0, "eta": "", "oldest": 0, "newest": 0}
+RETRAIN_PROGRESS = {"at": 0.0, "done": 0, "total": 0, "failed": 0, "eta": "", "oldest": 0, "newest": 0, "uploaded": 0, "gpus": []}
+PER_MACHINE_SONGS = 10000
+RETRAIN_KEYS = ("done", "total", "failed", "eta", "oldest", "newest", "uploaded", "gpus")
 START_HEAD = ""
 RESTART = False
 SERVER = None
@@ -499,8 +501,12 @@ def machine_record(snapshot, catalog, local=False):
         gpu_html = '<p class="meter">沒有讀到 nvidia-smi</p>'
     else:
         gpu_html = '<p class="meter">尚未回報</p>'
+    retrain = snapshot.get("retrain") or {}
     return {
         "id": snapshot.get("id") or catalog.get("id") or "local",
+        "prog_html": render_gpu_progress(gpus, retrain, catalog),
+        "prog_note": progress_note(retrain, catalog),
+        "has_prog": not standalone(),
         "label": label,
         "name": catalog.get("name") or label,
         "ssh": catalog.get("ssh") or "",
@@ -991,11 +997,39 @@ def sheetsage_progress():
     )
 
 
+def retrain_gpu_progress():
+    """One entry per GPU worker, written by yue2_retrain.py (1,250 songs each on an 8-GPU machine)."""
+    folder = Path("/cache/yue2_retrain/worker_progress")
+    rows = []
+    if not folder.is_dir():
+        return rows
+    for path in sorted(folder.glob("w*.json")):
+        try:
+            item = json.loads(path.read_text(encoding="utf-8"))
+            rows.append({"gpu": int(item.get("worker", 0)), "done": int(item.get("done") or 0),
+                         "failed": int(item.get("failed") or 0), "total": int(item.get("total") or 0)})
+        except (OSError, ValueError, TypeError):
+            continue
+    rows.sort(key=lambda row: row["gpu"])
+    return rows
+
+
+def retrain_uploaded_count():
+    ledger = Path("/cache/yue2_retrain/uploaded.txt")
+    try:
+        if ledger.is_file():
+            with ledger.open("rb") as handle:
+                return sum(1 for line in handle if line.strip())
+    except OSError:
+        pass
+    return 0
+
+
 def retrain_progress():
     folder = Path("/cache/yue2_retrain/audio")
     now = time.time()
     if now - RETRAIN_PROGRESS["at"] < 15 and RETRAIN_PROGRESS["total"]:
-        return {key: RETRAIN_PROGRESS.get(key, 0) for key in ("done", "total", "failed", "eta", "oldest", "newest")}
+        return {key: RETRAIN_PROGRESS.get(key, 0) for key in RETRAIN_KEYS}
     total = 10000 if Path("/cache/yue2_retrain/shard.txt").is_file() else 0
     done, oldest, newest = scan_markers(folder, ".ok")
     failed = 0
@@ -1007,8 +1041,9 @@ def retrain_progress():
     except OSError:
         pass
     eta = format_eta(done, total, oldest, newest) if total else ""
-    RETRAIN_PROGRESS.update(at=now, done=done, total=total, failed=failed, eta=eta, oldest=oldest or 0, newest=newest or 0)
-    return {key: RETRAIN_PROGRESS[key] for key in ("done", "total", "failed", "eta", "oldest", "newest")}
+    RETRAIN_PROGRESS.update(at=now, done=done, total=total, failed=failed, eta=eta, oldest=oldest or 0, newest=newest or 0,
+                            uploaded=retrain_uploaded_count(), gpus=retrain_gpu_progress())
+    return {key: RETRAIN_PROGRESS[key] for key in RETRAIN_KEYS}
 
 
 def retrain_view():
@@ -1021,15 +1056,16 @@ def retrain_view():
         if int(remote.get("total") or 0) or int(remote.get("done") or 0):
             parts.append(remote)
     if not parts:
-        return {"done": 0, "total": 0, "failed": 0, "eta": ""}
+        return {"done": 0, "total": 0, "failed": 0, "eta": "", "uploaded": 0}
     done = sum(int(item.get("done") or 0) for item in parts)
+    uploaded = sum(int(item.get("uploaded") or 0) for item in parts)
     failed = sum(int(item.get("failed") or 0) for item in parts)
     oldest_values = [float(item.get("oldest") or 0) for item in parts if float(item.get("oldest") or 0) > 0]
     newest_values = [float(item.get("newest") or 0) for item in parts if float(item.get("newest") or 0) > 0]
     oldest = min(oldest_values) if oldest_values else None
     newest = max(newest_values) if newest_values else None
     eta = format_eta(done, 50000, oldest, newest)
-    return {"done": done, "total": 50000, "failed": failed, "eta": eta}
+    return {"done": done, "total": 50000, "failed": failed, "eta": eta, "uploaded": uploaded}
 
 
 def semantic_progress():
@@ -2400,6 +2436,17 @@ PAGE = """<!DOCTYPE html>
     .gpu-line { grid-template-columns:subgrid; grid-column:1 / -1; }
   }
   .gpu-line + .gpu-line { margin-top:1px; }
+  .gpu-line { min-height:30px; box-sizing:border-box; }
+  .view-toggle { height:32px; min-height:32px; padding:0 12px; font-size:13px; flex:none; white-space:nowrap; }
+  .prog-note { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .prog-pane { grid-column:2; grid-row:3; align-self:start; min-width:0; }
+  .prog-line { height:30px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:3px; min-width:0; font-size:12px; line-height:1.25; }
+  .prog-line + .prog-line { margin-top:1px; }
+  .prog-line > small { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .prog-line > .bar { height:8px; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
+  .prog-line > .bar > div { height:100%; background:#b45309; }
+  .server-row:not(.show-prog) .prog-pane, .server-row:not(.show-prog) .prog-note { display:none; }
+  .server-row.show-prog .log-pane, .server-row.show-prog .pager > :not(.view-toggle):not(.prog-note) { display:none; }
   .gpu-line > strong { grid-column:1; grid-row:1 / span 2; font-size:12px; font-weight:650; line-height:1.25; }
   .gpu-line > small { grid-column:2; color:var(--muted); font-size:12px; line-height:1.25; white-space:nowrap; }
   .gpu-line > small:nth-of-type(1) { grid-row:1; }
@@ -2769,7 +2816,7 @@ function paintServers(data) {
     });
     board.dataset.ids = ids;
     board.innerHTML = machines.map(item =>
-      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="host-actions"></span><div class="pager"><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span></div><div class="gpu-lines"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
+      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="host-actions"></span><div class="pager"><button class="ghost view-toggle" type="button" title="切換日誌和進度">看進度</button><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span><span class="meter prog-note"></span></div><div class="gpu-lines"></div><div class="prog-pane"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
     ).join("");
   }
   machines.forEach(item => {
@@ -2790,9 +2837,38 @@ function paintServers(data) {
       lines.dataset.mark = gpuHtml;
       lines.innerHTML = gpuHtml;
     }
+    const prog = host.querySelector(".prog-pane");
+    const progHtml = item.prog_html || '<p class="meter">尚未回報</p>';
+    if (prog && prog.dataset.mark !== progHtml) {
+      prog.dataset.mark = progHtml;
+      prog.innerHTML = progHtml;
+    }
+    const progNote = host.querySelector(".prog-note");
+    if (progNote && progNote.textContent !== (item.prog_note || "")) progNote.textContent = item.prog_note || "";
+    const toggle = host.querySelector(".view-toggle");
+    if (toggle) toggle.hidden = !item.has_prog;
+    applyView(host, Boolean(item.has_prog));
     host.dataset.logLocal = item.local ? "1" : "";
   });
   paintWorkerLogs(data);
+}
+function viewKey(id) { return "yue2.view." + id; }
+function applyView(host, allowed) {
+  let mode = "";
+  try { mode = window.localStorage.getItem(viewKey(host.dataset.host)) || ""; } catch (error) { mode = ""; }
+  const prog = allowed && mode === "progress";
+  host.classList.toggle("show-prog", prog);
+  const toggle = host.querySelector(".view-toggle");
+  if (toggle) toggle.textContent = prog ? "看日誌" : "看進度";
+}
+function toggleView(host) {
+  const next = host.classList.contains("show-prog") ? "log" : "progress";
+  try { window.localStorage.setItem(viewKey(host.dataset.host), next); } catch (error) {}
+  applyView(host, true);
+}
+function confirmRerun(button) {
+  if (button.dataset.rerun !== "retrain_50k") return true;
+  return window.confirm("重跑會刪掉這台 /cache 裡的生成結果。5 萬首要生成完才一次過上傳，現在 OBS 上沒有這些歌，刪了就沒有了。確定要重跑嗎？");
 }
 function paintWorkerLogs(data) {
   const host = document.querySelector('.server-row[data-log-local="1"]');
@@ -3029,7 +3105,8 @@ if (serverFold) {
     const row = event.target.closest(".server-row");
     if (row && event.target.closest(".pager, .log-pane")) {
       const kind = row.dataset.logPane;
-      if (event.target.closest(".log-prev")) stepPane(kind, -1);
+      if (event.target.closest(".view-toggle")) toggleView(row);
+      else if (event.target.closest(".log-prev")) stepPane(kind, -1);
       else if (event.target.closest(".log-next")) stepPane(kind, 1);
       else if (event.target.closest(".log-latest")) jumpLatest(kind);
       else if (event.target.closest(".log-copy")) {
@@ -3047,7 +3124,7 @@ if (serverFold) {
       controlJob(url, "正在停止");
       return;
     }
-    if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
+    if (rerun && !rerun.disabled) { if (confirmRerun(rerun)) controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
     if (button && !button.disabled) runJob(button.dataset.job, button.dataset.machine);
   });
   serverFold.addEventListener("toggle", function () {
@@ -3140,7 +3217,7 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
     controlJob(url, "正在停止");
     return;
   }
-  if (rerun && !rerun.disabled) { controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
+  if (rerun && !rerun.disabled) { if (confirmRerun(rerun)) controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
   if (button && !button.disabled) runJob(button.dataset.job, button.dataset.machine);
 });
 let gitPhase = "";
@@ -4602,20 +4679,31 @@ def append_retrain(cards, visible):
     active, pending, idle = retrain_fleet()
     view = retrain_view()
     if active or pending:
-        text = f"五台各 1 萬首，已完成 {int(view.get('done') or 0)} / 50000。"
-        if view.get("eta"):
+        text = f"五台各 1 萬首，已生成 {int(view.get('done') or 0)} / 50000，已上傳到 OBS {int(view.get('uploaded') or 0)}。"
+        if int(view.get("done") or 0) >= 50000:
+            text += "生成已完成，正在上傳。"
+        elif view.get("eta"):
             text += view["eta"] + "。"
         if active:
             text += "正在跑：" + "、".join(active) + "。"
         if pending:
             text += "已送到 " + "、".join(pending) + "。"
         cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record))
+    elif int(view.get("done") or 0) >= 50000 and int(view.get("uploaded") or 0) >= 50000:
+        cards.append(task_card("done", "已完成", title, "5 萬首已生成並上傳到 yue2_retrain。"))
     elif int(view.get("done") or 0) >= 50000:
-        cards.append(task_card("done", "已完成", title, "5 萬首已上傳到 yue2_retrain。"))
+        left = 50000 - int(view.get("uploaded") or 0)
+        cards.append(task_card(
+            "ready", "可以開始", title,
+            f"5 萬首已生成，OBS 還差 {left} 首沒上傳。按執行補傳，只會傳還沒傳的，不會重新生成。",
+            record,
+        ))
+        visible.append(record)
     else:
         cards.append(task_card(
             "ready", "可以開始", title,
-            detail + " 依先前 217 秒音頻花 501 秒估算，每台約 6 天，五台同時也是約 6 天。",
+            detail + " 依先前 217 秒音頻花 501 秒估算每台約 6 天；按 12-03 的實際速度（每台 3 到 4 小時 150 多首）約 9 天。"
+            "這段時間 OBS 上不會有新文件，重啟或清盤會丟掉該台全部進度。",
             record,
         ))
         visible.append(record)
@@ -4710,6 +4798,56 @@ def render_gpus(rows):
             f'<div class="bar mem"><div style="width:{mem_pct:.1f}%"></div></div></div>'
         )
     return "".join(cards)
+
+
+def generates_songs(catalog):
+    return str(catalog.get("port") or "") != "34456" and (catalog.get("role") or "") != "view"
+
+
+def render_gpu_progress(gpus, retrain, catalog):
+    """One bar per GPU, same row height as the GPU lines so the two sit side by side."""
+    rows = {int(item["gpu"]): item for item in (retrain.get("gpus") or []) if isinstance(item, dict)}
+    indexes = []
+    for gpu in gpus:
+        try:
+            indexes.append(int(gpu.get("index")))
+        except (TypeError, ValueError):
+            continue
+    if not indexes:
+        indexes = sorted(rows)
+    if not indexes:
+        return '<p class="meter">尚未回報</p>'
+    if not rows and not generates_songs(catalog):
+        return '<p class="meter">這台不參與 5 萬首生成</p>'
+    workers = max(1, min(8, len(indexes)))
+    out = []
+    for index in indexes:
+        item = rows.get(index)
+        if item:
+            total = max(1, int(item.get("total") or 0))
+            done = int(item.get("done") or 0)
+            failed = int(item.get("failed") or 0)
+            pct = max(0.0, min(100.0, 100.0 * done / total))
+            text = f"GPU {index}　生成 {done} / {total}（{pct:.1f}%）" + (f"　失敗 {failed}" if failed else "")
+        else:
+            total = PER_MACHINE_SONGS // workers
+            pct = 0.0
+            text = f"GPU {index}　尚未開始 0 / {total}"
+        out.append(f'<div class="prog-line"><small>{html.escape(text)}</small>'
+                   f'<div class="bar"><div style="width:{pct:.1f}%"></div></div></div>')
+    return "".join(out)
+
+
+def progress_note(retrain, catalog):
+    if not generates_songs(catalog):
+        return ""
+    done = int(retrain.get("done") or 0)
+    total = int(retrain.get("total") or 0) or PER_MACHINE_SONGS
+    uploaded = int(retrain.get("uploaded") or 0)
+    text = f"生成 {done}/{total}　上傳 {uploaded}"
+    if retrain.get("eta"):
+        text += "　" + str(retrain["eta"])
+    return text
 
 
 def render_code(artifacts):

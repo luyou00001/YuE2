@@ -42,6 +42,7 @@ TOTAL = 50000
 PER_MACHINE = 10000
 KINDS = ("audio", "prompt", "abc", "token", "latent", "meta")
 LEDGER = OUT / "uploaded.txt"
+WORKER_PROGRESS = OUT / "worker_progress"
 UPLOAD_THREADS = int(os.environ.get("YUE2_UPLOAD_THREADS", "8"))
 
 
@@ -164,7 +165,7 @@ def clear_machine(machine):
         folder = OUT / kind / batch_name
         if folder.exists():
             shutil.rmtree(folder)
-    for legacy in (OUT / "songs", OUT / "done", OUT / "work"):
+    for legacy in (OUT / "songs", OUT / "done", OUT / "work", WORKER_PROGRESS):
         if legacy.exists():
             shutil.rmtree(legacy)
     for stale in (FAILURES, LEDGER):
@@ -355,6 +356,16 @@ def clean_obs_legacy(delete):
     return len(stray)
 
 
+def write_worker_progress(worker, workers, done, failed, total):
+    """One small file per GPU worker. The panel reads these for the per-GPU bars."""
+    WORKER_PROGRESS.mkdir(parents=True, exist_ok=True)
+    path = WORKER_PROGRESS / f"w{worker}.json"
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"worker": worker, "workers": workers, "done": done, "failed": failed,
+                               "total": total, "time": time.time()}), encoding="utf-8")
+    tmp.replace(path)
+
+
 def record_failure(ident, message):
     FAILURES.parent.mkdir(parents=True, exist_ok=True)
     text = " ".join(str(message).split())[:300]
@@ -370,6 +381,7 @@ def generate_shard(worker, workers, machine, machines):
     rows = shard_rows(machine, machines)
     assigned = [(index, row) for index, row in enumerate(rows) if index % workers == worker]
     step(f"worker_start worker={worker} songs={len(assigned)} machine={machine}")
+    write_worker_progress(worker, workers, 0, 0, len(assigned))
     pipe = YuE2Pipeline.from_pretrained(
         MODEL, vae=VAE, local_files_only=True, device="cuda",
         memory_budget_gib=30, backend="torch-eager", progress=False)
@@ -381,7 +393,10 @@ def generate_shard(worker, workers, machine, machines):
         marker = OUT / "audio" / rel / f"{ident}.ok"
         if marker.is_file():
             done += 1
+            if done % 25 == 0:
+                write_worker_progress(worker, workers, done, failed, len(assigned))
             continue
+        write_worker_progress(worker, workers, done, failed, len(assigned))
         folder = OUT / "work" / ident
         try:
             import shutil
@@ -404,11 +419,14 @@ def generate_shard(worker, workers, machine, machines):
             marker.write_text("ok\n", encoding="utf-8")
             done += 1
             step(f"done={done} fail={failed} song={ident} dir={rel.as_posix()} seconds={result.timing.get('e2e_seconds')}")
+            write_worker_progress(worker, workers, done, failed, len(assigned))
         except Exception as exc:
             failed += 1
             record_failure(ident, f"{type(exc).__name__}: {exc}")
             step(f"fail song={ident} error={type(exc).__name__}")
+            write_worker_progress(worker, workers, done, failed, len(assigned))
     step(f"worker_done worker={worker} done={done} failed={failed}")
+    write_worker_progress(worker, workers, done, failed, len(assigned))
     return failed
 
 

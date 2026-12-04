@@ -5,15 +5,15 @@
   "fit32_listen_done": true,
   "copy_done": false,
   "semantic_done": true,
-  "updated": "2026-12-04 17:12",
+  "updated": "2026-12-04 18:30",
   "progress": [
     "五台生成機器重啟後 /cache 被清空，yue2_files 要重新複製。",
     "五台分片語義與 latent 已完成。",
-    "5 萬首批量推理已跑到 12-03 約 793 首，/cache 清空後本地進度歸零，OBS 上的檔案還在。"
+    "5 萬首批量推理改成每台 1 萬首生成完才一次過上傳到 OBS；伺服器區塊新增每張卡 1250 首的生成進度條，可和日誌切換。"
   ],
   "next": [
-    "在 Windows 上跑 open_panel_tunnel.ps1，把五台的面板和 machine_id 接回來",
+    "在 Windows 上跑 sync_to_linux.ps1，再跑 open_panel_tunnel.ps1，讓五台換上新代碼",
     "在任務欄按「新服務器複製 yue2_files」，等五台都複製完",
-    "確認後再按「五台批量推理 5 萬首」"
+    "看一下伺服器區塊的「看進度」，確認後手動按「五台批量推理 5 萬首」"
   ]
 }
