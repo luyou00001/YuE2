@@ -156,7 +156,65 @@ def git_text(args):
     return completed.stdout.strip()
 
 
+def h200_listen_pairs():
+    """Finished base-vs-adapter pairs written by h200_listen_pairs.py, in pair order."""
+    pairs = []
+    folder = data_root() / "yue2_listen" / "pairs"
+    try:
+        records = sorted(folder.glob("*/done.json"))
+    except OSError:
+        return pairs
+    for path in records:
+        try:
+            pairs.append(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError):
+            continue
+    pairs.sort(key=lambda item: int(item.get("order") or 0))
+    return pairs
+
+
+def h200_listen_targets():
+    rows = []
+    for pair in h200_listen_pairs():
+        order = int(pair.get("order") or 0)
+        ident = str(pair.get("id") or "")
+        rows.append((f"p{order:02d}a", f"第 {order} 對　基模　{ident}", Path(str(pair.get("base") or ""))))
+        rows.append((f"p{order:02d}b", f"第 {order} 對　{pair.get('adapter_name') or '微調'}　{ident}",
+                     Path(str(pair.get("adapter") or ""))))
+    return tuple(rows)
+
+
+def h200_listen_block():
+    pairs = h200_listen_pairs()
+    if not pairs:
+        return ""
+    name = html.escape(str(pairs[0].get("adapter_name") or "微調"))
+    holdout = (pairs[0].get("adapter_holdout") or {}).get("all")
+    loss = f"，留出損失 {holdout:.4f}（訓練前 3.2746）" if isinstance(holdout, (int, float)) else ""
+    lines = "".join(
+        '<p class="meter">第 {order} 對　{ident}　基模 {base:.1f} 秒　{name} {adapter:.1f} 秒　語義碼 {bt} → {at}{cut}</p>'.format(
+            order=int(item.get("order") or 0), ident=html.escape(str(item.get("id") or "")),
+            base=float(item.get("base_seconds") or 0), adapter=float(item.get("adapter_seconds") or 0),
+            name=name, bt=item.get("base_tokens"), at=item.get("adapter_tokens"),
+            cut="　已截斷" if item.get("adapter_truncated") else "",
+        )
+        for item in pairs
+    )
+    return (
+        '<details class="block" open data-fold="listen"><summary>對聽</summary>'
+        '<div class="listen-bar"><button id="view-mode" class="ghost" type="button">圖形：波形</button>'
+        '<button id="spec-mode" class="ghost" type="button">寬度：等寬</button>'
+        '<span class="meter" id="spec-note">每對的波形使用相同寬度</span></div>'
+        f'<p class="meter">每對先播基模，再播 {name}。基模是生成 2000 首時留下的那一首；{name} 用同一個提示、'
+        f"同一份樂譜和同一個種子，只把語義這一步換成微調後的權重{loss}。</p>"
+        f'{lines}<div class="players" id="players">{render_players(artifact_rows())}</div>'
+        "</details>"
+    )
+
+
 def listen_targets():
+    if standalone():
+        return h200_listen_targets()
     rows = []
     heard = narrative().get("listen_done") and narrative().get("fit32_listen_done")
     if not heard:
@@ -3699,7 +3757,7 @@ def page_html():
         "__FILECOUNT__": html.escape(data.get("tree_count") or ""),
         "__COPYLOG__": "" if data.get("show_copy_log") else "hidden",
         "__TASKS__": pipeline_view()[0],
-        "__OPTIONAL__": "" if standalone() else optional_blocks(data),
+        "__OPTIONAL__": h200_listen_block() if standalone() else optional_blocks(data),
         "__BRAND__": "YuE2 H200" if standalone() else "YuE2 V100",
         "__H200__": render_h200_monitor() if standalone() else render_h200_card(),
         "__FLOWS__": "" if standalone() else render_flows(
@@ -3885,6 +3943,21 @@ def format_span(seconds):
     return f"{secs} 秒"
 
 
+def compact_done_note(note):
+    """One line for a finished training run: best holdout loss, step and minutes."""
+    best = re.search(r"最佳 ([0-9.]+)（第 (\d+) 步）", note or "")
+    start = re.search(r"起點 ([0-9.]+)", note or "")
+    minutes = re.search(r"訓練 ([0-9.]+) 分", note or "")
+    if not best:
+        return note or "訓練完成"
+    text = f"完成　留出最佳 {best.group(1)}（第 {best.group(2)} 步）"
+    if start:
+        text += f"，訓練前 {start.group(1)}"
+    if minutes:
+        text += f"，用時 {minutes.group(1)} 分"
+    return text
+
+
 def h200_run_view():
     root = data_root() / "yue2_retrain"
     try:
@@ -3949,7 +4022,7 @@ def h200_run_view():
         train_pct = 100
         train_text = f"訓練完成　用時 {format_span(spent)}" if spent else "訓練完成"
         if stage == "完成" and train_note:
-            train_text = train_note
+            train_text = compact_done_note(train_note)
     elif stage == "驗證訓練":
         train_pct = 0
         train_text = f"訓練準備中　{train_note}"
@@ -3972,6 +4045,10 @@ def h200_run_view():
         ("e", "E 學習率 1/5"),
         ("f", "F 只訓 LoRA"),
         ("g", "G rank 32 學習率 1/3"),
+        ("h", "H 只訓 LoRA 學習率 1e-4"),
+        ("i", "I 只訓 LoRA 學習率 6.7e-5"),
+        ("j", "J 只訓 LoRA rank 32"),
+        ("k", "K 只訓 LoRA rank 4"),
     ):
         try:
             extra = json.loads((root / f"progress_{key}.json").read_text(encoding="utf-8"))
@@ -3987,7 +4064,7 @@ def h200_run_view():
             pct = n * 100 / m if m else 0
             text = f"訓練 {n} / {m} 步（{pct:.1f}%）　已跑 {format_span(n * per)}　剩餘約 {format_span(max(0, m - n) * per)}{extra_tail}"
         elif extra_stage == "完成":
-            pct, text = 100, extra_note or "訓練完成"
+            pct, text = 100, compact_done_note(extra_note)
         else:
             pct, text = 0, extra_note or "訓練準備中"
         runs.append({"text": f"{label}　{text}", "pct": round(pct, 1)})
