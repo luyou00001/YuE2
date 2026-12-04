@@ -1,3 +1,9 @@
+### [2026-12-04 17:13] V100 五台收不到診斷：machine_id 隨 /cache 消失，接回流程已修
+
+- **修改的文件**：open_panel_tunnel.ps1、public/v100_panel.py、public/panel_state.json、docs/v100_servers.md
+- **核心邏輯**：/cache 清空後 machine_id 檔案沒了，面板自稱 local，與檢視面板讀的 node-<port> 對不上，所以只有 34456 回得來。open_panel_tunnel.ps1 現在每台啟動前先寫 machine_id；複製權重改發五台（含 34178）；copy_done 改 false 讓按鈕回來。
+- **AI 備註**：使用者在 Windows 依序跑 sync_to_linux.ps1、open_panel_tunnel.ps1，再收集診斷、複製 yue2_files，複製完先不按批量推理。OBS 已有歌曲的跳過功能待使用者決定，會扭曲面板剩餘時間。沒碰 GPU 和 H200 訓練。
+
 ### [2026-12-04 17:01] 開始 V1 到 V4 四個 v9 訓練任務
 
 - **修改的文件**：無

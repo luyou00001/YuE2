@@ -33,4 +33,16 @@ Use `Saxphone.pem` only for port 34456.
 
 `open_panel_tunnel.ps1` restarts the panel on every server in the list and keeps one status line per server. The browser tunnel follows the server whose `role` is `view`, still `http://127.0.0.1:8765`.
 
+## After a restart wiped /cache
+
+A panel names itself from `/cache/yue2_panel/machine_id` (`node-<port>`). If `/cache` is empty the file is gone, the panel calls itself `local`, and the view panel never receives its status or diagnostics (only hk-train-02 answers). Reconnect from the Windows PC, in this order:
+
+1. `.\sync_to_linux.ps1` (code to every server)
+2. `.\open_panel_tunnel.ps1` (writes `machine_id`, restarts the panel, opens the tunnel)
+3. In the panel, press "收集診斷". All six machines should answer.
+4. Press "新服務器複製 yue2_files" (fans out to the five generation machines) and wait for `copy_done` on all five.
+5. Only then press the 5 萬首批量推理 button. It resumes from local `.ok` markers; after a wipe those are gone, so uploaded songs are regenerated.
+
+`.\set_machine_id.ps1` still works alone if you only need the file back.
+
 Do not start a second full ABC pass. hk-train-02 is already transcribing. hk-sun-dev-01 is extracting semantic codes and latents.

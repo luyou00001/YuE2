@@ -3,17 +3,17 @@
   "show_questions": false,
   "listen_done": true,
   "fit32_listen_done": true,
-  "copy_done": true,
+  "copy_done": false,
   "semantic_done": true,
-  "updated": "2026-12-03 17:10",
+  "updated": "2026-12-04 17:12",
   "progress": [
-    "新服務器複製 yue2_files 已完成。",
+    "五台生成機器重啟後 /cache 被清空，yue2_files 要重新複製。",
     "五台分片語義與 latent 已完成。",
-    "5 萬首批量推理的按鈕已接上，等按執行才開始。34456 繼續轉譜。"
+    "5 萬首批量推理已跑到 12-03 約 793 首，/cache 清空後本地進度歸零，OBS 上的檔案還在。"
   ],
   "next": [
-    "同步代碼並重整 V100 面板",
-    "在「五台批量推理 5 萬首」按執行",
-    "左邊目前進度會顯示完成數和剩餘時間"
+    "在 Windows 上跑 open_panel_tunnel.ps1，把五台的面板和 machine_id 接回來",
+    "在任務欄按「新服務器複製 yue2_files」，等五台都複製完",
+    "確認後再按「五台批量推理 5 萬首」"
   ]
 }

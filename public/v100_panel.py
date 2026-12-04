@@ -110,7 +110,7 @@ JOBS = {
     },
     "copy_yue2_files": {
         "title": "新服務器複製 yue2_files",
-        "detail": "在新加的四台同時執行 copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。不在轉譜和語義那兩台跑。",
+        "detail": "在 34456 以外的五台生成機器（34178、39404、38337、33496、31134）同時執行 copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。/cache 被清空後用這個重新複製。",
         "script": "copy_files_from_s3_roma_sh.py",
         "at_root": True,
     },
@@ -1433,10 +1433,15 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178", extra=
     return 202, {"started": job, "via": machine, "action": action}
 
 
+def copy_rows():
+    """Every machine except the view machine: the five that generate songs."""
+    return retrain_rows()
+
+
 def fan_copy(action):
-    rows = spare_rows()
+    rows = copy_rows()
     if not rows:
-        COPY_ERROR["text"] = "清單裡沒有新服務器"
+        COPY_ERROR["text"] = "清單裡沒有要複製的服務器"
         return 409, {"error": COPY_ERROR["text"]}
     failed = []
     for row in rows:
@@ -1457,7 +1462,7 @@ def copy_note():
         if snap.get("job") == "copy_yue2_files":
             running.append(snap.get("label") or snap.get("id"))
             COPY_COMMAND.pop(snap.get("id"), None)
-    pending = [row["name"] for row in spare_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun")]
+    pending = [row["name"] for row in copy_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun")]
     if running:
         return "正在複製：" + "、".join(str(name) for name in running)
     if pending:
@@ -2221,7 +2226,7 @@ def rerun_job(job_id, machine=""):
 def route_copy(action, machine=""):
     if machine and machine != machine_id():
         return send_remote_command(action, "copy_yue2_files", machine)
-    if is_spare():
+    if any(row["id"] == machine_id() for row in copy_rows()):
         if action == "stop":
             return stop_copy_local()
         if action == "rerun":
@@ -4554,9 +4559,9 @@ def append_copy_files(cards, visible):
     detail = JOBS["copy_yue2_files"]["detail"]
     record = job_record("copy_yue2_files")
     running = [snap.get("label") or snap.get("id") for snap in remote_snapshots() if snap.get("job") == "copy_yue2_files"]
-    pending = [row["name"] for row in spare_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun") and row["name"] not in running]
+    pending = [row["name"] for row in copy_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun") and row["name"] not in running]
     if narrative().get("copy_done") and not running and not pending:
-        cards.append(task_card("done", "已完成", title, "四台新服務器的 /cache/yue2_files 已經複製完成。"))
+        cards.append(task_card("done", "已完成", title, "五台生成機器的 /cache/yue2_files 已經複製完成。"))
         return
     if running:
         cards.append(task_card("running", "正在進行", title, "正在複製：" + "、".join(str(name) for name in running), record))
