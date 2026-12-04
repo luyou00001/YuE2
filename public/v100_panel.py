@@ -3965,7 +3965,14 @@ def h200_run_view():
         except OSError:
             continue
     runs = []
-    for key, label in (("b", "B 學習率 1/3"), ("c", "C rank 32")):
+    for key, label in (
+        ("b", "B 學習率 1/3"),
+        ("c", "C rank 32"),
+        ("d", "D 學習率 1/10"),
+        ("e", "E 學習率 1/5"),
+        ("f", "F 只訓 LoRA"),
+        ("g", "G rank 32 學習率 1/3"),
+    ):
         try:
             extra = json.loads((root / f"progress_{key}.json").read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
