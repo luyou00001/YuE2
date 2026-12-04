@@ -167,6 +167,7 @@ def launch_group(gpu):
 
 GPU_STATUS = Path("/run/gpu-manager/status.json")
 PARK_AFTER_S = 30 * 60      # a GPU taken by someone else this long no longer holds the main pass back
+FREE_HOLD_S = 10 * 60       # after a colleague used a GPU, wait this long free before starting there again
 
 
 def gpu_available(gpu):
@@ -217,13 +218,19 @@ def supervise_groups(state, songs, label, offsets):
                 log(f"{label}: group gpu={gpu} finished, songs left {left_by_gpu[gpu]}")
                 continue
             if not gpu_available(gpu):
+                state.setdefault("last_taken", {})[str(gpu)] = time.time()
                 if gpu not in waiting:
                     waiting[gpu] = time.time()
                     alert(state, "warn", f"GPU {gpu} is in use by {gpu_owner(gpu)} (real task); generation there waits "
                                          f"({left_by_gpu[gpu]} songs left) and is not touched")
                 continue
+            quiet = time.time() - float(state.get("last_taken", {}).get(str(gpu), 0))
+            if quiet < FREE_HOLD_S:
+                waiting.setdefault(gpu, time.time())
+                continue      # free, but a colleague was here moments ago; a song needs 21 quiet minutes
             if gpu in waiting:
-                log(f"{label}: GPU {gpu} is free again after {(time.time() - waiting.pop(gpu)) / 60:.0f} min")
+                log(f"{label}: GPU {gpu} stayed free for {quiet / 60:.0f} min, starting again "
+                    f"(was held back {(time.time() - waiting.pop(gpu)) / 60:.0f} min)")
             used = int(state["relaunch"].get(str(gpu), 0))
             if used >= MAX_GROUP_RELAUNCH:
                 gave_up.add(gpu)
