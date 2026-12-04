@@ -2397,6 +2397,7 @@ function paintH200(info) {
   box.innerHTML = "<p class='meter'>階段 " + esc(info.stage || "") + "　GPU " + esc(info.gpus || "") + "</p>"
     + h200Bar(info.gen_text, info.gen_pct)
     + h200Bar(info.train_text, info.train_pct)
+    + (info.train_runs || []).map(item => h200Bar(item.text, item.pct)).join("")
     + "<p class='meter'>TensorBoard</p><p><code>" + esc(info.tb_dir || "") + "</code></p><p>" + esc(info.tb_note || "") + "</p>";
 }
 let lastStatus = null;
@@ -3931,6 +3932,8 @@ def h200_run_view():
     forecast_steps = max(1, -(-train_songs // 8) * 2) if train_songs else 1
     forecast = forecast_steps * 4.2 + (forecast_steps // 40 + 1) * 20 + 60
     found = re.search(r"第 (\d+)/(\d+) 步.*每步 ([0-9.]+) 秒", train_note)
+    best_found = re.search(r"目前最佳 ([0-9.]+)", train_note)
+    best_tail = f"　留出最佳 {best_found.group(1)}" if best_found else ""
     if found:
         step_no = int(found.group(1))
         step_total = int(found.group(2))
@@ -3939,23 +3942,50 @@ def h200_run_view():
         ran = step_no * per_step
         left = max(0, step_total - step_no) * per_step
         train_text = (
-            f"訓練 {step_no} / {step_total} 步（{train_pct:.1f}%）　已跑 {format_span(ran)}　剩餘約 {format_span(left)}"
+            f"訓練 {step_no} / {step_total} 步（{train_pct:.1f}%）　已跑 {format_span(ran)}　剩餘約 {format_span(left)}{best_tail}"
         )
     elif stage in {"過擬合完成", "驗證完成", "完成"}:
         spent = float(progress.get("train_seconds") or 0)
         train_pct = 100
         train_text = f"訓練完成　用時 {format_span(spent)}" if spent else "訓練完成"
+        if stage == "完成" and train_note:
+            train_text = train_note
     elif stage == "驗證訓練":
         train_pct = 0
         train_text = f"訓練準備中　{train_note}"
     else:
         train_pct = 0
         train_text = f"訓練 0 / {forecast_steps} 步（0%）　預計約 {format_span(forecast)}，生成結束後自動開始"
-    tb_dir = root / "tb"
-    try:
-        tb_note = (root / "tb_latest.json").read_text(encoding="utf-8")
-    except OSError:
-        tb_note = "尚未寫入。正式開跑後這裡會顯示 loss、留出損失和每步秒數。"
+    tb_dir = root / "tb_full"
+    tb_note = "尚未寫入。正式開跑後這裡會顯示 loss、留出損失和每步秒數。"
+    for latest in (root / "tb_full" / "llm-full-a" / "tb_latest.json", root / "tb_latest.json"):
+        try:
+            tb_note = latest.read_text(encoding="utf-8")
+            break
+        except OSError:
+            continue
+    runs = []
+    for key, label in (("b", "B 學習率 1/3"), ("c", "C rank 32")):
+        try:
+            extra = json.loads((root / f"progress_{key}.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        extra_stage = str(extra.get("stage") or "")
+        extra_note = str(extra.get("train_note") or "")
+        extra_found = re.search(r"第 (\d+)/(\d+) 步.*每步 ([0-9.]+) 秒", extra_note)
+        extra_best = re.search(r"目前最佳 ([0-9.]+)", extra_note)
+        extra_tail = f"　留出最佳 {extra_best.group(1)}" if extra_best else ""
+        if extra_found:
+            n, m, per = int(extra_found.group(1)), int(extra_found.group(2)), float(extra_found.group(3))
+            pct = n * 100 / m if m else 0
+            text = f"訓練 {n} / {m} 步（{pct:.1f}%）　已跑 {format_span(n * per)}　剩餘約 {format_span(max(0, m - n) * per)}{extra_tail}"
+        elif extra_stage == "完成":
+            pct, text = 100, extra_note or "訓練完成"
+        else:
+            pct, text = 0, extra_note or "訓練準備中"
+        runs.append({"text": f"{label}　{text}", "pct": round(pct, 1)})
+    if runs:
+        train_text = f"A 預設　{train_text}"
     return {
         "stage": stage,
         "gpus": "0–7",
@@ -3963,6 +3993,7 @@ def h200_run_view():
         "gen_pct": round(gen_pct, 1),
         "train_text": train_text,
         "train_pct": round(train_pct, 1),
+        "train_runs": runs,
         "tb_dir": str(tb_dir),
         "tb_note": tb_note,
         "task_line": gen_text,
