@@ -9,6 +9,10 @@ Weights stay fp16. LoRA, the code-row deltas, the loss and the optimizer state s
 fp32 with a GradScaler. Songs run one at a time with per-layer checkpointing and a
 chunked loss, so a 14k-token song fits a 32GB V100. The same script runs on H200.
 
+The target codes are the open-source v9 tokenizer's codes of the generated audio
+(token/<id>.v9.npy, written by h200_v9_extract.py) when YUE2_CODES=v9, the default;
+YUE2_CODES=sampled uses the codes the sampler drew (token/<id>.semantic.npy).
+
 Data is read straight from the generation tree (audio/*.ok, token/, meta/), so the
 V100 tree at /cache/yue2_retrain works with YUE2_DATA=/cache YUE2_TREE=/cache/yue2_retrain.
 """
@@ -68,6 +72,9 @@ MEM_CAP_GIB = env_float("YUE2_MEM_CAP_GIB", 0)
 SMOKE = os.environ.get("YUE2_SMOKE", "") == "1"
 EVAL_ONLY = os.environ.get("YUE2_EVAL_ONLY", "") == "1"
 OVERWRITE = os.environ.get("YUE2_OVERWRITE", "") == "1"
+CODES = os.environ.get("YUE2_CODES", "v9")
+if CODES not in ("v9", "sampled"):
+    raise SystemExit("YUE2_CODES must be v9 or sampled")
 BUCKETS = (("c0_500", 0, 500), ("c500_2k", 500, 2000), ("c2k_5k", 2000, 5000), ("c5k_up", 5000, 10**9))
 
 USE_CKPT = True
@@ -118,7 +125,7 @@ def list_songs():
         ident = marker.name[:-3]
         rel = marker.parent.relative_to(audio)
         prefix = TREE / "token" / rel / f"{ident}.prefix.npy"
-        codes = TREE / "token" / rel / f"{ident}.semantic.npy"
+        codes = TREE / "token" / rel / f"{ident}.{'v9' if CODES == 'v9' else 'semantic'}.npy"
         meta = TREE / "meta" / rel / f"{ident}.result.json"
         if not (prefix.is_file() and codes.is_file() and meta.is_file()):
             continue
@@ -345,7 +352,7 @@ def train():
         raise SystemExit(f"too few songs: train={len(train_songs)} holdout={len(holdout)}")
     code_tokens = sum(min(item["clen"], MAX_LEN - item["plen"]) for item in train_songs)
     cut = sum(1 for item in train_songs if item["plen"] + item["clen"] > MAX_LEN)
-    step(f"songs={len(songs)} train={len(train_songs)} holdout={len(holdout)} max_len={MAX_LEN} "
+    step(f"code_source={CODES} songs={len(songs)} train={len(train_songs)} holdout={len(holdout)} max_len={MAX_LEN} "
          f"cut_by_max_len={cut} code_tokens_per_epoch={code_tokens}")
     steps_per_epoch = -(-len(train_songs) // ACCUM)
     total_steps = steps_per_epoch * EPOCHS
