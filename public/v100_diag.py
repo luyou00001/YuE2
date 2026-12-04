@@ -226,6 +226,23 @@ def log_report(logs, panel_log, tail, now):
     return "\n".join(out), last_write
 
 
+def machine_report(cache, repo):
+    boot = run(["uptime", "-s"], 5)
+    lines = [f"開機時間 {boot}，{run(['uptime', '-p'], 5)}"]
+    lines.append(f"{cache} 內容：\n" + run(f"ls -la --time-style=+%m-%d_%H:%M '{cache}' 2>&1 | head -n 25", 8, shell=True))
+    marks = []
+    for rel in ("yue2_files/YuE2-3B", "yue2_files/YuE2-Vae", "yue2_panel/machine_id", "yue2_retrain/shard.txt"):
+        marks.append(f"  {rel}：{'有' if (cache / rel).exists() else '沒有'}")
+    lines.append("關鍵檔案：\n" + "\n".join(marks))
+    try:
+        ident = (cache / "yue2_panel" / "machine_id").read_text(encoding="utf-8").strip()
+    except OSError:
+        ident = ""
+    lines.append(f"machine_id 檔：{ident or '沒有（面板會當成 local，狀態會寫到錯的機器名下）'}")
+    lines.append("程式版本：" + run(["git", "-C", str(repo), "log", "-1", "--format=%h %ad %s", "--date=format:%m-%d %H:%M"], 5))
+    return "\n".join(lines), boot, (cache / "yue2_files" / "YuE2-3B").exists()
+
+
 def status_report(status_path, now, done):
     """What the panel last wrote for the other machines to read (the number shown on the page)."""
     if status_path is None:
@@ -297,6 +314,8 @@ def collect(root=None, logs=None, panel_log=None, obs=True, full=False, machine=
     logtext, last_write = log_report(logs, panel_log, tail, now)
     obs_text = obs_report(obs)
     status_text, status_age = status_report(status_path, now, done)
+    repo = Path(os.environ.get("YUE2_DIAG_REPO", "/home/ma-user/work/YuE2"))
+    machine_text, boot, has_weights = machine_report(root.parent, repo if repo.is_dir() else ROOT)
 
     states = Counter(item["stat"][:1] for item in workers)
     summary = [
@@ -310,6 +329,7 @@ def collect(root=None, logs=None, panel_log=None, obs=True, full=False, machine=
     else:
         summary.append("nvidia-smi 讀不到 GPU（可能卡住或驅動出錯）")
     summary.append(f"主日誌最後寫入 {ago(now - last_write) if last_write else '沒有日誌'}")
+    summary.append(f"機器開機於 {boot}")
     summary.append(obs_text.splitlines()[0])
     if status_path is not None:
         summary.append("面板狀態檔：" + status_text.splitlines()[0] + (
@@ -326,10 +346,13 @@ def collect(root=None, logs=None, panel_log=None, obs=True, full=False, machine=
             hints.append("GPU 在算，但超過 1 小時沒出新歌：可能單首變得很慢，或卡在後處理。")
         if states.get("D"):
             hints.append("有進程在 D 狀態（等 IO），常見是磁碟或網路掛載卡住。")
+    if root.parent.name == "cache" and not has_weights:
+        hints.append("/cache 裡沒有權重 YuE2-3B：實例可能重啟過，/cache 被清空了。")
     if hints:
         summary.append("線索（只是提示，不是結論）：" + " ".join(hints))
 
     report = ["【摘要】" + "\n".join(summary)]
+    report.append(section("機器", machine_text))
     report.append(section("GPU", gpu_table() + "\n\n使用 GPU 的進程：\n"
                           + run(["nvidia-smi", "--query-compute-apps=gpu_bus_id,pid,used_memory,name", "--format=csv"], 15)))
     if full:

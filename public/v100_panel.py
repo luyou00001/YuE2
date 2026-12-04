@@ -1795,7 +1795,11 @@ def diag_fetch(row, stamp):
             return None
         path = panel_path("remote") / f"{row['id']}.diag.txt"
         path.parent.mkdir(parents=True, exist_ok=True)
-        _value, error = with_timeout(10, mox.file.copy, f"{OBS_MACHINES}/{row['id']}/diag.txt", str(path))
+        uri = f"{OBS_MACHINES}/{row['id']}/diag.txt"
+        found, error = with_timeout(10, obs_exists, mox, uri)
+        if error or found is False:
+            return None
+        _value, error = with_timeout(10, mox.file.copy, uri, str(path))
         if error:
             return None
     try:
