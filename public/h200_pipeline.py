@@ -165,6 +165,27 @@ def launch_group(gpu):
     return process.pid
 
 
+GPU_STATUS = Path("/run/gpu-manager/status.json")
+PARK_AFTER_S = 30 * 60      # a GPU taken by someone else this long no longer holds the main pass back
+
+
+def gpu_available(gpu):
+    """False while the GPU manager shows a colleague's real task there (availability starts with a cross)."""
+    try:
+        entry = json.loads(GPU_STATUS.read_text(encoding="utf-8"))["gpus"][gpu]
+        return str(entry.get("availability", "")).startswith("\u2713")
+    except (OSError, ValueError, KeyError, IndexError):
+        return True
+
+
+def gpu_owner(gpu):
+    try:
+        entry = json.loads(GPU_STATUS.read_text(encoding="utf-8"))["gpus"][gpu]
+        return f"{entry.get('owner')} {entry.get('cmd')}"
+    except (OSError, ValueError, KeyError, IndexError):
+        return "unknown"
+
+
 def group_log_size(gpu):
     try:
         return (LOGS / f"gpu{gpu}_group.log").stat().st_size
@@ -176,6 +197,7 @@ def supervise_groups(state, songs, label, offsets):
     """Wait until every group is finished; start dead groups again. Returns (present ids, gave-up GPUs)."""
     total = len(songs)
     finished, present, gave_up = set(), set(), set()
+    waiting = {}      # gpu -> when it was first seen taken by someone else
     while True:
         for gpu, _, ident, marker in songs:
             if ident not in present and marker.is_file():
@@ -194,6 +216,14 @@ def supervise_groups(state, songs, label, offsets):
                 finished.add(gpu)
                 log(f"{label}: group gpu={gpu} finished, songs left {left_by_gpu[gpu]}")
                 continue
+            if not gpu_available(gpu):
+                if gpu not in waiting:
+                    waiting[gpu] = time.time()
+                    alert(state, "warn", f"GPU {gpu} is in use by {gpu_owner(gpu)} (real task); generation there waits "
+                                         f"({left_by_gpu[gpu]} songs left) and is not touched")
+                continue
+            if gpu in waiting:
+                log(f"{label}: GPU {gpu} is free again after {(time.time() - waiting.pop(gpu)) / 60:.0f} min")
             used = int(state["relaunch"].get(str(gpu), 0))
             if used >= MAX_GROUP_RELAUNCH:
                 gave_up.add(gpu)
@@ -205,22 +235,23 @@ def supervise_groups(state, songs, label, offsets):
             alert(state, "warn" if used < 2 else "info",
                   f"GPU {gpu} generation group was dead with {left_by_gpu[gpu]} songs left, started again as pid {pid} "
                   f"(relaunch {used + 1}/{MAX_GROUP_RELAUNCH})")
+        parked = {gpu for gpu, since in waiting.items() if time.time() - since >= PARK_AFTER_S}
         state["generate"] = {"label": label, "done": len(present), "total": total, "groups_alive": sum(alive.values()),
-                             "finished": sorted(finished), "gave_up": sorted(gave_up)}
+                             "finished": sorted(finished), "gave_up": sorted(gave_up), "waiting_for_gpu": sorted(waiting)}
         save_state(state)
-        if not any(alive.values()) and all(gpu in finished or gpu in gave_up for gpu in GPUS):
-            return present, gave_up
+        if not any(alive.values()) and all(gpu in finished or gpu in gave_up or gpu in parked for gpu in GPUS):
+            return present, gave_up | parked
         time.sleep(POLL_S)
 
 
-def cleanup_lists(songs, present):
-    """Spread the songs that are still missing over all 96 workers (the original lists go to lists_main)."""
+def cleanup_lists(songs, present, gpus):
+    """Spread the songs that are still missing over the workers of the free GPUs (originals go to lists_main)."""
     main = OUT / "lists_main"
     if not main.exists():
         shutil.copytree(OUT / "lists", main)
     missing = sorted((row for _, row, ident, _ in songs if ident not in present), key=lambda row: int(row["index"]))
-    slots = [(gpu, worker) for gpu in GPUS for worker in range(rt.WORKERS_PER_GPU)]
-    buckets = {slot: [] for slot in slots}
+    slots = [(gpu, worker) for gpu in gpus for worker in range(rt.WORKERS_PER_GPU)]
+    buckets = {(gpu, worker): [] for gpu in GPUS for worker in range(rt.WORKERS_PER_GPU)}
     for number, row in enumerate(missing):
         buckets[slots[number % len(slots)]].append(row)
     for (gpu, worker), rows in buckets.items():
@@ -239,16 +270,21 @@ def stage_generate(state):
     present, gave_up = supervise_groups(state, generation_songs(), "generate", {})
     present = {ident for _, _, ident, marker in main_songs if marker.is_file()}
     cleanup_passes = int(state.get("cleanup_passes", 0))
-    while total - len(present) >= CLEANUP_MIN_SONGS and cleanup_passes < 2:
+    while total - len(present) >= CLEANUP_MIN_SONGS and cleanup_passes < 6:
+        free = [gpu for gpu in GPUS if gpu_available(gpu)]
+        if not free:
+            log("cleanup: every GPU is in use by someone else, waiting")
+            time.sleep(POLL_S)
+            continue
         cleanup_passes += 1
         state["cleanup_passes"] = cleanup_passes
-        left = cleanup_lists(main_songs, present)
-        alert(state, "warn", f"{left} songs are still missing after the main pass (GPUs that gave up: {sorted(gave_up)}); "
-                             f"cleanup pass {cleanup_passes} spreads them over all 8 GPUs")
-        patch_progress(stage="推理", note=f"補生成：{left} 首沒做完的歌平均分給 8 張卡。",
+        left = cleanup_lists(main_songs, present, free)
+        alert(state, "warn", f"{left} songs are still missing after the main pass (GPUs left unfinished: {sorted(gave_up)}); "
+                             f"cleanup pass {cleanup_passes} spreads them over the free GPUs {free}")
+        patch_progress(stage="推理", note=f"補生成：{left} 首沒做完的歌平均分給空閒的卡 {free}。",
                        latency=f"補生成第 {cleanup_passes} 輪，剩 {left} 首。")
         offsets = {gpu: group_log_size(gpu) for gpu in GPUS}
-        for gpu in GPUS:
+        for gpu in free:
             launch_group(gpu)
         _, gave_up = supervise_groups(state, generation_songs(), f"cleanup{cleanup_passes}", offsets)
         present = {ident for _, _, ident, marker in main_songs if marker.is_file()}
