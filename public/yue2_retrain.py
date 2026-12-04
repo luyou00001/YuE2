@@ -2,8 +2,15 @@
 
 Five servers cover 50,000 track-0 Suno prompts. 34456 is not one of them.
 Each GPU keeps one resident pipeline and a 30 GiB budget so a 32GB card is
-filled by that one process. Finished songs stay in /cache/yue2_retrain and are
-copied to separate OBS folders.
+filled by that one process. While generating, nothing touches OBS: finished
+songs only go to /cache/yue2_retrain (audio/prompt/abc/token/latent/meta, all
+under batch_XXXXX/batch_YYYYY). When the machine's workers have exited, one
+upload pass copies the whole machine tree to OBS. The pass is resumable
+(/cache/yue2_retrain/uploaded.txt), so a retry only sends what is missing.
+
+Other modes: --upload-only (upload what is in /cache, no generation) and
+--clean-obs [--yes] (list or delete files that sit directly under
+yue2_retrain/<kind>/ instead of inside a batch folder; dry run by default).
 """
 from __future__ import annotations
 
@@ -12,8 +19,10 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -32,6 +41,8 @@ OBS_ROOT = "s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain"
 TOTAL = 50000
 PER_MACHINE = 10000
 KINDS = ("audio", "prompt", "abc", "token", "latent", "meta")
+LEDGER = OUT / "uploaded.txt"
+UPLOAD_THREADS = int(os.environ.get("YUE2_UPLOAD_THREADS", "8"))
 
 
 def step(text):
@@ -91,6 +102,8 @@ def choose_rows():
         cursor += 1
     if len(chosen) < TOTAL:
         raise SystemExit(f"only found {len(chosen)} prompts")
+    if len({row["song_id"] for row in chosen}) != TOTAL:
+        raise SystemExit("the chosen prompts repeat a song_id")
     return chosen
 
 
@@ -154,8 +167,9 @@ def clear_machine(machine):
     for legacy in (OUT / "songs", OUT / "done", OUT / "work"):
         if legacy.exists():
             shutil.rmtree(legacy)
-    if FAILURES.exists():
-        FAILURES.unlink()
+    for stale in (FAILURES, LEDGER):
+        if stale.exists():
+            stale.unlink()
     prompt = prompt_path(machine)
     if prompt.exists():
         prompt.unlink()
@@ -179,7 +193,14 @@ def obs_exists(mox, uri):
     return False
 
 
+def check_rel(rel):
+    parts = Path(rel).parts
+    if len(parts) != 2 or not re.fullmatch(r"batch_\d{5}", parts[0]) or not re.fullmatch(r"batch_\d{5}", parts[1]):
+        raise ValueError(f"song folder must be batch_XXXXX/batch_YYYYY, got {rel}")
+
+
 def placed_files(ident, rel):
+    check_rel(rel)
     return {
         OUT / "audio" / rel / f"{ident}.mp3": f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.mp3",
         OUT / "audio" / rel / f"{ident}.flac": f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.flac",
@@ -212,13 +233,126 @@ def distribute(work, ident, rel):
             source.replace(dest)
 
 
-def upload_placed(ident, rel):
+def machine_songs(machine):
+    """Songs this machine finished: (id, folder) from the .ok markers."""
+    top = OUT / "audio" / f"batch_{machine * PER_MACHINE:05d}"
+    found = []
+    if top.is_dir():
+        for marker in sorted(top.rglob("*.ok")):
+            found.append((marker.stem, marker.parent.relative_to(OUT / "audio")))
+    return found
+
+
+def read_ledger():
+    if not LEDGER.is_file():
+        return set()
+    return {line.strip() for line in LEDGER.read_text(encoding="utf-8").splitlines() if line.strip()}
+
+
+def write_ledger(done):
+    tmp = LEDGER.with_suffix(".tmp")
+    tmp.write_text("".join(f"{ident}\n" for ident in sorted(done)), encoding="utf-8")
+    tmp.replace(LEDGER)
+
+
+def upload_song(mox, ident, rel):
+    """One song, meta last: result.json on OBS means every other file is there."""
+    files = [(path, uri) for path, uri in placed_files(ident, rel).items()
+             if path.is_file() and path.stat().st_size > 0]
+    if not any(path.suffix in (".mp3", ".flac") for path, _uri in files):
+        raise RuntimeError("no local audio")
+    for path, uri in files:
+        for attempt in range(3):
+            try:
+                mox.file.copy(str(path), uri)
+                break
+            except Exception:
+                if attempt == 2:
+                    raise
+                time.sleep(5 * 3 ** attempt)
+
+
+def upload_machine(machine):
+    """Send everything this machine generated to OBS in one pass. Returns the failure count."""
     import moxing as mox
-    for path, uri in placed_files(ident, rel).items():
-        if path.is_file() and path.stat().st_size > 0:
-            mox.file.copy(str(path), uri)
-    return obs_exists(mox, f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.mp3") or obs_exists(
-        mox, f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.flac")
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    songs = machine_songs(machine)
+    rel_of = dict(songs)
+    done = read_ledger()
+    todo = [(ident, rel) for ident, rel in songs if ident not in done]
+    step(f"upload_start machine={machine} songs={len(songs)} already={len(songs) - len(todo)} "
+         f"todo={len(todo)} threads={UPLOAD_THREADS}")
+    failed = 0
+    sent = 0
+    started = time.time()
+    if todo:
+        with LEDGER.open("a", encoding="utf-8") as ledger, ThreadPoolExecutor(UPLOAD_THREADS) as pool:
+            futures = {pool.submit(upload_song, mox, ident, rel): ident for ident, rel in todo}
+            for future in as_completed(futures):
+                ident = futures[future]
+                try:
+                    future.result()
+                except Exception as exc:
+                    failed += 1
+                    step(f"upload_fail song={ident} error={type(exc).__name__}: {' '.join(str(exc).split())[:200]}")
+                    continue
+                ledger.write(ident + "\n")
+                ledger.flush()
+                done.add(ident)
+                sent += 1
+                if sent % 100 == 0:
+                    step(f"upload_progress sent={sent}/{len(todo)} fail={failed} seconds={int(time.time() - started)}")
+    uploaded = [ident for ident, _rel in songs if ident in done]
+    sample = uploaded[::max(1, len(uploaded) // 20)][:20]
+    missing = []
+    for ident in sample:
+        uri = f"{OBS_ROOT}/audio/{rel_of[ident].as_posix()}/{ident}"
+        if not (obs_exists(mox, uri + ".mp3") or obs_exists(mox, uri + ".flac")):
+            missing.append(ident)
+    if sample:
+        step(f"upload_verify ok={len(sample) - len(missing)}/{len(sample)}")
+    if missing:
+        done.difference_update(missing)
+        write_ledger(done)
+        failed += len(missing)
+        step("upload_verify_failed songs=" + ",".join(missing))
+    step(f"upload_done machine={machine} sent={sent} fail={failed} seconds={int(time.time() - started)}")
+    return failed
+
+
+def clean_obs_legacy(delete):
+    """Files directly under yue2_retrain/<kind>/ come from the first flat layout (12-03 before 18:02).
+    Only those are deleted. Anything else directly under yue2_retrain/ is listed and kept."""
+    import moxing as mox
+    from suno12w_v9_one import entry_name
+    stray, odd = [], []
+    for item in mox.file.list_directory(OBS_ROOT):
+        name = entry_name(item)
+        uri = f"{OBS_ROOT}/{name}"
+        if not mox.file.is_directory(uri):
+            odd.append(uri)
+            continue
+        if name not in KINDS:
+            odd.append(uri + "/")
+            continue
+        for child in mox.file.list_directory(uri):
+            child_name = entry_name(child)
+            child_uri = f"{uri}/{child_name}"
+            if mox.file.is_directory(child_uri):
+                if not re.fullmatch(r"batch_\d{5}", child_name):
+                    odd.append(child_uri + "/")
+            else:
+                stray.append(child_uri)
+    step(f"clean_obs stray_files={len(stray)} other_entries={len(odd)}")
+    for uri in odd:
+        step(f"clean_obs other_entry (kept, not touched) {uri}")
+    for uri in stray:
+        step(f"clean_obs {'delete' if delete else 'would_delete'} {uri}")
+        if delete:
+            mox.file.remove(uri)
+    if not delete and stray:
+        step("clean_obs dry run only. Add --yes to delete the files listed above.")
+    return len(stray)
 
 
 def record_failure(ident, message):
@@ -264,8 +398,8 @@ def generate_shard(worker, workers, machine, machines):
             result.save_artifacts(folder)
             distribute(folder, ident, rel)
             shutil.rmtree(folder, ignore_errors=True)
-            if not upload_placed(ident, rel):
-                raise RuntimeError("upload did not leave an audio object")
+            if not any((OUT / "audio" / rel / f"{ident}.{ext}").is_file() for ext in ("mp3", "flac")):
+                raise RuntimeError("pipeline saved no audio")
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text("ok\n", encoding="utf-8")
             done += 1
@@ -278,6 +412,15 @@ def generate_shard(worker, workers, machine, machines):
     return failed
 
 
+def shard_note(machine, machines):
+    """First, last and a hash of this machine's 10,000 ids. Equal hashes on every
+    machine's copy of the list prove the five shards were cut from the same ordering."""
+    rows = shard_rows(machine, machines)
+    ids = [song_id(row) for row in rows]
+    digest = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()[:16]
+    return f"prompts={len(ids)} first={ids[0]} last={ids[-1]} sha256={digest}"
+
+
 def launch(machine, machines, gpus, fresh=False):
     if not 0 <= machine < machines:
         raise SystemExit(f"machine {machine} is outside 0..{machines - 1}")
@@ -285,24 +428,35 @@ def launch(machine, machines, gpus, fresh=False):
     batch_name = f"batch_{machine * PER_MACHINE:05d}"
     if fresh:
         clear_machine(machine)
-    (OUT / "shard.txt").write_text(f"{machine}/{machines} {batch_name}\n", encoding="utf-8")
+    head = f"{machine}/{machines} {batch_name}\n"
+    (OUT / "shard.txt").write_text(head, encoding="utf-8")
     write_shard(machine, machines)
-    step(f"retrain_start gpus={gpus} machine={machine} machines={machines}")
-    processes = []
-    for worker in range(gpus):
-        env = cuda_env(os.environ)
-        env["PYTHONUNBUFFERED"] = "1"
-        env["CUDA_VISIBLE_DEVICES"] = str(worker)
-        env["HF_HUB_OFFLINE"] = "1"
-        env["TRANSFORMERS_OFFLINE"] = "1"
-        processes.append(subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()),
-             "--worker", str(worker), "--workers", str(gpus),
-             "--machine", str(machine), "--machines", str(machines)],
-            cwd=ROOT, env=env))
-    codes = [process.wait() for process in processes]
-    if any(code != 0 for code in codes):
-        step(f"retrain_failed exits={codes}")
+    note = shard_note(machine, machines)
+    (OUT / "shard.txt").write_text(head + note + "\n", encoding="utf-8")
+    step(f"shard {note}")
+    codes = []
+    if len(machine_songs(machine)) >= PER_MACHINE:
+        step(f"generation_already_complete machine={machine}")
+    else:
+        step(f"retrain_start gpus={gpus} machine={machine} machines={machines}")
+        processes = []
+        for worker in range(gpus):
+            env = cuda_env(os.environ)
+            env["PYTHONUNBUFFERED"] = "1"
+            env["CUDA_VISIBLE_DEVICES"] = str(worker)
+            env["HF_HUB_OFFLINE"] = "1"
+            env["TRANSFORMERS_OFFLINE"] = "1"
+            processes.append(subprocess.Popen(
+                [sys.executable, str(Path(__file__).resolve()),
+                 "--worker", str(worker), "--workers", str(gpus),
+                 "--machine", str(machine), "--machines", str(machines)],
+                cwd=ROOT, env=env))
+        codes = [process.wait() for process in processes]
+        if any(code != 0 for code in codes):
+            step(f"retrain_failed exits={codes}")
+    upload_failed = upload_machine(machine)
+    if any(code != 0 for code in codes) or upload_failed:
+        step(f"retrain_incomplete machine={machine} upload_failed={upload_failed}")
         raise SystemExit(1)
     step(f"retrain_done machine={machine}")
 
@@ -315,7 +469,15 @@ def main():
     parser.add_argument("--machines", type=int, default=5)
     parser.add_argument("--gpus", type=int, default=0)
     parser.add_argument("--fresh", action="store_true")
+    parser.add_argument("--upload-only", action="store_true")
+    parser.add_argument("--clean-obs", action="store_true")
+    parser.add_argument("--yes", action="store_true")
     args = parser.parse_args()
+    if args.clean_obs:
+        clean_obs_legacy(args.yes)
+        return
+    if args.upload_only:
+        raise SystemExit(1 if upload_machine(args.machine) else 0)
     gpus = args.gpus or min(8, gpu_count())
     if args.worker >= 0:
         generate_shard(args.worker, args.workers or gpus, args.machine, args.machines)

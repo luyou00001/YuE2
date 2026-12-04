@@ -1,3 +1,9 @@
+### [2026-12-04 17:40] OBS 平鋪文件來源、改為生成完一次過上傳、5 萬首 prompt 來源與查重
+
+- **修改的文件**：public/yue2_retrain.py、public/v100_panel.py、docs/v100_servers.md
+- **核心邏輯**：OBS audio 底下的平鋪文件是 12-03 18:02 之前第一版的舊輸出，當時重跑只清了 /cache。現在生成只寫 /cache，整台生成完用 8 線程一次上傳，有 uploaded.txt 續傳和抽查，並新增 --upload-only 與 --clean-obs（預設只列不刪）。
+- **AI 備註**：5 萬首 prompt 用 track0、輪流取 69 個 style 標籤、切 5 段；H200 那份 jsonl 查得 5 萬首 song_id 無重複、各段無重疊。三個等使用者決定的點：只在最後上傳有 9 天沒有 OBS 備份的風險（建議每 500 首補傳，選 A 或 B）；各台中英文比例不均；各台 shard.txt 哈希需和 H200 算的核對。未重啟 V100，未動 OBS。
+
 ### [2026-12-04 17:13] V100 五台收不到診斷：machine_id 隨 /cache 消失，接回流程已修
 
 - **修改的文件**：open_panel_tunnel.ps1、public/v100_panel.py、public/panel_state.json、docs/v100_servers.md

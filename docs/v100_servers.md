@@ -41,7 +41,12 @@ A panel names itself from `/cache/yue2_panel/machine_id` (`node-<port>`). If `/c
 2. `.\open_panel_tunnel.ps1` (writes `machine_id`, restarts the panel, opens the tunnel)
 3. In the panel, press "收集診斷". All six machines should answer.
 4. Press "新服務器複製 yue2_files" (fans out to the five generation machines) and wait for `copy_done` on all five.
-5. Only then press the 5 萬首批量推理 button. It resumes from local `.ok` markers; after a wipe those are gone, so uploaded songs are regenerated.
+5. Only then press the 5 萬首批量推理 button. It resumes from local `.ok` markers. Generation writes only to `/cache/yue2_retrain`; the machine uploads to OBS once, after its 10,000 songs are done (`upload_start`, `upload_progress`, `upload_done` in the job log). Until then OBS holds nothing new, so a wiped `/cache` loses the whole run.
+
+Upload tools (run on a V100 in the repo, `cd /home/ma-user/work/YuE2`):
+
+- `python public/yue2_retrain.py --machine N --upload-only` sends whatever is in `/cache/yue2_retrain` for shard N. It skips songs listed in `/cache/yue2_retrain/uploaded.txt`.
+- `python public/yue2_retrain.py --clean-obs` lists files that sit directly under `yue2_retrain/<kind>/` (the first flat layout). Add `--yes` to delete them. Folders and files outside the kind folders are never touched.
 
 `.\set_machine_id.ps1` still works alone if you only need the file back.
 
