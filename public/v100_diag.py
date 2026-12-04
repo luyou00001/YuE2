@@ -121,30 +121,34 @@ def stack_dump(pid, limit_lines):
     return "\n".join(text.splitlines()[:limit_lines])
 
 
-def scan_done(audio):
+def scan_done(root):
+    """.ok markers: root/batch_XXXXX/batch_YYYYY/audio/<id>.ok (current layout) and
+    root/audio/batch_XXXXX/... (the older kind-first layout)."""
     stamps, per_batch = [], Counter()
-    if not audio.is_dir():
-        return stamps, per_batch
-    for dirpath, _dirs, files in os.walk(audio):
-        for name in files:
-            if not name.endswith(".ok"):
-                continue
-            try:
-                stamp = os.stat(os.path.join(dirpath, name)).st_mtime
-            except OSError:
-                continue
-            stamps.append((stamp, name[:-3]))
-            try:
-                per_batch[Path(dirpath).relative_to(audio).parts[0]] += 1
-            except (ValueError, IndexError):
-                per_batch["."] += 1
+    sources = sorted(path for path in root.glob("batch_*") if path.is_dir()) if root.is_dir() else []
+    if (root / "audio").is_dir():
+        sources.append(root / "audio")
+    for source in sources:
+        base = root if source.parent == root and source.name.startswith("batch_") else source
+        for dirpath, _dirs, files in os.walk(source):
+            for name in files:
+                if not name.endswith(".ok"):
+                    continue
+                try:
+                    stamp = os.stat(os.path.join(dirpath, name)).st_mtime
+                except OSError:
+                    continue
+                stamps.append((stamp, name[:-3]))
+                try:
+                    per_batch[Path(dirpath).relative_to(base).parts[0]] += 1
+                except (ValueError, IndexError):
+                    per_batch["."] += 1
     stamps.sort()
     return stamps, per_batch
 
 
 def progress_report(root, now):
-    audio = root / "audio"
-    stamps, per_batch = scan_done(audio)
+    stamps, per_batch = scan_done(root)
     out = [f"目錄 {root}（{'存在' if root.is_dir() else '不存在'}）"]
     shard = root / "shard.txt"
     if shard.is_file():

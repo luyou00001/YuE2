@@ -3,14 +3,17 @@
 Five servers cover 50,000 track-0 Suno prompts. 34456 is not one of them.
 Each GPU keeps one resident pipeline and a 30 GiB budget so a 32GB card is
 filled by that one process. While generating, nothing touches OBS: finished
-songs only go to /cache/yue2_retrain (audio/prompt/abc/token/latent/meta, all
-under batch_XXXXX/batch_YYYYY). When the machine's workers have exited, one
-upload pass copies the whole machine tree to OBS. The pass is resumable
-(/cache/yue2_retrain/uploaded.txt), so a retry only sends what is missing.
+songs only go to /cache/yue2_retrain/batch_XXXXX/batch_YYYYY/<kind>/<file>
+(kind is audio, prompt, abc, token, latent or meta; 100 songs per batch_YYYYY).
+OBS uses the same relative path under yue2_retrain/. When the machine's workers
+have exited, one upload pass copies the whole machine tree to OBS. The pass is
+resumable (/cache/yue2_retrain/uploaded.txt), so a retry only sends what is missing.
+--fresh deletes every old output under /cache/yue2_retrain first, including the
+earlier <kind>/batch_XXXXX/batch_YYYYY layout.
 
 Other modes: --upload-only (upload what is in /cache, no generation) and
---clean-obs [--yes] (list or delete files that sit directly under
-yue2_retrain/<kind>/ instead of inside a batch folder; dry run by default).
+--clean-obs [--yes] (list or delete the old layouts on OBS: files and folders
+directly under yue2_retrain/<kind>/; dry run by default).
 """
 from __future__ import annotations
 
@@ -158,23 +161,30 @@ def batch_rel(global_index):
     return Path(f"batch_{top:05d}") / f"batch_{sub:05d}"
 
 
+def old_outputs():
+    """Everything this tool ever wrote under /cache/yue2_retrain, old layouts included.
+    jsonl.lock, logs and any other file are not in the list."""
+    folders = [OUT / name for name in KINDS]
+    folders += [OUT / "songs", OUT / "done", OUT / "work", WORKER_PROGRESS]
+    if OUT.is_dir():
+        folders += sorted(path for path in OUT.glob("batch_*") if path.is_dir())
+    files = [FAILURES, LEDGER, OUT / "shard.txt", OUT / "uploaded.tmp"]
+    files += sorted(OUT.glob("prompts_*")) if OUT.is_dir() else []
+    return folders, files
+
+
 def clear_machine(machine):
+    """A fresh run deletes all old output on this machine, not only its own batch."""
     import shutil
-    batch_name = f"batch_{machine * PER_MACHINE:05d}"
-    for kind in KINDS:
-        folder = OUT / kind / batch_name
+    folders, files = old_outputs()
+    for folder in folders:
         if folder.exists():
+            step(f"clear {folder}")
             shutil.rmtree(folder)
-    for legacy in (OUT / "songs", OUT / "done", OUT / "work", WORKER_PROGRESS):
-        if legacy.exists():
-            shutil.rmtree(legacy)
-    for stale in (FAILURES, LEDGER):
+    for stale in files:
         if stale.exists():
             stale.unlink()
-    prompt = prompt_path(machine)
-    if prompt.exists():
-        prompt.unlink()
-    step(f"cleared machine={machine} batch={batch_name}")
+    step(f"cleared machine={machine} batch=batch_{machine * PER_MACHINE:05d}")
 
 
 def seed_for(ident):
@@ -200,47 +210,52 @@ def check_rel(rel):
         raise ValueError(f"song folder must be batch_XXXXX/batch_YYYYY, got {rel}")
 
 
+def song_files(ident):
+    """(file name in the pipeline's work folder, kind, final file name) for one song.
+    result.json is last so that meta/<id>.result.json on OBS means the song is complete."""
+    return (
+        ("audio.mp3", "audio", f"{ident}.mp3"),
+        ("audio.flac", "audio", f"{ident}.flac"),
+        ("request.json", "prompt", f"{ident}.json"),
+        ("score.abc", "abc", f"{ident}.abc"),
+        ("semantic.npy", "token", f"{ident}.semantic.npy"),
+        ("abc_tokens.npy", "token", f"{ident}.abc_tokens.npy"),
+        ("prefix.npy", "token", f"{ident}.prefix.npy"),
+        ("latent.npy", "latent", f"{ident}.npy"),
+        ("result.json", "meta", f"{ident}.result.json"),
+    )
+
+
+def local_file(rel, kind, name):
+    return OUT / rel / kind / name
+
+
+def obs_file(rel, kind, name):
+    return f"{OBS_ROOT}/{Path(rel).as_posix()}/{kind}/{name}"
+
+
 def placed_files(ident, rel):
+    """Local path -> OBS uri. The two sides share the same relative path."""
     check_rel(rel)
-    return {
-        OUT / "audio" / rel / f"{ident}.mp3": f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.mp3",
-        OUT / "audio" / rel / f"{ident}.flac": f"{OBS_ROOT}/audio/{rel.as_posix()}/{ident}.flac",
-        OUT / "prompt" / rel / f"{ident}.json": f"{OBS_ROOT}/prompt/{rel.as_posix()}/{ident}.json",
-        OUT / "abc" / rel / f"{ident}.abc": f"{OBS_ROOT}/abc/{rel.as_posix()}/{ident}.abc",
-        OUT / "token" / rel / f"{ident}.semantic.npy": f"{OBS_ROOT}/token/{rel.as_posix()}/{ident}.semantic.npy",
-        OUT / "token" / rel / f"{ident}.abc_tokens.npy": f"{OBS_ROOT}/token/{rel.as_posix()}/{ident}.abc_tokens.npy",
-        OUT / "token" / rel / f"{ident}.prefix.npy": f"{OBS_ROOT}/token/{rel.as_posix()}/{ident}.prefix.npy",
-        OUT / "latent" / rel / f"{ident}.npy": f"{OBS_ROOT}/latent/{rel.as_posix()}/{ident}.npy",
-        OUT / "meta" / rel / f"{ident}.result.json": f"{OBS_ROOT}/meta/{rel.as_posix()}/{ident}.result.json",
-    }
+    return {local_file(rel, kind, name): obs_file(rel, kind, name) for _work, kind, name in song_files(ident)}
 
 
 def distribute(work, ident, rel):
-    mapping = {
-        "audio.mp3": OUT / "audio" / rel / f"{ident}.mp3",
-        "audio.flac": OUT / "audio" / rel / f"{ident}.flac",
-        "request.json": OUT / "prompt" / rel / f"{ident}.json",
-        "score.abc": OUT / "abc" / rel / f"{ident}.abc",
-        "semantic.npy": OUT / "token" / rel / f"{ident}.semantic.npy",
-        "abc_tokens.npy": OUT / "token" / rel / f"{ident}.abc_tokens.npy",
-        "prefix.npy": OUT / "token" / rel / f"{ident}.prefix.npy",
-        "latent.npy": OUT / "latent" / rel / f"{ident}.npy",
-        "result.json": OUT / "meta" / rel / f"{ident}.result.json",
-    }
-    for name, dest in mapping.items():
-        source = work / name
+    for work_name, kind, name in song_files(ident):
+        source = work / work_name
         if source.is_file() and source.stat().st_size > 0:
+            dest = local_file(rel, kind, name)
             dest.parent.mkdir(parents=True, exist_ok=True)
             source.replace(dest)
 
 
 def machine_songs(machine):
     """Songs this machine finished: (id, folder) from the .ok markers."""
-    top = OUT / "audio" / f"batch_{machine * PER_MACHINE:05d}"
+    top = OUT / f"batch_{machine * PER_MACHINE:05d}"
     found = []
     if top.is_dir():
-        for marker in sorted(top.rglob("*.ok")):
-            found.append((marker.stem, marker.parent.relative_to(OUT / "audio")))
+        for marker in sorted(top.glob("batch_*/audio/*.ok")):
+            found.append((marker.stem, marker.parent.parent.relative_to(OUT)))
     return found
 
 
@@ -307,8 +322,7 @@ def upload_machine(machine):
     sample = uploaded[::max(1, len(uploaded) // 20)][:20]
     missing = []
     for ident in sample:
-        uri = f"{OBS_ROOT}/audio/{rel_of[ident].as_posix()}/{ident}"
-        if not (obs_exists(mox, uri + ".mp3") or obs_exists(mox, uri + ".flac")):
+        if not any(obs_exists(mox, obs_file(rel_of[ident], "audio", f"{ident}.{ext}")) for ext in ("mp3", "flac")):
             missing.append(ident)
     if sample:
         step(f"upload_verify ok={len(sample) - len(missing)}/{len(sample)}")
@@ -322,38 +336,33 @@ def upload_machine(machine):
 
 
 def clean_obs_legacy(delete):
-    """Files directly under yue2_retrain/<kind>/ come from the first flat layout (12-03 before 18:02).
-    Only those are deleted. Anything else directly under yue2_retrain/ is listed and kept."""
+    """The current layout is yue2_retrain/batch_XXXXX/batch_YYYYY/<kind>/<file>.
+    Two older layouts put the kind first: yue2_retrain/<kind>/<file> (12-03 before 18:02)
+    and yue2_retrain/<kind>/batch_XXXXX/batch_YYYYY/<file>. A folder named like a kind
+    directly under yue2_retrain/ is therefore old. Dry run unless delete is true.
+    batch_XXXXX folders and anything else are listed or kept, never touched."""
     import moxing as mox
     from suno12w_v9_one import entry_name
-    stray, odd = [], []
+    old, kept = [], []
     for item in mox.file.list_directory(OBS_ROOT):
         name = entry_name(item)
         uri = f"{OBS_ROOT}/{name}"
-        if not mox.file.is_directory(uri):
-            odd.append(uri)
-            continue
-        if name not in KINDS:
-            odd.append(uri + "/")
-            continue
-        for child in mox.file.list_directory(uri):
-            child_name = entry_name(child)
-            child_uri = f"{uri}/{child_name}"
-            if mox.file.is_directory(child_uri):
-                if not re.fullmatch(r"batch_\d{5}", child_name):
-                    odd.append(child_uri + "/")
-            else:
-                stray.append(child_uri)
-    step(f"clean_obs stray_files={len(stray)} other_entries={len(odd)}")
-    for uri in odd:
-        step(f"clean_obs other_entry (kept, not touched) {uri}")
-    for uri in stray:
-        step(f"clean_obs {'delete' if delete else 'would_delete'} {uri}")
+        if mox.file.is_directory(uri) and name in KINDS:
+            children = [entry_name(child) for child in mox.file.list_directory(uri)]
+            folders = sum(1 for child in children if re.fullmatch(r"batch_\d{5}", child))
+            step(f"clean_obs old_layout {uri}/ entries={len(children)} batch_folders={folders} loose_files={len(children) - folders}")
+            old.append(uri)
+        else:
+            kept.append(uri + ("/" if mox.file.is_directory(uri) else ""))
+    for uri in kept:
+        step(f"clean_obs kept (not touched) {uri}")
+    for uri in old:
+        step(f"clean_obs {'delete' if delete else 'would_delete'} {uri}/")
         if delete:
-            mox.file.remove(uri)
-    if not delete and stray:
-        step("clean_obs dry run only. Add --yes to delete the files listed above.")
-    return len(stray)
+            mox.file.remove(uri, recursive=True)
+    if old and not delete:
+        step("clean_obs dry run only. Add --yes to delete the folders listed above.")
+    return len(old)
 
 
 def write_worker_progress(worker, workers, done, failed, total):
@@ -390,7 +399,7 @@ def generate_shard(worker, workers, machine, machines):
     for local_index, row in assigned:
         ident = song_id(row)
         rel = batch_rel(machine * PER_MACHINE + local_index)
-        marker = OUT / "audio" / rel / f"{ident}.ok"
+        marker = local_file(rel, "audio", f"{ident}.ok")
         if marker.is_file():
             done += 1
             if done % 25 == 0:
@@ -413,7 +422,7 @@ def generate_shard(worker, workers, machine, machines):
             result.save_artifacts(folder)
             distribute(folder, ident, rel)
             shutil.rmtree(folder, ignore_errors=True)
-            if not any((OUT / "audio" / rel / f"{ident}.{ext}").is_file() for ext in ("mp3", "flac")):
+            if not any(local_file(rel, "audio", f"{ident}.{ext}").is_file() for ext in ("mp3", "flac")):
                 raise RuntimeError("pipeline saved no audio")
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text("ok\n", encoding="utf-8")

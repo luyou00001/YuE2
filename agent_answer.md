@@ -1,3 +1,9 @@
+### [2026-12-04 18:45] 修 GPU 條被裁切、加全部切換按鈕、/cache 路徑改成 batch/batch/分類
+
+- **修改的文件**：public/yue2_retrain.py、public/v100_panel.py、public/v100_diag.py、docs/v100_servers.md，以及 public/h200_llm_train.py、h200_v9_extract.py、h200_retrain.py（只改說明文字）
+- **核心邏輯**：GPU 條被裁切是因為左欄比 名稱+數字+200px 條 窄，改成左欄至少 400px、條寬隨剩餘空間。路徑改成 `batch_XXXXX/batch_YYYYY/{分類}/檔案`，/cache 與 OBS 相同，用 song_files/local_file/obs_file 統一，進度、上傳、診斷都改讀新路徑；`--fresh` 刪光舊輸出，`--clean-obs` 改列出 OBS 上舊的分類在前資料夾（預設只列）。
+- **AI 備註**：先前代碼在 /cache 與 OBS 都是分類在前（audio/batch_X/batch_Y），這次兩邊一起改。H200 的 2000 首資料與其腳本保持舊路徑，不讀新路徑，等 5 萬首到 H200 訓練時要加轉接。用假 OBS 和假目錄測過，沒在真 GPU/OBS 上跑。沒有啟動 V100 任務。
+
 ### [2026-12-04 18:22] V100 面板加每張卡生成進度條與日誌切換，確認方案 A
 
 - **修改的文件**：public/v100_panel.py、public/yue2_retrain.py、public/panel_state.json、docs/v100_servers.md

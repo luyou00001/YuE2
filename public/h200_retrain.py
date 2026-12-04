@@ -1,6 +1,7 @@
 """Generate 2,000 songs on H200 GPUs 0-7 from Suno lyrics and style.
 
-Output layout matches the V100 retrain tree, rooted at /public/sun/yue2_retrain.
+Output layout is <kind>/batch_X/batch_Y/<file> under /public/sun/yue2_retrain. The V100 tree
+changed on 2026-12-04 to batch_X/batch_Y/<kind>/<file>; this H200 tree keeps the old layout.
 Each GPU owns 250 songs and runs 12 pipelines so the card's memory is used.
 Every worker loads the weights first. The first song starts only after all of
 them have written weights_ready.

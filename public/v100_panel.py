@@ -116,7 +116,7 @@ JOBS = {
     },
     "retrain_50k": {
         "title": "五台批量推理 5 萬首",
-        "detail": "除了 34456，其餘五台各生成 1 萬首，分別寫入 batch_00000、batch_10000、batch_20000、batch_30000、batch_40000。生成時只寫 /cache，不碰 OBS；該台 1 萬首生成完才一次過上傳到 OBS。重跑會先刪掉該台舊目錄。34456 的轉譜不停。",
+        "detail": "除了 34456，其餘五台各生成 1 萬首，分別寫入 batch_00000、batch_10000、batch_20000、batch_30000、batch_40000。/cache 和 OBS 的路徑一樣：batch_XXXXX/batch_YYYYY/{audio、prompt、abc、token、latent、meta}，每個 batch_YYYYY 100 首。生成時只寫 /cache，不碰 OBS；該台 1 萬首生成完才一次過上傳到 OBS。重跑會先刪掉 /cache/yue2_retrain 裡所有舊輸出，包括舊的 audio、token 等資料夾。34456 的轉譜不停。",
         "script": "yue2_retrain.py",
     },
     "h200_demo": {
@@ -1025,13 +1025,28 @@ def retrain_uploaded_count():
     return 0
 
 
+def scan_retrain_markers(root):
+    """.ok markers live in root/batch_XXXXX/batch_YYYYY/audio/<id>.ok."""
+    counted, oldest, newest = 0, None, None
+    if not root.is_dir():
+        return counted, oldest, newest
+    for top in sorted(root.glob("batch_*")):
+        found, first, last = scan_markers(top, ".ok")
+        counted += found
+        if first is not None and (oldest is None or first < oldest):
+            oldest = first
+        if last is not None and (newest is None or last > newest):
+            newest = last
+    return counted, oldest, newest
+
+
 def retrain_progress():
-    folder = Path("/cache/yue2_retrain/audio")
+    folder = Path("/cache/yue2_retrain")
     now = time.time()
     if now - RETRAIN_PROGRESS["at"] < 15 and RETRAIN_PROGRESS["total"]:
         return {key: RETRAIN_PROGRESS.get(key, 0) for key in RETRAIN_KEYS}
     total = 10000 if Path("/cache/yue2_retrain/shard.txt").is_file() else 0
-    done, oldest, newest = scan_markers(folder, ".ok")
+    done, oldest, newest = scan_retrain_markers(folder)
     failed = 0
     fail_path = Path("/cache/yue2_retrain/failures.tsv")
     try:
@@ -2412,14 +2427,14 @@ PAGE = """<!DOCTYPE html>
   .choice { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   .choice label { display:flex; gap:6px; align-items:center; background:#f7f4ee; border-radius:999px; padding:6px 12px; }
   .server-board { flex:1 1 auto; min-height:0; overflow:auto; padding:2px 6px 8px 0; display:flex; flex-direction:column; gap:14px; }
-  .server-row { display:grid; grid-template-columns:minmax(280px, 0.82fr) minmax(0, 1.4fr); column-gap:14px; row-gap:4px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .server-row { display:grid; grid-template-columns:minmax(400px, 0.9fr) minmax(0, 1.4fr); column-gap:14px; row-gap:4px; align-items:start; padding-bottom:12px; border-bottom:1px solid var(--line); }
   .host-title { grid-column:1 / -1; grid-row:1; font:700 13px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .host-actions { grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; gap:6px; min-width:0; align-items:center; }
   .host-actions button { height:32px; padding:0 12px; font-size:13px; }
   button.hold { background:#efeae2; color:var(--muted); cursor:default; }
   button.hold:disabled { opacity:1; }
   .server-row > .pager { grid-column:2; grid-row:2; margin:0; flex-wrap:nowrap; min-width:0; }
-  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; display:grid; grid-template-columns:max-content max-content 200px; column-gap:8px; justify-content:start; font-size:12px; }
+  .gpu-lines { grid-column:1; grid-row:3; align-self:start; min-width:0; overflow:hidden; display:grid; grid-template-columns:max-content max-content minmax(80px, 1fr); column-gap:8px; font-size:12px; }
   .log-pane { grid-column:2; grid-row:3; align-self:stretch; position:relative; min-width:0; min-height:0; }
   .log-pane .log-limit { position:absolute; top:0; left:0; right:0; margin:0; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .server-row .log-pane pre { position:absolute; left:0; right:0; top:1.45em; bottom:0; height:auto; max-height:none; min-height:0; margin:0; }
@@ -2431,12 +2446,14 @@ PAGE = """<!DOCTYPE html>
   .pager .icon-btn, .pager select.timepick { height:32px; min-height:32px; box-sizing:border-box; }
   .pager select.timepick { padding:0 12px; line-height:32px; }
   .server-row .timepick { max-width:190px; }
-  .gpu-line { display:grid; grid-template-columns:max-content max-content 200px; column-gap:8px; row-gap:0; align-items:center; min-width:0; padding:0; font-size:12px; line-height:1.25; }
+  .gpu-line { display:grid; grid-template-columns:max-content max-content minmax(80px, 1fr); column-gap:8px; row-gap:0; align-items:center; min-width:0; padding:0; font-size:12px; line-height:1.25; }
   @supports (grid-template-columns: subgrid) {
     .gpu-line { grid-template-columns:subgrid; grid-column:1 / -1; }
   }
   .gpu-line + .gpu-line { margin-top:1px; }
   .gpu-line { min-height:30px; box-sizing:border-box; }
+  .server-tools { flex:none; display:flex; gap:8px; margin:0 0 8px; }
+  .server-tools button { height:32px; padding:0 12px; font-size:13px; margin:0; }
   .view-toggle { height:32px; min-height:32px; padding:0 12px; font-size:13px; flex:none; white-space:nowrap; }
   .prog-note { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .prog-pane { grid-column:2; grid-row:3; align-self:start; min-width:0; }
@@ -2451,7 +2468,7 @@ PAGE = """<!DOCTYPE html>
   .gpu-line > small { grid-column:2; color:var(--muted); font-size:12px; line-height:1.25; white-space:nowrap; }
   .gpu-line > small:nth-of-type(1) { grid-row:1; }
   .gpu-line > small:nth-of-type(2) { grid-row:2; }
-  .gpu-line > .bar { grid-column:3; height:6px; width:200px; min-width:200px; max-width:200px; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
+  .gpu-line > .bar { grid-column:3; height:6px; width:100%; min-width:0; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
   .gpu-line > div:nth-of-type(1) { grid-row:1; }
   .gpu-line > div:nth-of-type(2) { grid-row:2; }
   .gpu-line .bar > div { height:100%; background:#0f6e56; }
@@ -2566,6 +2583,7 @@ PAGE = """<!DOCTYPE html>
   <div class="col right">
   <details class="block" open data-fold="gpu">
     <summary>服務器</summary>
+    <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button></div>
     <div class="server-board" id="servers"></div>
   </details>
   </div>
@@ -2861,6 +2879,13 @@ function applyView(host, allowed) {
   const toggle = host.querySelector(".view-toggle");
   if (toggle) toggle.textContent = prog ? "看日誌" : "看進度";
 }
+function setAllViews(mode) {
+  document.querySelectorAll("#servers .server-row").forEach(function (host) {
+    try { window.localStorage.setItem(viewKey(host.dataset.host), mode); } catch (error) {}
+    const toggle = host.querySelector(".view-toggle");
+    applyView(host, Boolean(toggle) && !toggle.hidden);
+  });
+}
 function toggleView(host) {
   const next = host.classList.contains("show-prog") ? "log" : "progress";
   try { window.localStorage.setItem(viewKey(host.dataset.host), next); } catch (error) {}
@@ -3102,6 +3127,8 @@ async function copyFullLog(name, note) {
 const serverFold = document.querySelector('details[data-fold="gpu"]');
 if (serverFold) {
   serverFold.addEventListener("click", function (event) {
+    const all = event.target.closest("button[data-all-view]");
+    if (all) { setAllViews(all.dataset.allView); return; }
     const row = event.target.closest(".server-row");
     if (row && event.target.closest(".pager, .log-pane")) {
       const kind = row.dataset.logPane;

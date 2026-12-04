@@ -13,8 +13,9 @@ The target codes are the open-source v9 tokenizer's codes of the generated audio
 (token/<id>.v9.npy, written by h200_v9_extract.py) when YUE2_CODES=v9, the default;
 YUE2_CODES=sampled uses the codes the sampler drew (token/<id>.semantic.npy).
 
-Data is read straight from the generation tree (audio/*.ok, token/, meta/), so the
-V100 tree at /cache/yue2_retrain works with YUE2_DATA=/cache YUE2_TREE=/cache/yue2_retrain.
+Data is read straight from the H200 generation tree, laid out as <kind>/batch_X/batch_Y/
+(audio/*.ok, token/, meta/). The V100 5-wan tree changed on 2026-12-04 to
+batch_X/batch_Y/<kind>/, which this script does not read yet.
 """
 from __future__ import annotations
 
