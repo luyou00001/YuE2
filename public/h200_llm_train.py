@@ -1,0 +1,502 @@
+"""Fine-tune the YuE2-3B semantic LM on whole generated songs.
+
+Each song is trained the way the sampler sees it: the exact saved prefix (prompt,
+ABC, ABC_END, MUSIC_START) followed by every semantic code. The loss covers the
+codes only, as a softmax over the 32768 codes plus MUSIC_END, which is the set the
+sampler allows. MUSIC_END is a target only when the song really ended there.
+
+Weights stay fp16. LoRA, the code-row deltas, the loss and the optimizer state stay
+fp32 with a GradScaler. Songs run one at a time with per-layer checkpointing and a
+chunked loss, so a 14k-token song fits a 32GB V100. The same script runs on H200.
+
+Data is read straight from the generation tree (audio/*.ok, token/, meta/), so the
+V100 tree at /cache/yue2_retrain works with YUE2_DATA=/cache YUE2_TREE=/cache/yue2_retrain.
+"""
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import math
+import os
+import random
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+TREE = Path(os.environ.get("YUE2_TREE", str(DATA / "yue2_retrain")))
+MODEL = Path(os.environ.get("YUE2_MODEL", str(DATA / "yue2_files" / "YuE2-3B")))
+CKPT = Path(os.environ.get("YUE2_CKPT", str(DATA / "yue2_ckpts" / "llm-full-r1")))
+TB_DIR = Path(os.environ.get("YUE2_TB", str(TREE / "tb_full" / CKPT.name)))
+PROGRESS = Path(os.environ.get("YUE2_PROGRESS", str(TREE / "progress.json")))
+
+
+def env_int(name, default):
+    return int(os.environ.get(name, default))
+
+
+def env_float(name, default):
+    return float(os.environ.get(name, default))
+
+
+GPU = env_int("YUE2_TRAIN_GPU", 0)
+MAX_LEN = env_int("YUE2_MAX_LEN", 14336)
+HOLDOUT_N = env_int("YUE2_HOLDOUT", 100)
+ACCUM = env_int("YUE2_ACCUM", 8)
+EPOCHS = env_int("YUE2_EPOCHS", 2)
+EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 40)
+PATIENCE = env_int("YUE2_PATIENCE", 5)
+WARMUP = env_int("YUE2_WARMUP", 20)
+RANK = env_int("YUE2_RANK", 8)
+ALPHA = env_int("YUE2_ALPHA", 16)
+LR_LORA = env_float("YUE2_LR_LORA", 1e-4)
+LR_CODEC = env_float("YUE2_LR_CODEC", 5e-4)
+LR_FLOOR = env_float("YUE2_LR_FLOOR", 0.1)
+CLIP = env_float("YUE2_CLIP", 1.0)
+CHUNK = env_int("YUE2_LOSS_CHUNK", 1024)
+MEM_CAP_GIB = env_float("YUE2_MEM_CAP_GIB", 0)
+SMOKE = os.environ.get("YUE2_SMOKE", "") == "1"
+EVAL_ONLY = os.environ.get("YUE2_EVAL_ONLY", "") == "1"
+OVERWRITE = os.environ.get("YUE2_OVERWRITE", "") == "1"
+BUCKETS = (("c0_500", 0, 500), ("c500_2k", 500, 2000), ("c2k_5k", 2000, 5000), ("c5k_up", 5000, 10**9))
+
+USE_CKPT = True
+
+
+def step(text):
+    print(text, flush=True)
+
+
+def write_tb(step_no, scalars, latest):
+    TB_DIR.mkdir(parents=True, exist_ok=True)
+    (TB_DIR / "tb_latest.json").write_text(
+        json.dumps({"step": step_no, **latest}, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        from torch.utils.tensorboard import SummaryWriter
+        writer = getattr(write_tb, "writer", None)
+        if writer is None:
+            writer = SummaryWriter(log_dir=str(TB_DIR))
+            write_tb.writer = writer
+        for key, value in scalars.items():
+            if isinstance(value, (int, float)) and math.isfinite(value):
+                writer.add_scalar(key, value, step_no)
+        writer.flush()
+    except Exception as exc:
+        step(f"tb_skip {type(exc).__name__}")
+
+
+def patch_progress(**fields):
+    PROGRESS.parent.mkdir(parents=True, exist_ok=True)
+    with PROGRESS.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.seek(0)
+        raw = handle.read()
+        payload = json.loads(raw) if raw.strip() else {}
+        payload.update(fields)
+        handle.seek(0)
+        handle.truncate()
+        handle.write(json.dumps(payload, ensure_ascii=False, indent=2))
+        handle.flush()
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def list_songs():
+    import numpy as np
+    songs = []
+    audio = TREE / "audio"
+    for marker in audio.rglob("*.ok"):
+        ident = marker.name[:-3]
+        rel = marker.parent.relative_to(audio)
+        prefix = TREE / "token" / rel / f"{ident}.prefix.npy"
+        codes = TREE / "token" / rel / f"{ident}.semantic.npy"
+        meta = TREE / "meta" / rel / f"{ident}.result.json"
+        if not (prefix.is_file() and codes.is_file() and meta.is_file()):
+            continue
+        try:
+            truncated = bool(json.loads(meta.read_text(encoding="utf-8"))["truncated"]["semantic"])
+        except (KeyError, ValueError):
+            continue
+        plen = int(np.load(prefix, mmap_mode="r").shape[0])
+        clen = int(np.load(codes, mmap_mode="r").shape[0])
+        songs.append({"id": ident, "prefix": prefix, "codes": codes, "truncated": truncated,
+                      "plen": plen, "clen": clen})
+    songs.sort(key=lambda item: hashlib.sha256(item["id"].encode("utf-8")).hexdigest())
+    return songs
+
+
+def split_songs(songs):
+    if not SMOKE:
+        return songs[HOLDOUT_N:], songs[:HOLDOUT_N]
+    longest = sorted(songs, key=lambda item: item["plen"] + item["clen"], reverse=True)[:2]
+    rest = [item for item in songs if item not in longest]
+    return longest + rest[2:4], rest[:2]
+
+
+def build(song, limit=None):
+    import numpy as np
+    from yue2.protocol import ABC_END, CODEC_OFFSET, CODEC_SIZE, EOD, MUSIC_START
+    prefix = np.load(song["prefix"], allow_pickle=False).astype(np.int64)
+    codes = np.load(song["codes"], allow_pickle=False).astype(np.int64)
+    if prefix.ndim != 1 or int(prefix[0]) != EOD or int(prefix[-1]) != MUSIC_START or int(prefix[-2]) != ABC_END:
+        raise ValueError("saved prefix is not a generation prefix")
+    if codes.ndim != 1 or int(codes.min()) < 0 or int(codes.max()) >= CODEC_SIZE:
+        raise ValueError("semantic codes are outside 0..32767")
+    count = int(codes.shape[0])
+    ended = not song["truncated"]
+    if limit is not None and count > limit:
+        count, ended = limit, False
+    if len(prefix) + count > MAX_LEN:
+        count, ended = MAX_LEN - len(prefix), False
+    if count < 32:
+        raise ValueError("prefix leaves no room for codes")
+    ids = np.concatenate([prefix, codes[:count] + CODEC_OFFSET])
+    target = codes[:count]
+    if ended:
+        target = np.append(target, CODEC_SIZE)
+    return (torch.from_numpy(ids)[None].cuda(), torch.from_numpy(target.astype(np.int64)).cuda(),
+            len(prefix) - 1, count, ended)
+
+
+def lora_type():
+    class LoRALinear(nn.Module):
+        def __init__(self, base):
+            super().__init__()
+            self.base = base
+            self.scaling = ALPHA / RANK
+            device = base.weight.device
+            self.A = nn.Parameter(torch.zeros(RANK, base.in_features, dtype=torch.float32, device=device))
+            self.B = nn.Parameter(torch.zeros(base.out_features, RANK, dtype=torch.float32, device=device))
+            nn.init.kaiming_uniform_(self.A, a=5 ** 0.5)
+
+        def forward(self, x):
+            update = (x.float() @ self.A.T @ self.B.T) * self.scaling
+            return self.base(x) + update.to(dtype=self.base.weight.dtype)
+
+    return LoRALinear
+
+
+def attach_lora(model):
+    LoRALinear = lora_type()
+    params, named = [], {}
+    for index, layer in enumerate(model.model.layers):
+        for name in ("q_proj", "k_proj", "v_proj", "o_proj"):
+            wrapped = LoRALinear(getattr(layer.self_attn, name))
+            setattr(layer.self_attn, name, wrapped)
+            named[f"layer{index}.{name}.A"] = wrapped.A
+            named[f"layer{index}.{name}.B"] = wrapped.B
+            params.extend((wrapped.A, wrapped.B))
+    return params, named
+
+
+def enable_checkpointing(model):
+    for layer in model.model.layers:
+        original = layer.forward
+
+        def wrapped(*args, _original=original, **kwargs):
+            if USE_CKPT and torch.is_grad_enabled():
+                return checkpoint(_original, *args, use_reentrant=False, preserve_rng_state=False, **kwargs)
+            return _original(*args, **kwargs)
+
+        layer.forward = wrapped
+
+
+def run_backbone(model, ids):
+    positions = torch.arange(ids.shape[1], device=ids.device)[None]
+    with torch.autocast("cuda", dtype=torch.float16):
+        hidden, _ = model.model(input_ids=ids, position_ids=positions, use_cache=False)
+    return hidden
+
+
+def head_piece(h, target, weight, head, reduction):
+    from yue2.protocol import CODEC_SIZE
+    base = (h.to(weight.dtype) @ weight.T).float()
+    with torch.autocast("cuda", enabled=False):
+        delta = h.float() @ head.T
+    logits = torch.cat([base[:, :CODEC_SIZE] + delta, base[:, CODEC_SIZE:]], dim=1)
+    return F.cross_entropy(logits, target, reduction=reduction)
+
+
+def loss_sum(h, target, weight, head):
+    total = h.new_zeros((), dtype=torch.float32)
+    for start in range(0, h.shape[0], CHUNK):
+        piece = (h[start:start + CHUNK], target[start:start + CHUNK], weight, head, "sum")
+        if USE_CKPT and torch.is_grad_enabled():
+            total = total + checkpoint(head_piece, *piece, use_reentrant=False, preserve_rng_state=False)
+        else:
+            total = total + head_piece(*piece)
+    return total
+
+
+def token_losses(h, target, weight, head):
+    parts = [head_piece(h[start:start + CHUNK], target[start:start + CHUNK], weight, head, "none")
+             for start in range(0, h.shape[0], CHUNK)]
+    return torch.cat(parts)
+
+
+def evaluate(model, songs, weight, head):
+    sums, counts = defaultdict(float), defaultdict(int)
+    with torch.no_grad():
+        for song in songs:
+            ids, target, pos, count, ended = build(song)
+            h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
+            losses = token_losses(h, target, weight, head).float().cpu()
+            codes = losses[:count]
+            for name, low, high in BUCKETS:
+                part = codes[low:high]
+                sums[name] += float(part.sum())
+                counts[name] += int(part.numel())
+            sums["all"] += float(losses.sum())
+            counts["all"] += int(losses.numel())
+            if ended:
+                sums["end"] += float(losses[-1])
+                counts["end"] += 1
+            del h
+    return {name: sums[name] / counts[name] for name in sums if counts[name]}
+
+
+def snapshot(named, codec_embed, codec_head, tied, extra):
+    return {
+        "lora": {key: value.detach().float().cpu() for key, value in named.items()},
+        "codec_embed": codec_embed.detach().float().cpu(),
+        "codec_head": None if codec_head is None else codec_head.detach().float().cpu(),
+        "tied": tied, "rank": RANK, "alpha": ALPHA, "max_len": MAX_LEN,
+        "dtype": "float16", "recipe": "full-song", **extra,
+    }
+
+
+def save_atomic(path, payload):
+    CKPT.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    torch.save(payload, temp)
+    os.replace(temp, path)
+
+
+def selfcheck(model, songs, weight, head, trainable, named):
+    """Chunked restricted loss must equal the model's own logits, and checkpointing must not change grads."""
+    global USE_CKPT
+    from yue2.protocol import CODEC_OFFSET, CODEC_SIZE, MUSIC_END
+    ids, target, pos, count, ended = build(songs[0], limit=300)
+    with torch.no_grad():
+        with torch.autocast("cuda", dtype=torch.float16):
+            logits = model(input_ids=ids, use_cache=False).logits[0]
+        part = logits[pos:pos + target.shape[0]].float()
+        allowed = torch.cat([part[:, CODEC_OFFSET:CODEC_OFFSET + CODEC_SIZE], part[:, MUSIC_END:MUSIC_END + 1]], dim=1)
+        reference = float(F.cross_entropy(allowed, target))
+        mine = float(loss_sum(run_backbone(model, ids)[0, pos:pos + target.shape[0]], target, weight, head)) / target.shape[0]
+    step(f"selfcheck loss reference={reference:.5f} mine={mine:.5f}")
+    if abs(reference - mine) > 2e-3:
+        raise SystemExit("selfcheck failed: chunked loss disagrees with the model logits")
+    grads = {}
+    for flag in (True, False):
+        USE_CKPT = flag
+        for param in trainable:
+            param.grad = None
+        h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
+        (loss_sum(h, target, weight, head) / target.shape[0] * 1024).backward()
+        grads[flag] = (float(head.grad.norm()) / 1024, float(named["layer27.o_proj.B"].grad.norm()) / 1024)
+        del h
+    USE_CKPT = True
+    for param in trainable:
+        param.grad = None
+    step(f"selfcheck grads ckpt={grads[True]} plain={grads[False]}")
+    for a, b in zip(grads[True], grads[False]):
+        if b <= 0 or abs(a - b) / b > 3e-2:
+            raise SystemExit("selfcheck failed: checkpointing changed the gradients")
+
+
+def lr_factor(index, total):
+    if index < WARMUP:
+        return (index + 1) / WARMUP
+    progress = (index - WARMUP) / max(1, total - WARMUP)
+    return LR_FLOOR + (1 - LR_FLOOR) * 0.5 * (1 + math.cos(math.pi * min(1.0, progress)))
+
+
+def train():
+    os.environ["CUDA_VISIBLE_DEVICES"] = str(GPU)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    from yue2.modeling_yue2 import YuE2ForCausalLM
+    from yue2.protocol import CODEC_OFFSET, CODEC_SIZE, MUSIC_END
+    if CKPT == MODEL or MODEL in CKPT.parents:
+        raise SystemExit("refusing to write inside the base checkpoint")
+    if (CKPT / "adapter.pt").exists() and not OVERWRITE:
+        raise SystemExit(f"{CKPT}/adapter.pt exists; pick a new YUE2_CKPT or set YUE2_OVERWRITE=1")
+    torch.set_num_threads(1)
+    random.seed(0)
+    torch.manual_seed(0)
+    if MEM_CAP_GIB > 0:
+        total = torch.cuda.get_device_properties(0).total_memory
+        torch.cuda.set_per_process_memory_fraction(min(1.0, MEM_CAP_GIB * 2**30 / total))
+        step(f"mem_cap_gib={MEM_CAP_GIB}")
+
+    songs = list_songs()
+    train_songs, holdout = split_songs(songs)
+    if len(train_songs) < 4 or not holdout:
+        raise SystemExit(f"too few songs: train={len(train_songs)} holdout={len(holdout)}")
+    code_tokens = sum(min(item["clen"], MAX_LEN - item["plen"]) for item in train_songs)
+    cut = sum(1 for item in train_songs if item["plen"] + item["clen"] > MAX_LEN)
+    step(f"songs={len(songs)} train={len(train_songs)} holdout={len(holdout)} max_len={MAX_LEN} "
+         f"cut_by_max_len={cut} code_tokens_per_epoch={code_tokens}")
+    steps_per_epoch = -(-len(train_songs) // ACCUM)
+    total_steps = steps_per_epoch * EPOCHS
+    config = {key: value for key, value in globals().items()
+              if key.isupper() and isinstance(value, (int, float, str, bool))}
+    config.update(train_songs=len(train_songs), holdout_songs=len(holdout), total_steps=total_steps,
+                  steps_per_epoch=steps_per_epoch, code_tokens_per_epoch=code_tokens)
+    TB_DIR.mkdir(parents=True, exist_ok=True)
+    (TB_DIR / "train_config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+    patch_progress(stage="驗證訓練", train_seconds=0,
+                   train_note=f"整首訓練載入中。訓練 {len(train_songs)} 首，留出 {len(holdout)} 首，共 {total_steps} 步。",
+                   latency="整首訓練載入模型中。")
+
+    started = time.perf_counter()
+    model = YuE2ForCausalLM.from_pretrained(MODEL, torch_dtype=torch.float16, low_cpu_mem_usage=True).cuda()
+    for parameter in model.parameters():
+        parameter.requires_grad_(False)
+    lora_params, named = attach_lora(model)
+    hidden = model.config.hidden_size
+    tied = model.model.embed_tokens.weight.data_ptr() == model.lm_head.weight.data_ptr()
+    codec_embed = nn.Parameter(torch.zeros(CODEC_SIZE, hidden, device="cuda", dtype=torch.float32))
+    codec_head = None if tied else nn.Parameter(torch.zeros(CODEC_SIZE, hidden, device="cuda", dtype=torch.float32))
+    head = codec_embed if codec_head is None else codec_head
+    lo, hi = CODEC_OFFSET, CODEC_OFFSET + CODEC_SIZE
+    weight = torch.cat([model.lm_head.weight[lo:hi], model.lm_head.weight[MUSIC_END:MUSIC_END + 1]]).detach().clone()
+
+    def embed_hook(module, inputs, output):
+        ids = inputs[0]
+        mask = ((ids >= lo) & (ids < hi)).unsqueeze(-1)
+        extra = codec_embed[(ids - lo).clamp(0, CODEC_SIZE - 1)]
+        return output + extra.to(output.dtype) * mask
+
+    model.model.embed_tokens.register_forward_hook(embed_hook)
+    enable_checkpointing(model)
+    trainable = lora_params + [codec_embed] + ([] if codec_head is None else [codec_head])
+    optimizer = torch.optim.AdamW(
+        [{"params": lora_params, "lr": LR_LORA, "base": LR_LORA},
+         {"params": trainable[len(lora_params):], "lr": LR_CODEC, "base": LR_CODEC}], weight_decay=0.0)
+    scaler = torch.amp.GradScaler("cuda")
+    model.eval()
+    if SMOKE:
+        selfcheck(model, train_songs, weight, head, trainable, named)
+    baseline = evaluate(model, holdout, weight, head)
+    step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
+         + f" load_eval_s={time.perf_counter() - started:.1f}")
+    write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
+             {"holdout_baseline": baseline["all"]})
+    step(f"peak_gb_before_training={torch.cuda.max_memory_allocated() / 2**30:.1f} "
+         f"static_gb={torch.cuda.memory_allocated() / 2**30:.1f}")
+    if EVAL_ONLY:
+        step("eval_only done")
+        return
+    torch.cuda.reset_peak_memory_stats()
+    hold_best, best_step, bad_evals = baseline["all"], 0, 0
+    history = [(0, baseline["all"])]
+    held_last, held_step = baseline, 0
+    train_started = time.perf_counter()
+    step_no = 0
+    skipped = 0
+    stop = False
+    model.train()
+    for epoch in range(EPOCHS):
+        order = list(range(len(train_songs)))
+        random.Random(epoch).shuffle(order)
+        for start in range(0, len(order), ACCUM):
+            group = [train_songs[index] for index in order[start:start + ACCUM]]
+            factor = lr_factor(step_no, total_steps)
+            for item in optimizer.param_groups:
+                item["lr"] = item["base"] * factor
+            built = [build(song) for song in group]
+            labelled = sum(int(item[1].shape[0]) for item in built)
+            optimizer.zero_grad(set_to_none=True)
+            running = 0.0
+            for ids, target, pos, count, ended in built:
+                h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
+                total_loss = loss_sum(h, target, weight, head)
+                scaler.scale(total_loss / labelled).backward()
+                running += float(total_loss.detach())
+                del h, total_loss
+            scaler.unscale_(optimizer)
+            grad_norm = float(torch.nn.utils.clip_grad_norm_(trainable, CLIP))
+            before = scaler.get_scale()
+            scaler.step(optimizer)
+            scaler.update()
+            if scaler.get_scale() < before:
+                skipped += 1
+            step_no += 1
+            loss = running / labelled
+            elapsed = time.perf_counter() - train_started
+            if step_no == 1 or step_no % 5 == 0:
+                tokens_s = step_no * labelled / max(elapsed, 1e-9)
+                step(f"step={step_no}/{total_steps} loss={loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
+                     f"gnorm={grad_norm:.2f} skipped={skipped} step_s={elapsed / step_no:.2f} "
+                     f"peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
+                write_tb(step_no, {"train/loss": loss, "train/lr": optimizer.param_groups[0]["lr"],
+                                   "train/grad_norm": grad_norm, "train/seconds_per_step": elapsed / step_no,
+                                   "train/labelled_tokens": labelled, "train/skipped_steps": skipped},
+                         {"loss": loss, "holdout_best": hold_best, "best_step": best_step})
+                patch_progress(
+                    stage="驗證訓練",
+                    train_note=(f"GPU {GPU} 第 {step_no}/{total_steps} 步，損失 {loss:.4f}，"
+                                f"留出起點 {baseline['all']:.4f}，目前最佳 {hold_best:.4f}，每步 {elapsed / step_no:.2f} 秒"),
+                    latency=f"訓練已跑 {elapsed / 60:.1f} 分，每步 {elapsed / step_no:.2f} 秒。")
+            last = step_no >= total_steps
+            if step_no % EVAL_EVERY == 0 or last:
+                model.eval()
+                held = evaluate(model, holdout, weight, head)
+                model.train()
+                held_last, held_step = held, step_no
+                history.append((step_no, held["all"]))
+                step(f"eval step={step_no} holdout={held['all']:.4f} " +
+                     " ".join(f"{k}={v:.4f}" for k, v in held.items() if k != "all"))
+                write_tb(step_no, {"holdout/loss": held["all"], **{f"holdout/{k}": v for k, v in held.items() if k != "all"}},
+                         {"loss": loss, "holdout": held["all"], "holdout_best": min(hold_best, held["all"])})
+                if held["all"] < hold_best:
+                    hold_best, best_step, bad_evals = held["all"], step_no, 0
+                    save_atomic(CKPT / "adapter_best.pt", snapshot(named, codec_embed, codec_head, tied, {
+                        "step": step_no, "holdout": held, "holdout_baseline": baseline}))
+                    step(f"saved_best step={step_no} holdout={hold_best:.4f}")
+                else:
+                    bad_evals += 1
+                    if bad_evals >= PATIENCE:
+                        step(f"early_stop step={step_no} best={hold_best:.4f}@{best_step}")
+                        stop = True
+            if stop or last:
+                break
+        if stop:
+            break
+    if held_step == step_no:
+        final = held_last
+    else:
+        model.eval()
+        final = evaluate(model, holdout, weight, head)
+    seconds = time.perf_counter() - train_started
+    save_atomic(CKPT / "adapter.pt", snapshot(named, codec_embed, codec_head, tied, {
+        "step": step_no, "holdout": final, "holdout_baseline": baseline, "best_step": best_step,
+        "holdout_best": hold_best, "history": history}))
+    summary = {"baseline": baseline, "final": final, "best": hold_best, "best_step": best_step, "steps": step_no,
+               "seconds": round(seconds, 1), "skipped_steps": skipped, "history": history, "config": config,
+               "peak_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2)}
+    (CKPT / "train_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    note = (f"整首訓練完成。訓練 {len(train_songs)} 首，留出 {len(holdout)} 首。"
+            f"留出損失起點 {baseline['all']:.4f}，最佳 {hold_best:.4f}（第 {best_step} 步），結束 {final['all']:.4f}。"
+            f"訓練 {seconds / 60:.1f} 分，每步 {seconds / max(1, step_no):.2f} 秒。權重在 {CKPT}。")
+    write_tb(step_no, {"holdout/loss": final["all"]}, {"holdout": final["all"], "holdout_best": hold_best,
+                                                      "best_step": best_step})
+    patch_progress(stage="完成", train_note=note, train_seconds=round(seconds, 1), latency=f"訓練共 {seconds / 60:.1f} 分。",
+                   baseline=baseline["all"], final=final["all"])
+    step(f"final holdout={final['all']:.4f} best={hold_best:.4f}@{best_step} train_s={seconds:.1f} saved={CKPT} "
+         f"peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
+
+
+if __name__ == "__main__":
+    train()

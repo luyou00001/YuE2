@@ -350,7 +350,7 @@ def init_progress():
         "total": TOTAL,
         "failed": 0,
         "note": "GPU 0-7 正在載入權重。96 個 worker 到齊後才開始生成 2000 首，每卡 250 首。",
-        "train_note": "訓練還沒開始。生成全部完成後會自動開始。預計訓練約 7 分。",
+        "train_note": "訓練還沒開始。生成全部完成後會自動開始。整首訓練預計約 40 分。",
         "latency": "正在載入權重。到齊後才開始，預計生成約 9.6 小時。",
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 

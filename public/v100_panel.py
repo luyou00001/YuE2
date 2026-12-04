@@ -3926,10 +3926,10 @@ def h200_run_view():
         hint = str(progress.get("latency") or "預計約 9.6 小時，完成幾首後改用實測")
         gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　{hint}"
     train_note = str(progress.get("train_note") or "")
-    holdout_n = ((total - 1) // 156 + 1) if total else 0
+    holdout_n = min(100, total // 2)
     train_songs = max(total - holdout_n, 0)
     forecast_steps = max(1, -(-train_songs // 8) * 2) if train_songs else 1
-    forecast = forecast_steps * 0.55 + total * 0.06
+    forecast = forecast_steps * 4.2 + (forecast_steps // 40 + 1) * 20 + 60
     found = re.search(r"第 (\d+)/(\d+) 步.*每步 ([0-9.]+) 秒", train_note)
     if found:
         step_no = int(found.group(1))
@@ -3945,6 +3945,9 @@ def h200_run_view():
         spent = float(progress.get("train_seconds") or 0)
         train_pct = 100
         train_text = f"訓練完成　用時 {format_span(spent)}" if spent else "訓練完成"
+    elif stage == "驗證訓練":
+        train_pct = 0
+        train_text = f"訓練準備中　{train_note}"
     else:
         train_pct = 0
         train_text = f"訓練 0 / {forecast_steps} 步（0%）　預計約 {format_span(forecast)}，生成結束後自動開始"
