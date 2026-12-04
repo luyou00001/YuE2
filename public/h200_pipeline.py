@@ -27,6 +27,7 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -142,6 +143,7 @@ def pid_alive(path, needle=""):
 # ----------------------------------------------------------------------------- generate
 
 def generation_songs():
+    """(gpu, row, id, marker) for every row in lists/."""
     songs = []
     for listing in sorted((OUT / "lists").glob("gpu*_w*.jsonl")):
         gpu = int(listing.name.split("_")[0][3:])
@@ -149,7 +151,7 @@ def generation_songs():
             if line.strip():
                 row = json.loads(line)
                 ident = rt.song_id(row)
-                songs.append((gpu, ident, OUT / "audio" / rt.batch_rel(int(row["index"])) / f"{ident}.ok"))
+                songs.append((gpu, row, ident, OUT / "audio" / rt.batch_rel(int(row["index"])) / f"{ident}.ok"))
     return songs
 
 
@@ -163,31 +165,34 @@ def launch_group(gpu):
     return process.pid
 
 
-def stage_generate(state):
-    songs = generation_songs()
+def group_log_size(gpu):
+    try:
+        return (LOGS / f"gpu{gpu}_group.log").stat().st_size
+    except OSError:
+        return 0
+
+
+def supervise_groups(state, songs, label, offsets):
+    """Wait until every group is finished; start dead groups again. Returns (present ids, gave-up GPUs)."""
     total = len(songs)
-    if total != rt.RUN_TOTAL:
-        raise SystemExit(f"lists hold {total} songs, expected {rt.RUN_TOTAL}")
-    finished = set()
-    present = set()
-    gave_up = set()
+    finished, present, gave_up = set(), set(), set()
     while True:
-        for gpu, ident, marker in songs:
+        for gpu, _, ident, marker in songs:
             if ident not in present and marker.is_file():
                 present.add(ident)
         left_by_gpu = {gpu: 0 for gpu in GPUS}
-        for gpu, ident, _ in songs:
+        for gpu, _, ident, _ in songs:
             if ident not in present:
                 left_by_gpu[gpu] += 1
         alive = {gpu: pid_alive(LOGS / f"gpu{gpu}_group.pid", "h200_retrain.py") for gpu in GPUS}
         for gpu in GPUS:
             if alive[gpu] or gpu in finished or gpu in gave_up:
                 continue
-            text = (LOGS / f"gpu{gpu}_group.log").read_text(encoding="utf-8", errors="replace") \
-                if (LOGS / f"gpu{gpu}_group.log").is_file() else ""
+            path = LOGS / f"gpu{gpu}_group.log"
+            text = path.read_bytes()[offsets.get(gpu, 0):].decode("utf-8", "replace") if path.is_file() else ""
             if "all workers finished" in text or left_by_gpu[gpu] == 0:
                 finished.add(gpu)
-                log(f"generate: group gpu={gpu} finished, songs left {left_by_gpu[gpu]}")
+                log(f"{label}: group gpu={gpu} finished, songs left {left_by_gpu[gpu]}")
                 continue
             used = int(state["relaunch"].get(str(gpu), 0))
             if used >= MAX_GROUP_RELAUNCH:
@@ -196,19 +201,63 @@ def stage_generate(state):
                 continue
             state["relaunch"][str(gpu)] = used + 1
             pid = launch_group(gpu)
-            alert(state, "warn", f"GPU {gpu} generation group was dead with {left_by_gpu[gpu]} songs left, started again as pid {pid} "
-                                 f"(relaunch {used + 1}/{MAX_GROUP_RELAUNCH})")
-        state["generate"] = {"done": len(present), "total": total, "groups_alive": sum(alive.values()),
+            # the first two restarts of a GPU wake the user, later ones are only logged
+            alert(state, "warn" if used < 2 else "info",
+                  f"GPU {gpu} generation group was dead with {left_by_gpu[gpu]} songs left, started again as pid {pid} "
+                  f"(relaunch {used + 1}/{MAX_GROUP_RELAUNCH})")
+        state["generate"] = {"label": label, "done": len(present), "total": total, "groups_alive": sum(alive.values()),
                              "finished": sorted(finished), "gave_up": sorted(gave_up)}
         save_state(state)
         if not any(alive.values()) and all(gpu in finished or gpu in gave_up for gpu in GPUS):
-            break
+            return present, gave_up
         time.sleep(POLL_S)
+
+
+def cleanup_lists(songs, present):
+    """Spread the songs that are still missing over all 96 workers (the original lists go to lists_main)."""
+    main = OUT / "lists_main"
+    if not main.exists():
+        shutil.copytree(OUT / "lists", main)
+    missing = sorted((row for _, row, ident, _ in songs if ident not in present), key=lambda row: int(row["index"]))
+    slots = [(gpu, worker) for gpu in GPUS for worker in range(rt.WORKERS_PER_GPU)]
+    buckets = {slot: [] for slot in slots}
+    for number, row in enumerate(missing):
+        buckets[slots[number % len(slots)]].append(row)
+    for (gpu, worker), rows in buckets.items():
+        write_atomic(OUT / "lists" / f"gpu{gpu}_w{worker}.jsonl", "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
+    return len(missing)
+
+
+CLEANUP_MIN_SONGS = 50     # fewer missing songs than this are left as ordinary failures
+
+
+def stage_generate(state):
+    main_songs = generation_songs_main()
+    total = len(main_songs)
+    if total != rt.RUN_TOTAL:
+        raise SystemExit(f"lists hold {total} songs, expected {rt.RUN_TOTAL}")
+    present, gave_up = supervise_groups(state, generation_songs(), "generate", {})
+    present = {ident for _, _, ident, marker in main_songs if marker.is_file()}
+    cleanup_passes = int(state.get("cleanup_passes", 0))
+    while total - len(present) >= CLEANUP_MIN_SONGS and cleanup_passes < 2:
+        cleanup_passes += 1
+        state["cleanup_passes"] = cleanup_passes
+        left = cleanup_lists(main_songs, present)
+        alert(state, "warn", f"{left} songs are still missing after the main pass (GPUs that gave up: {sorted(gave_up)}); "
+                             f"cleanup pass {cleanup_passes} spreads them over all 8 GPUs")
+        patch_progress(stage="推理", note=f"補生成：{left} 首沒做完的歌平均分給 8 張卡。",
+                       latency=f"補生成第 {cleanup_passes} 輪，剩 {left} 首。")
+        offsets = {gpu: group_log_size(gpu) for gpu in GPUS}
+        for gpu in GPUS:
+            launch_group(gpu)
+        _, gave_up = supervise_groups(state, generation_songs(), f"cleanup{cleanup_passes}", offsets)
+        present = {ident for _, _, ident, marker in main_songs if marker.is_file()}
     failures = 0
     if rt.FAILURES.is_file():
         failures = sum(1 for line in rt.FAILURES.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip())
     ratio = len(present) / total
-    info = {"generated": len(present), "total": total, "failed_rows": failures, "gave_up_gpus": sorted(gave_up)}
+    info = {"generated": len(present), "total": total, "failed_rows": failures, "gave_up_gpus": sorted(gave_up),
+            "cleanup_passes": cleanup_passes}
     if ratio < MIN_USABLE_RATIO:
         alert(state, "fatal", f"only {len(present)} of {total} songs were generated, stopping before extraction")
         raise SystemExit(1)
@@ -216,6 +265,20 @@ def stage_generate(state):
                    train_note=f"生成結束：{len(present)} / {total} 首。現在做 v9 抽取。",
                    latency=f"生成結束，成功 {len(present)} 首，失敗 {total - len(present)} 首。")
     stage_done(state, "generate", **info)
+
+
+def generation_songs_main():
+    """All 8000 songs, read from lists_main when a cleanup pass replaced lists/."""
+    base = OUT / ("lists_main" if (OUT / "lists_main").exists() else "lists")
+    songs = []
+    for listing in sorted(base.glob("gpu*_w*.jsonl")):
+        gpu = int(listing.name.split("_")[0][3:])
+        for line in listing.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                ident = rt.song_id(row)
+                songs.append((gpu, row, ident, OUT / "audio" / rt.batch_rel(int(row["index"])) / f"{ident}.ok"))
+    return songs
 
 
 # ----------------------------------------------------------------------------- extract
