@@ -1,3 +1,9 @@
+### [2026-12-04 11:01] 啟動 A/B/C 三組整首訓練
+
+- **修改的文件**：public/v100_panel.py
+- **核心邏輯**：GPU 0、1、2 各跑一組整首訓練：A 預設、B 學習率三分之一、C rank 32 alpha 64。面板加三條進度條，TensorBoard 同時顯示四組。
+- **AI 備註**：每步約 4.6 秒，共 476 步，預計 11:40 跑完。訓練前留出損失 3.2746。已掛監控。
+
 ### [2026-12-04 10:55] 改為整首訓練的新配方，等確認
 
 - **修改的文件**：public/h200_llm_train.py（新增）、public/h200_retrain_train.py、public/h200_retrain.py、public/v100_panel.py
