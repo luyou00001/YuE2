@@ -75,6 +75,8 @@ OVERWRITE = os.environ.get("YUE2_OVERWRITE", "") == "1"
 CODES = os.environ.get("YUE2_CODES", "v9")
 if CODES not in ("v9", "sampled"):
     raise SystemExit("YUE2_CODES must be v9 or sampled")
+# Songs listed here (one JSON object per line with an "id") are kept on disk but never trained or evaluated.
+EXCLUDE = os.environ.get("YUE2_EXCLUDE", str(TREE / "v9_exclude.jsonl") if CODES == "v9" else "")
 BUCKETS = (("c0_500", 0, 500), ("c500_2k", 500, 2000), ("c2k_5k", 2000, 5000), ("c5k_up", 5000, 10**9))
 
 USE_CKPT = True
@@ -117,12 +119,22 @@ def patch_progress(**fields):
         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
+def excluded_ids():
+    if not EXCLUDE or not Path(EXCLUDE).is_file():
+        return set()
+    return {json.loads(line)["id"] for line in Path(EXCLUDE).read_text(encoding="utf-8").splitlines() if line.strip()}
+
+
 def list_songs():
     import numpy as np
     songs = []
     audio = TREE / "audio"
+    skip = excluded_ids()
+    step(f"exclude_file={EXCLUDE or 'none'} excluded_ids={len(skip)}")
     for marker in audio.rglob("*.ok"):
         ident = marker.name[:-3]
+        if ident in skip:
+            continue
         rel = marker.parent.relative_to(audio)
         prefix = TREE / "token" / rel / f"{ident}.prefix.npy"
         codes = TREE / "token" / rel / f"{ident}.{'v9' if CODES == 'v9' else 'semantic'}.npy"
