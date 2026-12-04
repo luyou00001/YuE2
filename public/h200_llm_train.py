@@ -58,6 +58,9 @@ MAX_LEN = env_int("YUE2_MAX_LEN", 14336)
 HOLDOUT_N = env_int("YUE2_HOLDOUT", 100)
 ACCUM = env_int("YUE2_ACCUM", 8)
 EPOCHS = env_int("YUE2_EPOCHS", 2)
+# 0 keeps the original behaviour (init seed 0, epoch shuffle seed = epoch). Another value changes
+# the LoRA init and the song order but never the holdout split, so runs stay comparable.
+SEED = env_int("YUE2_SEED", 0)
 EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 40)
 PATIENCE = env_int("YUE2_PATIENCE", 5)
 WARMUP = env_int("YUE2_WARMUP", 20)
@@ -351,8 +354,8 @@ def train():
     if (CKPT / "adapter.pt").exists() and not OVERWRITE:
         raise SystemExit(f"{CKPT}/adapter.pt exists; pick a new YUE2_CKPT or set YUE2_OVERWRITE=1")
     torch.set_num_threads(1)
-    random.seed(0)
-    torch.manual_seed(0)
+    random.seed(SEED)
+    torch.manual_seed(SEED)
     if MEM_CAP_GIB > 0:
         total = torch.cuda.get_device_properties(0).total_memory
         torch.cuda.set_per_process_memory_fraction(min(1.0, MEM_CAP_GIB * 2**30 / total))
@@ -428,7 +431,7 @@ def train():
     model.train()
     for epoch in range(EPOCHS):
         order = list(range(len(train_songs)))
-        random.Random(epoch).shuffle(order)
+        random.Random(epoch if SEED == 0 else SEED * 1000 + epoch).shuffle(order)
         for start in range(0, len(order), ACCUM):
             group = [train_songs[index] for index in order[start:start + ACCUM]]
             factor = lr_factor(step_no, total_steps)
