@@ -4388,7 +4388,7 @@ def h200_run_view():
         gen_text = f"生成 {done} / {total}（{gen_pct:.1f}%）　失敗 {failed}　{hint}"
     train_note = str(progress.get("train_note") or "")
     holdout_n = min(100, total // 2)
-    train_songs = max(total - holdout_n, 0)
+    train_songs = int(progress.get("train_pool") or 0) or max(total - holdout_n, 0)
     forecast_steps = max(1, -(-train_songs // 8) * 2) if train_songs else 1
     forecast = forecast_steps * 4.2 + (forecast_steps // 40 + 1) * 20 + 60
     found = re.search(r"第 (\d+)/(\d+) 步.*每步 ([0-9.]+) 秒", train_note)
@@ -4436,6 +4436,14 @@ def h200_run_view():
         ("i", "I 只訓 LoRA 學習率 6.7e-5"),
         ("j", "J 只訓 LoRA rank 32"),
         ("k", "K 只訓 LoRA rank 4"),
+        ("v9code_x1", "X1 全部數據 1 輪"),
+        ("v9code_x2", "X2 全部數據 2 輪"),
+        ("v9code_x3", "X3 全部數據 4 輪"),
+        ("v9code_x4", "X4 5000 首 4 輪"),
+        ("v9code_x5", "X5 2 輪 LoRA lr 6e-4"),
+        ("v9code_x6", "X6 2 輪 LoRA lr 1e-3"),
+        ("v9code_x7", "X7 2 輪 rank 32"),
+        ("v9code_x8", "X8 4 輪 LoRA lr 6e-4"),
     ):
         try:
             extra = json.loads((root / f"progress_{key}.json").read_text(encoding="utf-8"))
@@ -4473,7 +4481,7 @@ def h200_run_view():
 
 def render_h200_monitor():
     return (
-        '<details class="block" open data-fold="h200-run"><summary>H200 2000 首推理與訓練</summary>'
+        '<details class="block" open data-fold="h200-run"><summary>H200 推理與訓練</summary>'
         '<div id="h200-monitor"><p class="meter">正在讀取這一輪的生成、失敗、訓練和時延。</p></div>'
         "</details>"
     )
@@ -4488,7 +4496,7 @@ def append_h200_valid(cards):
         state = "ready"
     else:
         state = "running"
-    cards.append(task_card(state, stage, "2000 首推理與訓練", info["gen_text"] + "。" + info["train_text"]))
+    cards.append(task_card(state, stage, "推理與訓練", info["gen_text"] + "。" + info["train_text"]))
 
 
 def append_h200_demo(cards, visible):

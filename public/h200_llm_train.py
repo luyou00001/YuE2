@@ -56,6 +56,9 @@ def env_float(name, default):
 GPU = env_int("YUE2_TRAIN_GPU", 0)
 MAX_LEN = env_int("YUE2_MAX_LEN", 14336)
 HOLDOUT_N = env_int("YUE2_HOLDOUT", 100)
+# Optional fixed holdout (one id per line) and an optional cap on the training songs, taken in sha256 order.
+HOLDOUT_FILE = os.environ.get("YUE2_HOLDOUT_FILE", "")
+TRAIN_LIMIT = int(os.environ.get("YUE2_TRAIN_LIMIT", "0"))
 ACCUM = env_int("YUE2_ACCUM", 8)
 EPOCHS = env_int("YUE2_EPOCHS", 2)
 # 0 keeps the original behaviour (init seed 0, epoch shuffle seed = epoch). Another value changes
@@ -157,6 +160,21 @@ def list_songs():
 
 
 def split_songs(songs):
+    if HOLDOUT_FILE:
+        # A fixed holdout (ids listed one per line) keeps runs on different data sizes comparable. Every
+        # listed id must still be usable; a missing one stops the run instead of changing the metric.
+        wanted = [line.strip() for line in Path(HOLDOUT_FILE).read_text(encoding="utf-8").splitlines() if line.strip()]
+        by_id = {item["id"]: item for item in songs}
+        missing = [ident for ident in wanted if ident not in by_id]
+        if missing:
+            raise SystemExit(f"holdout file {HOLDOUT_FILE}: {len(missing)} of {len(wanted)} ids unusable, e.g. {missing[:3]}")
+        keep = set(wanted)
+        holdout = [item for item in songs if item["id"] in keep]
+        train_all = [item for item in songs if item["id"] not in keep]
+        step(f"holdout_file={HOLDOUT_FILE} holdout={len(holdout)} train_pool={len(train_all)}")
+        return (train_all[:TRAIN_LIMIT] if TRAIN_LIMIT else train_all), holdout
+    if TRAIN_LIMIT:
+        raise SystemExit("YUE2_TRAIN_LIMIT needs YUE2_HOLDOUT_FILE so the holdout does not move")
     if not SMOKE:
         return songs[HOLDOUT_N:], songs[:HOLDOUT_N]
     longest = sorted(songs, key=lambda item: item["plen"] + item["clen"], reverse=True)[:2]

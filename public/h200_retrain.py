@@ -1,9 +1,15 @@
-"""Generate 2,000 songs on H200 GPUs 0-7 from Suno lyrics and style.
+"""Generate songs on H200 GPUs 0-7 from Suno lyrics and style.
 
 Output layout matches the V100 retrain tree, rooted at /public/sun/yue2_retrain.
-Each GPU owns 250 songs and runs 12 pipelines so the card's memory is used.
-Every worker loads the weights first. The first song starts only after all of
-them have written weights_ready.
+The prompts are the first TOTAL rows of one fixed round-robin order, so a bigger TOTAL only
+appends. This run covers indices START..TOTAL-1; the defaults are 2000..9999, the 8,000 songs
+after the first 2,000 (batch_00000/batch_02000 onward). Each GPU owns (TOTAL-START)/8 songs
+and runs 12 pipelines so the card's memory is used. Every worker loads the weights first.
+The first song starts only after all of them have written weights_ready. A rerun of group
+skips songs that already have an .ok marker.
+
+  h200_retrain.py select | group GPU | generate GPU WORKER
+  YUE2_TOTAL, YUE2_START override the defaults (10000, 2000).
 """
 from __future__ import annotations
 
@@ -31,10 +37,15 @@ PROGRESS = OUT / "progress.json"
 FAILURES = OUT / "failures.tsv"
 MODEL = str(DATA / "yue2_files" / "YuE2-3B")
 VAE = str(DATA / "yue2_files" / "YuE2-Vae")
-TOTAL = 2000
-PER_GPU = 250
-WORKERS_PER_GPU = 12
+TOTAL = int(os.environ.get("YUE2_TOTAL", "10000"))
+START = int(os.environ.get("YUE2_START", "2000"))
 GPUS = (0, 1, 2, 3, 4, 5, 6, 7)
+RUN_TOTAL = TOTAL - START
+PER_GPU = RUN_TOTAL // len(GPUS)
+WORKERS_PER_GPU = 12
+SECONDS_PER_SONG = 13.0
+if not 0 <= START < TOTAL or RUN_TOTAL % len(GPUS):
+    raise SystemExit(f"YUE2_START={START} YUE2_TOTAL={TOTAL} must leave a multiple of {len(GPUS)} songs")
 WEIGHT_TIMEOUT_S = 45 * 60
 
 
@@ -90,38 +101,51 @@ def choose_rows():
         cursor += 1
     if len(chosen) < TOTAL:
         raise SystemExit(f"only found {len(chosen)} prompts")
+    if len({row["song_id"] for row in chosen}) != TOTAL:
+        raise SystemExit("the chosen prompts repeat a song_id")
     return chosen
+
+
+def archive_previous_run():
+    """Keep the lists, worker logs and progress of the earlier run before this run replaces them."""
+    lists = OUT / "lists"
+    if lists.is_dir() and not (OUT / "lists_prev").exists():
+        lists.rename(OUT / "lists_prev")
+    old_logs = OUT / "logs" / "run_prev"
+    if not old_logs.exists():
+        old_logs.mkdir(parents=True, exist_ok=True)
+        for path in sorted((OUT / "logs").glob("gpu*_w*.log")) + sorted((OUT / "logs").glob("gpu*_group.*")):
+            path.rename(old_logs / path.name)
+    if PROGRESS.is_file() and not (OUT / "progress_prev.json").exists():
+        shutil.copy2(PROGRESS, OUT / "progress_prev.json")
 
 
 def write_lists():
     rows = choose_rows()
+    archive_previous_run()
     lists = OUT / "lists"
     lists.mkdir(parents=True, exist_ok=True)
-    holdout = []
     names = []
     for gpu in GPUS:
-        chunk = rows[gpu * PER_GPU:(gpu + 1) * PER_GPU]
+        first = START + gpu * PER_GPU
+        chunk = rows[first:first + PER_GPU]
         buckets = [[] for _ in range(WORKERS_PER_GPU)]
         for local, row in enumerate(chunk):
-            item = {
-                "index": gpu * PER_GPU + local,
+            buckets[local % WORKERS_PER_GPU].append({
+                "index": first + local,
                 "song_id": row["song_id"],
                 "style": row["style"],
                 "sections": row["sections"],
-            }
-            buckets[local % WORKERS_PER_GPU].append(item)
-            if item["index"] % 156 == 0:
-                holdout.append(song_id(row))
+            })
         for worker, items in enumerate(buckets):
             path = lists / f"gpu{gpu}_w{worker}.jsonl"
             with path.open("w", encoding="utf-8") as handle:
                 for item in items:
                     handle.write(json.dumps(item, ensure_ascii=False) + "\n")
             names.append(f"gpu{gpu}_w{worker}.log")
-    (OUT / "holdout.txt").write_text("\n".join(holdout) + "\n", encoding="utf-8")
     (OUT / "logs").mkdir(parents=True, exist_ok=True)
     (OUT / "logs" / "workers.txt").write_text("\n".join(names) + "\n", encoding="utf-8")
-    step(f"listed songs={TOTAL} holdout={len(holdout)} workers={len(names)}")
+    step(f"listed songs={RUN_TOTAL} first_index={START} last_index={TOTAL - 1} workers={len(names)}")
 
 
 def worker_slots():
@@ -165,8 +189,8 @@ def arm_generation():
         if payload.get("stage") == "載入權重":
             payload["stage"] = "推理"
             payload["gen_started"] = time.time()
-            payload["note"] = "權重已全部載入，開始生成 2000 首。"
-            payload["latency"] = "權重已到齊，生成剛開始。預計約 9.6 小時，完成幾首後改用實測。"
+            payload["note"] = f"權重已全部載入，開始生成第 {START + 1} 到 {TOTAL} 首，共 {RUN_TOTAL} 首。"
+            payload["latency"] = f"權重已到齊，生成剛開始。預計約 {RUN_TOTAL * SECONDS_PER_SONG / 3600:.0f} 小時，完成幾首後改用實測。"
             text = json.dumps(payload, ensure_ascii=False, indent=2)
             handle.seek(0)
             handle.truncate()
@@ -184,18 +208,17 @@ def wait_until_weights_ready(gpu, worker):
     deadline = time.time() + WEIGHT_TIMEOUT_S
     last_log = 0.0
     while True:
-        dead = [f"gpu{item_gpu}_w{item_worker}" for item_gpu, item_worker in slots if peer_dead(item_gpu, item_worker)]
-        if dead:
-            raise SystemExit("weights barrier peer died: " + ",".join(dead[:8]))
         ready = sum((ready_dir / f"gpu{item_gpu}_w{item_worker}").is_file() for item_gpu, item_worker in slots)
         if ready >= len(slots):
             break
         now = time.time()
         if now - last_log >= 30:
-            step(f"weights_wait ready={ready}/{len(slots)}")
+            dead = [f"gpu{item_gpu}_w{item_worker}" for item_gpu, item_worker in slots if peer_dead(item_gpu, item_worker)]
+            step(f"weights_wait ready={ready}/{len(slots)} dead_peers={len(dead)}")
             last_log = now
         if now >= deadline:
-            raise SystemExit(f"weights barrier timeout ready={ready}/{len(slots)}")
+            step(f"weights_barrier_timeout ready={ready}/{len(slots)}, going on without the rest")
+            break
         time.sleep(2)
     arm_generation()
     step(f"weights_go gpu={gpu} worker={worker}")
@@ -220,14 +243,14 @@ def update_progress(success):
         payload = json.loads(raw) if raw.strip() else {}
         payload["done"] = int(payload.get("done") or 0) + (1 if success else 0)
         payload["failed"] = int(payload.get("failed") or 0) + (0 if success else 1)
-        payload["total"] = TOTAL
+        payload["total"] = RUN_TOTAL
         payload["stage"] = "推理"
         payload.setdefault("gen_started", time.time())
         elapsed = max(0.0, time.time() - float(payload["gen_started"]))
         done = payload["done"]
         per = elapsed / done if done else 0
-        left = (TOTAL - done) * per if per else 0
-        payload["note"] = f"GPU 0-7 推理 {done} / {TOTAL}，失敗 {payload['failed']}，已跑 {elapsed / 60:.1f} 分"
+        left = (RUN_TOTAL - done) * per if per else 0
+        payload["note"] = f"GPU 0-7 推理 {done} / {RUN_TOTAL}（第 {START + 1} 到 {TOTAL} 首），失敗 {payload['failed']}，已跑 {elapsed / 60:.1f} 分"
         payload["latency"] = (
             f"生成已跑 {elapsed / 60:.1f} 分，約每首 {per:.1f} 秒，剩餘約 {left / 60:.0f} 分。"
             if done else "生成剛開始。"
@@ -320,25 +343,54 @@ def generate(gpu, worker):
     step(f"worker_done gpu={gpu} worker={worker} done={done} failed={failed}")
 
 
+MAX_RESTARTS = int(os.environ.get("YUE2_MAX_RESTARTS", "20"))
+START_GAP_S = float(os.environ.get("YUE2_START_GAP_S", "1.0"))
+
+
 def group(gpu):
+    """One parent per GPU. A worker that dies (for example killed from outside) is started
+    again and skips the songs that already have an .ok marker."""
     logs = OUT / "logs"
     logs.mkdir(parents=True, exist_ok=True)
-    processes = []
-    for worker in range(WORKERS_PER_GPU):
-        handle = (logs / f"gpu{gpu}_w{worker}.log").open("w", encoding="utf-8")
-        env = os.environ.copy()
-        env["CUDA_VISIBLE_DEVICES"] = str(gpu)
-        env["OMP_NUM_THREADS"] = "1"
-        env["MKL_NUM_THREADS"] = "1"
-        env["OPENBLAS_NUM_THREADS"] = "1"
-        env["PYTHONUNBUFFERED"] = "1"
-        processes.append(subprocess.Popen(
+    env = os.environ.copy()
+    env.update(CUDA_VISIBLE_DEVICES=str(gpu), OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
+               OPENBLAS_NUM_THREADS="1", PYTHONUNBUFFERED="1")
+
+    def spawn(worker, append):
+        handle = (logs / f"gpu{gpu}_w{worker}.log").open("a" if append else "w", encoding="utf-8")
+        return subprocess.Popen(
             [sys.executable, str(Path(__file__).resolve()), "generate", str(gpu), str(worker)],
-            stdout=handle, stderr=subprocess.STDOUT, env=env,
-        ))
-    codes = [process.wait() for process in processes]
-    if any(code != 0 for code in codes):
-        raise SystemExit(f"group gpu={gpu} exits={codes}")
+            stdout=handle, stderr=subprocess.STDOUT, env=env)
+
+    running = {}
+    for worker in range(WORKERS_PER_GPU):
+        running[worker] = spawn(worker, False)
+        time.sleep(START_GAP_S)
+    restarts = {worker: 0 for worker in running}
+    gave_up = []
+    due = {}
+    while running or due:
+        time.sleep(5)
+        for worker, process in list(running.items()):
+            code = process.poll()
+            if code is None:
+                continue
+            del running[worker]
+            if code == 0:
+                continue
+            step(f"group gpu={gpu} worker={worker} exit={code} restarts={restarts[worker]}")
+            if restarts[worker] >= MAX_RESTARTS:
+                gave_up.append(worker)
+                continue
+            restarts[worker] += 1
+            due[worker] = time.time() + 30
+        for worker, when in list(due.items()):
+            if time.time() >= when:
+                del due[worker]
+                running[worker] = spawn(worker, True)
+    if gave_up:
+        raise SystemExit(f"group gpu={gpu} gave up on workers {gave_up}")
+    step(f"group gpu={gpu} all workers finished")
 
 
 def init_progress():
@@ -347,11 +399,11 @@ def init_progress():
     PROGRESS.write_text(json.dumps({
         "stage": "載入權重",
         "done": 0,
-        "total": TOTAL,
+        "total": RUN_TOTAL,
         "failed": 0,
-        "note": "GPU 0-7 正在載入權重。96 個 worker 到齊後才開始生成 2000 首，每卡 250 首。",
-        "train_note": "訓練還沒開始。生成全部完成後會自動開始。整首訓練預計約 40 分。",
-        "latency": "正在載入權重。到齊後才開始，預計生成約 9.6 小時。",
+        "note": f"GPU 0-7 正在載入權重。{len(GPUS) * WORKERS_PER_GPU} 個 worker 到齊後才開始生成第 {START + 1} 到 {TOTAL} 首，共 {RUN_TOTAL} 首，每卡 {PER_GPU} 首。",
+        "train_note": "生成完成後依序做 v9 抽取、標記不可用的歌、再訓練對比。",
+        "latency": f"正在載入權重。到齊後才開始，預計生成約 {RUN_TOTAL * SECONDS_PER_SONG / 3600:.0f} 小時。",
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
