@@ -1632,6 +1632,234 @@ def apply_remote_command():
         pass
 
 
+DIAG = {"stamp": "", "full": False, "at": 0.0, "machines": [], "got": {}, "errors": {}}
+DIAG_LOCK = threading.Lock()
+
+
+def with_timeout(seconds, func, *args):
+    """Run func in a thread. OBS calls can hang; the page must not."""
+    box = {}
+
+    def work():
+        try:
+            box["value"] = func(*args)
+        except Exception as exc:
+            box["error"] = repr(exc)
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if thread.is_alive():
+        return None, f"超過 {seconds} 秒沒有回應"
+    return box.get("value"), box.get("error", "")
+
+
+def diag_targets():
+    rows = [dict(row) for row in retrain_rows()]
+    own = machine_id()
+    if own not in {row["id"] for row in rows}:
+        labels = {row["id"]: row.get("label") or row["id"] for row in machine_catalog()}
+        label = labels.get(own) or own
+        rows.insert(0, {"id": own, "label": label, "name": label, "extra": "這台不參與 5 萬首生成，只是順便看。"})
+    return rows
+
+
+def diag_report(full, note=""):
+    import v100_diag
+    labels = {row["id"]: row.get("label") or row["id"] for row in machine_catalog()}
+    mid = machine_id()
+    if standalone():
+        root = data_root() / "yue2_retrain"
+        logs = root / "logs"
+    else:
+        root = data_root() / "yue2_retrain"
+        logs = LOG_DIR
+    return v100_diag.collect(
+        root=root, logs=logs, panel_log=panel_path("panel.log"), obs=not standalone(), full=full,
+        machine=f"{labels.get(mid) or mid}（{mid}）", note=note, status_path=panel_path("status.json"))
+
+
+def write_diag(stamp, full, note=""):
+    try:
+        text = diag_report(full, note)
+    except Exception:
+        import traceback
+        text = "收集診斷時出錯：\n" + traceback.format_exc()
+    body = f"request {stamp}\ncollected {datetime.now():%Y-%m-%d %H:%M:%S}\n{text}"
+    path = panel_path("diag.txt")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(body, encoding="utf-8")
+    temp.replace(path)
+    return path
+
+
+def serve_diag_request():
+    """Answer one diagnostic request from OBS. Own thread, so a stuck status loop does not block it."""
+    if standalone() or not data_root().is_dir():
+        return
+    mid = machine_id()
+    if not safe_log_part(mid):
+        return
+    try:
+        import moxing as mox
+    except Exception:
+        return
+    uri = f"{OBS_MACHINES}/{mid}/diag_request.json"
+    if obs_exists(mox, uri) is False:
+        return
+    local = panel_path("diag_request.json")
+    mox.file.copy(uri, str(local))
+    payload = json.loads(local.read_text(encoding="utf-8"))
+    stamp = str(payload.get("request") or "")
+    seen = panel_path("diag_seen.txt")
+    if not stamp or (seen.is_file() and seen.read_text(encoding="utf-8").strip() == stamp):
+        return
+    seen.write_text(stamp, encoding="utf-8")
+    try:
+        mox.file.remove(uri)
+    except Exception:
+        pass
+    path = write_diag(stamp, bool(payload.get("full")))
+    mox.file.copy(str(path), f"{OBS_MACHINES}/{mid}/diag.txt")
+
+
+def diag_service_loop():
+    while True:
+        try:
+            serve_diag_request()
+        except Exception:
+            pass
+        time.sleep(6)
+
+
+def send_diag_request(machine, stamp, full):
+    if not safe_log_part(machine):
+        return "bad machine"
+    try:
+        import moxing as mox
+    except Exception as exc:
+        return f"沒有 moxing：{exc!r}"
+    path = panel_path("diag_request_out.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"request": stamp, "full": bool(full)}), encoding="utf-8")
+    _value, error = with_timeout(12, mox.file.copy, str(path), f"{OBS_MACHINES}/{machine}/diag_request.json")
+    return error
+
+
+def diag_run(stamp, full, rows):
+    own = machine_id()
+    for row in rows:
+        if row["id"] == own:
+            threading.Thread(target=write_diag, args=(stamp, full, row.get("extra", "")), daemon=True).start()
+        else:
+            def send(row=row):
+                error = send_diag_request(row["id"], stamp, full)
+                if error:
+                    with DIAG_LOCK:
+                        if DIAG["stamp"] == stamp:
+                            DIAG["errors"][row["id"]] = "送不出去：" + error
+            threading.Thread(target=send, daemon=True).start()
+
+
+def start_diag(full=False):
+    rows = diag_targets()
+    if not rows:
+        return 409, {"error": "清單裡沒有機器"}
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+    with DIAG_LOCK:
+        DIAG.update(stamp=stamp, full=bool(full), at=time.time(), machines=rows, got={}, errors={})
+    diag_run(stamp, full, rows)
+    return 202, {"stamp": stamp, "machines": [row.get("label") or row["id"] for row in rows]}
+
+
+def snapshot_line(snap):
+    if not snap or not snap.get("time"):
+        return "面板從沒收到過這台的狀態。"
+    retrain = snap.get("retrain") or {}
+    gpus = snap.get("gpus") or []
+    util = " ".join(f"{gpu.get('util')}%" for gpu in gpus) or "沒有"
+    return (f"面板從 OBS 最後一次看到這台：{snap.get('time')}，任務 {snap.get('job')}，"
+            f"批量推理 done={retrain.get('done')} total={retrain.get('total')} failed={retrain.get('failed')}，GPU 利用率 {util}")
+
+
+def diag_fetch(row, stamp):
+    """Return the finished report text for this request, or None."""
+    own = machine_id()
+    if row["id"] == own:
+        path = panel_path("diag.txt")
+    else:
+        try:
+            import moxing as mox
+        except Exception:
+            return None
+        path = panel_path("remote") / f"{row['id']}.diag.txt"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _value, error = with_timeout(10, mox.file.copy, f"{OBS_MACHINES}/{row['id']}/diag.txt", str(path))
+        if error:
+            return None
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return text if text.startswith(f"request {stamp}\n") else None
+
+
+def diag_view():
+    with DIAG_LOCK:
+        stamp = DIAG["stamp"]
+        rows = list(DIAG["machines"])
+        got = dict(DIAG["got"])
+        errors = dict(DIAG["errors"])
+        begun = DIAG["at"]
+        full = DIAG["full"]
+    if not stamp:
+        return {"stamp": "", "text": "", "ready": [], "waiting": [], "done": True}
+    snaps, _error = with_timeout(10, remote_snapshots)
+    by_id = {snap.get("id"): snap for snap in (snaps or MACHINE_CACHE["rows"])}
+    own = machine_id()
+    waited = int(time.time() - begun)
+    ready, waiting, parts = [], [], []
+    for row in rows:
+        label = row.get("label") or row["id"]
+        text = got.get(row["id"])
+        if text is None:
+            text = diag_fetch(row, stamp)
+            if text is not None:
+                with DIAG_LOCK:
+                    if DIAG["stamp"] == stamp:
+                        DIAG["got"][row["id"]] = text
+        head = f"################ {label}（{row['id']}）{'  ' + row['extra'] if row.get('extra') else ''}\n"
+        if row["id"] != own:
+            head += snapshot_line(by_id.get(row["id"])) + "\n"
+        if text is None:
+            waiting.append(label)
+            reason = errors.get(row["id"]) or "還沒有回報（那台的面板要載入新程式才會回；也可能 OBS 或那台的面板卡住）"
+            parts.append(head + f"已等 {waited} 秒。{reason}\n")
+        else:
+            ready.append(label)
+            parts.append(head + text.split("\n", 2)[2] if text.count("\n") >= 2 else head + text)
+    top = (f"YuE2 V100 診斷　請求 {stamp}　{'完整版' if full else '簡版'}　收到 {len(ready)}/{len(rows)}　"
+           f"面板在 {own}，現在 {datetime.now():%H:%M:%S}\n")
+    return {"stamp": stamp, "text": top + "\n".join(parts), "ready": ready, "waiting": waiting,
+            "done": not waiting}
+
+
+def diag_block():
+    return (
+        '<details class="block" open data-fold="diag"><summary>診斷</summary>'
+        '<p class="meter">向每台生成機收集 GPU、進程停在哪、生成進度、日誌和 OBS 連通，收齊後按複製，貼給 Agent。'
+        '簡版約 10 KB 每台；完整版多日誌和進程棧。要等新程式的面板才會回，最長約 1 分鐘。</p>'
+        '<div class="listen-bar"><button id="diag-run" data-diag="short" type="button">收集診斷</button>'
+        '<button class="ghost" data-diag="full" type="button">完整版</button>'
+        '<button id="diag-copy" class="ghost" type="button">複製全部</button></div>'
+        '<p id="diag-note" class="meter"></p>'
+        '<textarea id="diag-text" readonly rows="12" style="width:100%;box-sizing:border-box;'
+        'font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto"></textarea>'
+        "</details>"
+    )
+
+
 def start_copy_local():
     with LOCK:
         if CURRENT["job"] not in (None, "copy_yue2_files") or copy_pids():
@@ -2364,6 +2592,67 @@ async function copyAnswers() {
 }
 const copyAnswersButton = document.getElementById("copy-answers");
 if (copyAnswersButton) copyAnswersButton.onclick = copyAnswers;
+const diagBox = document.getElementById("diag-text");
+const diagNote = document.getElementById("diag-note");
+let diagTimer = 0;
+function diagBusy(on) {
+  document.querySelectorAll("[data-diag]").forEach(button => { button.disabled = on; });
+}
+async function pollDiag(request, begun) {
+  clearTimeout(diagTimer);
+  let view = null;
+  try {
+    const response = await fetch("/api/diag");
+    view = await response.json();
+  } catch (error) {
+    diagNote.textContent = "讀取診斷結果失敗：" + error;
+  }
+  if (view && view.stamp === request) {
+    diagBox.value = view.text || "";
+    const waited = Math.round((Date.now() - begun) / 1000);
+    if (view.done || waited > 150) {
+      diagBusy(false);
+      diagNote.textContent = (view.done ? "已收齊 " : "等了 " + waited + " 秒，只收到 ") + view.ready.length + " 台"
+        + (view.waiting.length ? "；沒回報：" + view.waiting.join("、") : "") + "。按「複製全部」貼回來。";
+      return;
+    }
+    diagNote.textContent = "已收到 " + view.ready.length + " 台，等待：" + view.waiting.join("、") + "（" + waited + " 秒）";
+  }
+  diagTimer = setTimeout(() => pollDiag(request, begun), 3000);
+}
+async function runDiag(full) {
+  diagBusy(true);
+  diagBox.value = "";
+  diagNote.textContent = "正在向各台要資料…";
+  try {
+    const response = await fetch("/api/diag" + (full ? "?full=1" : ""), { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) {
+      diagNote.textContent = data.error || "送出失敗";
+      diagBusy(false);
+      return;
+    }
+    pollDiag(data.stamp, Date.now());
+  } catch (error) {
+    diagNote.textContent = "送出失敗：" + error;
+    diagBusy(false);
+  }
+}
+document.querySelectorAll("[data-diag]").forEach(button => {
+  button.onclick = () => runDiag(button.dataset.diag === "full");
+});
+const diagCopy = document.getElementById("diag-copy");
+if (diagCopy) diagCopy.onclick = async function () {
+  const text = diagBox.value;
+  if (!text) { diagNote.textContent = "還沒有內容"; return; }
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    diagBox.select();
+    document.execCommand("copy");
+  }
+  diagNote.textContent = "已複製 " + text.length + " 字，可以貼回來";
+};
 function paintMeter(id, info, label) {
   const bar = document.getElementById(id);
   if (!bar) return;
@@ -3757,7 +4046,7 @@ def page_html():
         "__FILECOUNT__": html.escape(data.get("tree_count") or ""),
         "__COPYLOG__": "" if data.get("show_copy_log") else "hidden",
         "__TASKS__": pipeline_view()[0],
-        "__OPTIONAL__": h200_listen_block() if standalone() else optional_blocks(data),
+        "__OPTIONAL__": (h200_listen_block() if standalone() else optional_blocks(data)) + diag_block(),
         "__BRAND__": "YuE2 H200" if standalone() else "YuE2 V100",
         "__H200__": render_h200_monitor() if standalone() else render_h200_card(),
         "__FLOWS__": "" if standalone() else render_flows(
@@ -4654,6 +4943,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/status":
             self.send_json(200, status_payload())
             return
+        if path == "/api/diag":
+            self.send_json(200, diag_view())
+            return
         if path.startswith("/audio/"):
             audio_id = path[len("/audio/"):]
             chosen = next((item for item in listen_targets() if item[0] == audio_id), None)
@@ -4689,6 +4981,10 @@ class Handler(BaseHTTPRequestHandler):
         machine = (parse_qs(parsed.query).get("machine") or [""])[0]
         if machine and not safe_log_part(machine):
             self.send_json(400, {"error": "bad machine"})
+            return
+        if path == "/api/diag":
+            code, payload = start_diag("full" in parse_qs(parsed.query))
+            self.send_json(code, payload)
             return
         prefix = "/api/run/"
         if path.startswith(prefix):
@@ -4754,6 +5050,7 @@ def main():
     SERVER = PanelServer((HOST, PORT), Handler)
     threading.Thread(target=watch_git, daemon=True).start()
     threading.Thread(target=publish_machine_loop, daemon=True).start()
+    threading.Thread(target=diag_service_loop, daemon=True).start()
     print(f"panel http://{HOST}:{PORT}", flush=True)
     print(f"logs {LOG_DIR}", flush=True)
     try:
