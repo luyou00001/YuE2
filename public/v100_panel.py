@@ -116,7 +116,7 @@ JOBS = {
     },
     "retrain_50k": {
         "title": "五台批量推理 5 萬首",
-        "detail": "除了 34456，其餘五台各生成 1 萬首，分別寫入 batch_00000、batch_10000、batch_20000、batch_30000、batch_40000。/cache 和 OBS 的路徑一樣：batch_XXXXX/batch_YYYYY/{audio、prompt、abc、token、latent、meta}，每個 batch_YYYYY 100 首。生成時只寫 /cache，不碰 OBS；該台 1 萬首生成完才一次過上傳到 OBS。重跑會先刪掉 /cache/yue2_retrain 裡所有舊輸出，包括舊的 audio、token 等資料夾。34456 的轉譜不停。",
+        "detail": "除了 34456，其餘五台各生成 1 萬首，分別寫入 batch_00000、batch_10000、batch_20000、batch_30000、batch_40000。/cache 和 OBS 的路徑一樣，也和 H200 一樣：{audio、prompt、abc、token、latent、meta}/batch_XXXXX/batch_YYYYY，每個 batch_YYYYY 100 首。生成時只寫 /cache，不碰 OBS；該台 1 萬首生成完才一次過上傳到 OBS。重跑會先刪掉 /cache/yue2_retrain 裡所有舊輸出。34456 的轉譜不停。",
         "script": "yue2_retrain.py",
     },
     "h200_demo": {
@@ -1025,28 +1025,13 @@ def retrain_uploaded_count():
     return 0
 
 
-def scan_retrain_markers(root):
-    """.ok markers live in root/batch_XXXXX/batch_YYYYY/audio/<id>.ok."""
-    counted, oldest, newest = 0, None, None
-    if not root.is_dir():
-        return counted, oldest, newest
-    for top in sorted(root.glob("batch_*")):
-        found, first, last = scan_markers(top, ".ok")
-        counted += found
-        if first is not None and (oldest is None or first < oldest):
-            oldest = first
-        if last is not None and (newest is None or last > newest):
-            newest = last
-    return counted, oldest, newest
-
-
 def retrain_progress():
-    folder = Path("/cache/yue2_retrain")
+    folder = Path("/cache/yue2_retrain/audio")
     now = time.time()
     if now - RETRAIN_PROGRESS["at"] < 15 and RETRAIN_PROGRESS["total"]:
         return {key: RETRAIN_PROGRESS.get(key, 0) for key in RETRAIN_KEYS}
     total = 10000 if Path("/cache/yue2_retrain/shard.txt").is_file() else 0
-    done, oldest, newest = scan_retrain_markers(folder)
+    done, oldest, newest = scan_markers(folder, ".ok")
     failed = 0
     fail_path = Path("/cache/yue2_retrain/failures.tsv")
     try:

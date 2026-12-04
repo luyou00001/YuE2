@@ -13,9 +13,8 @@ writes token/<id>.v9.npy next to it. The trainer reads these with YUE2_CODES=v9.
   h200_v9_extract.py check [LIMIT]                 v9 codes against the sampled codes
 
 Songs are ordered by sha256 of the id, the order the trainer uses, so LIMIT 100
-covers exactly the trainer's holdout. A finished song is skipped on a rerun. It reads the
-H200 layout <kind>/batch_X/batch_Y/. The V100 tree changed on 2026-12-04 to
-batch_X/batch_Y/<kind>/, which this script does not read yet.
+covers exactly the trainer's holdout. A finished song is skipped on a rerun. The V100
+tree works with YUE2_DATA=/cache YUE2_TREE=/cache/yue2_retrain.
 """
 from __future__ import annotations
 

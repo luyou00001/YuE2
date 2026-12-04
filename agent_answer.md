@@ -1,3 +1,9 @@
+### [2026-12-04 18:55] 路徑改回 {分類}/batch_XXXXX/batch_YYYYY，和 H200 一致
+
+- **修改的文件**：public/yue2_retrain.py、public/v100_panel.py、public/v100_diag.py、docs/v100_servers.md，以及 public/h200_llm_train.py、h200_v9_extract.py、h200_retrain.py（還原）
+- **核心邏輯**：使用者說上一輪的 batch/batch/分類 是打錯字，要求保持分類在前、和 H200 一樣。把 local_file/obs_file、machine_songs、進度計數、診斷腳本、`--clean-obs` 全改回分類在前；保留 GPU 條修復、全部切換按鈕、重跑刪光舊輸出。
+- **AI 備註**：上一版 `--clean-obs --yes` 會刪整個舊分類資料夾，如果使用者已跑過，OBS 的 12-03 舊歌已沒了（使用者本來就要重生）。已在記憶裡註明版式不要再改，除非使用者連說兩次。用假 OBS 和假目錄測過，沒在真 GPU/OBS 上跑。沒有啟動 V100 任務。
+
 ### [2026-12-04 18:45] 修 GPU 條被裁切、加全部切換按鈕、/cache 路徑改成 batch/batch/分類
 
 - **修改的文件**：public/yue2_retrain.py、public/v100_panel.py、public/v100_diag.py、docs/v100_servers.md，以及 public/h200_llm_train.py、h200_v9_extract.py、h200_retrain.py（只改說明文字）

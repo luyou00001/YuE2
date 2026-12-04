@@ -48,11 +48,9 @@ In each server block of the panel, the button 看進度 / 看日誌 switches the
 Upload tools (run on a V100 in the repo, `cd /home/ma-user/work/YuE2`):
 
 - `python public/yue2_retrain.py --machine N --upload-only` sends whatever is in `/cache/yue2_retrain` for shard N. It skips songs listed in `/cache/yue2_retrain/uploaded.txt`.
-- `python public/yue2_retrain.py --clean-obs` lists the old kind-first layouts on OBS: the folders `audio`, `prompt`, `abc`, `token`, `latent`, `meta` directly under `yue2_retrain/`, with their loose files and old `<kind>/batch_X/batch_Y` folders. Add `--yes` to delete those folders. The new `batch_XXXXX` folders and anything else are never touched.
+- `python public/yue2_retrain.py --clean-obs` lists files that sit directly under `yue2_retrain/<kind>/` (the first flat layout, before the batch folders). Add `--yes` to delete them. Folders and files outside the kind folders are never touched.
 
-Song layout, the same on `/cache/yue2_retrain` and on OBS `yue2_retrain/`: `batch_XXXXX/batch_YYYYY/<kind>/<file>`. XXXXX is the machine's 10,000-song block (batch_00000 ... batch_40000), YYYYY is the 100-song folder, kind is `audio`, `prompt`, `abc`, `token`, `latent` or `meta`. Locally each `audio` folder also holds the `.ok` markers, which are never uploaded. A rerun (`--fresh`) deletes everything old under `/cache/yue2_retrain`: the old `<kind>` folders, every `batch_*`, `work`, `worker_progress`, `uploaded.txt`, `failures.tsv`, `shard.txt` and `prompts_*`.
-
-The H200 tree `/public/sun/yue2_retrain` keeps the older `<kind>/batch_X/batch_Y/<file>` layout, so the H200 training and extraction scripts do not read the V100 tree yet.
+Song layout, the same on `/cache/yue2_retrain`, on OBS `yue2_retrain/` and in the H200 tree `/public/sun/yue2_retrain`: `<kind>/batch_XXXXX/batch_YYYYY/<file>`. kind is `audio`, `prompt`, `abc`, `token`, `latent` or `meta`. XXXXX is the machine's 10,000-song block (batch_00000 ... batch_40000), YYYYY is the 100-song folder. Locally each `audio/.../batch_YYYYY` folder also holds the `.ok` markers, which are never uploaded. A rerun (`--fresh`) deletes everything old under `/cache/yue2_retrain`: the `<kind>` folders, `work`, `worker_progress`, `uploaded.txt`, `failures.tsv`, `shard.txt` and `prompts_*`.
 
 `.\set_machine_id.ps1` still works alone if you only need the file back.
 

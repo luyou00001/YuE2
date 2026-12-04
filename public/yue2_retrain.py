@@ -3,17 +3,17 @@
 Five servers cover 50,000 track-0 Suno prompts. 34456 is not one of them.
 Each GPU keeps one resident pipeline and a 30 GiB budget so a 32GB card is
 filled by that one process. While generating, nothing touches OBS: finished
-songs only go to /cache/yue2_retrain/batch_XXXXX/batch_YYYYY/<kind>/<file>
+songs only go to /cache/yue2_retrain/<kind>/batch_XXXXX/batch_YYYYY/<file>
 (kind is audio, prompt, abc, token, latent or meta; 100 songs per batch_YYYYY).
-OBS uses the same relative path under yue2_retrain/. When the machine's workers
-have exited, one upload pass copies the whole machine tree to OBS. The pass is
-resumable (/cache/yue2_retrain/uploaded.txt), so a retry only sends what is missing.
---fresh deletes every old output under /cache/yue2_retrain first, including the
-earlier <kind>/batch_XXXXX/batch_YYYYY layout.
+OBS uses the same relative path under yue2_retrain/, and so does the H200 tree.
+When the machine's workers have exited, one upload pass copies the whole machine
+tree to OBS. The pass is resumable (/cache/yue2_retrain/uploaded.txt), so a retry
+only sends what is missing. --fresh deletes every old output under
+/cache/yue2_retrain first.
 
 Other modes: --upload-only (upload what is in /cache, no generation) and
---clean-obs [--yes] (list or delete the old layouts on OBS: files and folders
-directly under yue2_retrain/<kind>/; dry run by default).
+--clean-obs [--yes] (list or delete files that sit directly under
+yue2_retrain/<kind>/ instead of inside a batch folder; dry run by default).
 """
 from __future__ import annotations
 
@@ -162,8 +162,9 @@ def batch_rel(global_index):
 
 
 def old_outputs():
-    """Everything this tool ever wrote under /cache/yue2_retrain, old layouts included.
-    jsonl.lock, logs and any other file are not in the list."""
+    """Everything this tool ever wrote under /cache/yue2_retrain, including a top-level
+    batch_* tree from the short-lived batch-first layout. jsonl.lock, logs and any other
+    file are not in the list."""
     folders = [OUT / name for name in KINDS]
     folders += [OUT / "songs", OUT / "done", OUT / "work", WORKER_PROGRESS]
     if OUT.is_dir():
@@ -227,11 +228,11 @@ def song_files(ident):
 
 
 def local_file(rel, kind, name):
-    return OUT / rel / kind / name
+    return OUT / kind / rel / name
 
 
 def obs_file(rel, kind, name):
-    return f"{OBS_ROOT}/{Path(rel).as_posix()}/{kind}/{name}"
+    return f"{OBS_ROOT}/{kind}/{Path(rel).as_posix()}/{name}"
 
 
 def placed_files(ident, rel):
@@ -251,11 +252,11 @@ def distribute(work, ident, rel):
 
 def machine_songs(machine):
     """Songs this machine finished: (id, folder) from the .ok markers."""
-    top = OUT / f"batch_{machine * PER_MACHINE:05d}"
+    top = OUT / "audio" / f"batch_{machine * PER_MACHINE:05d}"
     found = []
     if top.is_dir():
-        for marker in sorted(top.glob("batch_*/audio/*.ok")):
-            found.append((marker.stem, marker.parent.parent.relative_to(OUT)))
+        for marker in sorted(top.rglob("*.ok")):
+            found.append((marker.stem, marker.parent.relative_to(OUT / "audio")))
     return found
 
 
@@ -336,33 +337,38 @@ def upload_machine(machine):
 
 
 def clean_obs_legacy(delete):
-    """The current layout is yue2_retrain/batch_XXXXX/batch_YYYYY/<kind>/<file>.
-    Two older layouts put the kind first: yue2_retrain/<kind>/<file> (12-03 before 18:02)
-    and yue2_retrain/<kind>/batch_XXXXX/batch_YYYYY/<file>. A folder named like a kind
-    directly under yue2_retrain/ is therefore old. Dry run unless delete is true.
-    batch_XXXXX folders and anything else are listed or kept, never touched."""
+    """Files directly under yue2_retrain/<kind>/ come from the first flat layout (12-03 before 18:02).
+    Only those are deleted. Anything else directly under yue2_retrain/ is listed and kept."""
     import moxing as mox
     from suno12w_v9_one import entry_name
-    old, kept = [], []
+    stray, odd = [], []
     for item in mox.file.list_directory(OBS_ROOT):
         name = entry_name(item)
         uri = f"{OBS_ROOT}/{name}"
-        if mox.file.is_directory(uri) and name in KINDS:
-            children = [entry_name(child) for child in mox.file.list_directory(uri)]
-            folders = sum(1 for child in children if re.fullmatch(r"batch_\d{5}", child))
-            step(f"clean_obs old_layout {uri}/ entries={len(children)} batch_folders={folders} loose_files={len(children) - folders}")
-            old.append(uri)
-        else:
-            kept.append(uri + ("/" if mox.file.is_directory(uri) else ""))
-    for uri in kept:
-        step(f"clean_obs kept (not touched) {uri}")
-    for uri in old:
-        step(f"clean_obs {'delete' if delete else 'would_delete'} {uri}/")
+        if not mox.file.is_directory(uri):
+            odd.append(uri)
+            continue
+        if name not in KINDS:
+            odd.append(uri + "/")
+            continue
+        for child in mox.file.list_directory(uri):
+            child_name = entry_name(child)
+            child_uri = f"{uri}/{child_name}"
+            if mox.file.is_directory(child_uri):
+                if not re.fullmatch(r"batch_\d{5}", child_name):
+                    odd.append(child_uri + "/")
+            else:
+                stray.append(child_uri)
+    step(f"clean_obs stray_files={len(stray)} other_entries={len(odd)}")
+    for uri in odd:
+        step(f"clean_obs other_entry (kept, not touched) {uri}")
+    for uri in stray:
+        step(f"clean_obs {'delete' if delete else 'would_delete'} {uri}")
         if delete:
-            mox.file.remove(uri, recursive=True)
-    if old and not delete:
-        step("clean_obs dry run only. Add --yes to delete the folders listed above.")
-    return len(old)
+            mox.file.remove(uri)
+    if not delete and stray:
+        step("clean_obs dry run only. Add --yes to delete the files listed above.")
+    return len(stray)
 
 
 def write_worker_progress(worker, workers, done, failed, total):
