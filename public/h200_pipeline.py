@@ -608,7 +608,7 @@ def stage_train(state):
     pool = data["train_pool"]
     log("train plan: " + "; ".join(f"{r['name']}@gpu{r['gpu']} ep{r['epochs']} lr{r['lr_lora']} r{r['rank']} lim{r['train_limit']}" for r in runs))
     log(f"train pool {pool} songs, holdout {data['holdout']}")
-    warned_stall, warned_skip, warned_base = set(), set(), set()
+    warned_stall, warned_skip, warned_base, warned_wait = set(), set(), set(), set()
     while True:
         for run in runs:
             name = run["name"]
@@ -628,18 +628,30 @@ def stage_train(state):
                 if info["attempts"] < 2:
                     alert(state, "warn", f"run {name} failed ({reason}); starting it once more")
                     info["log_offset"] = log_size(name)
-                    info["pid"] = launch_run(plan, run, info["attempts"])
+                    info["pid"] = launch_run(plan, dict(run, gpu=info["gpu"]), info["attempts"])
                     info["attempts"] += 1
                 else:
                     info["status"] = "failed"
                     alert(state, "warn", f"run {name} failed twice ({reason}); leaving it out of the table")
                 continue
             if info["status"] == "pending":
+                # the planned GPU first, then any other GPU that nobody (including our own runs) is using
+                in_use = {state["runs"][other["name"]].get("gpu") for other in runs
+                          if state["runs"][other["name"]]["status"] == "running"}
+                planned = int(run["gpu"])
+                target = next((gpu for gpu in [planned] + [g for g in GPUS if g != planned]
+                               if gpu not in in_use and gpu_available(gpu)), None)
+                if target is None:
+                    if name not in warned_wait:
+                        warned_wait.add(name)
+                        log(f"run {name} waits: every GPU is in use")
+                    continue
+                info["gpu"] = target
                 info["log_offset"] = log_size(name)
-                info["pid"] = launch_run(plan, run, info["attempts"])
+                info["pid"] = launch_run(plan, dict(run, gpu=target), info["attempts"])
                 info["attempts"] += 1
                 info["status"] = "running"
-                log(f"run {name} started on gpu {run['gpu']} pid {info['pid']}")
+                log(f"run {name} started on gpu {target} (planned {planned}) pid {info['pid']}")
                 continue
             if info["status"] == "running":
                 if alive and time.time() - run_log(name).stat().st_mtime > 15 * 60 and name not in warned_stall:
