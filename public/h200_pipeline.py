@@ -8,12 +8,19 @@ restart: every stage checks what already exists and skips what is done.
   h200_pipeline.py plan              print the training plan (pipeline_plan.json, written on first use)
   h200_pipeline.py status            print pipeline.json
 
-Create /public/sun/yue2_retrain/PAUSE_BEFORE_TRAIN to hold the train stage; remove it to go on.
+Only the GPUs in YUE2_PIPE_GPUS (default 0,1,2,3) run generation and extraction. The 8 list files
+stay as they are: songs of the lists of GPUs 4-7 are made by GPUs 0-3 in a cleanup pass after
+the main pass, with the same index and therefore the same batch folders.
+
+Training never starts by itself. After the flag stage the supervisor waits (stage await_confirm)
+until the user's go-ahead is recorded by creating /public/sun/yue2_retrain/TRAIN_CONFIRMED.
+Create PAUSE_BEFORE_TRAIN as well if a hold is wanted after the confirmation; remove it to go on.
 
 Stages
-  generate  watches the 8 generation groups (logs/gpu*_group.pid), starts a group again when it
-            died with songs left, ends when all groups are finished.
-  extract   h200_v9_extract.py group on every GPU (20 workers each), then `check` over all songs.
+  generate  watches the generation groups of the GPUs in YUE2_PIPE_GPUS (logs/gpu*_group.pid), starts
+            a group again when it died with songs left, then spreads what is missing (first the
+            songs of the GPU 4-7 lists) over those GPUs, ends when everything is generated.
+  extract   h200_v9_extract.py group on those GPUs (20 workers each), then `check` over all songs.
   flag      a song whose v9 codes agree with the sampled codes on under 10% of frames gets
             train:false in v9_exclude.jsonl, the same rule used on the first 2000 songs.
   train     the runs in pipeline_plan.json, one process per GPU, all on the fixed holdout
@@ -57,7 +64,10 @@ RESULT_JSON = OUT / "pipeline_result.json"
 RESULT_MD = OUT / "pipeline_result.md"
 HOLDOUT = OUT / "holdout_v9_100.txt"
 PAUSE = OUT / "PAUSE_BEFORE_TRAIN"   # create this file to hold the train stage until it is removed
+CONFIRM = OUT / "TRAIN_CONFIRMED"    # training starts only after this file exists (the user's go-ahead)
 GPUS = rt.GPUS
+# GPUs 4-7 are mostly taken by a colleague's tasks; generation and extraction use only these
+RUN_GPUS = tuple(int(item) for item in os.environ.get("YUE2_PIPE_GPUS", "0,1,2,3").split(",") if item.strip())
 THRESHOLD = 0.10
 BASELINE = 3.8509          # base model on the 100-song holdout, from the W series
 MAX_GROUP_RELAUNCH = 30
@@ -157,7 +167,8 @@ def generation_songs():
 
 def launch_group(gpu):
     handle = (LOGS / f"gpu{gpu}_group.log").open("a", encoding="utf-8")
-    env = dict(os.environ, GPU_PRIO="spot", PATH=f"{DATA / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}")
+    env = dict(os.environ, GPU_PRIO="spot", PATH=f"{DATA / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}",
+               YUE2_RUN_GPUS=",".join(str(item) for item in RUN_GPUS))
     process = subprocess.Popen([PY, str(ROOT / "public" / "h200_retrain.py"), "group", str(gpu)],
                                cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
                                stdin=subprocess.DEVNULL, start_new_session=True)
@@ -203,12 +214,12 @@ def supervise_groups(state, songs, label, offsets):
         for gpu, _, ident, marker in songs:
             if ident not in present and marker.is_file():
                 present.add(ident)
-        left_by_gpu = {gpu: 0 for gpu in GPUS}
+        left_by_gpu = {gpu: 0 for gpu in RUN_GPUS}
         for gpu, _, ident, _ in songs:
-            if ident not in present:
+            if ident not in present and gpu in left_by_gpu:     # songs in lists of unused GPUs wait for the cleanup pass
                 left_by_gpu[gpu] += 1
-        alive = {gpu: pid_alive(LOGS / f"gpu{gpu}_group.pid", "h200_retrain.py") for gpu in GPUS}
-        for gpu in GPUS:
+        alive = {gpu: pid_alive(LOGS / f"gpu{gpu}_group.pid", "h200_retrain.py") for gpu in RUN_GPUS}
+        for gpu in RUN_GPUS:
             if alive[gpu] or gpu in finished or gpu in gave_up:
                 continue
             path = LOGS / f"gpu{gpu}_group.log"
@@ -246,7 +257,7 @@ def supervise_groups(state, songs, label, offsets):
         state["generate"] = {"label": label, "done": len(present), "total": total, "groups_alive": sum(alive.values()),
                              "finished": sorted(finished), "gave_up": sorted(gave_up), "waiting_for_gpu": sorted(waiting)}
         save_state(state)
-        if not any(alive.values()) and all(gpu in finished or gpu in gave_up or gpu in parked for gpu in GPUS):
+        if not any(alive.values()) and all(gpu in finished or gpu in gave_up or gpu in parked for gpu in RUN_GPUS):
             return present, gave_up | parked
         time.sleep(POLL_S)
 
@@ -274,23 +285,37 @@ def stage_generate(state):
     total = len(main_songs)
     if total != rt.RUN_TOTAL:
         raise SystemExit(f"lists hold {total} songs, expected {rt.RUN_TOTAL}")
+    gpu_text = ",".join(str(gpu) for gpu in RUN_GPUS)
+    unused = [gpu for gpu in GPUS if gpu not in RUN_GPUS]
+    unused_text = ",".join(str(gpu) for gpu in unused)
+    if unused:
+        note = (f"只用 GPU {gpu_text} 生成：先做這幾張卡自己的歌，再做原本分給 GPU {unused_text} 的歌（批次路徑不變），"
+                "接著抽取 v9 並標記。訓練要等你確認後才開始。")
+    else:
+        note = "生成完成後做 v9 抽取並標記。訓練要等你確認後才開始。"
+    patch_progress(train_note=note)
     present, gave_up = supervise_groups(state, generation_songs(), "generate", {})
     present = {ident for _, _, ident, marker in main_songs if marker.is_file()}
     cleanup_passes = int(state.get("cleanup_passes", 0))
     while total - len(present) >= CLEANUP_MIN_SONGS and cleanup_passes < 6:
-        free = [gpu for gpu in GPUS if gpu_available(gpu)]
+        free = [gpu for gpu in RUN_GPUS if gpu_available(gpu)]
         if not free:
-            log("cleanup: every GPU is in use by someone else, waiting")
+            log("cleanup: every generation GPU is in use by someone else, waiting")
             time.sleep(POLL_S)
             continue
         cleanup_passes += 1
         state["cleanup_passes"] = cleanup_passes
         left = cleanup_lists(main_songs, present, free)
-        alert(state, "warn", f"{left} songs are still missing after the main pass (GPUs left unfinished: {sorted(gave_up)}); "
-                             f"cleanup pass {cleanup_passes} spreads them over the free GPUs {free}")
-        patch_progress(stage="推理", note=f"補生成：{left} 首沒做完的歌平均分給空閒的卡 {free}。",
-                       latency=f"補生成第 {cleanup_passes} 輪，剩 {left} 首。")
-        offsets = {gpu: group_log_size(gpu) for gpu in GPUS}
+        if cleanup_passes == 1 and unused:
+            alert(state, "warn", f"GPUs {gpu_text} finished their own lists ({len(present)} of {total} songs exist); now generating the "
+                                 f"{left} songs of the GPU {unused_text} lists on GPUs {free} (same index, same batch folders)")
+            text = f"第二段：{left} 首原本分給 GPU {unused_text} 的歌，平均分給 GPU {free}。"
+        else:
+            alert(state, "warn", f"{left} songs are still missing after the previous pass (GPUs left unfinished: {sorted(gave_up)}); "
+                                 f"cleanup pass {cleanup_passes} spreads them over the free GPUs {free}")
+            text = f"補生成：{left} 首沒做完的歌平均分給空閒的卡 {free}。"
+        patch_progress(stage="推理", note=text, latency=f"第 {cleanup_passes} 輪補生成，剩 {left} 首。")
+        offsets = {gpu: group_log_size(gpu) for gpu in RUN_GPUS}
         for gpu in free:
             launch_group(gpu)
         _, gave_up = supervise_groups(state, generation_songs(), f"cleanup{cleanup_passes}", offsets)
@@ -332,19 +357,19 @@ def extract_counts():
     return have, len(songs)
 
 
-def run_extract_pass(state, number):
+def run_extract_pass(state, number, gpus):
     processes = {}
     LOGS.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, GPU_PRIO="spot", PATH=f"{DATA / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}")
     (LOGS / "v9_started.txt").write_text(stamp() + "\n", encoding="utf-8")
-    for gpu in GPUS:
+    for position, gpu in enumerate(gpus):
         handle = (LOGS / f"v9_gpu{gpu}_group.log").open("a", encoding="utf-8")
         process = subprocess.Popen(
-            [PY, str(ROOT / "public" / "h200_v9_extract.py"), "group", str(gpu), str(GPUS.index(gpu)), str(len(GPUS)), "20"],
+            [PY, str(ROOT / "public" / "h200_v9_extract.py"), "group", str(gpu), str(position), str(len(gpus)), "20"],
             cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
         (LOGS / f"v9_gpu{gpu}_group.pid").write_text(str(process.pid), encoding="utf-8")
         processes[gpu] = process
-    log(f"extract pass {number}: started {len(processes)} groups")
+    log(f"extract pass {number}: started {len(processes)} groups on GPUs {list(gpus)}")
     while any(process.poll() is None for process in processes.values()):
         have, total = extract_counts()
         state["extract"] = {"pass": number, "v9_files": have, "songs": total}
@@ -362,11 +387,19 @@ def run_extract_pass(state, number):
 def stage_extract(state):
     have, total = extract_counts()
     number = 0
-    while have < total and number < 2:
+    while have < total and number < 4:
+        gpus = [gpu for gpu in RUN_GPUS if gpu_available(gpu)]
+        if not gpus:
+            log("extract: every generation GPU is in use by someone else, waiting")
+            time.sleep(POLL_S)
+            continue
         number += 1
-        run_extract_pass(state, number)
+        before = have
+        run_extract_pass(state, number, gpus)
         have, total = extract_counts()
         log(f"extract after pass {number}: v9 files {have} / {total}")
+        if number >= 2 and have == before:
+            break      # a further pass would fail on the same songs
     if have < total * MIN_USABLE_RATIO:
         alert(state, "fatal", f"only {have} of {total} songs have v9 codes after {number} passes")
         raise SystemExit(1)
@@ -491,7 +524,7 @@ def stage_flag(state):
     state["data"] = summary
     patch_progress(train_pool=summary["train_pool"], stage="驗證訓練",
                    train_note=(f"v9 標記完成：標記不可用 {report['flagged_total']} 首，可用 {summary['usable']} 首，"
-                               f"留出 {summary['holdout']} 首，訓練 {summary['train_pool']} 首。訓練即將開始。"),
+                               f"留出 {summary['holdout']} 首，訓練 {summary['train_pool']} 首。訓練要等你確認後才開始。"),
                    latency="v9 標記完成。")
     stage_done(state, "flag", flagged=report["flagged_total"], new_rows=report["flagged_new_rows"], **summary)
 
@@ -592,7 +625,29 @@ def run_health(name, offset=0):
     return problem, line
 
 
+def wait_for_confirmation(state):
+    """Nothing trains until the user has said go and TRAIN_CONFIRMED exists."""
+    if CONFIRM.is_file():
+        return
+    data = state.get("data") or {}
+    state["stage"] = "await_confirm"
+    state["stage_since"] = stamp()
+    save_state(state)
+    patch_progress(stage="驗證訓練", latency="生成、抽取、標記都完成了，等你確認後才開始訓練。",
+                   train_note=(f"等你確認：資料已就緒（可訓練 {data.get('train_pool', '?')} 首，留出 {data.get('holdout', '?')} 首）。"
+                               "確認前不會開始任何訓練。"))
+    alert(state, "warn", "generation, v9 extraction and flagging are done; training waits for the user's confirmation "
+                         f"(it starts only after {CONFIRM} exists)")
+    while not CONFIRM.is_file():
+        time.sleep(POLL_S)
+    state["stage"] = "train"
+    state["stage_since"] = stamp()
+    save_state(state)
+    log("training confirmed: " + CONFIRM.read_text(encoding="utf-8", errors="replace").strip()[:200])
+
+
 def stage_train(state):
+    wait_for_confirmation(state)
     if PAUSE.exists():
         alert(state, "warn", f"{PAUSE} exists: training stays on hold until the file is removed")
         while PAUSE.exists():

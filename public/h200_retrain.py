@@ -148,8 +148,19 @@ def write_lists():
     step(f"listed songs={RUN_TOTAL} first_index={START} last_index={TOTAL - 1} workers={len(names)}")
 
 
+def run_gpus():
+    """GPUs that really generate (the pipeline sets YUE2_RUN_GPUS); the weights barrier waits for these only."""
+    chosen = tuple(int(item) for item in os.environ.get("YUE2_RUN_GPUS", "").split(",") if item.strip())
+    return chosen or GPUS
+
+
+def gpu_label():
+    chosen = run_gpus()
+    return "0-7" if chosen == GPUS else ",".join(str(item) for item in chosen)
+
+
 def worker_slots():
-    return [(gpu, worker) for gpu in GPUS for worker in range(WORKERS_PER_GPU)]
+    return [(gpu, worker) for gpu in run_gpus() for worker in range(WORKERS_PER_GPU)]
 
 
 def clear_run_markers():
@@ -250,7 +261,7 @@ def update_progress(success):
         done = payload["done"]
         per = elapsed / done if done else 0
         left = (RUN_TOTAL - done) * per if per else 0
-        payload["note"] = f"GPU 0-7 推理 {done} / {RUN_TOTAL}（第 {START + 1} 到 {TOTAL} 首），失敗 {payload['failed']}，已跑 {elapsed / 60:.1f} 分"
+        payload["note"] = f"GPU {gpu_label()} 推理 {done} / {RUN_TOTAL}（第 {START + 1} 到 {TOTAL} 首），失敗 {payload['failed']}，已跑 {elapsed / 60:.1f} 分"
         payload["latency"] = (
             f"生成已跑 {elapsed / 60:.1f} 分，約每首 {per:.1f} 秒，剩餘約 {left / 60:.0f} 分。"
             if done else "生成剛開始。"
