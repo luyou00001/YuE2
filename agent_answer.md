@@ -1,3 +1,9 @@
+### [2026-12-07 15:06] 確認 50k 生成輸出路徑
+
+- **修改的文件**：無
+- **核心邏輯**：yue2_retrain.py 的 OUT 寫死 /cache/yue2_retrain；work/<id> 暫存，完成後搬到 <kind>/batch_X/batch_Y/，.ok 標記計數。/cache 是 3.5 TB 磁碟，不是 tmpfs，buff/cache 僅約 3 GB。
+- **AI 備註**：輸出不佔記憶體，前面的 RAM 吃緊來自 worker 進程本身。
+
 ### [2026-12-07 15:04] 診斷 hk-rl-develop-01 讀不到的原因
 
 - **修改的文件**：無（只讀 public/log.txt）
