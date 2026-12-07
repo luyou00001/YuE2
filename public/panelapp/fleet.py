@@ -22,7 +22,8 @@ def local_snapshot():
         "gpus": system.gpu_rows(),
         "retrain": progress.retrain_progress(),
         "logs": logs.log_entries(),
-        "panel": {"head": STATE["head"][:7], "since": STATE["since"], "python": platform.python_version()},
+        "panel": {"head": STATE["head"][:7], "since": STATE["since"], "python": platform.python_version(),
+                  "diag": system.service_info()},
     }
 
 

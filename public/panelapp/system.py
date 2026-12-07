@@ -128,3 +128,11 @@ def with_timeout(seconds, func, *args):
     if thread.is_alive():
         return None, f"超過 {seconds} 秒沒有回應"
     return box.get("value"), box.get("error", "")
+
+
+def service_info():
+    """What the status shows about the diagnostic thread: stuck in a stage, last answer, last error."""
+    from .config import DIAG_SERVICE as service
+    busy = int(time.time() - service["since"]) if service["stage"] != "idle" else 0
+    return {"stage": service["stage"], "busy_s": busy, "last_stamp": service["last_stamp"],
+            "last_done": service["last_done"], "error": service["error"], "error_at": service["error_at"]}

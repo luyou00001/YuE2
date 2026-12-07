@@ -1,3 +1,9 @@
+### [2026-12-07 15:44] 數據報告缺 sun-dev-01：診斷線程加超時、重試、可觀測
+
+- **修改的文件**：public/panelapp/{diag,config,system,fleet}.py、tests/panel/test_diag.py
+- **核心邏輯**：sun-dev-01 面板是活的（4539e32、狀態 12 秒前）但診斷線程沒答；舊代碼 OBS 無超時、錯誤吞掉、請求先標已處理再上傳會悄悄丟。改為各步驟有超時、上傳成功後才標記與刪請求、失敗保留重試、錯誤寫日誌並放進狀態行。
+- **AI 備註**：具體卡哪步無法證實（舊代碼不留證據）；已收 5 台共 591 首（含 sun-dev-01 面板計數 140），rl-develop-01 的 158 首因 /cache 被清已丟失。要 sun-dev-01 的 id 清單才能改生成邏輯。
+
 ### [2026-12-07 15:37] sun-dev-01 與 qwen-01 收不到診斷：分析與加版本資訊
 
 - **修改的文件**：public/panelapp/{config,server,fleet,diag}.py、tests/panel/test_diag.py

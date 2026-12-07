@@ -71,4 +71,5 @@ RETRAIN_KEYS = ("done", "total", "failed", "eta", "oldest", "newest", "uploaded"
 QUIET_LOCK = threading.Lock()
 QUIET = {"key": None, "line": None}
 # head: git HEAD when the panel started; restart: set by the git watcher; server: the HTTP server.
+DIAG_SERVICE = {"stage": "idle", "since": 0.0, "last_stamp": "", "last_done": "", "error": "", "error_at": ""}
 STATE = {"head": "", "restart": False, "server": None, "since": ""}

@@ -7,7 +7,7 @@ import threading
 import time
 from datetime import datetime
 from . import fleet, logs, machines, system
-from .config import LOG_DIR, data_root, panel_dir, panel_path, standalone
+from .config import DIAG_SERVICE, LOG_DIR, data_root, panel_dir, panel_path, standalone
 
 
 MODES = ("short", "full", "data")
@@ -64,8 +64,25 @@ def write_diag(stamp, mode, note=""):
     return path
 
 
+SERVICE = DIAG_SERVICE
+
+
+def service_stage(name):
+    SERVICE["stage"] = name
+    SERVICE["since"] = time.time()
+
+
+def service_failed(stage, error):
+    """Remember why the last request was not answered; the status line shows it and panel.log keeps a copy."""
+    text = f"{stage}：{error}"
+    SERVICE["error"] = text
+    SERVICE["error_at"] = datetime.now().strftime("%H:%M:%S")
+    print(f"[diag] {SERVICE['error_at']} {text}", flush=True)
+
+
 def serve_diag_request():
-    """Answer one diagnostic request from OBS. Own thread, so a stuck status loop does not block it."""
+    """Answer one diagnostic request from OBS. Every OBS call has a time limit, so a slow network cannot
+    freeze this thread. The request stays in OBS until the answer is uploaded, so a failed upload is retried."""
     if standalone() or not data_root().is_dir():
         return
     mid = machines.machine_id()
@@ -76,31 +93,43 @@ def serve_diag_request():
     except Exception:
         return
     uri = f"{machines.OBS_MACHINES}/{mid}/diag_request.json"
-    if logs.obs_exists(mox, uri) is False:
+    service_stage("查有沒有請求")
+    found, error = system.with_timeout(15, logs.obs_exists, mox, uri)
+    if error:
+        return service_failed("查有沒有請求", error)
+    if found is False:
         return
     local = panel_path("diag_request.json")
-    mox.file.copy(uri, str(local))
+    service_stage("下載請求")
+    _value, error = system.with_timeout(20, mox.file.copy, uri, str(local))
+    if error:
+        return service_failed("下載請求", error)
     payload = json.loads(local.read_text(encoding="utf-8"))
     stamp = str(payload.get("request") or "")
     seen = panel_path("diag_seen.txt")
     if not stamp or (seen.is_file() and seen.read_text(encoding="utf-8").strip() == stamp):
         return
-    seen.write_text(stamp, encoding="utf-8")
-    try:
-        mox.file.remove(uri)
-    except Exception:
-        pass
+    SERVICE["last_stamp"] = stamp
     mode = payload.get("mode") if payload.get("mode") in MODES else ("full" if payload.get("full") else "short")
+    service_stage("收集資料")
     path = write_diag(stamp, mode)
-    mox.file.copy(str(path), f"{machines.OBS_MACHINES}/{mid}/diag.txt")
+    service_stage("上傳答案")
+    _value, error = system.with_timeout(40, mox.file.copy, str(path), f"{machines.OBS_MACHINES}/{mid}/diag.txt")
+    if error:
+        return service_failed("上傳答案", error)
+    seen.write_text(stamp, encoding="utf-8")
+    SERVICE["last_done"] = datetime.now().strftime("%H:%M:%S")
+    SERVICE["error"] = ""
+    system.with_timeout(15, mox.file.remove, uri)
 
 
 def diag_service_loop():
     while True:
         try:
             serve_diag_request()
-        except Exception:
-            pass
+        except Exception as exc:
+            service_failed("診斷服務", repr(exc))
+        service_stage("idle")
         time.sleep(6)
 
 
@@ -149,7 +178,16 @@ def panel_line(snap):
     panel = snap.get("panel") or {}
     if not panel:
         return "。那台面板的狀態裡沒有版本欄位，代表它跑的是 2026-12-07 15:30 之前的舊程式"
-    return f"。那台面板程式版本 {panel.get('head') or '?'}，啟動於 {panel.get('since') or '?'}，Python {panel.get('python') or '?'}"
+    text = f"。那台面板程式版本 {panel.get('head') or '?'}，啟動於 {panel.get('since') or '?'}，Python {panel.get('python') or '?'}"
+    service = panel.get("diag")
+    if service:
+        if service.get("stage") not in (None, "", "idle") and int(service.get("busy_s") or 0) > 20:
+            text += f"。診斷服務卡在「{service['stage']}」已 {service['busy_s']} 秒"
+        if service.get("error"):
+            text += f"。診斷服務最後錯誤（{service.get('error_at')}）：{service['error']}"
+        if service.get("last_stamp"):
+            text += f"。最後收到的請求 {service['last_stamp']}，答完於 {service.get('last_done') or '還沒答完'}"
+    return text
 
 
 def snapshot_line(snap):
