@@ -1,96 +1,74 @@
-YuE2 V100 診斷　請求 2026-12-04 14:36:48.171023　簡版　收到 1/6　面板在 node-34456，現在 14:39:22
+(base) PS D:\linux_output\AI_MUSIC\YuE2> .\open_panel_tunnel.ps1
+Restarting panel on hk-train-02 as node-34456...
+started
+Panel started on hk-train-02
+Restarting panel on hk-sun-dev-01 as node-34178...
+started
+Panel started on hk-sun-dev-01
+Restarting panel on hk-jukebox-qwen-01 as node-39404...
+started
+Panel started on hk-jukebox-qwen-01
+Restarting panel on hk-jukebox-qwen-02 as node-38337...
+started
+Panel started on hk-jukebox-qwen-02
+Restarting panel on hk-jukebox-qwen-03 as node-33496...
+started
+Panel started on hk-jukebox-qwen-03
+Restarting panel on hk-rl-develop-01 as node-31134...
+Connection timed out during banner exchange
+Panel restart failed on hk-rl-develop-01
+127.0.0.1:8765 is already open, pid 28924
+One line per server. Ctrl+C leaves the tunnel and remote panels running.
+
+==================
+
+YuE2 V100 診斷　請求 2026-12-07 15:01:38.531065　簡版　收到 5/6　面板在 node-34456，現在 15:01:58
 ################ hk-train-02（node-34456）  這台不參與 5 萬首生成，只是順便看。
-【摘要】機器 hk-train-02（node-34456），主機名 notebook-f05cd625-2024-48f0-b0ce-f2c306d9f551，時間 2026-12-04 14:36:48
+【摘要】機器 hk-train-02（node-34456），主機名 notebook-f05cd625-2024-48f0-b0ce-f2c306d9f551，時間 2026-12-07 15:01:38
 已完成 0 首，最近一首 沒有，失敗 0 首
 生成進程 0 個（worker 編號 []），狀態 無
-GPU 利用率 100% 100% 100% 100% 100% 100% 100% 100%；顯存 21/32G 22/32G 20/32G 21/32G 21/32G 20/32G 20/32G 21/32G
-主日誌最後寫入 10 秒前
-OBS 目錄 存在，查詢用 0.1 秒
+GPU 利用率 0% 0% 0% 0% 0% 0% 0% 0%；顯存 0/32G 0/32G 0/32G 0/32G 0/32G 0/32G 0/32G 0/32G
+主日誌最後寫入 3.2 小時前
+機器開機於 2026-03-18 15:21:10
+OBS 目錄 不存在，查詢用 0.0 秒
 面板狀態檔：/cache/yue2_panel/status.json 最後寫入 2 秒前（面板每 10 秒寫一次）
 線索（只是提示，不是結論）：沒有生成進程在跑。
 
+===== 機器 =====
+開機時間 2026-03-18 15:21:10，up 37 weeks, 4 days, 23 hours, 40 minutes
+/cache 內容：
+total 16
+drwxrwxrwx 4 root    root     4096 12-07_12:00 .
+drwxr-xr-x 1 root    root     4096 12-07_10:05 ..
+drwxr-x--- 9 ma-user ma-group 4096 12-07_11:50 yue2_files
+drwxr-x--- 4 ma-user ma-group 4096 12-07_15:01 yue2_panel
+關鍵檔案：
+  yue2_files/YuE2-3B：有
+  yue2_files/YuE2-Vae：有
+  yue2_panel/machine_id：有
+  yue2_retrain/shard.txt：沒有
+machine_id 檔：node-34456
+程式版本：98b4a84 12-07 14:52 agent(auto): 面板重構 A/B/E/F：拆成 panelapp 套件、靜態頁、結構化進度、刪舊功能、加測試
+
+
 ===== GPU =====
 index, name, utilization.gpu [%], memory.used [MiB], memory.total [MiB], temperature.gpu, power.draw [W], clocks.current.sm [MHz], clocks_event_reasons.active
-0, Tesla V100-SXM2-32GB, 100 %, 21499 MiB, 32768 MiB, 45, 88.18 W, 1530 MHz, 0x0000000000000000
-1, Tesla V100-SXM2-32GB, 100 %, 22919 MiB, 32768 MiB, 45, 86.73 W, 1530 MHz, 0x0000000000000000
-2, Tesla V100-SXM2-32GB, 100 %, 20105 MiB, 32768 MiB, 47, 87.27 W, 1530 MHz, 0x0000000000000000
-3, Tesla V100-SXM2-32GB, 100 %, 21479 MiB, 32768 MiB, 41, 88.00 W, 1530 MHz, 0x0000000000000000
-4, Tesla V100-SXM2-32GB, 100 %, 21085 MiB, 32768 MiB, 53, 171.54 W, 1530 MHz, 0x0000000000000000
-5, Tesla V100-SXM2-32GB, 100 %, 20277 MiB, 32768 MiB, 43, 81.35 W, 1530 MHz, 0x0000000000000000
-6, Tesla V100-SXM2-32GB, 100 %, 20923 MiB, 32768 MiB, 44, 84.90 W, 1530 MHz, 0x0000000000000000
-7, Tesla V100-SXM2-32GB, 100 %, 21205 MiB, 32768 MiB, 45, 87.04 W, 1530 MHz, 0x0000000000000000
+0, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 35, 43.24 W, 135 MHz, 0x0000000000000001
+1, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 35, 42.23 W, 135 MHz, 0x0000000000000001
+2, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 34, 44.71 W, 135 MHz, 0x0000000000000001
+3, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 37, 43.12 W, 135 MHz, 0x0000000000000001
+4, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 35, 43.70 W, 135 MHz, 0x0000000000000001
+5, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 31, 43.64 W, 135 MHz, 0x0000000000000001
+6, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 33, 43.24 W, 135 MHz, 0x0000000000000001
+7, Tesla V100-SXM2-32GB, 0 %, 0 MiB, 32768 MiB, 33, 44.10 W, 135 MHz, 0x0000000000000001
 
 使用 GPU 的進程：
 gpu_bus_id, pid, used_gpu_memory [MiB], process_name
-00000000:2D:00.0, 3316297, 5336 MiB, [Not Found]
-00000000:2D:00.0, 3316294, 5794 MiB, [Not Found]
-00000000:2D:00.0, 3316296, 4864 MiB, [Not Found]
-00000000:2D:00.0, 3316295, 5500 MiB, [Not Found]
-00000000:32:00.0, 3316299, 5584 MiB, [Not Found]
-00000000:32:00.0, 3316301, 6328 MiB, [Not Found]
-00000000:32:00.0, 3316300, 5706 MiB, [Not Found]
-00000000:32:00.0, 3316298, 5296 MiB, [Not Found]
-00000000:5B:00.0, 3316304, 5040 MiB, [Not Found]
-00000000:5B:00.0, 3316302, 5336 MiB, [Not Found]
-00000000:5B:00.0, 3316305, 4888 MiB, [Not Found]
-00000000:5B:00.0, 3316303, 4836 MiB, [Not Found]
-00000000:5F:00.0, 3316306, 5130 MiB, [Not Found]
-00000000:5F:00.0, 3316308, 5118 MiB, [Not Found]
-00000000:5F:00.0, 3316307, 6000 MiB, [Not Found]
-00000000:5F:00.0, 3316309, 5226 MiB, [Not Found]
-00000000:B5:00.0, 3316312, 4714 MiB, [Not Found]
-00000000:B5:00.0, 3316314, 5394 MiB, [Not Found]
-00000000:B5:00.0, 3316310, 5528 MiB, [Not Found]
-00000000:B5:00.0, 3316311, 5444 MiB, [Not Found]
-00000000:BE:00.0, 3316317, 4528 MiB, [Not Found]
-00000000:BE:00.0, 3316316, 5414 MiB, [Not Found]
-00000000:BE:00.0, 3316318, 5444 MiB, [Not Found]
-00000000:BE:00.0, 3316315, 4886 MiB, [Not Found]
-00000000:E1:00.0, 3316322, 5054 MiB, [Not Found]
-00000000:E1:00.0, 3316323, 5644 MiB, [Not Found]
-00000000:E1:00.0, 3316319, 5090 MiB, [Not Found]
-00000000:E1:00.0, 3316320, 5130 MiB, [Not Found]
-00000000:E9:00.0, 3316325, 5240 MiB, [Not Found]
-00000000:E9:00.0, 3316329, 5500 MiB, [Not Found]
-00000000:E9:00.0, 3316327, 4836 MiB, [Not Found]
-00000000:E9:00.0, 3316328, 5624 MiB, [Not Found]
 
 
 ===== 相關進程（pid ppid 狀態 已跑秒數 CPU% 記憶體% rss wchan 指令） =====
     PID    PPID STAT ELAPSED %CPU %MEM   RSS WCHAN              COMMAND
-2426562 2426471 RLl   331577 99.1  0.2 1475888 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 0 --workers 32 --gpu 0
-2426563 2426471 RLl   331577 99.1  0.2 1469840 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 1 --workers 32 --gpu 0
-2426564 2426471 RLl   331577 99.1  0.2 1498840 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 2 --workers 32 --gpu 0
-2426565 2426471 RLl   331577 99.1  0.2 1498376 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 3 --workers 32 --gpu 0
-2426566 2426471 RLl   331577 99.1  0.2 1492952 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 4 --workers 32 --gpu 1
-2426567 2426471 RLl   331577 99.1  0.2 1492392 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 5 --workers 32 --gpu 1
-2426568 2426471 RLl   331577 99.1  0.2 1563136 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 6 --workers 32 --gpu 1
-2426569 2426471 RLl   331577 99.1  0.2 1486712 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 7 --workers 32 --gpu 1
-2426570 2426471 RLl   331577 99.1  0.2 1518688 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 8 --workers 32 --gpu 2
-2426571 2426471 RLl   331577 99.1  0.2 1466056 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 9 --workers 32 --gpu 2
-2426572 2426471 RLl   331577 99.1  0.2 1481120 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 10 --workers 32 --gpu 2
-2426573 2426471 RLl   331577 99.1  0.2 1461196 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 11 --workers 32 --gpu 2
-2426574 2426471 RLl   331577 99.1  0.2 1543064 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 12 --workers 32 --gpu 3
-2426575 2426471 RLl   331577 99.1  0.2 1440192 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 13 --workers 32 --gpu 3
-2426576 2426471 RLl   331577 99.1  0.2 1456780 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 14 --workers 32 --gpu 3
-2426577 2426471 RLl   331577 99.1  0.2 1490740 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 15 --workers 32 --gpu 3
-2426578 2426471 RLl   331577 99.1  0.2 1509700 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 16 --workers 32 --gpu 4
-2426579 2426471 RLl   331577 99.1  0.2 1506472 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 17 --workers 32 --gpu 4
-2426580 2426471 RLl   331577 99.1  0.2 1501060 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 18 --workers 32 --gpu 4
-2426582 2426471 RLl   331577 99.1  0.2 1462540 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 19 --workers 32 --gpu 4
-2426583 2426471 RLl   331577 99.1  0.2 1484680 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 20 --workers 32 --gpu 5
-2426584 2426471 RLl   331577 99.1  0.2 1484960 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 21 --workers 32 --gpu 5
-2426585 2426471 RLl   331577 99.1  0.2 1481204 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 22 --workers 32 --gpu 5
-2426586 2426471 RLl   331577 99.1  0.2 1529716 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 23 --workers 32 --gpu 5
-2426587 2426471 RLl   331577 99.1  0.2 1454876 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 24 --workers 32 --gpu 6
-2426588 2426471 RLl   331577 99.1  0.2 1422696 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 25 --workers 32 --gpu 6
-2426590 2426471 RLl   331577 99.1  0.2 1466320 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 26 --workers 32 --gpu 6
-2426591 2426471 RLl   331577 99.1  0.2 1470928 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 27 --workers 32 --gpu 6
-2426593 2426471 RLl   331577 99.1  0.2 1509204 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 28 --workers 32 --gpu 7
-2426595 2426471 RLl   331577 99.1  0.2 1492004 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 29 --workers 32 --gpu 7
-2426596 2426471 RLl   331577 99.1  0.2 1531160 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 30 --workers 32 --gpu 7
-2426597 2426471 RLl   331577 99.1  0.2 1536880 -                /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py --worker 31 --workers 32 --gpu 7
-2426471       1 Ss    331577  0.0  0.0 13592 -                  /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/suno12w_sheetsage.py
+(沒有找到 yue2_retrain 等進程)
 
 
 ===== 生成進度 =====
@@ -103,81 +81,56 @@ gpu_bus_id, pid, used_gpu_memory [MiB], process_name
 
 
 ===== 日誌 =====
-日誌目錄 /cache/yue2_panel/logs，共 12 份；最近幾份：
-  20261130-183031_sheetsage_12w.log  10567043 位元組，最後寫入 10 秒前
-  20261201-160103_semantic_probe.log  867 位元組，最後寫入 70.6 小時前
-  20261130-175718_sheetsage_12w.log  35675 位元組，最後寫入 92.1 小時前
-  20261130-173548_v9_one.log  1677 位元組，最後寫入 92.9 小時前
-  20261127-184751_free004_fit32.log  9451 位元組，最後寫入 163.7 小時前
+日誌目錄 /cache/yue2_panel/logs，共 1 份；最近幾份：
+  20261207-115010_copy_yue2_files.log  534 位元組，最後寫入 3.2 小時前
 
-[20261130-183031_sheetsage_12w.log] 最近 3000 行裡有 done 行 2147、fail 行 0。
+[20261207-115010_copy_yue2_files.log] 最近 3000 行裡有 done 行 0、fail 行 0。
 流程標記行（worker_start、worker_done、retrain_failed 等，最多 30 行）：
 沒有看起來像錯誤的日誌行。
 
 日誌末尾 30 行：
-  WARNING:root:[MOX_PROFILE] PID 2426569: Copy called 3 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=2 gpu=0 done=2515 skip=0 fail=88 song=suno_en_009056_1
-  worker=6 gpu=1 done=2529 skip=0 fail=83 song=suno_en_009202_1
-  worker=11 gpu=2 done=2558 skip=0 fail=68 song=suno_en_009436_1 error=RuntimeError: abc_error=Interval 284.850000-284.880000 (D#:maj) is shorter than the ABC subbeat grid
-  WARNING:root:[MOX_PROFILE] PID 2426573: Copy called 3 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=1 gpu=0 done=2546 skip=0 fail=57 song=suno_en_009056_0
-  worker=25 gpu=6 done=2561 skip=0 fail=76 song=suno_en_009629_0
-  worker=13 gpu=3 done=2520 skip=0 fail=85 song=suno_en_009094_0
-  WARNING:root:[MOX_PROFILE] PID 2426575: Copy called 3 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=22 gpu=5 done=2530 skip=0 fail=75 song=suno_en_009098_1
-  worker=14 gpu=3 done=2536 skip=0 fail=80 song=suno_en_009274_1
-  worker=12 gpu=3 done=2539 skip=0 fail=90 song=suno_en_009487_1 error=RuntimeError: abc_error=Vocal: MIDI note pitch=74 at 199.969792-200.000000 cannot be represented on the decoded subbeat grid
-  WARNING:root:[MOX_PROFILE] PID 2426574: Copy called 2 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=3 gpu=0 done=2527 skip=0 fail=89 song=suno_en_009269_0
-  worker=23 gpu=5 done=2533 skip=0 fail=75 song=suno_en_009147_0
-  WARNING:root:[MOX_PROFILE] PID 2426586: Copy called 3 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=30 gpu=7 done=2538 skip=0 fail=63 song=suno_en_009038_1
-  WARNING:root:[MOX_PROFILE] PID 2426596: Copy called 3 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=27 gpu=6 done=2541 skip=0 fail=76 song=suno_en_009297_0
-  worker=5 gpu=1 done=2543 skip=0 fail=82 song=suno_en_009416_0
-  worker=16 gpu=4 done=2545 skip=0 fail=74 song=suno_en_009323_1
-  worker=8 gpu=2 done=2552 skip=0 fail=72 song=suno_en_009401_1
-  WARNING:root:[MOX_PROFILE] PID 2426570: Copy called 2 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=20 gpu=5 done=2526 skip=0 fail=69 song=suno_en_008934_1
-  worker=24 gpu=6 done=2538 skip=0 fail=78 song=suno_en_009279_1
-  worker=19 gpu=4 done=2530 skip=0 fail=75 song=suno_en_009097_0
-  WARNING:root:[MOX_PROFILE] PID 2426582: Copy called 3 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=31 gpu=7 done=2529 skip=0 fail=86 song=suno_en_009267_0
-  WARNING:root:[MOX_PROFILE] PID 2426597: Copy called 3 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-  worker=10 gpu=2 done=2529 skip=0 fail=82 song=suno_en_009188_1
+  job copy_yue2_files
+  copy_start s3://bucket-1857/z60109380/sun_data_processing/yue2_files -> /cache/yue2_files
+  (libobs_cxx) set num_threads to 48
+  (libobs_cxx) CopyParallel starts, OBS bucket_name=bucket-1857 , OBS key=z60109380/sun_data_processing/yue2_files
+  (libobs_cxx) download all files in target OBS directory
+  (libobs_cxx) num_files : (261 / 261) , total_size : (14805773994 / 14805773994) , 100.00%
+  (libobs_cxx) CopyParallel finished , time_elapsed=27.24 seconds
+  INFO:root:Copy parallel total time cost: 27.30 seconds.
+  copy_done
 
 [panel.log] 最後寫入 0 秒前，末尾 12 行：
-  	retry:0
-  ERROR:root:Failed to call:
-  	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f327cecb550>>
-  	args=('bucket-1857', 'z60109380/sun_data_processing/yue2_machines/node-38337/diag.txt')
-  	kwargs={loadStreamInMemory:False, cache:False, }
-  ERROR:root:
-  	stat:404
-  	errorCode:NoSuchKey
-  	errorMessage:The specified key does not exist.
-  	reason:Not Found
-  	request-id:000001A23FC50D7E800E475288AFB036
-  	retry:0
+  [panel] 15:01:22 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:24 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:26 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:26 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:28 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:30 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:31 127.0.0.1 "GET /api/log/remote%3Anode-38337%3A20261207-115706_retrain_50k.log HTTP/1.1" 200 -
+  [panel] 15:01:32 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:33 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:34 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:36 127.0.0.1 "GET /api/status?tree=98b4a84677506ca936a3e3dfd2bb51cfaac1dd93%7C.cursor%2Fskills%2Fyue2-v100-panel%2FSKILL.md%3AM%2Cagent_answer.md%3AM%2Cagent_instructions.md%3AM%2Cdocs%2Finference-flow.md%3AM%2Cdocs%2Ftraining-flow.md%3AM%2Cpubli
+  [panel] 15:01:38 127.0.0.1 "POST /api/diag HTTP/1.1" 202 -
 
 
 ===== OBS 連通 =====
-OBS 目錄 存在，查詢用 0.1 秒
+OBS 目錄 不存在，查詢用 0.0 秒
 
 
 ===== 面板狀態檔（頁面上的數字從這裡來） =====
 /cache/yue2_panel/status.json 最後寫入 2 秒前（面板每 10 秒寫一次）
-裡面的時間 2026-12-04 14:36:45，任務 sheetsage_12w，批量推理 done=0 total=0 failed=0
+裡面的時間 2026-12-07 15:01:36，任務 idle，批量推理 done=0 total=0 failed=0
 
 
 ===== 系統 =====
               total        used        free      shared  buff/cache   available
-Mem:         513857       44442      465653         730        3761      465734
+Mem:         513857        7273      504205         117        2378      503520
 Swap:             0           0           0
 Filesystem                     Size  Used Avail Use% Mounted on
-/dev/mapper/vgpaas-kubernetes  3.5T   29G  3.3T   1% /cache
-overlay                         50G  489M   50G   1% /
-loadavg 37.10 37.14 37.10 38/3178 4141628
+/dev/mapper/vgpaas-kubernetes  3.5T   14G  3.3T   1% /cache
+overlay                         50G  371M   50G   1% /
+loadavg 4.26 4.56 4.78 4/2950 1158500
 核心日誌（Xid、OOM）：(沒有輸出)
 
 
@@ -185,24 +138,734 @@ loadavg 37.10 37.14 37.10 38/3178 4141628
 這台不參與 5 萬首生成，只是順便看。
 
 
-（收集用了 0.6 秒，簡版）
+（收集用了 0.4 秒，簡版）
 
 ################ hk-sun-dev-01（node-34178）
-面板從 OBS 最後一次看到這台：2026-12-03 21:51:02，任務 retrain_50k，批量推理 done=155 total=10000 failed=0，GPU 利用率 100% 100% 100% 53% 100% 39% 100% 100%
-已等 153 秒。還沒有回報（那台的面板要載入新程式才會回；也可能 OBS 或那台的面板卡住）
+面板從 OBS 最後一次看到這台：2026-12-07 15:01:47，任務 retrain_50k，批量推理 done=129 total=10000 failed=0，GPU 利用率 100% 70% 76% 100% 73% 100% 67% 100%
+【摘要】機器 hk-sun-dev-01（node-34178），主機名 notebook-f05cd625-2c8d-4b67-b541-04fb261a9b27，時間 2026-12-07 15:01:43
+已完成 129 首，最近一首 4.2 分鐘前，失敗 0 首
+生成進程 8 個（worker 編號 [0, 1, 2, 3, 4, 5, 6, 7]），狀態 {'R': 8}
+GPU 利用率 100% 73% 74% 100% 72% 100% 66% 100%；顯存 28/32G 10/32G 10/32G 22/32G 10/32G 19/32G 10/32G 19/32G
+主日誌最後寫入 4.2 分鐘前
+機器開機於 2025-06-12 21:38:00
+OBS 目錄 不存在，查詢用 0.0 秒
+面板狀態檔：/cache/yue2_panel/status.json 最後寫入 5 秒前（面板每 10 秒寫一次）
+
+===== 機器 =====
+開機時間 2025-06-12 21:38:00，up 1 year, 25 weeks, 3 days, 17 hours, 23 minutes
+/cache 內容：
+total 24
+drwxrwxrwx  6 root    root     4096 12-07_11:57 .
+drwxr-xr-x  1 root    root     4096 12-04_22:35 ..
+drwxr-x---  9 ma-user ma-group 4096 12-07_11:50 yue2_files
+drwxr-x---  3 ma-user ma-group 4096 12-07_11:57 yue2_outputs
+drwxr-x---  4 ma-user ma-group 4096 12-07_15:01 yue2_panel
+drwxr-x--- 10 ma-user ma-group 4096 12-07_12:05 yue2_retrain
+關鍵檔案：
+  yue2_files/YuE2-3B：有
+  yue2_files/YuE2-Vae：有
+  yue2_panel/machine_id：有
+  yue2_retrain/shard.txt：有
+machine_id 檔：node-34178
+程式版本：98b4a84 12-07 14:52 agent(auto): 面板重構 A/B/E/F：拆成 panelapp 套件、靜態頁、結構化進度、刪舊功能、加測試
+
+
+===== GPU =====
+index, name, utilization.gpu [%], memory.used [MiB], memory.total [MiB], temperature.gpu, power.draw [W], clocks.current.sm [MHz], clocks_event_reasons.active
+0, Tesla V100-SXM2-32GB, 100 %, 28361 MiB, 32768 MiB, 50, 256.73 W, 1447 MHz, 0x0000000000000000
+1, Tesla V100-SXM2-32GB, 71 %, 10693 MiB, 32768 MiB, 38, 159.62 W, 1530 MHz, 0x0000000000000000
+2, Tesla V100-SXM2-32GB, 74 %, 10473 MiB, 32768 MiB, 42, 157.44 W, 1530 MHz, 0x0000000000000000
+3, Tesla V100-SXM2-32GB, 100 %, 22611 MiB, 32768 MiB, 47, 288.21 W, 1470 MHz, 0x0000000000000000
+4, Tesla V100-SXM2-32GB, 72 %, 10129 MiB, 32768 MiB, 38, 147.11 W, 1530 MHz, 0x0000000000000000
+5, Tesla V100-SXM2-32GB, 100 %, 19553 MiB, 32768 MiB, 42, 307.52 W, 1477 MHz, 0x0000000000000004
+6, Tesla V100-SXM2-32GB, 65 %, 10141 MiB, 32768 MiB, 45, 144.19 W, 1530 MHz, 0x0000000000000000
+7, Tesla V100-SXM2-32GB, 100 %, 18953 MiB, 32768 MiB, 82, 233.21 W, 1237 MHz, 0x0000000000000020
+
+使用 GPU 的進程：
+gpu_bus_id, pid, used_gpu_memory [MiB], process_name
+00000000:2D:00.0, 413896, 28358 MiB, [Not Found]
+00000000:32:00.0, 413897, 10690 MiB, [Not Found]
+00000000:5B:00.0, 413898, 10470 MiB, [Not Found]
+00000000:5F:00.0, 413899, 22608 MiB, [Not Found]
+00000000:B5:00.0, 413900, 10126 MiB, [Not Found]
+00000000:BE:00.0, 413901, 19550 MiB, [Not Found]
+00000000:E1:00.0, 413902, 10138 MiB, [Not Found]
+00000000:E9:00.0, 413903, 18950 MiB, [Not Found]
+
+
+===== 相關進程（pid ppid 狀態 已跑秒數 CPU% 記憶體% rss wchan 指令） =====
+    PID    PPID STAT ELAPSED %CPU %MEM   RSS WCHAN              COMMAND
+ 397898  397363 Rl     11070  100 11.1 58768284 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 1 --workers 8 --machine 0 --machines 5
+ 397899  397363 Rl     11070  100 10.3 54564960 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 2 --workers 8 --machine 0 --machines 5
+ 397903  397363 Rl     11069  100 10.7 56648208 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 6 --workers 8 --machine 0 --machines 5
+ 397900  397363 Rl     11070  100 11.3 59972112 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 3 --workers 8 --machine 0 --machines 5
+ 397897  397363 Rl     11070  100 11.1 58544204 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 0 --workers 8 --machine 0 --machines 5
+ 397901  397363 Rl     11070  100 10.8 57206072 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 4 --workers 8 --machine 0 --machines 5
+ 397902  397363 Rl     11069  100 10.2 53901300 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 5 --workers 8 --machine 0 --machines 5
+ 397904  397363 Rl     11069  100  9.5 50092480 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 7 --workers 8 --machine 0 --machines 5
+ 397363       1 Ss     11077  0.1  0.0 121956 -                 /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --machine 0 --machines 5
+
+
+===== 進程停在哪裡（py-spy） =====
+worker 0 pid 397897：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+worker 1 pid 397898：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+
+===== 生成進度 =====
+目錄 /cache/yue2_retrain（存在）
+shard.txt：0/5 batch_00000
+prompts=10000 first=suno_cn_000110_0 last=suno_cn_004602_0 sha256=cd5cb1cccede89b4
+已完成 129 首（.ok 標記）；按批次：batch_00000 129
+最早一首 2.9 小時前，最近一首 4.2 分鐘前
+近 10 分鐘 7 首；近 1 小時 46 首；近 6 小時 129 首
+最近 6 首：suno_en_000994_0（4.2 分鐘前），suno_cn_004767_0（4.9 分鐘前），suno_en_000066_0（5.4 分鐘前），suno_cn_001072_0（6.1 分鐘前），suno_en_000540_0（6.2 分鐘前），suno_en_009980_0（7.5 分鐘前）
+work 目錄裡正在做的歌 8 首（越舊越久沒收尾）：
+  suno_en_000247_0 建立於 10.8 分鐘前，最後變動 10.8 分鐘前，裡面 空
+  suno_cn_015344_0 建立於 7.9 分鐘前，最後變動 7.9 分鐘前，裡面 空
+  suno_en_000969_0 建立於 7.5 分鐘前，最後變動 7.5 分鐘前，裡面 空
+  suno_en_017968_0 建立於 6.2 分鐘前，最後變動 6.2 分鐘前，裡面 空
+  suno_en_004242_0 建立於 6.1 分鐘前，最後變動 6.1 分鐘前，裡面 空
+  suno_en_002486_0 建立於 5.4 分鐘前，最後變動 5.4 分鐘前，裡面 空
+  suno_en_014142_0 建立於 4.9 分鐘前，最後變動 4.9 分鐘前，裡面 空
+  suno_cn_022997_0 建立於 4.2 分鐘前，最後變動 4.2 分鐘前，裡面 空
+沒有 failures.tsv（沒有失敗記錄）
+
+
+===== 日誌 =====
+日誌目錄 /cache/yue2_panel/logs，共 2 份；最近幾份：
+  20261207-115705_retrain_50k.log  15259 位元組，最後寫入 4.2 分鐘前
+  20261207-115017_copy_yue2_files.log  534 位元組，最後寫入 3.2 小時前
+
+[20261207-115705_retrain_50k.log] 最近 3000 行裡有 done 行 129、fail 行 0。
+流程標記行（worker_start、worker_done、retrain_failed 等，最多 30 行）：
+  jsonl_recopy
+  retrain_start gpus=8 machine=0 machines=5
+  worker_start worker=3 songs=1250 machine=0
+  worker_start worker=2 songs=1250 machine=0
+  worker_start worker=1 songs=1250 machine=0
+  worker_start worker=4 songs=1250 machine=0
+  worker_start worker=7 songs=1250 machine=0
+  worker_start worker=5 songs=1250 machine=0
+  worker_start worker=6 songs=1250 machine=0
+  worker_start worker=0 songs=1250 machine=0
+沒有看起來像錯誤的日誌行。
+
+日誌末尾 30 行：
+  done=13 fail=0 song=suno_en_002263_0 dir=batch_00000/batch_00100 seconds=385.433969669044
+  done=12 fail=0 song=suno_en_000021_0 dir=batch_00000/batch_00000 seconds=736.1638799458742
+  done=13 fail=0 song=suno_cn_022650_0 dir=batch_00000/batch_00000 seconds=487.46493450552225
+  done=13 fail=0 song=suno_en_002055_0 dir=batch_00000/batch_00100 seconds=685.4039604067802
+  done=12 fail=0 song=suno_en_000122_0 dir=batch_00000/batch_00000 seconds=665.9809447228909
+  done=13 fail=0 song=suno_cn_017468_0 dir=batch_00000/batch_00000 seconds=512.5543831884861
+  done=14 fail=0 song=suno_cn_000080_0 dir=batch_00000/batch_00100 seconds=422.2383371666074
+  done=13 fail=0 song=suno_en_000074_0 dir=batch_00000/batch_00100 seconds=525.588992126286
+  done=14 fail=0 song=suno_en_017697_0 dir=batch_00000/batch_00100 seconds=538.0676423758268
+  done=14 fail=0 song=suno_en_000029_0 dir=batch_00000/batch_00100 seconds=477.6015833541751
+  done=16 fail=0 song=suno_en_002037_0 dir=batch_00000/batch_00100 seconds=875.9682135283947
+  done=15 fail=0 song=suno_en_012719_0 dir=batch_00000/batch_00100 seconds=906.6899000480771
+  done=14 fail=0 song=suno_en_000611_0 dir=batch_00000/batch_00100 seconds=956.8180117160082
+  done=14 fail=0 song=suno_en_000509_0 dir=batch_00000/batch_00100 seconds=542.895684055984
+  done=15 fail=0 song=suno_cn_000002_0 dir=batch_00000/batch_00100 seconds=574.0119775086641
+  done=13 fail=0 song=suno_en_000245_0 dir=batch_00000/batch_00100 seconds=976.5085327625275
+  done=15 fail=0 song=suno_en_002540_0 dir=batch_00000/batch_00100 seconds=661.7049224302173
+  done=17 fail=0 song=suno_cn_000038_0 dir=batch_00000/batch_00100 seconds=452.6748886629939
+  done=16 fail=0 song=suno_en_000944_0 dir=batch_00000/batch_00100 seconds=605.6634156256914
+  done=15 fail=0 song=suno_en_006080_0 dir=batch_00000/batch_00100 seconds=512.2534775733948
+  done=15 fail=0 song=suno_en_023208_0 dir=batch_00000/batch_00100 seconds=782.6837043166161
+  done=15 fail=0 song=suno_cn_000072_0 dir=batch_00000/batch_00100 seconds=445.7244944125414
+  done=18 fail=0 song=suno_en_028241_0 dir=batch_00000/batch_00100 seconds=424.5190818235278
+  done=17 fail=0 song=suno_cn_000313_0 dir=batch_00000/batch_00100 seconds=437.0173135250807
+  done=14 fail=0 song=suno_en_009980_0 dir=batch_00000/batch_00100 seconds=668.8845436125994
+  done=16 fail=0 song=suno_en_000540_0 dir=batch_00000/batch_00100 seconds=736.6249759867787
+  done=16 fail=0 song=suno_cn_001072_0 dir=batch_00000/batch_00100 seconds=412.05279871821404
+  done=16 fail=0 song=suno_en_000066_0 dir=batch_00000/batch_00100 seconds=794.2562903314829
+  done=16 fail=0 song=suno_cn_004767_0 dir=batch_00000/batch_00100 seconds=421.6415234208107
+  done=16 fail=0 song=suno_en_000994_0 dir=batch_00000/batch_00100 seconds=590.4125393629074
+
+[panel.log] 最後寫入 1 秒前，末尾 12 行：
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  panel http://127.0.0.1:8765
+  logs /cache/yue2_panel/logs
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  [panel] 15:01:20 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:27 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:34 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:41 127.0.0.1 "GET / HTTP/1.1" 200 -
+
+
+===== OBS 連通 =====
+OBS 目錄 不存在，查詢用 0.0 秒
+
+
+===== 面板狀態檔（頁面上的數字從這裡來） =====
+/cache/yue2_panel/status.json 最後寫入 5 秒前（面板每 10 秒寫一次）
+裡面的時間 2026-12-07 15:01:37，任務 retrain_50k，批量推理 done=129 total=10000 failed=0
+
+
+===== 系統 =====
+              total        used        free      shared  buff/cache   available
+Mem:         513865      443994       67035         275        2835       66649
+Swap:             0           0           0
+Filesystem                     Size  Used Avail Use% Mounted on
+/dev/mapper/vgpaas-kubernetes  3.5T   22G  3.3T   1% /cache
+overlay                         50G  401M   50G   1% /
+loadavg 13.32 12.82 13.08 12/3127 1010896
+核心日誌（Xid、OOM）：(沒有輸出)
+
+
+（收集用了 0.4 秒，簡版）
 
 ################ hk-jukebox-qwen-01（node-39404）
-面板從 OBS 最後一次看到這台：2026-12-03 21:33:49，任務 retrain_50k，批量推理 done=156 total=10000 failed=0，GPU 利用率 3% 100% 100% 100% 100% 56% 53% 41%
-已等 153 秒。還沒有回報（那台的面板要載入新程式才會回；也可能 OBS 或那台的面板卡住）
+面板從 OBS 最後一次看到這台：2026-12-07 15:01:48，任務 retrain_50k，批量推理 done=141 total=10000 failed=0，GPU 利用率 60% 43% 100% 55% 55% 100% 100% 0%
+【摘要】機器 hk-jukebox-qwen-01（node-39404），主機名 notebook-f05cd625-6064-4b27-8143-83662621cc99，時間 2026-12-07 15:01:43
+已完成 141 首，最近一首 72 秒前，失敗 0 首
+生成進程 8 個（worker 編號 [0, 1, 2, 3, 4, 5, 6, 7]），狀態 {'R': 8}
+GPU 利用率 56% 43% 100% 56% 53% 100% 100% 0%；顯存 10/32G 8/32G 21/32G 10/32G 10/32G 23/32G 22/32G 1/32G
+主日誌最後寫入 72 秒前
+機器開機於 2026-10-19 10:01:44
+OBS 目錄 不存在，查詢用 0.0 秒
+面板狀態檔：/cache/yue2_panel/status.json 最後寫入 5 秒前（面板每 10 秒寫一次）
+
+===== 機器 =====
+開機時間 2026-10-19 10:01:44，up 7 weeks, 5 hours
+/cache 內容：
+total 24
+drwxrwxrwx  6 root    root     4096 12-07_11:57 .
+drwxr-xr-x  1 root    root     4096 12-04_22:31 ..
+drwxr-x---  9 ma-user ma-group 4096 12-07_11:50 yue2_files
+drwxr-x---  3 ma-user ma-group 4096 12-07_11:57 yue2_outputs
+drwxr-x---  4 ma-user ma-group 4096 12-07_15:01 yue2_panel
+drwxr-x--- 10 ma-user ma-group 4096 12-07_12:05 yue2_retrain
+關鍵檔案：
+  yue2_files/YuE2-3B：有
+  yue2_files/YuE2-Vae：有
+  yue2_panel/machine_id：有
+  yue2_retrain/shard.txt：有
+machine_id 檔：node-39404
+程式版本：98b4a84 12-07 14:52 agent(auto): 面板重構 A/B/E/F：拆成 panelapp 套件、靜態頁、結構化進度、刪舊功能、加測試
+
+
+===== GPU =====
+index, name, utilization.gpu [%], memory.used [MiB], memory.total [MiB], temperature.gpu, power.draw [W], clocks.current.sm [MHz], clocks_event_reasons.active
+0, Tesla V100-SXM2-32GB, 56 %, 10073 MiB, 32768 MiB, 51, 146.82 W, 1530 MHz, 0x0000000000000000
+1, Tesla V100-SXM2-32GB, 42 %, 8213 MiB, 32768 MiB, 52, 120.28 W, 1530 MHz, 0x0000000000000000
+2, Tesla V100-SXM2-32GB, 100 %, 21077 MiB, 32768 MiB, 63, 306.29 W, 1470 MHz, 0x0000000000000000
+3, Tesla V100-SXM2-32GB, 56 %, 10139 MiB, 32768 MiB, 42, 129.72 W, 1530 MHz, 0x0000000000000000
+4, Tesla V100-SXM2-32GB, 54 %, 10167 MiB, 32768 MiB, 50, 137.35 W, 1530 MHz, 0x0000000000000000
+5, Tesla V100-SXM2-32GB, 100 %, 23201 MiB, 32768 MiB, 53, 275.89 W, 1462 MHz, 0x0000000000000000
+6, Tesla V100-SXM2-32GB, 100 %, 22971 MiB, 32768 MiB, 69, 278.00 W, 1417 MHz, 0x0000000000000004
+7, Tesla V100-SXM2-32GB, 0 %, 885 MiB, 32768 MiB, 60, 81.67 W, 1530 MHz, 0x0000000000000000
+
+使用 GPU 的進程：
+gpu_bus_id, pid, used_gpu_memory [MiB], process_name
+00000000:2D:00.0, 2454342, 10070 MiB, [Not Found]
+00000000:32:00.0, 2454343, 8210 MiB, [Not Found]
+00000000:5B:00.0, 2454344, 21074 MiB, [Not Found]
+00000000:5F:00.0, 2454345, 10136 MiB, [Not Found]
+00000000:B5:00.0, 2454346, 10164 MiB, [Not Found]
+00000000:BE:00.0, 2454347, 23198 MiB, [Not Found]
+00000000:E1:00.0, 2454348, 22968 MiB, [Not Found]
+00000000:E9:00.0, 2454349, 882 MiB, [Not Found]
+
+
+===== 相關進程（pid ppid 狀態 已跑秒數 CPU% 記憶體% rss wchan 指令） =====
+    PID    PPID STAT ELAPSED %CPU %MEM   RSS WCHAN              COMMAND
+ 488074  487678 Rl     11071  100 10.7 56629516 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 1 --workers 8 --machine 1 --machines 5
+ 488075  487678 Rl     11071  100 12.4 65405352 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 2 --workers 8 --machine 1 --machines 5
+ 488076  487678 Rl     11071  100 10.9 57757944 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 3 --workers 8 --machine 1 --machines 5
+ 488078  487678 Rl     11071  100 11.6 61132080 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 5 --workers 8 --machine 1 --machines 5
+ 488079  487678 Rl     11071  100 11.2 59067800 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 6 --workers 8 --machine 1 --machines 5
+ 488080  487678 Rl     11071  100 11.7 61875356 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 7 --workers 8 --machine 1 --machines 5
+ 488073  487678 Rl     11071  100 11.8 62309972 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 0 --workers 8 --machine 1 --machines 5
+ 488077  487678 Rl     11071  100 10.9 57888780 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 4 --workers 8 --machine 1 --machines 5
+ 487678       1 Ss     11078  0.0  0.0 122268 -                 /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --machine 1 --machines 5
+
+
+===== 進程停在哪裡（py-spy） =====
+worker 0 pid 488073：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+worker 1 pid 488074：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+
+===== 生成進度 =====
+目錄 /cache/yue2_retrain（存在）
+shard.txt：1/5 batch_10000
+prompts=10000 first=suno_en_003915_0 last=suno_en_012848_0 sha256=3e514c7b16a9ec0d
+已完成 141 首（.ok 標記）；按批次：batch_10000 141
+最早一首 2.9 小時前，最近一首 72 秒前
+近 10 分鐘 9 首；近 1 小時 48 首；近 6 小時 141 首
+最近 6 首：suno_cn_021848_0（72 秒前），suno_en_007434_0（2.6 分鐘前），suno_cn_004691_0（3.0 分鐘前），suno_cn_021850_0（3.1 分鐘前），suno_en_004017_0（4.8 分鐘前），suno_cn_004697_0（6.4 分鐘前）
+work 目錄裡正在做的歌 8 首（越舊越久沒收尾）：
+  suno_en_021308_0 建立於 9.6 分鐘前，最後變動 9.6 分鐘前，裡面 空
+  suno_en_004027_0 建立於 6.4 分鐘前，最後變動 6.4 分鐘前，裡面 空
+  suno_en_020714_0 建立於 4.8 分鐘前，最後變動 4.8 分鐘前，裡面 空
+  suno_en_007463_0 建立於 3.1 分鐘前，最後變動 3.1 分鐘前，裡面 空
+  suno_en_004019_0 建立於 3.0 分鐘前，最後變動 3.0 分鐘前，裡面 空
+  suno_cn_004692_0 建立於 2.6 分鐘前，最後變動 2.6 分鐘前，裡面 空
+  suno_en_007458_0 建立於 72 秒前，最後變動 72 秒前，裡面 空
+  suno_cn_001000_0 建立於 3 秒前，最後變動 3 秒前，裡面 abc_tokens.npy,audio.flac,plan.json,plan_manifest.json,prefix.npy,score.abc
+沒有 failures.tsv（沒有失敗記錄）
+
+
+===== 日誌 =====
+日誌目錄 /cache/yue2_panel/logs，共 2 份；最近幾份：
+  20261207-115705_retrain_50k.log  16365 位元組，最後寫入 72 秒前
+  20261207-115017_copy_yue2_files.log  534 位元組，最後寫入 3.2 小時前
+
+[20261207-115705_retrain_50k.log] 最近 3000 行裡有 done 行 141、fail 行 0。
+流程標記行（worker_start、worker_done、retrain_failed 等，最多 30 行）：
+  jsonl_recopy
+  retrain_start gpus=8 machine=1 machines=5
+  worker_start worker=4 songs=1250 machine=1
+  worker_start worker=7 songs=1250 machine=1
+  worker_start worker=1 songs=1250 machine=1
+  worker_start worker=2 songs=1250 machine=1
+  worker_start worker=3 songs=1250 machine=1
+  worker_start worker=6 songs=1250 machine=1
+  worker_start worker=0 songs=1250 machine=1
+  worker_start worker=5 songs=1250 machine=1
+沒有看起來像錯誤的日誌行。
+
+日誌末尾 30 行：
+  done=16 fail=0 song=suno_cn_000994_0 dir=batch_10000/batch_10100 seconds=496.1836578818038
+  done=15 fail=0 song=suno_cn_004685_0 dir=batch_10000/batch_10100 seconds=469.00140085536987
+  done=14 fail=0 song=suno_cn_021777_0 dir=batch_10000/batch_10100 seconds=695.6023032441735
+  done=14 fail=0 song=suno_en_021228_0 dir=batch_10000/batch_10100 seconds=617.1063602408394
+  done=16 fail=0 song=suno_en_020662_0 dir=batch_10000/batch_10100 seconds=610.1894534640014
+  done=15 fail=0 song=suno_en_020627_0 dir=batch_10000/batch_10100 seconds=646.2686525639147
+  done=15 fail=0 song=suno_en_004011_0 dir=batch_10000/batch_10100 seconds=655.2236938113347
+  done=14 fail=0 song=suno_cn_000992_0 dir=batch_10000/batch_10100 seconds=685.5852210372686
+  done=17 fail=0 song=suno_cn_021845_0 dir=batch_10000/batch_10100 seconds=455.4873676896095
+  done=15 fail=0 song=suno_en_007414_0 dir=batch_10000/batch_10100 seconds=551.6032915059477
+  done=17 fail=0 song=suno_en_021251_0 dir=batch_10000/batch_10100 seconds=625.3311645034701
+  done=16 fail=0 song=suno_en_020677_0 dir=batch_10000/batch_10100 seconds=494.6439852146432
+  done=15 fail=0 song=suno_cn_000993_0 dir=batch_10000/batch_10100 seconds=696.3004770614207
+  done=16 fail=0 song=suno_en_004015_0 dir=batch_10000/batch_10100 seconds=783.0204361341894
+  done=15 fail=0 song=suno_cn_021794_0 dir=batch_10000/batch_10100 seconds=576.2861865293235
+  done=18 fail=0 song=suno_en_007441_0 dir=batch_10000/batch_10100 seconds=698.1495349127799
+  done=16 fail=0 song=suno_en_021249_0 dir=batch_10000/batch_10100 seconds=935.0525256292894
+  done=16 fail=0 song=suno_cn_004690_0 dir=batch_10000/batch_10100 seconds=512.8270300040022
+  done=18 fail=0 song=suno_cn_000998_0 dir=batch_10000/batch_10100 seconds=449.52086453698575
+  done=16 fail=0 song=suno_cn_021810_0 dir=batch_10000/batch_10100 seconds=452.3093098849058
+  done=16 fail=0 song=suno_en_007429_0 dir=batch_10000/batch_10100 seconds=470.53134711738676
+  done=17 fail=0 song=suno_en_020713_0 dir=batch_10000/batch_10100 seconds=610.9322990290821
+  done=17 fail=0 song=suno_cn_000997_0 dir=batch_10000/batch_10100 seconds=358.91704726498574
+  done=17 fail=0 song=suno_en_021256_0 dir=batch_10000/batch_10100 seconds=799.6970948185772
+  done=19 fail=0 song=suno_cn_004697_0 dir=batch_10000/batch_10100 seconds=496.84840423520654
+  done=17 fail=0 song=suno_en_004017_0 dir=batch_10000/batch_10100 seconds=553.7470289124176
+  done=19 fail=0 song=suno_cn_021850_0 dir=batch_10000/batch_10100 seconds=619.9105490166694
+  done=17 fail=0 song=suno_cn_004691_0 dir=batch_10000/batch_10100 seconds=414.2478503594175
+  done=17 fail=0 song=suno_en_007434_0 dir=batch_10000/batch_10100 seconds=586.4572544666007
+  done=18 fail=0 song=suno_cn_021848_0 dir=batch_10000/batch_10100 seconds=425.7493548290804
+
+[panel.log] 最後寫入 2 秒前，末尾 12 行：
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  panel http://127.0.0.1:8765
+  logs /cache/yue2_panel/logs
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  [panel] 15:01:20 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:28 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:35 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:42 127.0.0.1 "GET / HTTP/1.1" 200 -
+
+
+===== OBS 連通 =====
+OBS 目錄 不存在，查詢用 0.0 秒
+
+
+===== 面板狀態檔（頁面上的數字從這裡來） =====
+/cache/yue2_panel/status.json 最後寫入 5 秒前（面板每 10 秒寫一次）
+裡面的時間 2026-12-07 15:01:38，任務 retrain_50k，批量推理 done=141 total=10000 failed=0
+
+
+===== 系統 =====
+              total        used        free      shared  buff/cache   available
+Mem:         513950      474985       35770         269        3194       35656
+Swap:             0           0           0
+Filesystem                     Size  Used Avail Use% Mounted on
+/dev/mapper/vgpaas-kubernetes  3.5T   22G  3.3T   1% /cache
+overlay                         50G  184M   50G   1% /
+loadavg 11.96 12.91 13.00 10/3101 1116309
+核心日誌（Xid、OOM）：(沒有輸出)
+
+
+（收集用了 0.7 秒，簡版）
 
 ################ hk-jukebox-qwen-02（node-38337）
-面板從 OBS 最後一次看到這台：2026-12-03 22:05:01，任務 retrain_50k，批量推理 done=176 total=10000 failed=0，GPU 利用率 100% 47% 51% 100% 100% 100% 100% 51%
-已等 153 秒。還沒有回報（那台的面板要載入新程式才會回；也可能 OBS 或那台的面板卡住）
+面板從 OBS 最後一次看到這台：2026-12-07 15:01:49，任務 retrain_50k，批量推理 done=136 total=10000 failed=0，GPU 利用率 40% 100% 38% 100% 100% 100% 100% 47%
+【摘要】機器 hk-jukebox-qwen-02（node-38337），主機名 notebook-f05cd625-3d87-4af5-ab66-98f1c501645e，時間 2026-12-07 15:01:44
+已完成 136 首，最近一首 14 秒前，失敗 0 首
+生成進程 8 個（worker 編號 [0, 1, 2, 3, 4, 5, 6, 7]），狀態 {'R': 8}
+GPU 利用率 39% 100% 38% 100% 100% 100% 100% 46%；顯存 8/32G 20/32G 8/32G 24/32G 25/32G 23/32G 21/32G 10/32G
+主日誌最後寫入 14 秒前
+機器開機於 2026-10-19 20:38:17
+OBS 目錄 不存在，查詢用 0.0 秒
+面板狀態檔：/cache/yue2_panel/status.json 最後寫入 5 秒前（面板每 10 秒寫一次）
+
+===== 機器 =====
+開機時間 2026-10-19 20:38:17，up 6 weeks, 6 days, 18 hours, 23 minutes
+/cache 內容：
+total 24
+drwxrwxrwx  6 root    root     4096 12-07_11:57 .
+drwxr-xr-x  1 root    root     4096 12-04_22:47 ..
+drwxr-x---  9 ma-user ma-group 4096 12-07_11:50 yue2_files
+drwxr-x---  3 ma-user ma-group 4096 12-07_11:57 yue2_outputs
+drwxr-x---  4 ma-user ma-group 4096 12-07_15:01 yue2_panel
+drwxr-x--- 10 ma-user ma-group 4096 12-07_12:04 yue2_retrain
+關鍵檔案：
+  yue2_files/YuE2-3B：有
+  yue2_files/YuE2-Vae：有
+  yue2_panel/machine_id：有
+  yue2_retrain/shard.txt：有
+machine_id 檔：node-38337
+程式版本：98b4a84 12-07 14:52 agent(auto): 面板重構 A/B/E/F：拆成 panelapp 套件、靜態頁、結構化進度、刪舊功能、加測試
+
+
+===== GPU =====
+index, name, utilization.gpu [%], memory.used [MiB], memory.total [MiB], temperature.gpu, power.draw [W], clocks.current.sm [MHz], clocks_event_reasons.active
+0, Tesla V100-SXM2-32GB, 39 %, 8201 MiB, 32768 MiB, 47, 94.55 W, 1530 MHz, 0x0000000000000000
+1, Tesla V100-SXM2-32GB, 100 %, 20057 MiB, 32768 MiB, 54, 300.65 W, 1462 MHz, 0x0000000000000000
+2, Tesla V100-SXM2-32GB, 38 %, 8203 MiB, 32768 MiB, 48, 101.88 W, 1530 MHz, 0x0000000000000000
+3, Tesla V100-SXM2-32GB, 100 %, 24759 MiB, 32768 MiB, 52, 312.20 W, 1492 MHz, 0x0000000000000004
+4, Tesla V100-SXM2-32GB, 100 %, 25959 MiB, 32768 MiB, 82, 197.43 W, 1215 MHz, 0x0000000000000020
+5, Tesla V100-SXM2-32GB, 100 %, 23887 MiB, 32768 MiB, 62, 291.07 W, 1402 MHz, 0x0000000000000000
+6, Tesla V100-SXM2-32GB, 100 %, 21807 MiB, 32768 MiB, 53, 286.01 W, 1455 MHz, 0x0000000000000004
+7, Tesla V100-SXM2-32GB, 45 %, 10041 MiB, 32768 MiB, 42, 108.02 W, 1530 MHz, 0x0000000000000000
+
+使用 GPU 的進程：
+gpu_bus_id, pid, used_gpu_memory [MiB], process_name
+00000000:2D:00.0, 2749221, 8198 MiB, [Not Found]
+00000000:32:00.0, 2749231, 20054 MiB, [Not Found]
+00000000:5B:00.0, 2749236, 8200 MiB, [Not Found]
+00000000:5F:00.0, 2749237, 24756 MiB, [Not Found]
+00000000:B5:00.0, 2749238, 25956 MiB, [Not Found]
+00000000:BE:00.0, 2749239, 23884 MiB, [Not Found]
+00000000:E1:00.0, 2749240, 21804 MiB, [Not Found]
+00000000:E9:00.0, 2749241, 10038 MiB, [Not Found]
+
+
+===== 相關進程（pid ppid 狀態 已跑秒數 CPU% 記憶體% rss wchan 指令） =====
+    PID    PPID STAT ELAPSED %CPU %MEM   RSS WCHAN              COMMAND
+ 429129  428653 Rl     11071  101 10.8 57137132 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 0 --workers 8 --machine 2 --machines 5
+ 429147  428653 Rl     11071  100 10.3 54612732 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 5 --workers 8 --machine 2 --machines 5
+ 429139  428653 Rl     11071  100 10.5 55608392 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 1 --workers 8 --machine 2 --machines 5
+ 429145  428653 Rl     11071  100 11.1 58490696 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 3 --workers 8 --machine 2 --machines 5
+ 429144  428653 Rl     11071  100 10.0 53113224 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 2 --workers 8 --machine 2 --machines 5
+ 429148  428653 Rl     11071  100  9.9 52616384 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 6 --workers 8 --machine 2 --machines 5
+ 429149  428653 Rl     11071  100 11.6 61120092 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 7 --workers 8 --machine 2 --machines 5
+ 429146  428653 Rl     11071  100 10.8 56844540 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 4 --workers 8 --machine 2 --machines 5
+ 428653       1 Ss     11078  0.1  0.0 122204 -                 /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --machine 2 --machines 5
+
+
+===== 進程停在哪裡（py-spy） =====
+worker 0 pid 429129：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+worker 1 pid 429139：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+
+===== 生成進度 =====
+目錄 /cache/yue2_retrain（存在）
+shard.txt：2/5 batch_20000
+prompts=10000 first=suno_cn_003394_0 last=suno_en_028119_0 sha256=800c70f4a1bd25ea
+已完成 136 首（.ok 標記）；按批次：batch_20000 136
+最早一首 3.0 小時前，最近一首 14 秒前
+近 10 分鐘 8 首；近 1 小時 45 首；近 6 小時 136 首
+最近 6 首：suno_en_020173_0（14 秒前），suno_en_027743_0（18 秒前），suno_cn_014862_0（1.8 分鐘前），suno_en_012960_0（5.2 分鐘前），suno_en_012955_0（6.3 分鐘前），suno_en_012951_0（7.1 分鐘前）
+work 目錄裡正在做的歌 8 首（越舊越久沒收尾）：
+  suno_en_020175_0 建立於 10.5 分鐘前，最後變動 10.5 分鐘前，裡面 空
+  suno_en_012970_0 建立於 7.3 分鐘前，最後變動 7.3 分鐘前，裡面 空
+  suno_en_027751_0 建立於 7.1 分鐘前，最後變動 7.1 分鐘前，裡面 空
+  suno_en_027763_0 建立於 6.3 分鐘前，最後變動 6.3 分鐘前，裡面 空
+  suno_en_027785_0 建立於 5.2 分鐘前，最後變動 5.2 分鐘前，裡面 空
+  suno_en_020208_0 建立於 1.8 分鐘前，最後變動 1.8 分鐘前，裡面 空
+  suno_cn_003430_0 建立於 18 秒前，最後變動 18 秒前，裡面 空
+  suno_en_012972_0 建立於 14 秒前，最後變動 14 秒前，裡面 空
+沒有 failures.tsv（沒有失敗記錄）
+
+
+===== 日誌 =====
+日誌目錄 /cache/yue2_panel/logs，共 2 份；最近幾份：
+  20261207-115706_retrain_50k.log  15897 位元組，最後寫入 14 秒前
+  20261207-115018_copy_yue2_files.log  534 位元組，最後寫入 3.2 小時前
+
+[20261207-115706_retrain_50k.log] 最近 3000 行裡有 done 行 136、fail 行 0。
+流程標記行（worker_start、worker_done、retrain_failed 等，最多 30 行）：
+  jsonl_recopy
+  retrain_start gpus=8 machine=2 machines=5
+  worker_start worker=1 songs=1250 machine=2
+  worker_start worker=0 songs=1250 machine=2
+  worker_start worker=3 songs=1250 machine=2
+  worker_start worker=6 songs=1250 machine=2
+  worker_start worker=7 songs=1250 machine=2
+  worker_start worker=4 songs=1250 machine=2
+  worker_start worker=2 songs=1250 machine=2
+  worker_start worker=5 songs=1250 machine=2
+沒有看起來像錯誤的日誌行。
+
+日誌末尾 30 行：
+  done=14 fail=0 song=suno_en_027726_0 dir=batch_20000/batch_20100 seconds=700.2211735714227
+  done=14 fail=0 song=suno_cn_003425_0 dir=batch_20000/batch_20100 seconds=516.2719494495541
+  done=13 fail=0 song=suno_cn_014793_0 dir=batch_20000/batch_20000 seconds=506.7317251013592
+  done=14 fail=0 song=suno_cn_003423_0 dir=batch_20000/batch_20100 seconds=577.7361859278753
+  done=15 fail=0 song=suno_cn_003426_0 dir=batch_20000/batch_20100 seconds=426.95860954374075
+  done=15 fail=0 song=suno_en_027736_0 dir=batch_20000/batch_20100 seconds=476.39523290656507
+  done=14 fail=0 song=suno_cn_014803_0 dir=batch_20000/batch_20100 seconds=670.5277855610475
+  done=15 fail=0 song=suno_cn_014816_0 dir=batch_20000/batch_20100 seconds=460.17926923185587
+  done=15 fail=0 song=suno_en_027738_0 dir=batch_20000/batch_20100 seconds=751.4006296535954
+  done=15 fail=0 song=suno_en_012941_0 dir=batch_20000/batch_20100 seconds=786.5079647488892
+  done=15 fail=0 song=suno_cn_014815_0 dir=batch_20000/batch_20100 seconds=452.1214189082384
+  done=16 fail=0 song=suno_cn_003428_0 dir=batch_20000/batch_20100 seconds=447.3812979282811
+  done=14 fail=0 song=suno_en_020106_0 dir=batch_20000/batch_20100 seconds=669.9111298536882
+  done=16 fail=0 song=suno_cn_014817_0 dir=batch_20000/batch_20100 seconds=537.2943496303633
+  done=16 fail=0 song=suno_cn_003429_0 dir=batch_20000/batch_20100 seconds=491.01290563773364
+  done=15 fail=0 song=suno_en_020149_0 dir=batch_20000/batch_20100 seconds=649.7314463956282
+  done=16 fail=0 song=suno_en_020160_0 dir=batch_20000/batch_20100 seconds=580.5884165130556
+  done=16 fail=0 song=suno_en_027748_0 dir=batch_20000/batch_20100 seconds=577.0480675566941
+  done=16 fail=0 song=suno_en_020155_0 dir=batch_20000/batch_20100 seconds=639.1150451013818
+  done=15 fail=0 song=suno_en_012940_0 dir=batch_20000/batch_20100 seconds=547.466797481291
+  done=17 fail=0 song=suno_cn_014835_0 dir=batch_20000/batch_20100 seconds=667.9499185495079
+  done=17 fail=0 song=suno_cn_014840_0 dir=batch_20000/batch_20100 seconds=573.9576623942703
+  done=17 fail=0 song=suno_cn_003431_0 dir=batch_20000/batch_20100 seconds=578.779286287725
+  done=17 fail=0 song=suno_en_020170_0 dir=batch_20000/batch_20100 seconds=881.6196846375242
+  done=16 fail=0 song=suno_en_012951_0 dir=batch_20000/batch_20100 seconds=705.7880804669112
+  done=17 fail=0 song=suno_en_012955_0 dir=batch_20000/batch_20100 seconds=500.4922915995121
+  done=17 fail=0 song=suno_en_012960_0 dir=batch_20000/batch_20100 seconds=801.5734182195738
+  done=18 fail=0 song=suno_cn_014862_0 dir=batch_20000/batch_20100 seconds=362.48889008909464
+  done=16 fail=0 song=suno_en_027743_0 dir=batch_20000/batch_20100 seconds=750.0310230217874
+  done=18 fail=0 song=suno_en_020173_0 dir=batch_20000/batch_20100 seconds=676.3387594614178
+
+[panel.log] 最後寫入 2 秒前，末尾 12 行：
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  panel http://127.0.0.1:8765
+  logs /cache/yue2_panel/logs
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  [panel] 15:01:21 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:28 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:35 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:42 127.0.0.1 "GET / HTTP/1.1" 200 -
+
+
+===== OBS 連通 =====
+OBS 目錄 不存在，查詢用 0.0 秒
+
+
+===== 面板狀態檔（頁面上的數字從這裡來） =====
+/cache/yue2_panel/status.json 最後寫入 5 秒前（面板每 10 秒寫一次）
+裡面的時間 2026-12-07 15:01:38，任務 retrain_50k，批量推理 done=135 total=10000 failed=0
+
+
+===== 系統 =====
+              total        used        free      shared  buff/cache   available
+Mem:         513865      443661       66951         279        3252       66975
+Swap:             0           0           0
+Filesystem                     Size  Used Avail Use% Mounted on
+/dev/mapper/vgpaas-kubernetes  3.5T   22G  3.3T   1% /cache
+overlay                         50G  185M   50G   1% /
+loadavg 13.35 13.60 13.99 11/2989 1042681
+核心日誌（Xid、OOM）：(沒有輸出)
+
+
+（收集用了 0.4 秒，簡版）
 
 ################ hk-jukebox-qwen-03（node-33496）
-面板從 OBS 最後一次看到這台：2026-12-03 21:20:16，任務 retrain_50k，批量推理 done=152 total=10000 failed=0，GPU 利用率 37% 11% 48% 100% 43% 62% 100% 100%
-已等 153 秒。還沒有回報（那台的面板要載入新程式才會回；也可能 OBS 或那台的面板卡住）
+面板從 OBS 最後一次看到這台：2026-12-07 15:01:49，任務 retrain_50k，批量推理 done=143 total=10000 failed=0，GPU 利用率 100% 67% 54% 100% 100% 100% 33% 100%
+【摘要】機器 hk-jukebox-qwen-03（node-33496），主機名 notebook-f05cd625-5097-46b4-ba7e-e8f27b808a6b，時間 2026-12-07 15:01:39
+已完成 143 首，最近一首 58 秒前，失敗 0 首
+生成進程 8 個（worker 編號 [0, 1, 2, 3, 4, 5, 6, 7]），狀態 {'R': 8}
+GPU 利用率 100% 70% 53% 100% 100% 100% 35% 100%；顯存 20/32G 10/32G 10/32G 23/32G 20/32G 22/32G 8/32G 21/32G
+主日誌最後寫入 58 秒前
+機器開機於 2026-09-07 21:04:03
+OBS 目錄 不存在，查詢用 0.0 秒
+面板狀態檔：/cache/yue2_panel/status.json 最後寫入 10 秒前（面板每 10 秒寫一次）
+
+===== 機器 =====
+開機時間 2026-09-07 21:04:03，up 12 weeks, 6 days, 17 hours, 57 minutes
+/cache 內容：
+total 24
+drwxrwxrwx  6 root    root     4096 12-07_11:57 .
+drwxr-xr-x  1 root    root     4096 12-04_22:28 ..
+drwxr-x---  9 ma-user ma-group 4096 12-07_11:50 yue2_files
+drwxr-x---  3 ma-user ma-group 4096 12-07_11:57 yue2_outputs
+drwxr-x---  4 ma-user ma-group 4096 12-07_15:01 yue2_panel
+drwxr-x--- 10 ma-user ma-group 4096 12-07_12:06 yue2_retrain
+關鍵檔案：
+  yue2_files/YuE2-3B：有
+  yue2_files/YuE2-Vae：有
+  yue2_panel/machine_id：有
+  yue2_retrain/shard.txt：有
+machine_id 檔：node-33496
+程式版本：98b4a84 12-07 14:52 agent(auto): 面板重構 A/B/E/F：拆成 panelapp 套件、靜態頁、結構化進度、刪舊功能、加測試
+
+
+===== GPU =====
+index, name, utilization.gpu [%], memory.used [MiB], memory.total [MiB], temperature.gpu, power.draw [W], clocks.current.sm [MHz], clocks_event_reasons.active
+0, Tesla V100-SXM2-32GB, 100 %, 20471 MiB, 32768 MiB, 67, 298.54 W, 1447 MHz, 0x0000000000000000
+1, Tesla V100-SXM2-32GB, 70 %, 10217 MiB, 32768 MiB, 52, 159.51 W, 1530 MHz, 0x0000000000000000
+2, Tesla V100-SXM2-32GB, 51 %, 9737 MiB, 32768 MiB, 56, 138.35 W, 1530 MHz, 0x0000000000000000
+3, Tesla V100-SXM2-32GB, 100 %, 23957 MiB, 32768 MiB, 65, 265.86 W, 1432 MHz, 0x0000000000000000
+4, Tesla V100-SXM2-32GB, 100 %, 20269 MiB, 32768 MiB, 69, 278.70 W, 1410 MHz, 0x0000000000000004
+5, Tesla V100-SXM2-32GB, 100 %, 22425 MiB, 32768 MiB, 67, 266.09 W, 1447 MHz, 0x0000000000000000
+6, Tesla V100-SXM2-32GB, 35 %, 8207 MiB, 32768 MiB, 52, 84.98 W, 1290 MHz, 0x0000000000000000
+7, Tesla V100-SXM2-32GB, 100 %, 21959 MiB, 32768 MiB, 68, 279.77 W, 1425 MHz, 0x0000000000000000
+
+使用 GPU 的進程：
+gpu_bus_id, pid, used_gpu_memory [MiB], process_name
+00000000:2D:00.0, 3305742, 20468 MiB, [Not Found]
+00000000:32:00.0, 3305743, 10214 MiB, [Not Found]
+00000000:5B:00.0, 3305744, 9734 MiB, [Not Found]
+00000000:5F:00.0, 3305745, 23954 MiB, [Not Found]
+00000000:B5:00.0, 3305746, 20266 MiB, [Not Found]
+00000000:BE:00.0, 3305747, 22422 MiB, [Not Found]
+00000000:E1:00.0, 3305748, 8204 MiB, [Not Found]
+00000000:E9:00.0, 3305749, 21956 MiB, [Not Found]
+
+
+===== 相關進程（pid ppid 狀態 已跑秒數 CPU% 記憶體% rss wchan 指令） =====
+    PID    PPID STAT ELAPSED %CPU %MEM   RSS WCHAN              COMMAND
+ 506611  506099 Rl     11064  101 11.7 62056032 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 0 --workers 8 --machine 3 --machines 5
+ 506617  506099 Rl     11064  100 13.4 71027836 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 6 --workers 8 --machine 3 --machines 5
+ 506615  506099 Rl     11064  100 12.3 65179812 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 4 --workers 8 --machine 3 --machines 5
+ 506616  506099 Rl     11064  100 10.5 55747264 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 5 --workers 8 --machine 3 --machines 5
+ 506618  506099 Rl     11064  100 10.4 54737796 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 7 --workers 8 --machine 3 --machines 5
+ 506613  506099 Rl     11064  100 11.5 60677972 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 2 --workers 8 --machine 3 --machines 5
+ 506612  506099 Rl     11064  100 10.9 57434980 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 1 --workers 8 --machine 3 --machines 5
+ 506614  506099 Rl     11064  100 10.2 53987152 -               /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --worker 3 --workers 8 --machine 3 --machines 5
+ 506099       1 Ss     11071  0.1  0.0 122352 -                 /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python /home/ma-user/work/YuE2/public/yue2_retrain.py --machine 3 --machines 5
+
+
+===== 進程停在哪裡（py-spy） =====
+worker 0 pid 506611：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+worker 1 pid 506612：
+(py-spy 沒裝，看不到進程停在哪一行)
+
+
+===== 生成進度 =====
+目錄 /cache/yue2_retrain（存在）
+shard.txt：3/5 batch_30000
+prompts=10000 first=suno_cn_007591_0 last=suno_cn_019577_0 sha256=3fc696964be59cd3
+已完成 143 首（.ok 標記）；按批次：batch_30000 143
+最早一首 2.9 小時前，最近一首 58 秒前
+近 10 分鐘 9 首；近 1 小時 47 首；近 6 小時 143 首
+最近 6 首：suno_cn_007695_0（58 秒前），suno_cn_007698_0（2.3 分鐘前），suno_en_028425_0（4.7 分鐘前），suno_en_028432_0（6.8 分鐘前），suno_cn_007694_0（7.3 分鐘前），suno_en_028423_0（7.4 分鐘前）
+work 目錄裡正在做的歌 8 首（越舊越久沒收尾）：
+  suno_cn_007691_0 建立於 8.1 分鐘前，最後變動 8.1 分鐘前，裡面 空
+  suno_en_028439_0 建立於 7.5 分鐘前，最後變動 7.5 分鐘前，裡面 空
+  suno_en_028433_0 建立於 7.4 分鐘前，最後變動 7.4 分鐘前，裡面 空
+  suno_cn_007699_0 建立於 7.3 分鐘前，最後變動 7.3 分鐘前，裡面 空
+  suno_en_028443_0 建立於 6.8 分鐘前，最後變動 6.8 分鐘前，裡面 空
+  suno_en_028435_0 建立於 4.7 分鐘前，最後變動 4.7 分鐘前，裡面 空
+  suno_cn_007702_0 建立於 2.3 分鐘前，最後變動 2.3 分鐘前，裡面 空
+  suno_cn_007700_0 建立於 58 秒前，最後變動 58 秒前，裡面 空
+沒有 failures.tsv（沒有失敗記錄）
+
+
+===== 日誌 =====
+日誌目錄 /cache/yue2_panel/logs，共 2 份；最近幾份：
+  20261207-115708_retrain_50k.log  16538 位元組，最後寫入 58 秒前
+  20261207-115018_copy_yue2_files.log  534 位元組，最後寫入 3.2 小時前
+
+[20261207-115708_retrain_50k.log] 最近 3000 行裡有 done 行 143、fail 行 0。
+流程標記行（worker_start、worker_done、retrain_failed 等，最多 30 行）：
+  jsonl_recopy
+  retrain_start gpus=8 machine=3 machines=5
+  worker_start worker=2 songs=1250 machine=3worker_start worker=5 songs=1250 machine=3
+  worker_start worker=3 songs=1250 machine=3
+  worker_start worker=0 songs=1250 machine=3
+  worker_start worker=6 songs=1250 machine=3worker_start worker=7 songs=1250 machine=3
+  worker_start worker=1 songs=1250 machine=3
+  worker_start worker=4 songs=1250 machine=3
+沒有看起來像錯誤的日誌行。
+
+日誌末尾 30 行：
+  done=13 fail=0 song=suno_en_028379_0 dir=batch_30000/batch_30000 seconds=733.6758961463347
+  done=17 fail=0 song=suno_cn_007679_0 dir=batch_30000/batch_30100 seconds=477.0058730849996
+  done=13 fail=0 song=suno_en_028384_0 dir=batch_30000/batch_30100 seconds=573.4306412432343
+  done=17 fail=0 song=suno_cn_007680_0 dir=batch_30000/batch_30100 seconds=499.3891217354685
+  done=17 fail=0 song=suno_cn_007681_0 dir=batch_30000/batch_30100 seconds=718.2931486405432
+  done=13 fail=0 song=suno_en_028386_0 dir=batch_30000/batch_30100 seconds=703.8489420674741
+  done=17 fail=0 song=suno_cn_007678_0 dir=batch_30000/batch_30100 seconds=548.43753030058
+  done=14 fail=0 song=suno_en_028392_0 dir=batch_30000/batch_30100 seconds=510.5936679709703
+  done=14 fail=0 song=suno_en_028388_0 dir=batch_30000/batch_30100 seconds=640.1668837284669
+  done=18 fail=0 song=suno_cn_007683_0 dir=batch_30000/batch_30100 seconds=604.7545140339062
+  done=14 fail=0 song=suno_en_028390_0 dir=batch_30000/batch_30100 seconds=805.731746933423
+  done=18 fail=0 song=suno_cn_007684_0 dir=batch_30000/batch_30100 seconds=762.363220481202
+  done=18 fail=0 song=suno_cn_007685_0 dir=batch_30000/batch_30100 seconds=765.1702898424119
+  done=19 fail=0 song=suno_cn_007687_0 dir=batch_30000/batch_30100 seconds=432.5019567767158
+  done=18 fail=0 song=suno_cn_007682_0 dir=batch_30000/batch_30100 seconds=652.8408346157521
+  done=15 fail=0 song=suno_en_028411_0 dir=batch_30000/batch_30100 seconds=479.153608744964
+  done=14 fail=0 song=suno_en_028395_0 dir=batch_30000/batch_30100 seconds=738.1099452441558
+  done=15 fail=0 song=suno_en_028420_0 dir=batch_30000/batch_30100 seconds=650.1706720888615
+  done=15 fail=0 song=suno_en_028402_0 dir=batch_30000/batch_30100 seconds=678.4521277034655
+  done=19 fail=0 song=suno_cn_007688_0 dir=batch_30000/batch_30100 seconds=517.7862177491188
+  done=20 fail=0 song=suno_cn_007693_0 dir=batch_30000/batch_30100 seconds=466.29021284822375
+  done=19 fail=0 song=suno_cn_007690_0 dir=batch_30000/batch_30100 seconds=782.2369735259563
+  done=19 fail=0 song=suno_cn_007686_0 dir=batch_30000/batch_30100 seconds=595.3583337748423
+  done=16 fail=0 song=suno_en_028427_0 dir=batch_30000/batch_30100 seconds=623.1204068278894
+  done=15 fail=0 song=suno_en_028423_0 dir=batch_30000/batch_30100 seconds=627.7524470696226
+  done=20 fail=0 song=suno_cn_007694_0 dir=batch_30000/batch_30100 seconds=391.47526518628
+  done=16 fail=0 song=suno_en_028432_0 dir=batch_30000/batch_30100 seconds=583.9116668486968
+  done=16 fail=0 song=suno_en_028425_0 dir=batch_30000/batch_30100 seconds=620.7341128662229
+  done=21 fail=0 song=suno_cn_007698_0 dir=batch_30000/batch_30100 seconds=530.4006421146914
+  done=20 fail=0 song=suno_cn_007695_0 dir=batch_30000/batch_30100 seconds=461.28396536875516
+
+[panel.log] 最後寫入 2 秒前，末尾 12 行：
+  logs /cache/yue2_panel/logs
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  panel http://127.0.0.1:8765
+  logs /cache/yue2_panel/logs
+  INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+  INFO:root:Using OBS-Python-SDK-3.20.9.1
+  INFO:root:Using OBS-C-SDK-2.23.1
+  [panel] 15:01:22 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:29 127.0.0.1 "GET / HTTP/1.1" 200 -
+  [panel] 15:01:36 127.0.0.1 "GET / HTTP/1.1" 200 -
+
+
+===== OBS 連通 =====
+OBS 目錄 不存在，查詢用 0.0 秒
+
+
+===== 面板狀態檔（頁面上的數字從這裡來） =====
+/cache/yue2_panel/status.json 最後寫入 10 秒前（面板每 10 秒寫一次）
+裡面的時間 2026-12-07 15:01:29，任務 retrain_50k，批量推理 done=143 total=10000 failed=0
+
+
+===== 系統 =====
+              total        used        free      shared  buff/cache   available
+Mem:         513950      474323       36519         269        3107       36334
+Swap:             0           0           0
+Filesystem                     Size  Used Avail Use% Mounted on
+/dev/mapper/vgpaas-kubernetes  3.5T   22G  3.3T   1% /cache
+overlay                         50G  186M   50G   1% /
+loadavg 12.97 13.19 13.35 14/2970 1131961
+核心日誌（Xid、OOM）：(沒有輸出)
+
+
+（收集用了 0.3 秒，簡版）
 
 ################ hk-rl-develop-01（node-31134）
-面板從 OBS 最後一次看到這台：2026-12-03 21:05:25，任務 retrain_50k，批量推理 done=154 total=10000 failed=0，GPU 利用率 0% 100% 58% 100% 100% 100% 100% 1%
-已等 153 秒。還沒有回報（那台的面板要載入新程式才會回；也可能 OBS 或那台的面板卡住）
+面板從 OBS 最後一次看到這台：2026-12-07 14:57:17，任務 retrain_50k，批量推理 done=158 total=10000 failed=0，GPU 利用率 43% 47% 6% 100% 0% 100% 100% 45%
+已等 19 秒。還沒有回報（那台的面板要載入新程式才會回；也可能 OBS 或那台的面板卡住）
