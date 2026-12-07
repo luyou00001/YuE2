@@ -65,6 +65,8 @@ EPOCHS = env_int("YUE2_EPOCHS", 2)
 # the LoRA init and the song order but never the holdout split, so runs stay comparable.
 SEED = env_int("YUE2_SEED", 0)
 EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 40)
+# 1: at the end of every epoch also run the holdout eval and keep CKPT/adapter_epochNN.pt (about 550 MB each).
+SAVE_EPOCHS = env_int("YUE2_SAVE_EPOCHS", 0)
 PATIENCE = env_int("YUE2_PATIENCE", 5)
 WARMUP = env_int("YUE2_WARMUP", 20)
 RANK = env_int("YUE2_RANK", 8)
@@ -490,7 +492,8 @@ def train():
                                 f"留出起點 {baseline['all']:.4f}，目前最佳 {hold_best:.4f}，每步 {elapsed / step_no:.2f} 秒"),
                     latency=f"訓練已跑 {elapsed / 60:.1f} 分，每步 {elapsed / step_no:.2f} 秒。")
             last = step_no >= total_steps
-            if step_no % EVAL_EVERY == 0 or last:
+            epoch_end = start + ACCUM >= len(order)
+            if step_no % EVAL_EVERY == 0 or last or (SAVE_EPOCHS and epoch_end):
                 model.eval()
                 held = evaluate(model, holdout, weight, head)
                 model.train()
@@ -510,6 +513,13 @@ def train():
                     if bad_evals >= PATIENCE:
                         step(f"early_stop step={step_no} best={hold_best:.4f}@{best_step}")
                         stop = True
+            if SAVE_EPOCHS and epoch_end:
+                try:
+                    save_atomic(CKPT / f"adapter_epoch{epoch + 1:02d}.pt", snapshot(named, codec_embed, codec_head, tied, {
+                        "step": step_no, "epoch": epoch + 1, "holdout": held_last, "holdout_baseline": baseline}))
+                    step(f"saved_epoch epoch={epoch + 1} step={step_no} holdout={held_last['all']:.4f}")
+                except Exception as exc:  # a full disk must not end a long run
+                    step(f"epoch_save_failed epoch={epoch + 1} {type(exc).__name__}: {exc}")
             if stop or last:
                 break
         if stop:

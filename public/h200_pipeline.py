@@ -578,7 +578,14 @@ def launch_run(plan, run, attempt):
         YUE2_HOLDOUT_FILE=plan["holdout_file"], YUE2_TRAIN_LIMIT=str(int(run.get("train_limit", 0))),
         YUE2_EPOCHS=str(run["epochs"]), YUE2_LR_LORA=str(run["lr_lora"]), YUE2_LR_CODEC=str(run["lr_codec"]),
         YUE2_RANK=str(run["rank"]), YUE2_ALPHA=str(run["alpha"]), YUE2_SEED=str(run["seed"]),
-        YUE2_EVAL_EVERY=str(run["eval_every"]), YUE2_PATIENCE="99", PYTHONUNBUFFERED="1")
+        YUE2_EVAL_EVERY=str(run["eval_every"]), YUE2_PATIENCE="99", PYTHONUNBUFFERED="1",
+        YUE2_SAVE_EPOCHS=str(int(run.get("save_epochs", 1))))      # one checkpoint and one holdout eval per epoch
+    # optional trainer knobs, only set when the plan names them (the trainer defaults stay otherwise)
+    for key, name in (("accum", "YUE2_ACCUM"), ("warmup", "YUE2_WARMUP"), ("lr_floor", "YUE2_LR_FLOOR"),
+                      ("clip", "YUE2_CLIP"), ("max_len", "YUE2_MAX_LEN"), ("patience", "YUE2_PATIENCE"),
+                      ("exclude", "YUE2_EXCLUDE")):
+        if key in run:
+            env[name] = str(run[key])
     if attempt > 0:
         env["YUE2_OVERWRITE"] = "1"
     handle = run_log(name).open("a", encoding="utf-8")
@@ -636,8 +643,10 @@ def wait_for_confirmation(state):
     patch_progress(stage="驗證訓練", latency="生成、抽取、標記都完成了，等你確認後才開始訓練。",
                    train_note=(f"等你確認：資料已就緒（可訓練 {data.get('train_pool', '?')} 首，留出 {data.get('holdout', '?')} 首）。"
                                "確認前不會開始任何訓練。"))
-    alert(state, "warn", "generation, v9 extraction and flagging are done; training waits for the user's confirmation "
-                         f"(it starts only after {CONFIRM} exists)")
+    if not state.get("confirm_alerted"):      # a supervisor restart must not wake the watcher again
+        state["confirm_alerted"] = True
+        alert(state, "warn", "generation, v9 extraction and flagging are done; training waits for the user's confirmation "
+                             f"(it starts only after {CONFIRM} exists)")
     while not CONFIRM.is_file():
         time.sleep(POLL_S)
     state["stage"] = "train"

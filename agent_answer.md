@@ -1,3 +1,9 @@
+### [2026-12-07 09:43] 列舉可調參數；加入逐 epoch 存 checkpoint；提出長訓對比組合
+
+- **修改的文件**：public/h200_llm_train.py、public/h200_pipeline.py
+- **核心邏輯**：訓練器新增 YUE2_SAVE_EPOCHS（每個 epoch 結束加一次留出評估並存 adapter_epochNN.pt，存檔失敗只寫日誌）；訓練計劃預設開啟並可傳 accum、warmup、lr_floor、clip、max_len、patience、exclude。
+- **AI 備註**：同意直接長訓，但餘弦衰減綁總步數，中途 epoch 的 checkpoint 不能當短跑結果，且仍需一組 4 epoch 的 X3 對 W2。查到沒有歌被 14336 截斷（最長 13961，平均 8981）。只在 CPU 測過存檔與傳參，循環要開跑後看 saved_epoch 日誌。建議 A=X3、B/C/D=8 epoch 單因素對比、E=X4，約 14.5 小時；總管 09:42 重啟，仍在 await_confirm，未建立 TRAIN_CONFIRMED。
+
 ### [2026-12-07 09:16] 說明 X1-X4 的差別與任務目的
 
 - **修改的文件**：無（只回答問題）
