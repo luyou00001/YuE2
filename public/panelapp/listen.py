@@ -42,7 +42,13 @@ def track_text(key, models):
     title = f"{info.get('name', key.upper())}（{info.get('epoch_label', '')}）".replace("（）", "")
     parts = [str(info.get("note") or "")]
     if info.get("holdout") is not None:
-        parts.append(f"留出集 loss {float(info['holdout']):.3f}（未重訓 {float(info.get('baseline') or 0):.3f}）")
+        baseline = info.get("baseline")
+        if isinstance(baseline, dict):
+            baseline = baseline.get("all")
+        text = f"留出集 loss {float(info['holdout']):.3f}"
+        if baseline is not None:
+            text += f"（未重訓 {float(baseline):.3f}）"
+        parts.append(text)
     if epochs:
         parts.append(f"計畫 {epochs} 輪")
     return title, "　".join(part for part in parts if part)

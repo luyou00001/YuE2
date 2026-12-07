@@ -37,6 +37,14 @@ def test_page_lists_ready_and_pending_tracks(tmp_path):
     assert "留出集 loss 2.950" in page and "1/3 軌" in page and "Pop, Upbeat" in page
 
 
+def test_baseline_may_be_a_dict(tmp_path):
+    make_sets(tmp_path)
+    manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    manifest["models"][0]["baseline"] = {"all": 3.8509, "end": 3.26}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    assert "未重訓 3.851" in listen.page_html(tmp_path)
+
+
 def test_resolve_file_only_serves_expected_names(tmp_path):
     make_sets(tmp_path)
     assert listen.resolve_file("01_suno_en_000001_0", "suno.mp3", tmp_path) is not None

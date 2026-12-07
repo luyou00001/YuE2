@@ -1,3 +1,9 @@
+### [2026-12-07 19:00] 聽感對照生成完成（6 首 × 9 軌）
+
+- **修改的文件**：public/panelapp/listen.py, tests/panel/test_listen.py, public/h200_listen_sets.py, public/h200_listen_wait.sh
+- **核心邏輯**：GPU 0-3 被訓練占住且守衛不許，改用空出的 GPU 4-7 生成；先驗證鉤子（未重訓 3.8513 對 3.8509，L2 2.9535 對 2.9525）再生成。
+- **AI 備註**：修了兩個 bug：adapter 張量在 NAR 後模型被移到 CPU 時設備不對；面板遇到字典形式的基準值報錯。碼長都接近目標，聽感未判斷。
+
 ### [2026-12-07 17:45] 聽感對照：腳本與頁面完成，GPU 被守衛擋住
 
 - **修改的文件**：public/h200_listen_sets.py, public/panelapp/listen.py, public/panelapp/server.py, public/panelapp/h200.py, tests/panel/test_listen.py

@@ -155,11 +155,12 @@ def prepare():
 class Trained:
     """LoRA (q/k/v/o) plus the codec-row deltas of one adapter, switched on only around the semantic step."""
 
-    def __init__(self, model, path):
+    def __init__(self, model, path, device="cuda"):
+        # The pipeline may have moved the model to the CPU after the NAR step; it is back on the GPU
+        # by the time the semantic step runs, so the adapter tensors go to the GPU explicitly.
         import torch
         from yue2.protocol import CODEC_OFFSET, CODEC_SIZE
         payload = torch.load(path, map_location="cpu", weights_only=False)
-        device = model.model.embed_tokens.weight.device
         self.model = model
         self.scaling = float(payload["alpha"]) / float(payload["rank"])
         self.lora = {key: value.to(device) for key, value in payload["lora"].items()}
