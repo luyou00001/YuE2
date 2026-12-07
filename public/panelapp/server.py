@@ -11,7 +11,7 @@ import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
-from . import content, diag, h200, jobs, logs, procs, status, system, views
+from . import content, diag, h200, jobs, listen, logs, procs, status, system, views
 from .config import HOST, LOG_DIR, PORT, QUIET, QUIET_LOCK, ROOT, STATE, STATIC_DIR, panel_path, standalone
 
 
@@ -113,6 +113,41 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             return
 
+    def send_audio(self, target):
+        """An mp3 with HTTP Range support, so browsers can seek without downloading the whole file."""
+        if target is None:
+            self.send_json(404, {"error": "audio not found"})
+            return
+        size = target.stat().st_size
+        chosen = listen.parse_range(self.headers.get("Range", ""), size)
+        if chosen is False:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        start, end = chosen if chosen else (0, size - 1)
+        try:
+            self.send_response(206 if chosen else 200)
+            self.send_header("Content-Type", "audio/mpeg")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Cache-Control", "no-cache")
+            if chosen:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.end_headers()
+            with target.open("rb") as handle:
+                handle.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = handle.read(min(1024 * 1024, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
     def send_static(self, name):
         kind = STATIC_FILES.get(name)
         target = STATIC_DIR / name
@@ -205,6 +240,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/static/"):
             self.send_static(path[len("/static/"):])
+            return
+        if path == "/listen":
+            body = listen.page_html().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path.startswith("/listen/file/"):
+            folder, _, name = path[len("/listen/file/"):].partition("/")
+            self.send_audio(listen.resolve_file(folder, name))
             return
         if path == "/api/diag":
             self.send_json(200, diag.diag_view())

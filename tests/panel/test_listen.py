@@ -1,0 +1,89 @@
+"""The listening page: manifest to page, file lookup, Range parsing and the served audio."""
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import pytest
+
+from panelapp import listen, server
+
+
+def make_sets(root):
+    folder = root / "01_suno_en_000001_0"
+    folder.mkdir(parents=True)
+    manifest = {
+        "created": "2026-12-07 17:40:00", "epoch": "04", "tracks": ["suno", "base", "l2"],
+        "songs": [{"order": 1, "id": "suno_en_000001_0", "codes": 100, "style": "Pop, Upbeat"}],
+        "models": [{"key": "l2", "name": "L2", "holdout": 2.95, "baseline": 3.85, "epochs": 8, "note": "rank 32"}],
+    }
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (folder / "suno.mp3").write_bytes(bytes(range(256)) * 4)
+    (folder / "l2.json").write_text(json.dumps({"seconds": 12.4, "truncated": True}), encoding="utf-8")
+    return folder
+
+
+def test_missing_manifest_shows_hint(tmp_path):
+    assert listen.collect(tmp_path) is None
+    assert "還沒有對照音頻" in listen.page_html(tmp_path)
+
+
+def test_page_lists_ready_and_pending_tracks(tmp_path):
+    make_sets(tmp_path)
+    page = listen.page_html(tmp_path)
+    assert "/listen/file/01_suno_en_000001_0/suno.mp3" in page
+    assert page.count("<audio") == 1
+    assert page.count("還沒生成") == 2
+    assert "留出集 loss 2.950" in page and "1/3 軌" in page and "Pop, Upbeat" in page
+
+
+def test_resolve_file_only_serves_expected_names(tmp_path):
+    make_sets(tmp_path)
+    assert listen.resolve_file("01_suno_en_000001_0", "suno.mp3", tmp_path) is not None
+    assert listen.resolve_file("01_suno_en_000001_0", "base.mp3", tmp_path) is None
+    for folder, name in (("..", "suno.mp3"), ("01_suno_en_000001_0", "../manifest.json"),
+                         ("01_suno_en_000001_0", "manifest.json")):
+        assert listen.resolve_file(folder, name, tmp_path) is None
+
+
+@pytest.mark.parametrize("header,expected", [
+    ("", None), ("bytes=0-9", (0, 9)), ("bytes=10-", (10, 99)), ("bytes=-20", (80, 99)),
+    ("bytes=50-5000", (50, 99)), ("bytes=200-", False), ("bytes=-0", False), ("items=1-2", None),
+])
+def test_parse_range(header, expected):
+    assert listen.parse_range(header, 100) == expected
+
+
+@pytest.fixture
+def base(tmp_path, monkeypatch):
+    make_sets(tmp_path)
+    monkeypatch.setattr(listen, "sets_dir", lambda: tmp_path)
+    httpd = server.PanelServer(("127.0.0.1", 0), server.Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def fetch(url, headers=None):
+    request = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return response.status, response.headers, response.read()
+
+
+def test_served_page_and_audio_ranges(base):
+    status, _h, body = fetch(base + "/listen")
+    assert status == 200 and b"suno.mp3" in body
+    url = base + "/listen/file/01_suno_en_000001_0/suno.mp3"
+    status, headers, body = fetch(url)
+    assert status == 200 and headers["Accept-Ranges"] == "bytes" and headers["Content-Type"] == "audio/mpeg"
+    assert len(body) == 1024
+    status, headers, body = fetch(url, {"Range": "bytes=10-19"})
+    assert status == 206 and headers["Content-Range"] == "bytes 10-19/1024" and body == bytes(range(10, 20))
+    with pytest.raises(urllib.error.HTTPError) as err:
+        fetch(url, {"Range": "bytes=5000-"})
+    assert err.value.code == 416
+    with pytest.raises(urllib.error.HTTPError) as err:
+        fetch(base + "/listen/file/01_suno_en_000001_0/missing.mp3")
+    assert err.value.code == 404

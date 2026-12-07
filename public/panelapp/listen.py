@@ -1,0 +1,188 @@
+"""Listening page: original Suno, base YuE2 and the trained models side by side, per song.
+
+The files come from public/h200_listen_sets.py: <data>/yue2_listen/sets/manifest.json and one folder per
+song with an mp3 (and a small json) per track. A track that has no mp3 yet shows as pending.
+"""
+from __future__ import annotations
+
+import html
+import json
+import re
+from pathlib import Path
+
+from .config import data_root
+
+FOLDER_RE = re.compile(r"^\d{2}_[A-Za-z0-9_]+$")
+FILE_RE = re.compile(r"^[A-Za-z0-9_]+\.mp3$")
+
+TRACK_TEXT = {
+    "suno": ("原版 Suno", "這首歌本來的音訊，也是 YuE2 這次要重現的對象。"),
+    "base": ("YuE2 原版", "沒有重訓的 YuE2-3B：官方碼，官方 NAR。"),
+    "target": ("目標碼還原", "Suno 音訊的 v9 碼，用 v9 NAR 還原。重訓模型在這套碼上能達到的上限。"),
+    "l1_offnar": ("L1 + 官方 NAR", "和 L1 同一串碼，只把 v9 NAR 換成官方 NAR，聽 v9 NAR 的作用。"),
+}
+
+
+def sets_dir():
+    return data_root() / "yue2_listen" / "sets"
+
+
+def read_json(path):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def track_text(key, models):
+    if key in TRACK_TEXT:
+        return TRACK_TEXT[key]
+    info = models.get(key) or {}
+    epochs = info.get("epochs")
+    title = f"{info.get('name', key.upper())}（{info.get('epoch_label', '')}）".replace("（）", "")
+    parts = [str(info.get("note") or "")]
+    if info.get("holdout") is not None:
+        parts.append(f"留出集 loss {float(info['holdout']):.3f}（未重訓 {float(info.get('baseline') or 0):.3f}）")
+    if epochs:
+        parts.append(f"計畫 {epochs} 輪")
+    return title, "　".join(part for part in parts if part)
+
+
+def collect(root=None):
+    """The manifest plus, per song, which tracks already have audio."""
+    root = Path(root) if root is not None else sets_dir()
+    manifest = read_json(root / "manifest.json")
+    if not manifest:
+        return None
+    models = {item["key"]: item for item in manifest.get("models", [])}
+    for item in models.values():
+        item["epoch_label"] = f"第 {int(manifest.get('epoch', 0) or 0)} 輪" if item["key"] != "w2" else "4 輪訓完"
+    songs = []
+    for song in manifest.get("songs", []):
+        folder = root / f"{song['order']:02d}_{song['id']}"
+        tracks = []
+        for key in manifest.get("tracks", []):
+            title, note = track_text(key, models)
+            meta = read_json(folder / f"{key}.json") or {}
+            tracks.append({"key": key, "title": title, "note": note,
+                           "ready": (folder / f"{key}.mp3").is_file(), "meta": meta})
+        songs.append({**song, "folder": folder.name, "tracks": tracks})
+    return {"created": manifest.get("created", ""), "songs": songs}
+
+
+def render_track(song, track):
+    meta = track["meta"]
+    extra = []
+    if meta.get("seconds"):
+        extra.append(f"{float(meta['seconds']):.0f} 秒")
+    if meta.get("truncated"):
+        extra.append("碼被截斷")
+    head = f'<strong>{html.escape(track["title"])}</strong>'
+    if track["ready"]:
+        src = f"/listen/file/{html.escape(song['folder'])}/{html.escape(track['key'])}.mp3"
+        player = f'<audio controls preload="none" src="{src}"></audio>'
+    else:
+        player = '<span class="pending">還沒生成</span>'
+    note = html.escape(track["note"])
+    if extra:
+        note += "　" + html.escape("，".join(extra))
+    return f'<div class="row"><div class="label">{head}<small>{note}</small></div>{player}</div>'
+
+
+def page_html(root=None):
+    data = collect(root)
+    if data is None:
+        body = '<p class="pending">還沒有對照音頻。腳本 public/h200_listen_sets.py 跑完 prepare 與 run 後會出現在這裡。</p>'
+        songs_html = body
+        stamp = ""
+    else:
+        cards = []
+        for song in data["songs"]:
+            rows = "".join(render_track(song, track) for track in song["tracks"])
+            ready = sum(1 for track in song["tracks"] if track["ready"])
+            title = f'{song["order"]}. {html.escape(song["id"])}'
+            cards.append(
+                f'<section class="song"><h2>{title}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
+                f'<p class="style">{html.escape(song.get("style", ""))}</p>{rows}</section>')
+        songs_html = "".join(cards)
+        stamp = f'<p class="meter">清單建立於 {html.escape(data["created"])}。重新整理頁面可看到新生成的軌。</p>'
+    return PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp)
+
+
+def resolve_file(folder, name, root=None):
+    """The mp3 for /listen/file/<folder>/<name>, or None. Only names of the expected shape are served."""
+    if not FOLDER_RE.match(folder) or not FILE_RE.match(name):
+        return None
+    root = Path(root) if root is not None else sets_dir()
+    path = root / folder / name
+    return path if path.is_file() else None
+
+
+def parse_range(header, size):
+    """(start, end) for a single 'bytes=a-b' range, None for no range, False for an unsatisfiable one."""
+    if not header or not header.startswith("bytes="):
+        return None
+    spec = header[6:].split(",")[0].strip()
+    first, _, last = spec.partition("-")
+    try:
+        if first == "":
+            length = int(last)
+            if length <= 0:
+                return False
+            return max(0, size - length), size - 1
+        start = int(first)
+        end = int(last) if last else size - 1
+    except ValueError:
+        return None
+    end = min(end, size - 1)
+    if start >= size or start > end:
+        return False
+    return start, end
+
+
+PAGE = """<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YuE2 聽感對照</title>
+<style>
+body{font-family:system-ui,-apple-system,"Noto Sans CJK TC","Microsoft JhengHei",sans-serif;margin:0;background:#f5f6f8;color:#1d2330}
+header{background:#fff;border-bottom:1px solid #dde1e8;padding:12px 20px;position:sticky;top:0;z-index:2;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header a{color:#2556c4;text-decoration:none}
+main{max-width:980px;margin:0 auto;padding:16px 20px 60px}
+.song{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:12px 16px;margin:14px 0}
+.song h2{font-size:17px;margin:0 0 4px}.song h2 small{color:#6b7280;font-weight:400;margin-left:10px;font-size:13px}
+.style{color:#6b7280;font-size:13px;margin:0 0 8px}
+.row{display:flex;align-items:center;gap:14px;padding:7px 0;border-top:1px solid #eef0f4}
+.label{flex:0 0 330px;font-size:14px}.label small{display:block;color:#6b7280;font-size:12px;line-height:1.35;margin-top:2px}
+audio{flex:1;min-width:240px;height:36px}.pending{color:#9aa1ad;font-size:13px}
+.meter{color:#6b7280;font-size:13px;margin:6px 0}
+.row.playing{background:#eef4ff}
+@media(max-width:760px){.row{flex-direction:column;align-items:stretch}.label{flex:none}}
+</style></head><body>
+<header><strong>YuE2 聽感對照</strong><a href="/">返回面板</a>
+<label><input type="checkbox" id="sync" checked> 切換時接著同一個時間點播放</label></header>
+<main>__STAMP__
+<p class="meter">同一首歌、同一份提示、同一個隨機種子。原版 Suno 是輸入，YuE2 原版是沒有重訓的模型，
+其餘是各個重訓模型。重訓模型的碼用 v9 NAR 還原；「目標碼還原」是這套碼的上限。</p>
+__SONGS__
+</main>
+<script>
+(function(){
+  var players=[].slice.call(document.querySelectorAll("audio"));
+  var sync=document.getElementById("sync");
+  players.forEach(function(a){
+    a.addEventListener("play",function(){
+      var from=null;
+      players.forEach(function(b){
+        if(b!==a&&!b.paused){from=b;b.pause();}
+        if(b!==a){b.parentNode.classList.remove("playing");}
+      });
+      a.parentNode.classList.add("playing");
+      if(from&&sync.checked&&a.closest(".song")===from.closest(".song")){
+        try{a.currentTime=from.currentTime;}catch(e){}
+      }
+    });
+    a.addEventListener("pause",function(){a.parentNode.classList.remove("playing");});
+  });
+})();
+</script></body></html>
+"""

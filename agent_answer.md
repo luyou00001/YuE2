@@ -1,3 +1,9 @@
+### [2026-12-07 17:45] 聽感對照：腳本與頁面完成，GPU 被守衛擋住
+
+- **修改的文件**：public/h200_listen_sets.py, public/panelapp/listen.py, public/panelapp/server.py, public/panelapp/h200.py, tests/panel/test_listen.py
+- **核心邏輯**：新腳本重現訓練的 LoRA 加 codec 行鉤子，對 6 首留出集歌曲出原版 Suno、YuE2 原版、目標碼還原、L1–L4、W2、L1+官方 NAR 共 9 軌；面板新增 /listen 頁（含 Range）。
+- **AI 備註**：在 GPU 0 啟動時被 gpu_guard 拒絕（一卡一個行程組，訓練占著），我沒有繞過；GPU 4-7 是 music_dev。生成與 loss 校驗還沒跑，等你決定給哪張卡。
+
 ### [2026-12-07 17:20] 改 training-flow.md；找換 tokenizer 重訓 LM 的論文
 
 - **修改的文件**：docs/training-flow.md

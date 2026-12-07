@@ -250,6 +250,7 @@ def h200_run_view():
 def render_h200_monitor():
     return (
         '<details class="block" open data-fold="h200-run"><summary>H200 推理與訓練</summary>'
+        '<p><a href="/listen">聽感對照：原版 Suno、YuE2 原版和各個重訓模型</a></p>'
         '<div id="h200-monitor"><p class="meter">正在讀取這一輪的生成、失敗、訓練和時延。</p></div>'
         "</details>"
     )
