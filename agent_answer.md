@@ -1,3 +1,9 @@
+### [2026-12-07 14:20] 新增 Mac 版 H200 面板隧道腳本
+
+- **修改的文件**：open_h200_panel.sh
+- **核心邏輯**：bash 版本做同樣三步（只關本地 ssh 隧道、開 8765 隧道、open 瀏覽器），host 和 port 用 sed 從 h200_server.json 讀，不依賴 Python；支援 -H -p -i -l。
+- **AI 備註**：只用假的 ssh/open 測過；這台沒有 lsof，關舊隧道那步沒實測，也沒在真 Mac 跑過。
+
 ### [2026-12-07 14:12] H200 面板顯示 L1-L4 進度和每輪成績，新增本地一鍵連 H200 面板腳本
 
 - **修改的文件**：public/v100_panel.py、open_h200_panel.ps1
