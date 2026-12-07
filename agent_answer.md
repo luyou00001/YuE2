@@ -1,3 +1,9 @@
+### [2026-12-07 10:21] 使用者確認開始，L1-L4 長訓啟動，修掉 launch_run 變數重名錯誤
+
+- **修改的文件**：public/h200_pipeline.py
+- **核心邏輯**：10:13 建立 TRAIN_CONFIRMED 後啟動，因 launch_run 的環境變數迴圈覆蓋了 `name`，日誌和 pid 檔都寫到 train_YUE2_EXCLUDE.*，監控誤判失敗；停掉只在載入的進程、改名修好、重設 pipeline.json 的 train 階段和 runs 後 10:17 重啟。
+- **AI 備註**：四組基準 3.8509，約 4.7 秒每 8 首，峰值 12.4 GB，rank 32 速度不變；預計 12/8 00:20 完成。已重啟 TensorBoard（加入 L1-L4 和 W 系列）和監控 watcher；需確認第一個 epoch 後出現 saved_epoch 日誌行。
+
 ### [2026-12-07 10:11] L4 改成全部數據加 LoRA 學習率 6e-4，重新列出四組參數表
 
 - **修改的文件**：public/h200_pipeline.py、public/v100_panel.py（另改 /public/sun/yue2_retrain/pipeline_plan.json）

@@ -578,11 +578,11 @@ def launch_run(plan, run, attempt):
         YUE2_EVAL_EVERY=str(run["eval_every"]), YUE2_PATIENCE="99", PYTHONUNBUFFERED="1",
         YUE2_SAVE_EPOCHS=str(int(run.get("save_epochs", 1))))      # one checkpoint and one holdout eval per epoch
     # optional trainer knobs, only set when the plan names them (the trainer defaults stay otherwise)
-    for key, name in (("accum", "YUE2_ACCUM"), ("warmup", "YUE2_WARMUP"), ("lr_floor", "YUE2_LR_FLOOR"),
-                      ("clip", "YUE2_CLIP"), ("max_len", "YUE2_MAX_LEN"), ("patience", "YUE2_PATIENCE"),
-                      ("exclude", "YUE2_EXCLUDE")):
+    for key, env_name in (("accum", "YUE2_ACCUM"), ("warmup", "YUE2_WARMUP"), ("lr_floor", "YUE2_LR_FLOOR"),
+                          ("clip", "YUE2_CLIP"), ("max_len", "YUE2_MAX_LEN"), ("patience", "YUE2_PATIENCE"),
+                          ("exclude", "YUE2_EXCLUDE")):
         if key in run:
-            env[name] = str(run[key])
+            env[env_name] = str(run[key])
     if attempt > 0:
         env["YUE2_OVERWRITE"] = "1"
     handle = run_log(name).open("a", encoding="utf-8")
