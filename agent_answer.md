@@ -1,3 +1,9 @@
+### [2026-12-07 15:04] 診斷 hk-rl-develop-01 讀不到的原因
+
+- **修改的文件**：無（只讀 public/log.txt）
+- **核心邏輯**：其他 5 台經同一閘道正常，這台 ssh 卡在 banner exchange、OBS 14:57:17 後無回報，判斷是容器整個沒回應；其餘 4 台 RAM 用 444–475 GB / 514 GB 且無 swap，每個 worker 50–61 GB，完成數 129–136 接近 12/3 停機時的 152–176 首，懷疑記憶體隨歌曲數增長。
+- **AI 備註**：記憶體說法只是推測（只有單一時間點、容器上限未知）。建議 worker 每 N 首自我重啟，並讓面板回報 RAM/RSS；等使用者確認。
+
 ### [2026-12-07 14:52] 面板重構 A、B、E、F：拆套件、靜態頁、結構化進度、刪舊加測試
 
 - **修改的文件**：public/v100_panel.py、public/panelapp/*（含 static/）、public/h200_llm_train.py、public/h200_pipeline.py、docs/training-flow.md、docs/inference-flow.md、.cursor/skills/yue2-v100-panel/SKILL.md、tests/panel/*；刪除 public/panel_state.json、panel_flow.json、panel_questions.json

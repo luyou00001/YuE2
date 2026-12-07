@@ -1,53 +1,38 @@
-A、B、E、F 都做完了，`public/v100_panel.py` 檔名保留，現在只是一個薄入口。H200 面板已用新代碼在 8765 跑著，L1–L4 訓練沒受影響。V100 那邊我沒辦法實機驗證，請你同步後照下面清單看一遍。
+**hk-rl-develop-01 讀不到，是那台機器整個卡死或掛了，不是面板或你本地的問題。我看最可能是記憶體耗盡，但還沒有直接證據。**
 
-## 前後對比（H200 真實面板量的）
+## 日誌裡能看到的事實
+1. 你的 `open_panel_tunnel.ps1` 在重啟面板時，其他 5 台都顯示 `started`，只有這台報 `Connection timed out during banner exchange`。這句話的意思是 TCP 連上了，但那台的 sshd 在時限內沒回 SSH 問候。
+2. 6 台機器走的是同一個閘道 `10.155.175.163`，只是埠不同（這台是 31134）。其他 5 台同時能通，所以閘道沒問題，是這個容器本身沒回應。
+3. OBS 最後一次看到這台是 14:57:17，約 4 分鐘前。當時 `retrain_50k` 完成 158 首、0 失敗，8 張 GPU 利用率是 43% 47% 6% 100% 0% 100% 100% 45%。正常應該各卡都接近 100%，這時已經有幾張卡在停頓。
+4. 面板每 10 秒寫一次狀態，所以它最晚在 14:57 就停了。你 15:01 診斷時問不到它，是因為它那時已經不在運行。
 
-| 項目 | 之前 | 現在 |
+## 為什麼我懷疑是記憶體
+另外 4 台正在跑的機器，記憶體都快滿了，而且沒有 swap：
+
+| 機器 | 已用 / 總量 | 剩餘 |
 |---|---|---|
-| `/api/status` 大小 | 384 KB | 36.8 KB（帶快取標記時 7.4 KB） |
-| `/api/status` 耗時 | 約 1.0 秒 | 約 0.03 秒 |
-| 首頁 HTML | 760 KB | 34 KB（CSS、JS 另存，快取一年，用 `?v=` 版本號更新） |
-| 每次刷新的子進程 | 約 33 個（25 次 `pgrep`） | 2 個（一次 `ps`、一次 `git status`，各自短快取） |
-| 程式碼 | 一個 5,411 行檔案（其中 1,510 行是內嵌頁面字串） | 16 個 Python 模組共約 3,500 行，最大 `jobs.py` 529 行；頁面拆成 `panel.html`、`panel.css`（192 行）、`panel.js`（813 行） |
-| 測試 | 無 | 26 個 pytest（H200 進度、狀態與頁面、任務啟停、HTTP）＋ 1 個瀏覽器檢查 |
+| hk-sun-dev-01 | 444 GB / 514 GB | 67 GB |
+| hk-jukebox-qwen-01 | 475 GB / 514 GB | 36 GB |
+| hk-jukebox-qwen-02 | 444 GB / 514 GB | 67 GB |
+| hk-jukebox-qwen-03 | 474 GB / 514 GB | 36 GB |
 
-## 做了什麼
-- **A 效能**：回覆歷史不再塞進 status，改成按需取 `/api/replies`、`/api/reply/<n>`；檔案樹和 worker 日誌只在有變化時才傳；`ps`、`git`、GPU 資料各做短快取。
-- **B 拆檔**：新套件 `public/panelapp/`（config、system、procs、logs、machines、gpuview、progress、fleet、jobs、diag、content、h200、views、status、server）加 `static/`。
-- **E 結構化進度**：`h200_llm_train.py` 現在把 step、loss、lr、epoch、每輪 holdout、ETA 資料寫進 `progress_<run>.json`（出錯只會忽略，不會中斷訓練）；面板讀這個檔，運行清單由 `pipeline_plan.json` 驅動，已為 L1–L4 加了中文標籤。**正在跑的 L1–L4 是舊代碼，面板對它們走日誌解析的退路，數字已核對過。**
-- **F 刪舊加測**：刪掉問答、流程、試聽播放器與頻譜、`h200_demo`、`semantic_probe`、H200 殺進程路徑、`/audio` 路由，以及 `panel_state.json`、`panel_flow.json`、`panel_questions.json`。V100 的任務表只留 4 個：`sheetsage_12w`、`semantic_12w`、`copy_yue2_files`、`retrain_50k`；其他任務名回 404。`docs/` 和 skill 文件已同步改。
-- C（任務表去重）和 D（profile 分拆）沒動，照你說的之後再談。
+每個 worker 進程佔 50–61 GB 記憶體（RSS），8 個就是 400 多 GB。這 4 台各自完成 129–136 首，已跑約 3.1 小時；rl-develop-01 完成 158 首後失聯。
 
-## 需要你在 V100 上驗收
-同步後依序看：
-1. 面板有自動重啟（正在跑生成的機器要等任務停了或手動重啟，舊進程才會換新代碼）。
-2. 伺服器區塊顯示 6 台。
-3. 任務卡是複製、50k 生成、sheetsage、semantic 四張，按鈕能按。
-4. 「全部複製 yue2_files」能用。
-5. 回覆選單能切換上一則／最新。
-6. 診斷按鈕有結果。
-7. 正在跑的任務還被認出來（現在改用 `ps` 判斷，這點只有真機才驗得到）。
+12/3 第一次集體停止時，各機完成數是 152–176 首。158 首正好落在這個範圍，所以停機很可能跟記憶體隨處理歌曲數增長有關。這也能解釋為什麼 5 台一起崩、時間差 15 分鐘。
 
-我加了舊版 git 的退路（沒有 `status --porcelain=v2` 時改用三個小指令）。
+我的判斷依據有限：
+- 日誌只有一個時間點，看不到記憶體是不是真的在漲。
+- 診斷的「核心日誌（Xid、OOM）」每台都空白，但容器被平台殺掉時，容器內的 `dmesg` 本來就不一定看得到。
+- `free` 顯示的 514 GB 可能是整台宿主機，容器的實際上限可能更小。
 
-## L1–L4 進度
-目前 35%（約 3410/9744 步），每步約 4.8 秒（L3 約 9.6 秒），預計 12/7 23:20 左右跑完。holdout 基線 3.8509，最新：L1 2.9787、L2 2.9585、L3 2.9796、L4 2.9730。
+## 需要注意的風險
+剩下 4 台離 152–176 首還有約 20–40 首，以目前每台約 45 首/小時算，大約 30–50 分鐘後就可能進入同樣的危險區。其中 qwen-01 和 qwen-03 只剩 36 GB 空閒，最危險。
 
-## 要老實說的一件事
-清理測試用的面板時，我用 `pgrep -f` 的名字比對，把真正的 H200 面板（8765）也殺了，停了約一分鐘，之後用新代碼重啟。訓練是獨立進程，沒受影響。之後我改成只按精確 pid 殺。
+## 現在可以做的事
+1. **看 rl-develop-01**：到平台控制台看實例狀態和事件。如果它重啟過，你會看到事件記錄，進去後跑 `uptime -s; free -g; ls /cache`，開機時間是今天就是重啟了。如果實例還顯示運行但 SSH 不通，只能從平台重啟。
+2. **保護其餘 4 台**：我可以改 worker，讓每個進程做完 N 首（例如 20 首）就退出，由 supervisor 重新拉起。進度靠 `.ok` 標記續跑，所以重啟只損失重新載入模型的時間，記憶體每輪都歸零。
+3. **留下證據**：我可以讓面板每 10 秒把空閒記憶體和各 worker 的 RSS 一起回報到 OBS，下次再有機器失聯，就能看到它之前的記憶體曲線，不用再靠猜。
 
-## 還在等你
-- V100 停機的原因資料。
-- 每 500 首上傳一次要不要做。
-- 資源取樣器要不要做。
+你要做 2、3 的話告訴我。2 要等你確認，因為會重啟正在跑的生成進程。
 
-## 本次更新的文件
-- `public/v100_panel.py`
-- `public/panelapp/`（16 個模組，加 `static/panel.html`、`panel.css`、`panel.js`）
-- `public/h200_llm_train.py`
-- `public/h200_pipeline.py`
-- 刪除：`public/panel_state.json`、`public/panel_flow.json`、`public/panel_questions.json`
-- `docs/training-flow.md`、`docs/inference-flow.md`
-- `.cursor/skills/yue2-v100-panel/SKILL.md`
-- `tests/panel/`（含 `browser_check.py`）
-- `/public/sun/yue2_retrain/pipeline_plan.json`（加標籤，倉庫外）
+**本次沒有更新任何文件。**
