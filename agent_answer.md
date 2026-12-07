@@ -1,3 +1,9 @@
+### [2026-12-07 15:37] sun-dev-01 與 qwen-01 收不到診斷：分析與加版本資訊
+
+- **修改的文件**：public/panelapp/{config,server,fleet,diag}.py、tests/panel/test_diag.py
+- **核心邏輯**：沒有那兩台這次的輸出（log.txt 是 15:02 舊資料），只能推測：面板被停生成時一起殺掉、自動重啟時載入半更新代碼崩潰、或舊程式／卡住；給了判斷方法和重跑 open_panel_tunnel.ps1 的修法。快照多了面板版本、啟動時間、Python 版本，診斷顯示最後回報的幾秒前。
+- **AI 備註**：原因未證實；面板沒有守護進程，崩了不會自己起來，之後可考慮加。
+
 ### [2026-12-07 15:28] 診斷區加「數據報告」一鍵按鈕（6 台各跑報告，合併後一鍵複製）
 
 - **修改的文件**：public/panelapp/diag.py、public/panelapp/server.py、public/panelapp/static/panel.js、tests/panel/test_diag.py（新）、.cursor/skills/yue2-v100-panel/SKILL.md

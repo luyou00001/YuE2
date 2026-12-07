@@ -145,14 +145,27 @@ def start_diag(mode="short"):
     return 202, {"stamp": stamp, "machines": [row.get("label") or row["id"] for row in rows]}
 
 
+def panel_line(snap):
+    panel = snap.get("panel") or {}
+    if not panel:
+        return "。那台面板的狀態裡沒有版本欄位，代表它跑的是 2026-12-07 15:30 之前的舊程式"
+    return f"。那台面板程式版本 {panel.get('head') or '?'}，啟動於 {panel.get('since') or '?'}，Python {panel.get('python') or '?'}"
+
+
 def snapshot_line(snap):
     if not snap or not snap.get("time"):
         return "面板從沒收到過這台的狀態。"
     retrain = snap.get("retrain") or {}
     gpus = snap.get("gpus") or []
     util = " ".join(f"{gpu.get('util')}%" for gpu in gpus) or "沒有"
-    return (f"面板從 OBS 最後一次看到這台：{snap.get('time')}，任務 {snap.get('job')}，"
-            f"批量推理 done={retrain.get('done')} total={retrain.get('total')} failed={retrain.get('failed')}，GPU 利用率 {util}")
+    try:
+        ago = int((datetime.now() - datetime.strptime(str(snap.get("time")), "%Y-%m-%d %H:%M:%S")).total_seconds())
+        seen = f"{snap.get('time')}（{ago} 秒前，面板每 10 秒回報一次）"
+    except ValueError:
+        seen = str(snap.get("time"))
+    return (f"面板從 OBS 最後一次看到這台：{seen}，任務 {snap.get('job')}，"
+            f"批量推理 done={retrain.get('done')} total={retrain.get('total')} failed={retrain.get('failed')}，GPU 利用率 {util}"
+            + panel_line(snap))
 
 
 def diag_fetch(row, stamp):

@@ -64,3 +64,13 @@ def test_old_panel_answer_is_not_taken_as_a_data_report(monkeypatch):
     monkeypatch.setattr(diag, "diag_fetch", lambda r, s: "request S\ncollected x\n【摘要】機器 two\n")
     view = diag.diag_view()
     assert view["waiting"] == ["two"] and "舊程式" in view["text"]
+
+
+def test_snapshot_line_says_how_old_and_which_version():
+    from datetime import datetime
+    snap = {"time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "job": "idle", "gpus": [], "retrain": {},
+            "panel": {"head": "abc1234", "since": "2026-12-07 15:40:00", "python": "3.9.2"}}
+    line = diag.snapshot_line(snap)
+    assert "秒前" in line and "abc1234" in line and "Python 3.9.2" in line
+    snap.pop("panel")
+    assert "舊程式" in diag.snapshot_line(snap)

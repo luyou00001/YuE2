@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import platform
 from datetime import datetime
 from pathlib import Path
 from . import logs, machines, procs, progress, system
-from .config import COPY_COMMAND, COPY_ERROR, CURRENT, REMOTE_COMMAND, RETRAIN_COMMAND, panel_path
+from .config import COPY_COMMAND, COPY_ERROR, CURRENT, REMOTE_COMMAND, RETRAIN_COMMAND, STATE, panel_path
 
 
 def local_snapshot():
@@ -21,6 +22,7 @@ def local_snapshot():
         "gpus": system.gpu_rows(),
         "retrain": progress.retrain_progress(),
         "logs": logs.log_entries(),
+        "panel": {"head": STATE["head"][:7], "since": STATE["since"], "python": platform.python_version()},
     }
 
 

@@ -295,6 +295,7 @@ class PanelServer(ThreadingHTTPServer):
 
 def main():
     STATE["head"] = system.git_text(["rev-parse", "HEAD"])
+    STATE["since"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     STATE["server"] = PanelServer((HOST, PORT), Handler)
     threading.Thread(target=procs.watch_git, daemon=True).start()
     threading.Thread(target=jobs.publish_machine_loop, daemon=True).start()
