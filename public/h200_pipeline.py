@@ -538,14 +538,17 @@ BASE_RUN = {"epochs": 8, "lr_lora": 3e-4, "lr_codec": 1.6667e-4, "rank": 8, "alp
 
 def default_plan():
     runs = [
-        ("v9code_l1", 0, {}, "all songs, 8 epochs, W2 settings (long-run control)"),
-        ("v9code_l2", 1, {"rank": 32, "alpha": 64}, "L1 with LoRA rank 32 alpha 64 (model capacity)"),
-        ("v9code_l3", 2, {"accum": 16, "eval_every": 50}, "L1 with 16 songs per step (batch size; eval every 800 songs like L1)"),
-        ("v9code_l4", 3, {"lr_lora": 6e-4}, "L1 with LoRA lr 6e-4, twice the peak (learning rate; codec-row lr unchanged)"),
+        ("v9code_l1", 0, {}, "all songs, 8 epochs, W2 settings (long-run control)", "L1 全部數據 8 輪（對照）"),
+        ("v9code_l2", 1, {"rank": 32, "alpha": 64}, "L1 with LoRA rank 32 alpha 64 (model capacity)", "L2 rank 32 / alpha 64"),
+        ("v9code_l3", 2, {"accum": 16, "eval_every": 50}, "L1 with 16 songs per step (batch size; eval every 800 songs like L1)", "L3 每步 16 首"),
+        ("v9code_l4", 3, {"lr_lora": 6e-4}, "L1 with LoRA lr 6e-4, twice the peak (learning rate; codec-row lr unchanged)", "L4 LoRA lr 6e-4"),
     ]
+    # "label" is the short Chinese name the panel shows; "reference_text" is the line under the comparison table.
     return {"holdout_file": str(HOLDOUT), "baseline_reference": BASELINE,
             "reference_run": "W2 (llm-v9code-w2): 1865 train songs, 4 epochs (cosine fully decayed), LoRA lr 3e-4, holdout 3.0583",
-            "runs": [{"name": name, "gpu": gpu, **{**BASE_RUN, **change}, "note": note} for name, gpu, change, note in runs]}
+            "reference_text": "起點（未訓練）3.8509　對照 W2（1865 首、4 輪學習率降到底）3.0583",
+            "runs": [{"name": name, "gpu": gpu, **{**BASE_RUN, **change}, "note": note, "label": label}
+                     for name, gpu, change, note, label in runs]}
 
 
 def load_plan():

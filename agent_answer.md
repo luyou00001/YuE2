@@ -1,3 +1,9 @@
+### [2026-12-07 14:52] 面板重構 A、B、E、F：拆套件、靜態頁、結構化進度、刪舊加測試
+
+- **修改的文件**：public/v100_panel.py、public/panelapp/*（含 static/）、public/h200_llm_train.py、public/h200_pipeline.py、docs/training-flow.md、docs/inference-flow.md、.cursor/skills/yue2-v100-panel/SKILL.md、tests/panel/*；刪除 public/panel_state.json、panel_flow.json、panel_questions.json
+- **核心邏輯**：5411 行單檔拆成 16 個模組加靜態 html/css/js；status 不再帶回覆歷史、樹和日誌只在變化時傳，ps/git 做短快取；訓練腳本把指標寫進 progress json，面板讀 pipeline_plan.json 驅動運行清單。status 384 KB／1 秒降到 37 KB／0.03 秒，首頁 760 KB 降到 34 KB。
+- **AI 備註**：26 個 pytest 加瀏覽器檢查通過；V100 的扇出、OBS、ps 判斷進程沒法在這裡驗，請按清單看。清理測試面板時誤殺真面板約一分鐘，已重啟，訓練未受影響。C、D 未做。
+
 ### [2026-12-07 14:30] 分析 V100 和 H200 面板代碼，提出優化方案（未改代碼）
 
 - **修改的文件**：無

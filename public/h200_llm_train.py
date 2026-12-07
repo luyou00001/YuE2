@@ -127,6 +127,20 @@ def patch_progress(**fields):
         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
+METRICS = {"epoch_holdout": {}}
+RECENT_LOSS = []
+
+
+def report_metrics(**fields):
+    """Numbers for the panel, written into the progress file under "metrics". Never stops training."""
+    try:
+        METRICS.update(fields)
+        METRICS["updated"] = round(time.time(), 1)
+        patch_progress(metrics=METRICS)
+    except Exception as exc:
+        step(f"metrics_skip {type(exc).__name__}")
+
+
 def excluded_ids():
     if not EXCLUDE or not Path(EXCLUDE).is_file():
         return set()
@@ -435,6 +449,8 @@ def train():
          + f" load_eval_s={time.perf_counter() - started:.1f}")
     write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
              {"holdout_baseline": baseline["all"]})
+    report_metrics(step=0, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA, skipped=0, step_s=0.0,
+                   elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False)
     step(f"peak_gb_before_training={torch.cuda.max_memory_allocated() / 2**30:.1f} "
          f"static_gb={torch.cuda.memory_allocated() / 2**30:.1f}")
     if EVAL_ONLY:
@@ -477,7 +493,12 @@ def train():
             step_no += 1
             loss = running / labelled
             elapsed = time.perf_counter() - train_started
+            RECENT_LOSS.append(loss)
+            del RECENT_LOSS[:-10]
             if step_no == 1 or step_no % 5 == 0:
+                report_metrics(step=step_no, total=total_steps, epoch=epoch + 1, loss=sum(RECENT_LOSS) / len(RECENT_LOSS),
+                               lr=optimizer.param_groups[0]["lr"], skipped=skipped, step_s=elapsed / step_no,
+                               elapsed=elapsed)
                 tokens_s = step_no * labelled / max(elapsed, 1e-9)
                 step(f"step={step_no}/{total_steps} loss={loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
                      f"gnorm={grad_norm:.2f} skipped={skipped} step_s={elapsed / step_no:.2f} "
@@ -513,11 +534,14 @@ def train():
                     if bad_evals >= PATIENCE:
                         step(f"early_stop step={step_no} best={hold_best:.4f}@{best_step}")
                         stop = True
+                report_metrics(latest=held["all"], best=hold_best if best_step else None)
             if SAVE_EPOCHS and epoch_end:
                 try:
                     save_atomic(CKPT / f"adapter_epoch{epoch + 1:02d}.pt", snapshot(named, codec_embed, codec_head, tied, {
                         "step": step_no, "epoch": epoch + 1, "holdout": held_last, "holdout_baseline": baseline}))
                     step(f"saved_epoch epoch={epoch + 1} step={step_no} holdout={held_last['all']:.4f}")
+                    METRICS["epoch_holdout"][str(epoch + 1)] = held_last["all"]
+                    report_metrics()
                 except Exception as exc:  # a full disk must not end a long run
                     step(f"epoch_save_failed epoch={epoch + 1} {type(exc).__name__}: {exc}")
             if stop or last:
@@ -542,6 +566,7 @@ def train():
             f"訓練 {seconds / 60:.1f} 分，每步 {seconds / max(1, step_no):.2f} 秒。權重在 {CKPT}。")
     write_tb(step_no, {"holdout/loss": final["all"]}, {"holdout": final["all"], "holdout_best": hold_best,
                                                       "best_step": best_step})
+    report_metrics(done=True, step=step_no, total=total_steps, latest=final["all"], best=hold_best, elapsed=seconds)
     patch_progress(stage="完成", train_note=note, train_seconds=round(seconds, 1), latency=f"訓練共 {seconds / 60:.1f} 分。",
                    baseline=baseline["all"], final=final["all"])
     step(f"final holdout={final['all']:.4f} best={hold_best:.4f}@{best_step} train_s={seconds:.1f} saved={CKPT} "

@@ -1,0 +1,316 @@
+"""The HTTP server: page, /api/* routes and the main loop."""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import os
+import sys
+import threading
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, urlparse
+from . import content, diag, h200, jobs, logs, procs, status, system, views
+from .config import HOST, LOG_DIR, PORT, QUIET, QUIET_LOCK, ROOT, STATE, STATIC_DIR, panel_path, standalone
+
+
+def panel_password():
+    if not standalone():
+        return ""
+    try:
+        return panel_path("access.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+COPY_ALL_BUTTON = (
+    '<button class="ghost" type="button" data-copy-all="1">全部複製 yue2_files</button>'
+    '<span class="copy-all-note" id="copy-all-note"></span>'
+)
+PROGRESS_BLOCK = (
+    '<details class="block" open data-fold="progress"><summary>進度</summary>'
+    '<p id="run-live" class="run-live"></p>'
+    '<div id="sheetsage-bar" hidden></div><div id="semantic-bar" hidden></div><div id="retrain-bar" hidden></div>'
+    "</details>"
+)
+STATIC_FILES = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8"}
+
+
+def static_stamp():
+    """Changes when the html, css or js change: used as ?v= so browsers cache them until then."""
+    parts = []
+    for name in ("panel.html", *STATIC_FILES):
+        try:
+            info = (STATIC_DIR / name).stat()
+            parts.append(f"{info.st_mtime_ns}{info.st_size}")
+        except OSError:
+            parts.append("0")
+    return hashlib.md5("|".join(parts).encode()).hexdigest()[:10]
+
+
+def page_html():
+    """The page: the static template filled with what is known at load time. Everything else arrives via /api/status."""
+    git = system.git_summary()
+    sync_head, sync_steps = content.sync_parts()
+    tree_html, tree_mark, tree_count = content.code_tree()
+    revision = f'{git["branch"]} @ {git["head"]}，未提交 {git["dirty"]} 個路徑'
+    standalone_page = standalone()
+    pieces = {
+        "__ASSET__": static_stamp(),
+        "__BRAND__": "YuE2 H200" if standalone_page else "YuE2 V100",
+        "__REVISION__": html.escape(revision),
+        "__HEADFULL__": html.escape(git["head_full"]),
+        "__REPLY__": content.reply_html(-1),
+        "__REPLYSTAMP__": html.escape(content.reply_stamp()),
+        "__SYNCHEAD__": html.escape(sync_head),
+        "__SYNCSTEPS__": sync_steps,
+        "__FILETREE__": tree_html,
+        "__FILEMARK__": html.escape(tree_mark),
+        "__FILECOUNT__": html.escape(tree_count),
+        "__COPYLOG__": "" if views.copy_log_visible() else "hidden",
+        "__TASKS__": views.pipeline_view(),
+        "__DIAG__": diag.diag_block(),
+        "__PROGRESS__": "" if standalone_page else PROGRESS_BLOCK,
+        "__H200__": h200.render_h200_monitor() if standalone_page else h200.render_h200_card(),
+        "__COPYALL__": "" if standalone_page else COPY_ALL_BUTTON,
+    }
+    page = (STATIC_DIR / "panel.html").read_text(encoding="utf-8")
+    for key, value in pieces.items():
+        page = page.replace(key, value)
+    return page
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_json(self, code, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_log_download(self, name):
+        target = logs.resolve_log_path(name)
+        if target is None:
+            self.send_json(404, {"error": "log not found"})
+            return
+        filename = name.split(":")[-1] or "log.txt"
+        filename = "".join(ch for ch in filename if ch.isalnum() or ch in "._-") or "log.txt"
+        size = target.stat().st_size
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            with target.open("rb") as handle:
+                while True:
+                    chunk = handle.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
+    def send_static(self, name):
+        kind = STATIC_FILES.get(name)
+        target = STATIC_DIR / name
+        if kind is None or not target.is_file():
+            self.send_json(404, {"error": "not found"})
+            return
+        body = target.read_bytes()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
+    def allowed(self):
+        password = panel_password()
+        if not password:
+            if standalone():
+                self.send_json(503, {"error": "missing access.txt"})
+                return False
+            return True
+        import base64
+        header = self.headers.get("Authorization", "")
+        if header.startswith("Basic "):
+            try:
+                decoded = base64.b64decode(header.split(" ", 1)[1].strip()).decode("utf-8")
+            except Exception:
+                decoded = ""
+            _user, _, secret = decoded.partition(":")
+            if secret == password:
+                return True
+        body = "需要登入".encode("utf-8")
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="YuE2 H200"')
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            return False
+        return False
+
+    def do_GET(self):
+        if not self.allowed():
+            return
+        path = unquote(urlparse(self.path).path)
+        if path in ("/website_pic.png", "/favicon.ico"):
+            icon = ROOT / "public" / "website_pic.png"
+            if not icon.is_file():
+                self.send_json(404, {"error": "icon not found"})
+                return
+            body = icon.read_bytes()
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            return
+        if path in ("/", "/index.html"):
+            body = page_html().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path == "/api/status":
+            query = parse_qs(urlparse(self.path).query)
+            known = {"tree": (query.get("tree") or [""])[0], "wl": (query.get("wl") or [""])[0]}
+            self.send_json(200, status.status_payload(known))
+            return
+        if path == "/api/replies":
+            self.send_json(200, {"times": content.reply_times(), "stamp": content.reply_stamp(), "latest_html": content.reply_html(-1)})
+            return
+        if path.startswith("/api/reply/"):
+            tail = path[len("/api/reply/"):]
+            if not tail.isdigit():
+                self.send_json(404, {"error": "bad index"})
+                return
+            self.send_json(200, {"html": content.reply_html(int(tail))})
+            return
+        if path.startswith("/static/"):
+            self.send_static(path[len("/static/"):])
+            return
+        if path == "/api/diag":
+            self.send_json(200, diag.diag_view())
+            return
+        if path.startswith("/api/log-full/"):
+            payload = logs.full_log_payload(unquote(path[len("/api/log-full/"):]))
+            if payload is None:
+                self.send_json(404, {"error": "log not found"})
+                return
+            self.send_json(200, payload)
+            return
+        if path.startswith("/api/log-file/"):
+            self.send_log_download(unquote(path[len("/api/log-file/"):]))
+            return
+        if path.startswith("/api/log/"):
+            view = logs.read_log_view(path[len("/api/log/"):])
+            if view is None:
+                self.send_json(404, {"error": "log not found"})
+                return
+            self.send_json(200, view)
+            return
+        self.send_json(404, {"error": "not found"})
+
+    def do_POST(self):
+        if not self.allowed():
+            return
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        machine = (parse_qs(parsed.query).get("machine") or [""])[0]
+        if machine and not logs.safe_log_part(machine):
+            self.send_json(400, {"error": "bad machine"})
+            return
+        if path == "/api/diag":
+            code, payload = diag.start_diag("full" in parse_qs(parsed.query))
+            self.send_json(code, payload)
+            return
+        prefix = "/api/run/"
+        if path.startswith(prefix):
+            code, payload = jobs.start_job(path[len(prefix):], machine)
+            self.send_json(code, payload)
+            return
+        if path == "/api/copy-all":
+            code, payload = jobs.fan_copy_all()
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/copy_yue2_files":
+            code, payload = jobs.route_copy("stop", machine)
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop":
+            code, payload = procs.stop_job()
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/retrain_50k":
+            code, payload = jobs.route_retrain("stop", machine)
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/sheetsage_12w":
+            code, payload = jobs.route_sheetsage("stop", machine)
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/semantic_12w":
+            code, payload = jobs.route_semantic("stop", machine)
+            self.send_json(code, payload)
+            return
+        rerun = "/api/rerun/"
+        if path.startswith(rerun):
+            code, payload = jobs.rerun_job(path[len(rerun):], machine)
+            self.send_json(code, payload)
+            return
+        self.send_json(404, {"error": "not found"})
+
+    def log_message(self, fmt, *args):
+        message = f"{self.address_string()} {fmt % args}"
+        stamp = datetime.now().strftime("%H:%M:%S")
+        line = f"[panel] {stamp} {message}"
+        with QUIET_LOCK:
+            previous = QUIET["line"]
+            same = QUIET["key"] == message
+            QUIET["key"] = message
+            QUIET["line"] = line
+            if previous is None:
+                print(line, end="", flush=True)
+            elif same:
+                pad = max(0, len(previous) - len(line))
+                print("\r" + line + (" " * pad), end="", flush=True)
+            else:
+                print("\n" + line, end="", flush=True)
+
+
+class PanelServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
+def main():
+    STATE["head"] = system.git_text(["rev-parse", "HEAD"])
+    STATE["server"] = PanelServer((HOST, PORT), Handler)
+    threading.Thread(target=procs.watch_git, daemon=True).start()
+    threading.Thread(target=jobs.publish_machine_loop, daemon=True).start()
+    threading.Thread(target=diag.diag_service_loop, daemon=True).start()
+    print(f"panel http://{HOST}:{PORT}", flush=True)
+    print(f"logs {LOG_DIR}", flush=True)
+    try:
+        STATE["server"].serve_forever()
+    except KeyboardInterrupt:
+        return
+    STATE["server"].server_close()
+    if STATE["restart"]:
+        os.execv(sys.executable, [sys.executable, *sys.argv])

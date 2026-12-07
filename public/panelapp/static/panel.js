@@ -1,0 +1,810 @@
+const note = document.getElementById("note");
+function esc(value) {
+  return String(value).replace(/[&<>"]/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
+}
+function list(id, items) {
+  document.getElementById(id).innerHTML = (items || []).map(item => `<li>${esc(item)}</li>`).join("");
+}
+let wasBusy = false;
+const diagBox = document.getElementById("diag-text");
+const diagNote = document.getElementById("diag-note");
+let diagTimer = 0;
+function diagBusy(on) {
+  document.querySelectorAll("[data-diag]").forEach(button => { button.disabled = on; });
+}
+async function pollDiag(request, begun) {
+  clearTimeout(diagTimer);
+  let view = null;
+  try {
+    const response = await fetch("/api/diag");
+    view = await response.json();
+  } catch (error) {
+    diagNote.textContent = "讀取診斷結果失敗：" + error;
+  }
+  if (view && view.stamp === request) {
+    diagBox.value = view.text || "";
+    const waited = Math.round((Date.now() - begun) / 1000);
+    if (view.done || waited > 150) {
+      diagBusy(false);
+      diagNote.textContent = (view.done ? "已收齊 " : "等了 " + waited + " 秒，只收到 ") + view.ready.length + " 台"
+        + (view.waiting.length ? "；沒回報：" + view.waiting.join("、") : "") + "。按「複製全部」貼回來。";
+      return;
+    }
+    diagNote.textContent = "已收到 " + view.ready.length + " 台，等待：" + view.waiting.join("、") + "（" + waited + " 秒）";
+  }
+  diagTimer = setTimeout(() => pollDiag(request, begun), 3000);
+}
+async function runDiag(full) {
+  diagBusy(true);
+  diagBox.value = "";
+  diagNote.textContent = "正在向各台要資料…";
+  try {
+    const response = await fetch("/api/diag" + (full ? "?full=1" : ""), { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) {
+      diagNote.textContent = data.error || "送出失敗";
+      diagBusy(false);
+      return;
+    }
+    pollDiag(data.stamp, Date.now());
+  } catch (error) {
+    diagNote.textContent = "送出失敗：" + error;
+    diagBusy(false);
+  }
+}
+document.querySelectorAll("[data-diag]").forEach(button => {
+  button.onclick = () => runDiag(button.dataset.diag === "full");
+});
+const diagCopy = document.getElementById("diag-copy");
+if (diagCopy) diagCopy.onclick = async function () {
+  const text = diagBox.value;
+  if (!text) { diagNote.textContent = "還沒有內容"; return; }
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    diagBox.select();
+    document.execCommand("copy");
+  }
+  diagNote.textContent = "已複製 " + text.length + " 字，可以貼回來";
+};
+function paintMeter(id, info, label) {
+  const bar = document.getElementById(id);
+  if (!bar) return;
+  if (!info || !info.total) { bar.hidden = true; return; }
+  const pct = Math.max(0, Math.min(100, info.done * 100 / info.total));
+  const width = pct.toFixed(1);
+  const text = label + " " + info.done + " / " + info.total + "（" + width + "%）失敗 " + (info.failed || 0) + (info.eta ? "　" + info.eta : "");
+  bar.hidden = false;
+  if (bar.dataset.text === text) return;
+  bar.dataset.text = text;
+  bar.innerHTML = '<div class="bar"><span style="width:' + width + '%"></span></div><p class="meter">' + esc(text) + "</p>";
+}
+function pairButtons(job, machine, running) {
+  if (running) {
+    return `<button data-stop="${job}" data-machine="${machine}" type="button">殺死進程</button><button data-rerun="${job}" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
+  }
+  return `<button data-job="${job}" data-machine="${machine}" type="button">執行</button><button data-rerun="${job}" data-machine="${machine}" class="ghost" type="button">重跑</button>`;
+}
+function hostActions(item, data) {
+  const job = item.job || "idle";
+  const machine = esc(item.id);
+  const copyPending = data.copy_requests && data.copy_requests[item.id];
+  const semanticPending = data.semantic_requests && data.semantic_requests[item.id];
+  const sheetsagePending = data.sheetsage_requests && data.sheetsage_requests[item.id];
+  const retrainPending = data.retrain_requests && data.retrain_requests[item.id];
+  if (job === "sheetsage_12w" || sheetsagePending === "start" || sheetsagePending === "rerun") {
+    return pairButtons("sheetsage_12w", machine, true);
+  }
+  if (job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") {
+    return pairButtons("semantic_12w", machine, true);
+  }
+  if (job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun") {
+    return pairButtons("copy_yue2_files", machine, true);
+  }
+  if (job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") {
+    return pairButtons("retrain_50k", machine, true);
+  }
+  if ((item.role === "spare" || item.role === "semantic") && job !== "尚未回報") {
+    return pairButtons("retrain_50k", machine, false);
+  }
+  if (job === "尚未回報") {
+    return `<button class="ghost hold" type="button" disabled>尚未回報</button>`;
+  }
+  return `<button class="ghost hold" type="button" disabled>閒置中</button>`;
+}
+function jobPhrase(item, data) {
+  const copyPending = data && data.copy_requests && data.copy_requests[item.id];
+  const semanticPending = data && data.semantic_requests && data.semantic_requests[item.id];
+  const sheetsagePending = data && data.sheetsage_requests && data.sheetsage_requests[item.id];
+  const retrainPending = data && data.retrain_requests && data.retrain_requests[item.id];
+  if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
+  if (item.job === "sheetsage_12w" || sheetsagePending === "start" || sheetsagePending === "rerun") return "批量轉譜中";
+  if (item.job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") return "語義提取中";
+  if (item.job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") return "批量推理中";
+  if (item.job === "尚未回報") return "尚未回報";
+  if (!item.job || item.job === "idle") return "閒置中";
+  return item.job_label || item.job;
+}
+function activeLogName(item) {
+  if (!item.log) return "";
+  return item.local ? item.log : "remote:" + item.id + ":" + item.log;
+}
+function paintSheetsage(info) {
+  paintMeter("sheetsage-bar", info, "轉譜");
+}
+function paintSemantic(info) {
+  paintMeter("semantic-bar", info, "語義");
+}
+function paintRetrain(info) {
+  paintMeter("retrain-bar", info, "推理");
+}
+function h200Bar(text, pct) {
+  const width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1);
+  return "<p class='meter'>" + esc(text || "") + "</p><div class='bar'><span style='width:" + width + "%'></span></div>";
+}
+function longRunTable(runs) {
+  if (!runs.length) return "";
+  const cols = runs.length;
+  const fmt = v => (v === null || v === undefined) ? "-" : Number(v).toFixed(4);
+  const mark = values => {
+    const nums = values.filter(v => v !== null && v !== undefined);
+    const low = nums.length > 1 ? Math.min.apply(null, nums) : null;
+    return values.map(v => (v === null || v === undefined) ? "-" : (low !== null && v === low ? "<b>" + Number(v).toFixed(4) + "</b>" : Number(v).toFixed(4)));
+  };
+  const head = "<tr><th></th>" + runs.map(r => "<th>" + esc(r.label.split(" ")[0]) + "</th>").join("") + "</tr>";
+  const row = (name, cells) => "<tr><th>" + name + "</th>" + cells.map(c => "<td>" + c + "</td>").join("") + "</tr>";
+  const rows = [
+    row("進度", runs.map(r => r.pct.toFixed(1) + "%")),
+    row("第幾輪", runs.map(r => r.done ? "完成" : r.epoch + " / " + r.epochs)),
+    row("訓練損失", runs.map(r => r.loss === null ? "-" : r.loss.toFixed(3))),
+    row("跳步", runs.map(r => String(r.skipped))),
+    row("起點", runs.map(r => fmt(r.base))),
+  ];
+  const most = Math.max.apply(null, runs.map(r => r.epochs || 0));
+  for (let e = 1; e <= most; e++) {
+    const vals = runs.map(r => {
+      const v = r.epoch_holdout ? r.epoch_holdout[String(e)] : undefined;
+      return v === undefined ? null : v;
+    });
+    if (vals.every(v => v === null) && e > 1) { rows.push(row("第 " + e + " 輪", vals.map(() => "-"))); continue; }
+    rows.push(row("第 " + e + " 輪", mark(vals)));
+  }
+  rows.push(row("最新", mark(runs.map(r => r.latest))));
+  rows.push(row("最佳", mark(runs.map(r => r.best))));
+  return "<table class='cmp'>" + head + rows.join("") + "</table>";
+}
+function longSpan(seconds) {
+  const total = Math.max(0, Math.round(seconds));
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60);
+  return h ? h + " 小時 " + m + " 分" : m + " 分";
+}
+function longRunBars(runs) {
+  return runs.map(r => {
+    const state = r.done ? "完成" : "第 " + r.epoch + " / " + r.epochs + " 輪　" + r.step + " / " + r.total + " 步（" + r.pct.toFixed(1) + "%）　已跑 " + longSpan(r.elapsed) + "　剩餘約 " + longSpan(r.remain || 0) + "　每步 " + r.step_s.toFixed(1) + " 秒";
+    return h200Bar(r.label + "　" + state, r.pct);
+  }).join("");
+}
+function paintH200(info) {
+  const box = document.getElementById("h200-monitor");
+  if (!box || !info) return;
+  const mark = JSON.stringify(info);
+  if (box.dataset.mark === mark) return;
+  box.dataset.mark = mark;
+  box.innerHTML = "<p class='meter'>階段 " + esc(info.stage || "") + "　GPU " + esc(info.gpus || "") + "</p>"
+    + h200Bar(info.gen_text, info.gen_pct)
+    + (info.long_runs && info.long_runs.length
+        ? "<p class='meter'>" + esc(info.long_note || "") + "</p>" + longRunBars(info.long_runs)
+          + "<p class='meter'>各輪結束時的留出損失（越小越好，粗體是該列最好）</p>" + longRunTable(info.long_runs)
+          + "<p class='meter'>" + esc(info.long_ref || "") + "</p>"
+        : h200Bar(info.train_text, info.train_pct))
+    + "<p class='meter'>TensorBoard</p><p><code>" + esc(info.tb_dir || "") + "</code></p><p>" + esc(info.tb_note || "") + "</p>";
+}
+let lastStatus = null;
+function paintServers(data) {
+  const board = document.getElementById("servers");
+  if (!board) return;
+  const machines = (data && data.machines) || [];
+  const ids = machines.map(item => item.id).join("|");
+  if (board.dataset.ids !== ids) {
+    Object.keys(logState).forEach(key => {
+      logState[key].shown = "";
+      logState[key].at = 0;
+    });
+    board.dataset.ids = ids;
+    board.innerHTML = machines.map(item =>
+      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="host-actions"></span><div class="pager"><button class="ghost view-toggle" type="button" title="切換日誌和進度">看進度</button><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span><span class="meter prog-note"></span></div><div class="gpu-lines"></div><div class="prog-pane"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
+    ).join("");
+  }
+  machines.forEach(item => {
+    const host = board.querySelector('[data-host="' + item.id + '"]');
+    if (!host) return;
+    const title = host.querySelector(".host-title");
+    const titleText = ((((item.ssh || "").replace(/^ssh:\/\//, "")) + " " + (item.name || item.label || "")).trim() + " " + jobPhrase(item, data)).trim();
+    if (title && title.textContent !== titleText) title.textContent = titleText;
+    const actions = host.querySelector(".host-actions");
+    const buttons = hostActions(item, data);
+    if (actions && actions.dataset.mark !== buttons) {
+      actions.dataset.mark = buttons;
+      actions.innerHTML = buttons;
+    }
+    const lines = host.querySelector(".gpu-lines");
+    const gpuHtml = item.html || '<p class="meter">尚未回報</p>';
+    if (lines && lines.dataset.mark !== gpuHtml) {
+      lines.dataset.mark = gpuHtml;
+      lines.innerHTML = gpuHtml;
+    }
+    const prog = host.querySelector(".prog-pane");
+    const progHtml = item.prog_html || '<p class="meter">尚未回報</p>';
+    if (prog && prog.dataset.mark !== progHtml) {
+      prog.dataset.mark = progHtml;
+      prog.innerHTML = progHtml;
+    }
+    const progNote = host.querySelector(".prog-note");
+    if (progNote && progNote.textContent !== (item.prog_note || "")) progNote.textContent = item.prog_note || "";
+    const toggle = host.querySelector(".view-toggle");
+    if (toggle) toggle.hidden = !item.has_prog;
+    applyView(host, Boolean(item.has_prog));
+    host.dataset.logLocal = item.local ? "1" : "";
+  });
+  paintWorkerLogs(data);
+}
+function viewKey(id) { return "yue2.view." + id; }
+function applyView(host, allowed) {
+  let mode = "";
+  try { mode = window.localStorage.getItem(viewKey(host.dataset.host)) || ""; } catch (error) { mode = ""; }
+  const prog = allowed && mode === "progress";
+  host.classList.toggle("show-prog", prog);
+  const toggle = host.querySelector(".view-toggle");
+  if (toggle) toggle.textContent = prog ? "看日誌" : "看進度";
+}
+function setAllViews(mode) {
+  document.querySelectorAll("#servers .server-row").forEach(function (host) {
+    try { window.localStorage.setItem(viewKey(host.dataset.host), mode); } catch (error) {}
+    const toggle = host.querySelector(".view-toggle");
+    applyView(host, Boolean(toggle) && !toggle.hidden);
+  });
+}
+function toggleView(host) {
+  const next = host.classList.contains("show-prog") ? "log" : "progress";
+  try { window.localStorage.setItem(viewKey(host.dataset.host), next); } catch (error) {}
+  applyView(host, true);
+}
+function confirmRerun(button) {
+  if (button.dataset.rerun !== "retrain_50k") return true;
+  return window.confirm("重跑會刪掉這台 /cache 裡的生成結果。5 萬首要生成完才一次過上傳，現在 OBS 上沒有這些歌，刪了就沒有了。確定要重跑嗎？");
+}
+function paintWorkerLogs(data) {
+  const host = document.querySelector('.server-row[data-log-local="1"]');
+  if (!host) return;
+  if (!data || data.worker_logs === undefined) return;
+  const logs = data.worker_logs;
+  let box = host.querySelector(".worker-logs");
+  if (!logs.length) {
+    if (box) box.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "worker-logs";
+    host.appendChild(box);
+  }
+  const ids = logs.map(item => item.id).join("|");
+  if (box.dataset.ids !== ids) {
+    box.dataset.ids = ids;
+    box.innerHTML = logs.map(item =>
+      '<div class="worker-log" data-worker="' + esc(item.id) + '"><h3>' + esc(item.title) + '</h3><pre class="logtext"></pre></div>'
+    ).join("");
+  }
+  logs.forEach(item => {
+    const pre = box.querySelector('[data-worker="' + item.id + '"] pre');
+    if (!pre || pre.dataset.mark === item.text) return;
+    const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 28;
+    pre.dataset.mark = item.text;
+    pre.textContent = item.text;
+    if (nearBottom) pre.scrollTop = pre.scrollHeight;
+  });
+}
+let last = "";
+let treeMark = (document.getElementById("code-tree") || { dataset: {} }).dataset.mark || "";
+let workerMark = "";
+let seenHead = document.body.getAttribute("data-head") || "";
+let taskSig = "";
+let sawJob = false;
+const logState = {};
+function stateFor(kind) {
+  if (!kind) return null;
+  if (!logState[kind]) logState[kind] = { selected: "", shown: "", at: 0, rows: [] };
+  return logState[kind];
+}
+function localLogKind() {
+  const pane = document.querySelector('.server-row[data-log-local="1"]');
+  return pane ? pane.dataset.logPane : "";
+}
+function paneRoot(kind) {
+  if (!kind) return null;
+  return document.querySelector('.server-row[data-log-pane="' + kind + '"]');
+}
+function isTaskLog(row) {
+  const name = row && row.name ? row.name : "";
+  return name.indexOf("panel.log") < 0;
+}
+function pinLog(area, state) {
+  const pin = function () {
+    state.pinning = true;
+    area.scrollTop = area.scrollHeight;
+    state.pinning = false;
+  };
+  pin();
+  requestAnimationFrame(pin);
+}
+async function showPaneLog(kind, name, bytes) {
+  const root = paneRoot(kind);
+  const state = stateFor(kind);
+  if (!root || !state) return;
+  const fold = root.closest("details");
+  const area = root.querySelector(".logtext");
+  if (!area) return;
+  if (fold && !fold.open) return;
+  if (state.pinned !== name) {
+    state.pinned = name;
+    state.stick = true;
+  }
+  if (!area.dataset.stickBound) {
+    area.dataset.stickBound = "1";
+    area.addEventListener("scroll", function () {
+      const current = stateFor(kind);
+      if (!current || current.pinning) return;
+      current.stick = area.scrollHeight - area.scrollTop - area.clientHeight < 48;
+    });
+  }
+  if (!name) {
+    area.textContent = "還沒有日誌";
+    state.shown = "";
+    return;
+  }
+  const mark = name + ":" + bytes;
+  if (mark === state.shown) {
+    if (state.stick !== false) pinLog(area, state);
+    return;
+  }
+  if (Date.now() - state.at < 5000) return;
+  state.at = Date.now();
+  state.shown = mark;
+  const response = await fetch("/api/log/" + encodeURIComponent(name));
+  const payload = await response.json();
+  const clipped = clipLog(payload.text || "");
+  if (area.textContent !== clipped.text) area.textContent = clipped.text;
+  if (state.stick !== false) pinLog(area, state);
+  const limit = root.querySelector(".log-limit");
+  if (limit) {
+    const total = payload.bytes || 0;
+    limit.textContent = (payload.truncated || clipped.clipped)
+      ? "只顯示最後 " + Math.min(200, clipped.total) + " 行，全文 " + (total / (1024 * 1024)).toFixed(1) + " MB"
+      : "";
+  }
+}
+function clipLog(text) {
+  const lines = String(text || "").split("\n");
+  if (lines.length <= 200) return { text: lines.join("\n"), total: lines.length, clipped: false };
+  return { text: lines.slice(-200).join("\n"), total: lines.length, clipped: true };
+}
+function paintPane(kind, rows, forceName) {
+  const root = paneRoot(kind);
+  const state = stateFor(kind);
+  if (!root || !state) return;
+  state.rows = rows || [];
+  const pick = root.querySelector(".log-pick");
+  if (!pick) return;
+  const sig = state.rows.map(row => row.name).join("|");
+  if (pick.dataset.sig !== sig) {
+    pick.dataset.sig = sig;
+    pick.innerHTML = state.rows.map(row =>
+      `<option value="${esc(row.name)}">${esc(row.mtime)}</option>`
+    ).join("");
+  }
+  if (forceName && state.rows.some(row => row.name === forceName)) state.selected = forceName;
+  if (!state.selected || !state.rows.some(row => row.name === state.selected)) {
+    const task = state.rows.find(isTaskLog);
+    state.selected = task ? task.name : (state.rows[0] ? state.rows[0].name : "");
+  }
+  if (state.selected) pick.value = state.selected;
+  pick.onchange = function () {
+    state.selected = pick.value;
+    state.shown = "";
+    state.at = 0;
+    const row = state.rows.find(item => item.name === state.selected);
+    showPaneLog(kind, state.selected, row ? row.bytes : 0);
+  };
+  const chosen = state.rows.find(row => row.name === state.selected);
+  showPaneLog(kind, state.selected, chosen ? chosen.bytes : 0);
+}
+function stepPane(kind, direction) {
+  const state = stateFor(kind);
+  const root = paneRoot(kind);
+  if (!state || !root) return;
+  const index = state.rows.findIndex(row => row.name === state.selected);
+  const next = index + direction;
+  if (next < 0 || next >= state.rows.length) return;
+  state.selected = state.rows[next].name;
+  state.shown = "";
+  state.at = 0;
+  const pick = root.querySelector(".log-pick");
+  if (pick) pick.value = state.selected;
+  showPaneLog(kind, state.selected, state.rows[next].bytes);
+}
+function jumpLatest(kind) {
+  const state = stateFor(kind);
+  const root = paneRoot(kind);
+  if (!state || !root) return;
+  const task = state.rows.find(isTaskLog);
+  if (!task) return;
+  state.selected = task.name;
+  state.shown = "";
+  state.at = 0;
+  const pick = root.querySelector(".log-pick");
+  if (pick) pick.value = task.name;
+  showPaneLog(kind, task.name, task.bytes);
+}
+async function copyFullLog(name, note) {
+  if (!name) {
+    if (note) note.textContent = "沒有日誌";
+    return;
+  }
+  const response = await fetch("/api/log-full/" + encodeURIComponent(name));
+  const data = await response.json();
+  if (!response.ok) {
+    if (note) note.textContent = data.error || "無法複製";
+    return;
+  }
+  if (data.too_big) {
+    const text = document.getElementById("log-big-text");
+    const box = document.getElementById("log-notice");
+    const download = document.getElementById("log-download");
+    if (text) text.textContent = "這份日誌有 " + data.lines + " 行，超過 10000 行。可以下載檔案，也可以關閉不下載。";
+    if (download) download.dataset.name = name;
+    if (box) box.hidden = false;
+    return;
+  }
+  const full = data.text || "";
+  try {
+    await navigator.clipboard.writeText(full);
+  } catch (error) {
+    const area = document.createElement("textarea");
+    area.value = full;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  if (note) note.textContent = "已複製 " + data.lines + " 行";
+}
+const serverFold = document.querySelector('details[data-fold="gpu"]');
+if (serverFold) {
+  serverFold.addEventListener("click", function (event) {
+    const all = event.target.closest("button[data-all-view]");
+    if (all) { setAllViews(all.dataset.allView); return; }
+    const copyAll = event.target.closest("button[data-copy-all]");
+    if (copyAll) { copyAllMachines(copyAll); return; }
+    const row = event.target.closest(".server-row");
+    if (row && event.target.closest(".pager, .log-pane")) {
+      const kind = row.dataset.logPane;
+      if (event.target.closest(".view-toggle")) toggleView(row);
+      else if (event.target.closest(".log-prev")) stepPane(kind, -1);
+      else if (event.target.closest(".log-next")) stepPane(kind, 1);
+      else if (event.target.closest(".log-latest")) jumpLatest(kind);
+      else if (event.target.closest(".log-copy")) {
+        const state = stateFor(kind);
+        copyFullLog(state ? state.selected : "", row.querySelector(".log-note"));
+      }
+      return;
+    }
+    const stop = event.target.closest("button[data-stop]");
+    const rerun = event.target.closest("button[data-rerun]");
+    const button = event.target.closest("button[data-job]");
+    if (stop && !stop.disabled) {
+      const which = stop.dataset.stop;
+      const url = (!which || which === "1" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
+      controlJob(url, "正在停止");
+      return;
+    }
+    if (rerun && !rerun.disabled) { if (confirmRerun(rerun)) controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
+    if (button && !button.disabled) runJob(button.dataset.job, button.dataset.machine);
+  });
+  serverFold.addEventListener("toggle", function () {
+    if (!serverFold.open) return;
+    Object.keys(logState).forEach(kind => {
+      const state = logState[kind];
+      state.shown = "";
+      state.at = 0;
+      const row = state.rows.find(item => item.name === state.selected);
+      showPaneLog(kind, state.selected, row ? row.bytes : 0);
+    });
+  });
+}
+const logDownload = document.getElementById("log-download");
+if (logDownload) logDownload.onclick = function () {
+  const name = logDownload.dataset.name || "";
+  if (!name) return;
+  const link = document.createElement("a");
+  link.href = "/api/log-file/" + encodeURIComponent(name);
+  link.download = name.split(":").pop() || "log.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+const logClose = document.getElementById("log-close");
+if (logClose) logClose.onclick = function () {
+  const box = document.getElementById("log-notice");
+  if (box) box.hidden = true;
+};
+const copyTaskLog = document.getElementById("copy-task-log");
+if (copyTaskLog) copyTaskLog.onclick = function () {
+  const kind = localLogKind();
+  const pane = paneRoot(kind);
+  const state = stateFor(kind);
+  copyFullLog(state ? state.selected : "", pane ? pane.querySelector(".log-note") : null);
+};
+let replyTimes = [];
+let replyIndex = -1;
+let replyStamp = (document.getElementById("reply") || { dataset: {} }).dataset.stamp || "";
+const replyCache = {};
+function replyCurrent() {
+  return replyIndex < 0 ? replyTimes.length - 1 : replyIndex;
+}
+async function showReply() {
+  const box = document.getElementById("reply");
+  const pick = document.getElementById("reply-pick");
+  const index = replyCurrent();
+  if (!box || index < 0) return;
+  if (pick) pick.value = String(index);
+  if (replyCache[index] === undefined) {
+    try {
+      const response = await fetch("/api/reply/" + index);
+      replyCache[index] = (await response.json()).html || "";
+    } catch (error) {
+      return;
+    }
+    if (replyCurrent() !== index) return;
+  }
+  box.innerHTML = replyCache[index];
+}
+function fillReplyPick() {
+  const pick = document.getElementById("reply-pick");
+  if (!pick) return;
+  pick.innerHTML = replyTimes.map((time, index) =>
+    `<option value="${index}">${esc(time || ("第 " + (index + 1) + " 則"))}</option>`
+  ).join("");
+  pick.onchange = function () { goReply(Number(pick.value)); };
+}
+function goReply(index) {
+  if (index < 0 || index >= replyTimes.length) return;
+  replyIndex = index === replyTimes.length - 1 ? -1 : index;
+  showReply();
+}
+async function loadReplies() {
+  let data;
+  try {
+    data = await (await fetch("/api/replies")).json();
+  } catch (error) {
+    return;
+  }
+  replyTimes = data.times || [];
+  replyStamp = data.stamp || replyStamp;
+  Object.keys(replyCache).forEach(key => { delete replyCache[key]; });
+  replyCache[replyTimes.length - 1] = data.latest_html || "";
+  fillReplyPick();
+  showReply();
+}
+const replyPrev = document.getElementById("reply-prev");
+const replyNext = document.getElementById("reply-next");
+if (replyPrev) replyPrev.onclick = function () { goReply(replyCurrent() - 1); };
+if (replyNext) replyNext.onclick = function () { goReply(replyCurrent() + 1); };
+const replyLatest = document.getElementById("reply-latest");
+if (replyLatest) replyLatest.onclick = function () { goReply(replyTimes.length - 1); };
+function paintReplies(stamp) {
+  if (stamp && stamp !== replyStamp) loadReplies();
+}
+loadReplies();
+document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
+  const stop = event.target.closest("button[data-stop]");
+  const rerun = event.target.closest("button[data-rerun]");
+  const button = event.target.closest("button[data-job]");
+  if (stop && !stop.disabled) {
+    const which = stop.dataset.stop;
+    const url = (!which || which === "1" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
+    controlJob(url, "正在停止");
+    return;
+  }
+  if (rerun && !rerun.disabled) { if (confirmRerun(rerun)) controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
+  if (button && !button.disabled) runJob(button.dataset.job, button.dataset.machine);
+});
+let gitPhase = "";
+function paintGitNotice(data) {
+  const box = document.getElementById("git-notice");
+  if (!box) return;
+  const headMoved = Boolean(data.head_full && seenHead && data.head_full !== seenHead);
+  if (data.head_full) seenHead = data.head_full;
+  const syncing = data.sync_state === "syncing";
+  if (syncing) gitPhase = "wait";
+  else if (gitPhase === "wait" || headMoved) gitPhase = "ready";
+  if (gitPhase !== "wait" && gitPhase !== "ready") return;
+  box.hidden = false;
+  const title = document.getElementById("git-title");
+  const text = document.getElementById("git-text");
+  const button = document.getElementById("reload-page");
+  if (gitPhase === "wait") {
+    if (title) title.textContent = "正在更新代碼";
+    if (text) text.textContent = "正在更新代碼，請等待更新完成。";
+    if (button) button.hidden = true;
+  } else {
+    if (title) title.textContent = "代碼已更新";
+    if (text) text.textContent = "更新已經完成。重整後才會看到新介面。";
+    if (button) button.hidden = false;
+  }
+}
+async function refresh() {
+  let response;
+  try {
+    response = await fetch("/api/status?tree=" + encodeURIComponent(treeMark) + "&wl=" + encodeURIComponent(workerMark));
+  } catch (error) {
+    document.getElementById("revision").textContent = "連不上控制台，請確認這個程序還在跑";
+    return;
+  }
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    document.getElementById("revision").textContent = "狀態不是有效資料，HTTP " + response.status;
+    return;
+  }
+  if (data.error) {
+    document.getElementById("revision").textContent = data.error;
+    return;
+  }
+  paintGitNotice(data);
+  const key = JSON.stringify(data);
+  if (key === last) return;
+  last = key;
+  applyStatus(data);
+}
+function applyStatus(data) {
+  try {
+  document.getElementById("revision").textContent = `${data.branch} @ ${data.head}，未提交 ${data.dirty_count} 個路徑`;
+  paintReplies(data.reply_stamp);
+  pinSide();
+  const busy = Boolean(data.running);
+  if (data.running) sawJob = true;
+  else if (sawJob) {
+    sawJob = false;
+    const doneBox = document.getElementById("done-notice");
+    const doneTitle = document.getElementById("done-title");
+    const doneText = document.getElementById("done-text");
+    const ok = data.finished_exit === 0;
+    if (doneTitle) doneTitle.textContent = ok ? ((data.finished_title || "任務") + "已完成") : "任務已結束";
+    if (doneText) doneText.textContent = ok ? "日誌已留在右側。已完成的任務保持收起。" : ("exit=" + data.finished_exit);
+  if (data.finished_log) {
+    const kind = localLogKind();
+    const state = stateFor(kind);
+    if (state) state.selected = data.finished_log;
+  }
+    if (doneBox) doneBox.hidden = false;
+  }
+  if (note) note.textContent = data.copy_note || data.sheetsage_note || data.semantic_note || "";
+  const live = document.getElementById("run-live");
+  if (live) live.textContent = data.run_detail || "";
+  paintSheetsage(data.sheetsage);
+  paintSemantic(data.semantic);
+  paintRetrain(data.retrain);
+  paintH200(data.h200_run);
+  lastStatus = data;
+  paintServers(data);
+  if (data.worker_mark) workerMark = data.worker_mark;
+  const board = document.getElementById("task-board");
+  if (board && data.task_html && data.task_html !== taskSig) {
+    taskSig = data.task_html;
+    board.innerHTML = data.task_html;
+  }
+  document.querySelectorAll("button[data-job]").forEach(button => {
+    const id = button.dataset.job;
+    button.disabled = false;
+  });
+  if (busy && !wasBusy) {
+    document.querySelectorAll("details.task-card.task-done[open]").forEach(node => node.removeAttribute("open"));
+  }
+  wasBusy = busy;
+  const syncHead = document.getElementById("sync-head");
+  if (syncHead && data.sync_head) syncHead.textContent = data.sync_head;
+  const syncSteps = document.getElementById("sync-steps");
+  if (syncSteps && data.sync_steps) syncSteps.innerHTML = data.sync_steps;
+  const copyTaskLogButton = document.getElementById("copy-task-log");
+  if (copyTaskLogButton) copyTaskLogButton.hidden = !data.show_copy_log;
+  const tree = document.getElementById("code-tree");
+  if (tree && data.tree_html) {
+    tree.innerHTML = data.tree_html;
+    tree.dataset.mark = data.tree_mark || "";
+    treeMark = data.tree_mark || "";
+  }
+  const treeCount = document.getElementById("tree-count");
+  if (treeCount && data.tree_count) treeCount.innerHTML = data.tree_count;
+  (data.machines || []).forEach(item => {
+    const state = stateFor(item.id);
+    const active = activeLogName(item);
+    let force = "";
+    if (item.local && !data.running && data.finished_log && state && !state.selected) state.selected = data.finished_log;
+    if (active && state && item.job && item.job !== "idle" && item.job !== "尚未回報" && (item.logs || []).some(row => row.name === active)) {
+      if (state.follow !== active) {
+        state.follow = active;
+        state.selected = "";
+        state.shown = "";
+        state.at = 0;
+        state.stick = true;
+      }
+      force = active;
+    }
+    paintPane(item.id, item.logs || [], force);
+  });
+  } catch (error) {
+    document.getElementById("revision").textContent = "頁面填資料失敗：" + error;
+  }
+}
+function machineQuery(button) {
+  const machine = button && button.dataset.machine;
+  return machine ? "?machine=" + encodeURIComponent(machine) : "";
+}
+async function controlJob(url, label) {
+  const live = document.getElementById("run-live");
+  if (live) live.textContent = label;
+  const response = await fetch(url, { method: "POST" });
+  const data = await response.json();
+  if (live) live.textContent = response.ok ? label : (data.error || "無法執行");
+  refresh();
+}
+async function runJob(id, machine) {
+  const live = document.getElementById("run-live");
+  if (live) live.textContent = "啟動中";
+  const url = "/api/run/" + encodeURIComponent(id) + (machine ? "?machine=" + encodeURIComponent(machine) : "");
+  const response = await fetch(url, { method: "POST" });
+  const data = await response.json();
+  if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
+  if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
+  refresh();
+}
+async function copyAllMachines(button) {
+  const note = document.getElementById("copy-all-note");
+  if (!window.confirm("在清單裡所有機器的 /home/ma-user/work/YuE2/ 底下運行 python copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。確定嗎？")) return;
+  button.disabled = true;
+  if (note) note.textContent = "正在送出…";
+  try {
+    const response = await fetch("/api/copy-all", { method: "POST" });
+    const data = await response.json();
+    if (note) note.textContent = response.ok ? (data.note || "已送出") : (data.error || "無法送出");
+  } catch (error) {
+    if (note) note.textContent = "送不出去：" + error;
+  }
+  button.disabled = false;
+  refresh();
+}
+function pinSide() {
+  const bar = document.querySelector(".topbar");
+  if (!bar) return;
+  const gap = Math.ceil(bar.offsetHeight + parseFloat(getComputedStyle(bar).marginBottom));
+  document.documentElement.style.setProperty("--side-top", gap + "px");
+}
+const reloadPage = document.getElementById("reload-page");
+if (reloadPage) reloadPage.onclick = function () { location.reload(); };
+const copyDone = document.getElementById("copy-done");
+if (copyDone) copyDone.onclick = async function () {
+  const kind = localLogKind();
+  const pane = paneRoot(kind);
+  const state = stateFor(kind);
+  await copyFullLog(state ? state.selected : "", pane ? pane.querySelector(".log-note") : null);
+};
+const closeDone = document.getElementById("close-done");
+if (closeDone) closeDone.onclick = function () {
+  const box = document.getElementById("done-notice");
+  if (box) box.hidden = true;
+};
+pinSide();
+window.addEventListener("resize", pinSide);
+refresh();
+setInterval(refresh, 2000);

@@ -1,0 +1,77 @@
+"""Open the page in a real browser with fake machines and check it works.
+
+Run with a Python that has playwright (this repo's H200 box: /public/sun/pw/venv, see the panel skill):
+    python tests/panel/browser_check.py [--shot out.png]
+Also run by pytest (tests/panel/test_browser.py) when playwright is importable.
+"""
+import os
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+os.environ.setdefault("YUE2_DATA", tempfile.mkdtemp(prefix="yue2_panel_browser_"))
+os.environ.pop("YUE2_STANDALONE", None)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "public"))
+
+from panelapp import fleet, machines, server  # noqa: E402
+
+
+def gpus(count=8):
+    return [{"index": str(i), "name": "Tesla V100-SXM2-32GB", "memory_used": "30211", "memory_total": "32510", "util": "97"}
+            for i in range(count)]
+
+
+def snapshot(node, label, job, done=0):
+    return {"id": node, "label": label, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "job": job, "log": "x.log", "gpus": gpus(),
+            "semantic": {}, "sheetsage": {}, "logs": [],
+            "retrain": {"done": done, "total": 10000, "failed": 0, "eta": "", "oldest": 0, "newest": 0, "uploaded": 0,
+                        "gpus": [{"gpu": i, "done": done // 8, "failed": 0, "total": 1250} for i in range(8)]}}
+
+
+def install_fakes():
+    fake = [snapshot("node-34178", "hk-sun-dev-01", "retrain_50k", 2454), snapshot("node-39404", "hk-jukebox-qwen-01", "idle"),
+            snapshot("node-38337", "hk-jukebox-qwen-02", "copy_yue2_files"), snapshot("node-33496", "hk-jukebox-qwen-03", "尚未回報"),
+            snapshot("node-31134", "hk-rl-develop-01", "retrain_50k", 100)]
+    machines.remote_snapshots = lambda: fake
+    machines.machine_id = lambda: "node-34456"
+    original = fleet.local_snapshot
+    fleet.local_snapshot = lambda: {**original(), "id": "node-34456", "label": "hk-train-02", "gpus": gpus(4), "job": "idle", "logs": []}
+
+
+def run(shot=None):
+    from playwright.sync_api import sync_playwright
+
+    install_fakes()
+    httpd = server.PanelServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/"
+    errors = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_context(viewport={"width": 1700, "height": 1100}).new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(url, wait_until="domcontentloaded")
+        page.wait_for_timeout(4500)
+        assert page.locator(".server-row").count() == 6, "expected six machines"
+        assert page.locator("details.task-card").count() == 4, "expected the four V100 task cards"
+        assert page.locator("#reply-pick option").count() >= 1
+        before = page.eval_on_selector("#reply-pick", "e => e.value")
+        page.click("#reply-prev")
+        page.wait_for_timeout(800)
+        assert page.eval_on_selector("#reply-pick", "e => e.value") != before or page.locator("#reply-pick option").count() == 1
+        page.click("[data-copy-all]", trial=True)
+        page.click(".server-tools [data-all-view=progress]")
+        assert page.locator(".server-row.show-prog").count() >= 1, "看進度 should switch rows to progress bars"
+        if shot:
+            page.screenshot(path=shot)
+        browser.close()
+    httpd.shutdown()
+    assert not errors, errors
+    print("browser check ok")
+
+
+if __name__ == "__main__":
+    run(sys.argv[sys.argv.index("--shot") + 1] if "--shot" in sys.argv else None)

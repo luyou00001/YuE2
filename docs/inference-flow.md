@@ -1,6 +1,6 @@
 # YuE2 推理流程
 
-網頁同時讀 `public/panel_flow.json` 裡的推理和訓練兩條流程。狀態用 `done`、`current`、`later`、`blocked`。
+面板不再顯示這兩條流程（`public/panel_flow.json` 已刪除）。這份文件只留紀錄。
 
 推理這 7 步都已完成。聽感結論：原曲和無譜生成很像。
 

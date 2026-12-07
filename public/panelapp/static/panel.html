@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__BRAND__</title>
+<link rel="icon" type="image/png" href="/website_pic.png">
+<link rel="stylesheet" href="/static/panel.css?v=__ASSET__">
+</head>
+<body data-head="__HEADFULL__">
+<main>
+  <div class="topbar">
+    <h1><img class="brand" src="/website_pic.png" alt="">__BRAND__ <span class="sub" id="revision">__REVISION__</span></h1>
+  </div>
+  <div class="layout">
+  <div class="col left">
+  <details class="block" open data-fold="sync">
+    <summary>Git 同步</summary>
+    <p class="meter" id="sync-head">__SYNCHEAD__</p>
+    <ol class="sync-steps" id="sync-steps">__SYNCSTEPS__</ol>
+    <p class="meter" id="tree-count">__FILECOUNT__</p>
+    <div class="tree-scroll" id="code-tree" data-mark="__FILEMARK__">__FILETREE__</div>
+  </details>
+  __PROGRESS__
+  __DIAG__
+  __H200__
+  </div>
+  <div class="col mid">
+  <details class="block" open data-fold="reply">
+    <summary>本輪Agent回答</summary>
+    <div class="pager">
+      <button id="reply-prev" class="ghost icon-btn" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <select id="reply-pick" class="timepick"></select>
+      <button id="reply-next" class="ghost icon-btn" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="reply-latest" class="ghost icon-btn" type="button" title="最新一則" aria-label="最新一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="reply md" id="reply" data-stamp="__REPLYSTAMP__">__REPLY__</div>
+  </details>
+  <details class="block" open data-fold="task">
+    <summary>任務</summary>
+    <div id="task-board">__TASKS__</div>
+    <button id="copy-task-log" type="button" __COPYLOG__>複製目前日誌</button>
+    <p id="note"></p>
+  </details>
+  </div>
+  <div class="col right">
+  <details class="block" open data-fold="gpu">
+    <summary>服務器</summary>
+    <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button>__COPYALL__</div>
+    <div class="server-board" id="servers"></div>
+  </details>
+  </div>
+  </div>
+</main>
+<div id="done-notice" hidden>
+  <div class="notice-card">
+    <h2 id="done-title">任務已完成</h2>
+    <p id="done-text"></p>
+    <button id="copy-done" type="button">複製目前日誌</button>
+    <button id="close-done" class="ghost" type="button">關閉</button>
+  </div>
+</div>
+<div id="git-notice" hidden>
+  <div class="notice-card">
+    <h2 id="git-title">正在更新代碼</h2>
+    <p id="git-text">正在更新代碼，請等待更新完成。</p>
+    <button id="reload-page" type="button" hidden>重整畫面</button>
+  </div>
+</div>
+<div id="log-notice" hidden>
+  <div class="notice-card">
+    <h2>日誌太長</h2>
+    <p id="log-big-text">這份日誌超過 10000 行。</p>
+    <button id="log-download" type="button">下載日誌檔</button>
+    <button id="log-close" class="ghost" type="button">關閉</button>
+  </div>
+</div>
+<script src="/static/panel.js?v=__ASSET__"></script>
+</body>
+</html>

@@ -1,33 +1,59 @@
 ---
 name: yue2-v100-panel
 description: >-
-  Updates the YuE2 V100 status panel in public/v100_panel.py and the panel JSON
-  files. Use when changing the panel layout, task buttons, listen players,
-  markdown replies, git sync view, job start/stop/rerun, or any V100 web UI.
+  Updates the YuE2 status panel (V100 fleet and H200 box) in public/panelapp/.
+  Use when changing the panel layout, task buttons, markdown replies, git sync
+  view, job start/stop/rerun, the H200 training monitor, or any panel web UI.
 ---
 
 # YuE2 V100 面板
 
-改 `public/v100_panel.py`、`public/panel_state.json`、`public/panel_flow.json`、`public/panel_questions.json` 或面板上的任務按鈕時，先照這份做。頁面是伺服器直接吐出的 HTML，輪詢 `/api/status` 只更新活動區塊，不要因為 git HEAD 變了就 `location.reload()`。
+## 代碼在哪
+
+入口檔 `public/v100_panel.py` 只有幾行，名稱不能改（啟動腳本、診斷、`stop_panel_tunnels.ps1` 都按這個名字找）。真正的代碼在 `public/panelapp/`：
+
+| 文件 | 管什麼 |
+|---|---|
+| `config.py` | 路徑、四個任務表 `JOBS`、共用狀態（`CURRENT`、各種 `*_COMMAND`、`STATE`） |
+| `system.py` | git 摘要（快取 2 秒）、`ps` 快照（快取 1.5 秒）、nvidia-smi（快取 2 秒） |
+| `logs.py` | 日誌列表、讀日誌、上傳日誌到 OBS |
+| `machines.py` | 機器清單、OBS 快照、每台的顯示記錄 |
+| `gpuview.py` | GPU 行和每張 GPU 的進度條 HTML |
+| `progress.py` | 轉譜、語義、批量推理的進度計數 |
+| `procs.py` | 進程查找、殺進程、跑任務、git 更新後重啟 |
+| `fleet.py` | 本機快照、全機器視圖、遠端命令的記帳 |
+| `jobs.py` | 啟動、停止、重跑、廣播到各台、OBS 命令的執行、發佈本機狀態的迴圈 |
+| `diag.py` | 診斷按鈕 |
+| `content.py` | 回答（Markdown、快取）、Git 同步步驟、代碼樹 |
+| `h200.py` | H200 訓練監控；訓練清單來自 `pipeline_plan.json`，數字來自每個 `progress_<name>.json` 的 `metrics` |
+| `views.py` | 任務卡 |
+| `status.py` | `/api/status` |
+| `server.py` | HTTP、頁面、路由、主迴圈 |
+| `static/panel.html、panel.css、panel.js` | 頁面。不再是 Python 字串，可以直接改 |
+
+模組之間用 `from . import machines` 這樣的整個模組引用，呼叫寫 `machines.remote_snapshots()`。測試時把函數換掉要換在被呼叫的模組上。共用的字典（`CURRENT` 等）只原地修改，不要重新賦值。需要重新賦值的值放進 `config.STATE`。
+
+測試：`tests/panel/`（`pytest tests/panel`），不需要 GPU。改完面板先跑它，再用假資料開一次瀏覽器看。
+
+輪詢 `/api/status` 只更新活動區塊，不要因為 git HEAD 變了就 `location.reload()`。`/api/status` 要保持小：回答不放進去（只有 `reply_stamp`，歷史走 `/api/replies` 和 `/api/reply/<n>`），代碼樹和工作日誌只在跟頁面手上的標記（`?tree=`、`?wl=`）不同時才附上。
 
 ## 版面
 
 - 頂端標題固定成一行，修訂號放在標題旁邊。
-- 版面左 25%、中 25%、右 50%。左邊是 Git 同步、代碼樹、推理流程、訓練流程。訓練流程目前這一步的「目前進度」和「下一步」上下兩行。中間上下各半，上面是本輪 Agent 回答，下面是任務。右上角標題左邊有 `website_pic.png`。右邊標題是服務器。每台第一行是 `主機:端口 名稱 任務`，例如批量轉譜中、複製s3文件中。不寫 `ssh://`，也不再單獨寫「日誌」。第二行左邊是快捷按鈕，閒置時放一個不能按的「閒置中」，右邊是日誌圖標和日期。下面左邊是直排 8 行 GPU，右邊是日誌內容。任務開始後，該台日誌自動打開這次的記錄。
+- 版面左 25%、中 25%、右 50%。左邊是 Git 同步、代碼樹、進度（V100：轉譜、語義、批量推理三條進度條）、診斷、H200 卡或 H200 監控。中間上下各半，上面是本輪 Agent 回答，下面是任務。右上角標題左邊有 `website_pic.png`。右邊標題是服務器。每台第一行是 `主機:端口 名稱 任務`，例如批量轉譜中、複製s3文件中。不寫 `ssh://`，也不再單獨寫「日誌」。第二行左邊是快捷按鈕，閒置時放一個不能按的「閒置中」，右邊是日誌圖標和日期。下面左邊是直排 8 行 GPU，右邊是日誌內容。任務開始後，該台日誌自動打開這次的記錄。
 - Git 同步步驟是一排 8 個方塊，只寫簡稱。代碼樹放在同步記錄下方，高度 320px。
 - 伺服器清單只在 `public/v100_servers.json`。同步、設機器編號、開關面板都讀這份，不要在腳本裡再寫一份主機表。說明在 `docs/v100_servers.md`。代碼同步先在公司電腦做一次 git pull，再推到清單裡的每一台。
 - 本輪回答用 Markdown 畫出來，包含標題、`**粗體**`、行內程式碼、程式碼區塊、無序和有序清單、引用、連結，以及表格。表格要有框線，太寬時在回答區裡橫向捲動。
 - 日誌和回答的時間用同一種選單。上一則、下一則、回到最新一則都用圖標，高度和日期選單一樣。複製後的「已複製 N 字」跟複製按鈕同一行。
 - 每台服務器的日誌在該台 GPU 右邊，並且佔比較寬的一欄。上一則、下一則、最新任務日誌、複製完整日誌用圖標，日期仍是選單。畫面只顯示最後 200 行。複製時讀完整檔；超過 10000 行就彈出視窗，可以下載檔案，也可以關閉不下載。
-- 對聽播放器上下排列。預設波形，可切換頻譜。可等寬或按長度。不要另做一條音頻條。播放、暫停、從頭播放在圖的左邊。點圖的任何位置或拖動都能跳轉。時間是 `02:23.1/03:21.3`。大小用 MB。路徑和標題同一行。圖還沒好時顯示「載入中」。
-- 已聽完的 004 三份對聽不要留在頁面上。
+- 對聽播放器、選擇題、推理和訓練兩條流程已經刪除（`panel_state.json`、`panel_flow.json`、`panel_questions.json` 也已刪）。不要再加回來；要聽音頻就把文件放進 `/public/sun` 自己聽。
 - 轉譜進程還在時，就算面板重開過，也要把該任務顯示成正在進行，不要再給出執行按鈕。
 
 ## 任務
 
 - 可執行的任務都要有「執行」和「重跑」。正在跑的任務要有「殺死進程」和「重跑」。這兩個快捷按鈕放在右邊該台服務器的標題上，不放在任務欄。
 - 一次只跑一個任務。殺死進程要殺掉整個行程群組，包含它拉起的子行程。重跑是先殺再啟動同一個任務。
-- 已完成的任務卡收起。新任務一開始，把已完成的任務卡和對聽區收起。
+- 已完成的任務卡收起。新任務一開始，把已完成的任務卡收起。
 - 正在跑的細節只在「目前進度」放一行，不要把整份日誌塞進任務卡，也不要在任務角標寫「正在跑」。
 - Git 更新時先彈出「正在更新代碼，請等待更新完成」，這時不要重整按鈕。同步狀態變成已完成後，才改成可以按「重整畫面」。任務結束時彈出視窗，帶「複製目前日誌」。兩個視窗都要蓋住畫面並置中。完成視窗的標題用任務名稱。
 - 有任務在跑時，不要因為 git 更新而重啟面板。不要叫使用者在任務進行中對面板按 Ctrl+C。
@@ -35,14 +61,14 @@ description: >-
 ## 程式
 
 - 面板綁 `127.0.0.1:8765`。網頁圖標是 `public/website_pic.png`。日誌在 `/cache/yue2_panel/logs`。
-- Python 三引號裡的 JavaScript 字串不要寫出真正的換行。需要換行時在原始碼裡寫 `\\n`。
-- `show_listen` 和 `show_questions` 為 false 時不要畫出對聽和選擇題。
+- 任務只有四個：`sheetsage_12w`、`semantic_12w`、`copy_yue2_files`、`retrain_50k`，定義在 `config.JOBS`。H200 面板沒有任務按鈕，訓練由 `public/h200_pipeline.py` 管。
+- H200 訓練監控：`h200_llm_train.py` 把 `step、total、epoch、loss、skipped、step_s、base、latest、best、epoch_holdout、done` 寫進 `progress_<run>.json` 的 `metrics`；面板只讀這些數字。沒有 `metrics` 的舊訓練退回去解析訓練日誌。每個 run 的中文名在 `pipeline_plan.json` 的 `label`，對照說明在 `reference_text`。剩餘時間 = 剩餘步數乘以 `step_s`（這個平均已含評估時間，不要再另加）。
 - 批量轉譜是 8 張 GPU、每張 4 個行程，共 32 個。失敗寫入 `failures.tsv` 並繼續。每寫完一首 ABC 就上傳到 `s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc`，然後刪掉 `/cache` 裡的那個 mp3。OBS 上的原曲不要刪。
 - 批量轉譜的進度條放在目前進度裡，用已寫出的 ABC 數除以索引總數。計數最多每 15 秒掃一次目錄。語意進度同樣每 15 秒計數。兩條都用第一首和最新一首完成檔的時間差估算剩餘時間，寫在進度後面。
 - 每張 GPU 佔兩行。利用率、顯存和 GPU 名稱的兩行使用同一行高，上下對齊。名稱、文字、百分比條之間都是 8px。百分比條固定 200px，每一條一樣長。名稱含 `V100-` 時從那裡換行。日誌黑底的底部對齊最後一張 GPU，打開時停在最後一行。往上翻之後就留在原處，回到底部會再跟著最新內容。
 - `set_machine_id.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1` 都讀 `public/v100_servers.json`。機器編號是 `node-端口`。`watch_sync_to_linux.ps1` 只留這一份。`stop_panel_tunnels.ps1` 停本機 8765 和清單上每台的面板。`open_panel_tunnel.ps1` 重開清單上每台面板，隧道只開 `role` 為 `view` 的那台，終端每台一行。不要再留按端口拆開的副本腳本。
 - 語義提取只在 `role` 為 `semantic` 的 34178。8 張 GPU、每張 2 個行程。S3 上已經有語義檔和 latent 的歌會跳過。單進程峰值約 10GB 時不要開到每卡 3 個。
 - 轉譜由 `role` 為 `spare` 的四台分片。每台 8 張 GPU、每張 4 個行程。索引切成 4 份。S3 上已經有 ABC 的歌會跳過。任務卡的重跑會先停掉 34456 上的整份轉譜。34178 不轉譜。進度條把各台已完成的 ABC 加在一起。
-- 新服務器複製 yue2_files 完成後，任務卡標成已完成。這四台閒置時，標題上的按鈕是轉譜，不是語義提取。
-- 每一輪完整回答追加到 `public/panel_replies.jsonl`。V100 和 H200 面板都讀這份文件，顯示在「本輪Agent回答」。狀態輪詢會帶上回答，新的一則會出現在選單裡。
+- 複製 yue2_files 的任務卡只有「可以開始」「已送出」「正在進行」，不再有手寫的「已完成」（以前靠 `panel_state.json`，已刪）。這四台閒置時，標題上的按鈕是轉譜，不是語義提取。
+- 每一輪完整回答追加到 `public/panel_replies.jsonl`。V100 和 H200 面板都讀這份文件，顯示在「本輪Agent回答」。狀態輪詢帶 `reply_stamp`，變了就去 `/api/replies` 重新讀，新的一則會出現在選單裡。
 - H200 的清單在 `public/h200_server.json`，不進 `public/v100_servers.json`，也不寫 V100 的機器狀態。資料根目錄只能是 `/public/sun`，分層是 `yue2_files`、`yue2_outputs`、`yue2_panel`。不要寫到 `/public` 的其他子目錄。它自己的面板用 `YUE2_STANDALONE=1`，只顯示這一台，並用本機密碼檔做登入。
