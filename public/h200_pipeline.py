@@ -531,23 +531,20 @@ def stage_flag(state):
 
 # ----------------------------------------------------------------------------- train
 
-BASE_RUN = {"epochs": 2, "lr_lora": 3e-4, "lr_codec": 1.6667e-4, "rank": 8, "alpha": 16, "seed": 0,
-            "train_limit": 0, "eval_every": 100}
+BASE_RUN = {"epochs": 8, "lr_lora": 3e-4, "lr_codec": 1.6667e-4, "rank": 8, "alpha": 16, "seed": 0,
+            "train_limit": 0, "eval_every": 100, "accum": 8, "warmup": 20, "lr_floor": 0.1, "clip": 1.0,
+            "max_len": 14336, "patience": 99, "save_epochs": 1}
 
 
 def default_plan():
     runs = [
-        ("v9code_x1", 0, {"epochs": 1}, "all songs, 1 epoch, W2 settings (about the same step count as W2)"),
-        ("v9code_x2", 1, {"epochs": 2}, "all songs, 2 epochs, W2 settings"),
-        ("v9code_x3", 2, {"epochs": 4}, "all songs, 4 epochs, W2 settings (direct comparison with W2)"),
-        ("v9code_x4", 3, {"epochs": 4, "train_limit": 5000}, "5000 songs, 4 epochs (data-size point between W2 and X3)"),
-        ("v9code_x5", 4, {"epochs": 2, "lr_lora": 6e-4}, "all songs, 2 epochs, LoRA lr 6e-4 (compare X2)"),
-        ("v9code_x6", 5, {"epochs": 2, "lr_lora": 1e-3}, "all songs, 2 epochs, LoRA lr 1e-3 (compare X2)"),
-        ("v9code_x7", 6, {"epochs": 2, "rank": 32, "alpha": 64}, "all songs, 2 epochs, rank 32 alpha 64 (compare X2)"),
-        ("v9code_x8", 7, {"epochs": 4, "lr_lora": 6e-4}, "all songs, 4 epochs, LoRA lr 6e-4 (compare X3)"),
+        ("v9code_l1", 0, {}, "all songs, 8 epochs, W2 settings (long-run control)"),
+        ("v9code_l2", 1, {"rank": 32, "alpha": 64}, "L1 with LoRA rank 32 alpha 64 (model capacity)"),
+        ("v9code_l3", 2, {"accum": 16, "eval_every": 50}, "L1 with 16 songs per step (batch size; eval every 800 songs like L1)"),
+        ("v9code_l4", 3, {"train_limit": 5000}, "L1 on the first 5000 train songs (data size, same 8 epochs)"),
     ]
     return {"holdout_file": str(HOLDOUT), "baseline_reference": BASELINE,
-            "reference_run": "W2 (llm-v9code-w2): 1865 train songs, 4 epochs, LoRA lr 3e-4, holdout 3.0583",
+            "reference_run": "W2 (llm-v9code-w2): 1865 train songs, 4 epochs (cosine fully decayed), LoRA lr 3e-4, holdout 3.0583",
             "runs": [{"name": name, "gpu": gpu, **{**BASE_RUN, **change}, "note": note} for name, gpu, change, note in runs]}
 
 
@@ -755,6 +752,14 @@ def read_summary(path):
         return None
 
 
+def epoch_curve(summary):
+    """Holdout loss at the end of every epoch, from the eval history (the trainer evals at each epoch end)."""
+    per = summary.get("config", {}).get("steps_per_epoch")
+    if not per:
+        return {}
+    return {int(step_no) // per: loss for step_no, loss in summary.get("history", []) if step_no and int(step_no) % per == 0}
+
+
 def build_result(state, runs):
     rows = []
     for label, folder in REFERENCES:
@@ -775,7 +780,7 @@ def build_result(state, runs):
                      "steps": summary["steps"], "baseline": summary["baseline"]["all"], "best": summary["best"],
                      "best_step": summary["best_step"], "final": summary["final"]["all"],
                      "buckets": {key: value for key, value in summary["final"].items() if key != "all"},
-                     "minutes": round(summary["seconds"] / 60, 1)})
+                     "epoch_curve": epoch_curve(summary), "minutes": round(summary["seconds"] / 60, 1)})
     w2 = next((row["final"] for row in rows if row["name"] == "W2"), None)
     for row in rows:
         row["vs_w2"] = None if w2 is None else round(row["final"] - w2, 4)
@@ -787,6 +792,14 @@ def build_result(state, runs):
         delta = "" if row["vs_w2"] is None else f"{row['vs_w2']:+.4f}"
         lines.append(f"| {row['name']} | {row['train_songs']} | {row['epochs']} | {row['lr_lora']} | {row['rank']} | {row['steps']} | "
                      f"{row['baseline']:.4f} | {row['best']:.4f} ({row['best_step']}) | {row['final']:.4f} | {delta} | {row['minutes']} |")
+    curves = [row for row in rows if row.get("epoch_curve")]
+    if curves:
+        top = max(max(row["epoch_curve"]) for row in curves)
+        lines += ["", "## Holdout loss at the end of each epoch (the cosine lr is not fully decayed before the last epoch)", "",
+                  "| run | " + " | ".join(f"e{n}" for n in range(1, top + 1)) + " |", "|---" * (top + 1) + "|"]
+        for row in curves:
+            lines.append(f"| {row['name']} | " + " | ".join(
+                f"{row['epoch_curve'][n]:.4f}" if n in row["epoch_curve"] else "" for n in range(1, top + 1)) + " |")
     write_atomic(RESULT_MD, "\n".join(lines) + "\n")
     trained = [row for row in rows if not row["reference"]]
     if trained:

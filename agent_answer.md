@@ -1,3 +1,9 @@
+### [2026-12-07 10:03] 改成四組 8 epoch 長訓（L1 到 L4），列出全部參數表，等待確認
+
+- **修改的文件**：public/h200_pipeline.py、public/v100_panel.py（另改 /public/sun/yue2_retrain/pipeline_plan.json）
+- **核心邏輯**：去掉 A（4 epoch），四組都 8 epoch：L1 對照、L2 rank 32/alpha 64、L3 每步 16 首（評估間隔 50 步對齊歌數）、L4 只用 5000 首；結果表新增每個 epoch 的留出損失表；面板任務列表改為 L1 到 L4。
+- **AI 備註**：L4 原本是 4 epoch，我把「直接定 8 個 epoch」理解成四組都 8 epoch，已向使用者說明。第 4 個 epoch 結束時學習率仍約峰值的 55%，不能直接比 W2。面板與總管已重啟，仍在 await_confirm，TRAIN_CONFIRMED 未建立，GPU 0-3 空閒。
+
 ### [2026-12-07 09:43] 列舉可調參數；加入逐 epoch 存 checkpoint；提出長訓對比組合
 
 - **修改的文件**：public/h200_llm_train.py、public/h200_pipeline.py

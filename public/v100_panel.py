@@ -4436,14 +4436,10 @@ def h200_run_view():
         ("i", "I 只訓 LoRA 學習率 6.7e-5"),
         ("j", "J 只訓 LoRA rank 32"),
         ("k", "K 只訓 LoRA rank 4"),
-        ("v9code_x1", "X1 全部數據 1 輪"),
-        ("v9code_x2", "X2 全部數據 2 輪"),
-        ("v9code_x3", "X3 全部數據 4 輪"),
-        ("v9code_x4", "X4 5000 首 4 輪"),
-        ("v9code_x5", "X5 2 輪 LoRA lr 6e-4"),
-        ("v9code_x6", "X6 2 輪 LoRA lr 1e-3"),
-        ("v9code_x7", "X7 2 輪 rank 32"),
-        ("v9code_x8", "X8 4 輪 LoRA lr 6e-4"),
+        ("v9code_l1", "L1 全部數據 8 輪（對照）"),
+        ("v9code_l2", "L2 rank 32 / alpha 64"),
+        ("v9code_l3", "L3 每步 16 首"),
+        ("v9code_l4", "L4 只用 5000 首"),
     ):
         try:
             extra = json.loads((root / f"progress_{key}.json").read_text(encoding="utf-8"))
