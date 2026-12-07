@@ -41,6 +41,7 @@ A panel names itself from `/cache/yue2_panel/machine_id` (`node-<port>`). If `/c
 2. `.\open_panel_tunnel.ps1` (writes `machine_id`, restarts the panel, opens the tunnel)
 3. In the panel, press "收集診斷". All six machines should answer.
 4. Press "新服務器複製 yue2_files" (fans out to the five generation machines) and wait for `copy_done` on all five.
+   Or press "全部複製 yue2_files" in the 服務器 toolbar (next to 全部看進度 / 全部看日誌): it starts `python copy_files_from_s3_roma_sh.py` in `/home/ma-user/work/YuE2/` on every machine in the list, the view machine 34456 included. A machine that is already copying is left alone.
 5. Only then press the 5 萬首批量推理 button. It resumes from local `.ok` markers. Generation writes only to `/cache/yue2_retrain`; the machine uploads to OBS once, after its 10,000 songs are done (`upload_start`, `upload_progress`, `upload_done` in the job log). Until then OBS holds nothing new, so a wiped `/cache` loses the whole run.
 
 In each server block of the panel, the button 看進度 / 看日誌 switches the right pane between the log and one bar per GPU (1,250 songs per GPU: 10,000 songs / 8 workers). The bars read `/cache/yue2_retrain/worker_progress/w<k>.json`, which only the new `yue2_retrain.py` writes. 重跑 of the retrain job asks for confirmation because it deletes the machine's `/cache` songs.

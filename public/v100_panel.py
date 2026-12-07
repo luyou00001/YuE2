@@ -1492,6 +1492,45 @@ def fan_copy(action):
     return 202, {"action": action, "job": "copy_yue2_files", "machines": names, "failed": failed}
 
 
+def fan_copy_all():
+    """One click: run copy_files_from_s3_roma_sh.py on every machine in the list, this one included."""
+    if standalone():
+        return 409, {"error": "這個按鈕只在 V100 面板上用"}
+    rows = machine_catalog()
+    if not rows:
+        return 409, {"error": "清單裡沒有服務器"}
+    here = machine_id()
+    started, already, failed = [], [], []
+    for row in rows:
+        name = row.get("label") or row.get("name") or row["id"]
+        if row["id"] == here:
+            code, payload = start_copy_local()
+            if code < 400:
+                started.append(name)
+            elif str(payload.get("error", "")).startswith("copy is already running"):
+                already.append(name)
+            else:
+                failed.append(f"{name}（{payload.get('job') or payload.get('error') or code}）")
+            continue
+        code, payload = send_remote_command("start", "copy_yue2_files", row["id"])
+        if code < 400:
+            started.append(name)
+        else:
+            failed.append(f"{name}（{payload.get('error') or code}）")
+    parts = []
+    if started:
+        parts.append("已送到 " + "、".join(started) + "，約 10 秒內開始")
+    if already:
+        parts.append("已在複製：" + "、".join(already))
+    if failed:
+        parts.append("沒送成功：" + "、".join(failed))
+    note = "。".join(parts)
+    COPY_ERROR["text"] = "" if started or already else note
+    if not started and not already:
+        return 502, {"error": note}
+    return 202, {"job": "copy_yue2_files", "machines": started, "already": already, "failed": failed, "note": note}
+
+
 def copy_note():
     running = []
     for snap in remote_snapshots():
@@ -2438,7 +2477,9 @@ PAGE = """<!DOCTYPE html>
   .gpu-line + .gpu-line { margin-top:1px; }
   .gpu-line { min-height:30px; box-sizing:border-box; }
   .server-tools { flex:none; display:flex; gap:8px; margin:0 0 8px; }
+  .server-tools { align-items:center; flex-wrap:wrap; }
   .server-tools button { height:32px; padding:0 12px; font-size:13px; margin:0; }
+  .server-tools .copy-all-note { font:13px/1.3 sans-serif; color:var(--muted); min-width:0; }
   .view-toggle { height:32px; min-height:32px; padding:0 12px; font-size:13px; flex:none; white-space:nowrap; }
   .prog-note { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .prog-pane { grid-column:2; grid-row:3; align-self:start; min-width:0; }
@@ -2568,7 +2609,7 @@ PAGE = """<!DOCTYPE html>
   <div class="col right">
   <details class="block" open data-fold="gpu">
     <summary>服務器</summary>
-    <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button></div>
+    <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button><button class="ghost" type="button" data-copy-all="1">全部複製 yue2_files</button><span class="copy-all-note" id="copy-all-note"></span></div>
     <div class="server-board" id="servers"></div>
   </details>
   </div>
@@ -3114,6 +3155,8 @@ if (serverFold) {
   serverFold.addEventListener("click", function (event) {
     const all = event.target.closest("button[data-all-view]");
     if (all) { setAllViews(all.dataset.allView); return; }
+    const copyAll = event.target.closest("button[data-copy-all]");
+    if (copyAll) { copyAllMachines(copyAll); return; }
     const row = event.target.closest(".server-row");
     if (row && event.target.closest(".pager, .log-pane")) {
       const kind = row.dataset.logPane;
@@ -3384,6 +3427,21 @@ async function runJob(id, machine) {
   const data = await response.json();
   if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
   if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
+  refresh();
+}
+async function copyAllMachines(button) {
+  const note = document.getElementById("copy-all-note");
+  if (!window.confirm("在清單裡所有機器的 /home/ma-user/work/YuE2/ 底下運行 python copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。確定嗎？")) return;
+  button.disabled = true;
+  if (note) note.textContent = "正在送出…";
+  try {
+    const response = await fetch("/api/copy-all", { method: "POST" });
+    const data = await response.json();
+    if (note) note.textContent = response.ok ? (data.note || "已送出") : (data.error || "無法送出");
+  } catch (error) {
+    if (note) note.textContent = "送不出去：" + error;
+  }
+  button.disabled = false;
   refresh();
 }
 function pinSide() {
@@ -5152,6 +5210,10 @@ class Handler(BaseHTTPRequestHandler):
         prefix = "/api/run/"
         if path.startswith(prefix):
             code, payload = start_job(path[len(prefix):], machine)
+            self.send_json(code, payload)
+            return
+        if path == "/api/copy-all":
+            code, payload = fan_copy_all()
             self.send_json(code, payload)
             return
         if path == "/api/stop/copy_yue2_files":
