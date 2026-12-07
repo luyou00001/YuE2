@@ -113,7 +113,7 @@ def disk_line(path):
 def prompt_shards(root):
     lines = []
     shards = {}
-    for path in sorted(root.glob("prompts_*.jsonl")):
+    for path in sorted(root.glob("prompts_*.jsonl")) + sorted((root / "plan").glob("w*.jsonl")):
         ids = []
         try:
             with path.open(encoding="utf-8") as handle:
@@ -121,13 +121,13 @@ def prompt_shards(root):
                     if line.strip():
                         ids.append(f"{json.loads(line)['song_id']}_0")
         except (OSError, ValueError, KeyError):
-            lines.append(f"  {path.name}：讀取失敗")
+            lines.append(f"  {path.relative_to(root).as_posix()}：讀取失敗")
             continue
         digest = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()[:16]
-        shards[path.name] = set(ids)
+        shards[path.relative_to(root).as_posix()] = set(ids)
         first = ids[0] if ids else "-"
         last = ids[-1] if ids else "-"
-        lines.append(f"  {path.name}：{len(ids)} 首，first={first} last={last} sha256={digest}")
+        lines.append(f"  {path.relative_to(root).as_posix()}：{len(ids)} 首，first={first} last={last} sha256={digest}")
     return lines, shards
 
 
@@ -186,7 +186,7 @@ def build_report(root, panel):
     add("")
     add("===== 提示詞分片 =====")
     shard_lines, shard_ids = prompt_shards(root)
-    out.extend(shard_lines or ["  沒有 prompts_*.jsonl"])
+    out.extend(shard_lines or ["  沒有 prompts_*.jsonl，也沒有 plan/w*.jsonl"])
 
     songs, folders, markers, zero = scan_tree(root)
     done_ids = sorted(markers)
@@ -252,7 +252,7 @@ def build_report(root, panel):
             if own is None or hits > own[1]:
                 own = (name, hits)
         outside = [ident for ident in done_ids if not any(ident in ids for ids in shard_ids.values())]
-        add(f"完成的歌落在 {own[0]} 的有 {own[1]} 首；不在任何本機 prompts 檔裡的有 {len(outside)} 首")
+        add(f"完成的歌落在 {own[0]} 的有 {own[1]} 首；不在本機任何 prompts / plan 檔裡的有 {len(outside)} 首（新方案裡，凍結名單的舊歌預期在這裡）")
 
     add("")
     add("===== 時間 =====")

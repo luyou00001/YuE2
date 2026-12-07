@@ -1,15 +1,21 @@
-"""Generate 10,000 YuE2 songs on one V100 server.
+"""Generate the 50,000 YuE2 songs on six V100 servers, 8 GPU workers each (48 workers).
 
-Five servers cover 50,000 track-0 Suno prompts. 34456 is not one of them.
-Each GPU keeps one resident pipeline and a 30 GiB budget so a 32GB card is
-filled by that one process. While generating, nothing touches OBS: finished
-songs only go to /cache/yue2_retrain/<kind>/batch_XXXXX/batch_YYYYY/<file>
-(kind is audio, prompt, abc, token, latent or meta; 100 songs per batch_YYYYY).
-OBS uses the same relative path under yue2_retrain/, and so does the H200 tree.
-When the machine's workers have exited, one upload pass copies the whole machine
-tree to OBS. The pass is resumable (/cache/yue2_retrain/uploaded.txt), so a retry
-only sends what is missing. --fresh deletes every old output under
-/cache/yue2_retrain first.
+Every server computes the same plan: the 50,000 track-0 Suno prompts in a fixed order, minus the
+songs listed in public/retrain_done_ids.txt (already finished), dealt out round-robin to the 48
+workers. Worker g = machine * 8 + gpu gets plan/w<g>.jsonl. A restart keeps everything already
+under /cache/yue2_retrain and only generates what has no .ok marker yet.
+
+Each GPU keeps one resident pipeline and a 30 GiB budget. To stop host memory from creeping up,
+a worker exits after YUE2_RECYCLE_SONGS songs (default 6), or earlier when its RSS or the
+machine's free memory crosses a limit, and the launcher starts a fresh process for that GPU.
+
+While generating, nothing touches OBS: finished songs only go to
+/cache/yue2_retrain/<kind>/batch_XXXXX/batch_YYYYY/<file> (kind is audio, prompt, abc, token,
+latent or meta; XXXXX is the song's position in the 50,000 list rounded down to 10,000, YYYYY
+to 100). OBS uses the same relative path under yue2_retrain/, and so does the H200 tree.
+When all of the machine's workers have finished, one upload pass copies the machine tree to OBS.
+The pass is resumable (/cache/yue2_retrain/uploaded.txt). --fresh deletes every old output
+under /cache/yue2_retrain first; the panel never passes it.
 
 Other modes: --upload-only (upload what is in /cache, no generation) and
 --clean-obs [--yes] (list or delete files that sit directly under
@@ -23,6 +29,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -42,7 +49,17 @@ MODEL = "/cache/yue2_files/YuE2-3B"
 VAE = "/cache/yue2_files/YuE2-Vae"
 OBS_ROOT = "s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain"
 TOTAL = 50000
-PER_MACHINE = 10000
+BLOCK = 10000
+MACHINES = 6
+WORKERS_PER_MACHINE = 8
+PLAN = OUT / "plan"
+DONE_FILE = ROOT / "public" / "retrain_done_ids.txt"
+RECYCLE_CODE = 75
+CRASH_CODE = 76
+RECYCLE_SONGS = int(os.environ.get("YUE2_RECYCLE_SONGS", "6"))
+RSS_LIMIT_GB = float(os.environ.get("YUE2_RSS_LIMIT_GB", "40"))
+AVAIL_LIMIT_GB = float(os.environ.get("YUE2_AVAIL_LIMIT_GB", "60"))
+MAX_CRASHES = 3
 KINDS = ("audio", "prompt", "abc", "token", "latent", "meta")
 LEDGER = OUT / "uploaded.txt"
 WORKER_PROGRESS = OUT / "worker_progress"
@@ -111,52 +128,12 @@ def choose_rows():
     return chosen
 
 
-def prompt_path(machine):
-    return OUT / f"prompts_{machine}.jsonl"
-
-
-def write_shard(machine, machines):
-    path = prompt_path(machine)
-    if path.is_file() and sum(1 for line in path.open(encoding="utf-8") if line.strip()) == PER_MACHINE:
-        return path
-    rows = choose_rows()
-    start = machine * PER_MACHINE
-    stop = start + PER_MACHINE
-    if machines * PER_MACHINE != TOTAL or stop > len(rows):
-        raise SystemExit(f"bad shard {machine}/{machines}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as handle:
-        for row in rows[start:stop]:
-            handle.write(json.dumps({
-                "song_id": row["song_id"],
-                "style": row["style"],
-                "sections": row["sections"],
-            }, ensure_ascii=False) + "\n")
-    tmp.replace(path)
-    return path
-
-
-def shard_rows(machine, machines):
-    path = prompt_path(machine)
-    if not path.is_file():
-        write_shard(machine, machines)
-    rows = []
-    with path.open(encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                rows.append(json.loads(line))
-    if len(rows) != PER_MACHINE:
-        raise SystemExit(f"shard {path} has {len(rows)} rows")
-    return rows
-
-
 def song_id(row):
     return f"{row['song_id']}_0"
 
 
 def batch_rel(global_index):
-    top = (global_index // 10000) * 10000
+    top = (global_index // BLOCK) * BLOCK
     sub = (global_index // 100) * 100
     return Path(f"batch_{top:05d}") / f"batch_{sub:05d}"
 
@@ -166,7 +143,7 @@ def old_outputs():
     batch_* tree from the short-lived batch-first layout. jsonl.lock, logs and any other
     file are not in the list."""
     folders = [OUT / name for name in KINDS]
-    folders += [OUT / "songs", OUT / "done", OUT / "work", WORKER_PROGRESS]
+    folders += [OUT / "songs", OUT / "done", OUT / "work", WORKER_PROGRESS, PLAN]
     if OUT.is_dir():
         folders += sorted(path for path in OUT.glob("batch_*") if path.is_dir())
     files = [FAILURES, LEDGER, OUT / "shard.txt", OUT / "uploaded.tmp"]
@@ -185,7 +162,7 @@ def clear_machine(machine):
     for stale in files:
         if stale.exists():
             stale.unlink()
-    step(f"cleared machine={machine} batch=batch_{machine * PER_MACHINE:05d}")
+    step(f"cleared machine={machine}")
 
 
 def seed_for(ident):
@@ -250,13 +227,13 @@ def distribute(work, ident, rel):
             source.replace(dest)
 
 
-def machine_songs(machine):
-    """Songs this machine finished: (id, folder) from the .ok markers."""
-    top = OUT / "audio" / f"batch_{machine * PER_MACHINE:05d}"
+def machine_songs():
+    """Songs this machine finished, whatever batch folder they sit in: (id, folder) from the .ok markers."""
+    top = OUT / "audio"
     found = []
     if top.is_dir():
         for marker in sorted(top.rglob("*.ok")):
-            found.append((marker.stem, marker.parent.relative_to(OUT / "audio")))
+            found.append((marker.stem, marker.parent.relative_to(top)))
     return found
 
 
@@ -293,7 +270,7 @@ def upload_machine(machine):
     """Send everything this machine generated to OBS in one pass. Returns the failure count."""
     import moxing as mox
     from concurrent.futures import ThreadPoolExecutor, as_completed
-    songs = machine_songs(machine)
+    songs = machine_songs()
     rel_of = dict(songs)
     done = read_ledger()
     todo = [(ident, rel) for ident, rel in songs if ident not in done]
@@ -371,13 +348,63 @@ def clean_obs_legacy(delete):
     return len(stray)
 
 
-def write_worker_progress(worker, workers, done, failed, total):
+def read_meminfo_gb(key):
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith(key + ":"):
+                return int(line.split()[1]) / 1048576
+    except (OSError, ValueError, IndexError):
+        pass
+    return 0.0
+
+
+def mem_available_gb():
+    return read_meminfo_gb("MemAvailable")
+
+
+def rss_gb():
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 1048576
+    except (OSError, ValueError, IndexError):
+        pass
+    return 0.0
+
+
+def trim_memory():
+    """Give freed heap back to the OS. Python and glibc keep freed pages otherwise."""
+    import gc
+    gc.collect()
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+
+def recycle_reason(life, rss, rss_limit, avail):
+    """Why this worker should hand its GPU to a fresh process, or "" to carry on."""
+    if life >= RECYCLE_SONGS:
+        return f"songs={life}"
+    if rss > rss_limit:
+        return f"rss={rss:.1f}GB>limit={rss_limit:.1f}GB"
+    if avail < AVAIL_LIMIT_GB and rss > 15:
+        return f"avail={avail:.0f}GB<{AVAIL_LIMIT_GB:.0f}GB rss={rss:.1f}GB"
+    return ""
+
+
+def write_worker_progress(worker, workers, done, failed, total, rss=None, lives=None):
     """One small file per GPU worker. The panel reads these for the per-GPU bars."""
     WORKER_PROGRESS.mkdir(parents=True, exist_ok=True)
     path = WORKER_PROGRESS / f"w{worker}.json"
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"worker": worker, "workers": workers, "done": done, "failed": failed,
-                               "total": total, "time": time.time()}), encoding="utf-8")
+    payload = {"worker": worker, "workers": workers, "done": done, "failed": failed, "total": total, "time": time.time()}
+    if rss is not None:
+        payload["rss_gb"] = round(rss, 1)
+    if lives is not None:
+        payload["lives"] = lives
+    tmp.write_text(json.dumps(payload), encoding="utf-8")
     tmp.replace(path)
 
 
@@ -388,33 +415,122 @@ def record_failure(ident, message):
         handle.write(f"{ident}\t{text}\n")
 
 
+def failure_counts():
+    counts = defaultdict(int)
+    if FAILURES.is_file():
+        for line in FAILURES.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "\t" in line:
+                counts[line.split("\t", 1)[0]] += 1
+    return counts
+
+
+def frozen_done():
+    """Song ids finished before the six-machine plan (public/retrain_done_ids.txt)."""
+    ids = set()
+    if DONE_FILE.is_file():
+        for line in DONE_FILE.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                ids.add(line)
+    return ids
+
+
+def make_plan(rows, done, machines):
+    """Deal the songs nobody has made to machines * 8 workers, round-robin in list order.
+    Returns (buckets, remaining_ids); buckets[g] is a list of (list position, row)."""
+    workers = machines * WORKERS_PER_MACHINE
+    buckets = [[] for _ in range(workers)]
+    remaining = []
+    for index, row in enumerate(rows):
+        ident = song_id(row)
+        if ident in done:
+            continue
+        buckets[len(remaining) % workers].append((index, row))
+        remaining.append(ident)
+    return buckets, remaining
+
+
+def write_plan(machine, machines):
+    """Compute the plan, write this machine's worker files, and return a one-line summary."""
+    rows = choose_rows()
+    done = frozen_done()
+    unknown = sorted(done - {song_id(row) for row in rows})
+    if unknown:
+        step(f"plan_warning done ids not in the 50,000 list: {len(unknown)} first={unknown[0]}")
+    buckets, remaining = make_plan(rows, done, machines)
+    digest = hashlib.sha256("\n".join(remaining).encode("utf-8")).hexdigest()[:16]
+    PLAN.mkdir(parents=True, exist_ok=True)
+    for stale in PLAN.glob("w*.jsonl"):
+        stale.unlink()
+    mine = range(machine * WORKERS_PER_MACHINE, (machine + 1) * WORKERS_PER_MACHINE)
+    mine_total = 0
+    for worker in mine:
+        path = PLAN / f"w{worker}.jsonl"
+        tmp = path.with_suffix(".tmp")
+        with tmp.open("w", encoding="utf-8") as handle:
+            for index, row in buckets[worker]:
+                handle.write(json.dumps({"index": index, "song_id": row["song_id"], "style": row["style"],
+                                         "sections": row["sections"]}, ensure_ascii=False) + "\n")
+        tmp.replace(path)
+        mine_total += len(buckets[worker])
+    kept = sum(1 for ident, _rel in machine_songs() if ident in done)
+    sizes = [len(bucket) for bucket in buckets]
+    return (f"remaining={len(remaining)} mine={mine_total} kept={kept} per_worker={min(sizes)}-{max(sizes)} "
+            f"workers={len(buckets)} sha256={digest}")
+
+
+def plan_rows(global_worker):
+    path = PLAN / f"w{global_worker}.jsonl"
+    if not path.is_file():
+        raise SystemExit(f"no plan file {path}; start the machine through the launcher")
+    rows = []
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if line.strip():
+                rows.append(json.loads(line))
+    return rows
+
+
+def song_marker(row):
+    return local_file(batch_rel(row["index"]), "audio", f"{song_id(row)}.ok")
+
+
 def generate_shard(worker, workers, machine, machines):
+    """One GPU worker. Returns 0 when its list is done, RECYCLE_CODE to be restarted, CRASH_CODE on a bad GPU."""
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+    global_worker = machine * workers + worker
+    rows = plan_rows(global_worker)
+    failed_before = failure_counts()
+    todo = [row for row in rows if not song_marker(row).is_file()]
+    skipped = [row for row in todo if failed_before.get(song_id(row), 0) >= 2]
+    todo = [row for row in todo if failed_before.get(song_id(row), 0) < 2]
+    done = len(rows) - len(todo) - len(skipped)
+    failed = 0
+    step(f"worker_start worker={worker} songs={len(rows)} todo={len(todo)} machine={machine}")
+    if skipped:
+        step(f"worker_skip worker={worker} failed_twice={len(skipped)} (clear failures.tsv to retry them)")
+    write_worker_progress(worker, workers, done, failed, len(rows))
+    if not todo:
+        step(f"worker_done worker={worker} done={done} failed={failed}")
+        return 0
     from yue2.pipeline import YuE2Pipeline
 
-    rows = shard_rows(machine, machines)
-    assigned = [(index, row) for index, row in enumerate(rows) if index % workers == worker]
-    step(f"worker_start worker={worker} songs={len(assigned)} machine={machine}")
-    write_worker_progress(worker, workers, 0, 0, len(assigned))
     pipe = YuE2Pipeline.from_pretrained(
         MODEL, vae=VAE, local_files_only=True, device="cuda",
         memory_budget_gib=30, backend="torch-eager", progress=False)
-    done = 0
-    failed = 0
-    for local_index, row in assigned:
+    rss_limit = RSS_LIMIT_GB
+    step(f"worker_ready worker={worker} rss={rss_gb():.1f}GB avail={mem_available_gb():.0f}GB rss_limit={rss_limit:.1f}GB")
+    life = 0
+    in_a_row = 0
+    import shutil
+    for position, row in enumerate(todo):
         ident = song_id(row)
-        rel = batch_rel(machine * PER_MACHINE + local_index)
-        marker = local_file(rel, "audio", f"{ident}.ok")
-        if marker.is_file():
-            done += 1
-            if done % 25 == 0:
-                write_worker_progress(worker, workers, done, failed, len(assigned))
-            continue
-        write_worker_progress(worker, workers, done, failed, len(assigned))
+        rel = batch_rel(row["index"])
+        marker = song_marker(row)
+        write_worker_progress(worker, workers, done, failed, len(rows), rss_gb(), life)
         folder = OUT / "work" / ident
         try:
-            import shutil
             if folder.exists():
                 shutil.rmtree(folder)
             folder.mkdir(parents=True, exist_ok=True)
@@ -433,60 +549,123 @@ def generate_shard(worker, workers, machine, machines):
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text("ok\n", encoding="utf-8")
             done += 1
-            step(f"done={done} fail={failed} song={ident} dir={rel.as_posix()} seconds={result.timing.get('e2e_seconds')}")
-            write_worker_progress(worker, workers, done, failed, len(assigned))
+            in_a_row = 0
+            life += 1
+            trim_memory()
+            rss = rss_gb()
+            if life == 1:
+                # The model sits in host memory too, so the first song sets the floor. Allow 15 GB of growth.
+                rss_limit = max(RSS_LIMIT_GB, rss + 15)
+            step(f"done={done} fail={failed} song={ident} dir={rel.as_posix()} "
+                 f"seconds={result.timing.get('e2e_seconds')} rss={rss:.1f}GB avail={mem_available_gb():.0f}GB life={life}")
         except Exception as exc:
             failed += 1
+            in_a_row += 1
+            life += 1
             record_failure(ident, f"{type(exc).__name__}: {exc}")
             step(f"fail song={ident} error={type(exc).__name__}")
-            write_worker_progress(worker, workers, done, failed, len(assigned))
+            trim_memory()
+            rss = rss_gb()
+            if in_a_row >= 3:
+                step(f"worker_crash worker={worker} {in_a_row} failures in a row, restarting the process")
+                write_worker_progress(worker, workers, done, failed, len(rows), rss, life)
+                return CRASH_CODE
+        write_worker_progress(worker, workers, done, failed, len(rows), rss, life)
+        reason = recycle_reason(life, rss, rss_limit, mem_available_gb())
+        if reason and position + 1 < len(todo):
+            step(f"recycle worker={worker} reason={reason} done={done}")
+            return RECYCLE_CODE
     step(f"worker_done worker={worker} done={done} failed={failed}")
-    write_worker_progress(worker, workers, done, failed, len(assigned))
-    return failed
+    write_worker_progress(worker, workers, done, failed, len(rows))
+    return 0
 
 
-def shard_note(machine, machines):
-    """First, last and a hash of this machine's 10,000 ids. Equal hashes on every
-    machine's copy of the list prove the five shards were cut from the same ordering."""
-    rows = shard_rows(machine, machines)
-    ids = [song_id(row) for row in rows]
-    digest = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()[:16]
-    return f"prompts={len(ids)} first={ids[0]} last={ids[-1]} sha256={digest}"
+def start_worker(worker, workers, machine, machines):
+    env = cuda_env(os.environ)
+    env["PYTHONUNBUFFERED"] = "1"
+    env["CUDA_VISIBLE_DEVICES"] = str(worker)
+    env["HF_HUB_OFFLINE"] = "1"
+    env["TRANSFORMERS_OFFLINE"] = "1"
+    env.setdefault("MALLOC_ARENA_MAX", "2")
+    return subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()),
+         "--worker", str(worker), "--workers", str(workers),
+         "--machine", str(machine), "--machines", str(machines)],
+        cwd=ROOT, env=env)
+
+
+def supervise(machine, machines, gpus):
+    """Run one process per GPU. A worker that exits with RECYCLE_CODE is replaced by a fresh process
+    (that is the point: its memory goes back to the system). A crash is retried MAX_CRASHES times in a row."""
+    workers = WORKERS_PER_MACHINE
+    running = {worker: start_worker(worker, workers, machine, machines) for worker in range(gpus)}
+    waiting = {}
+    crashes = defaultdict(int)
+    restarts = defaultdict(int)
+    final = {}
+    stopping = []
+
+    def stop(_signum, _frame):
+        stopping.append(True)
+        for child in running.values():
+            if child.poll() is None:
+                child.terminate()
+
+    signal.signal(signal.SIGTERM, stop)
+    while (running or waiting) and not stopping:
+        time.sleep(3)
+        for worker, due in list(waiting.items()):
+            if time.time() >= due:
+                del waiting[worker]
+                running[worker] = start_worker(worker, workers, machine, machines)
+        for worker, child in list(running.items()):
+            code = child.poll()
+            if code is None:
+                continue
+            del running[worker]
+            if code == 0:
+                final[worker] = 0
+                continue
+            if code == RECYCLE_CODE:
+                crashes[worker] = 0
+                delay = 0
+            else:
+                crashes[worker] += 1
+                step(f"worker_exit worker={worker} code={code} crashes_in_a_row={crashes[worker]}")
+                if crashes[worker] > MAX_CRASHES:
+                    final[worker] = code
+                    step(f"worker_giveup worker={worker}")
+                    continue
+                delay = 20
+            restarts[worker] += 1
+            waiting[worker] = time.time() + delay
+    if stopping:
+        for child in running.values():
+            try:
+                child.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                child.kill()
+        raise SystemExit(1)
+    step(f"workers_finished restarts={dict(restarts)} exits={dict(final)}")
+    return [final[worker] for worker in sorted(final)]
 
 
 def launch(machine, machines, gpus, fresh=False):
     if not 0 <= machine < machines:
         raise SystemExit(f"machine {machine} is outside 0..{machines - 1}")
     OUT.mkdir(parents=True, exist_ok=True)
-    batch_name = f"batch_{machine * PER_MACHINE:05d}"
     if fresh:
         clear_machine(machine)
-    head = f"{machine}/{machines} {batch_name}\n"
-    (OUT / "shard.txt").write_text(head, encoding="utf-8")
-    write_shard(machine, machines)
-    note = shard_note(machine, machines)
-    (OUT / "shard.txt").write_text(head + note + "\n", encoding="utf-8")
-    step(f"shard {note}")
-    codes = []
-    if len(machine_songs(machine)) >= PER_MACHINE:
-        step(f"generation_already_complete machine={machine}")
-    else:
-        step(f"retrain_start gpus={gpus} machine={machine} machines={machines}")
-        processes = []
-        for worker in range(gpus):
-            env = cuda_env(os.environ)
-            env["PYTHONUNBUFFERED"] = "1"
-            env["CUDA_VISIBLE_DEVICES"] = str(worker)
-            env["HF_HUB_OFFLINE"] = "1"
-            env["TRANSFORMERS_OFFLINE"] = "1"
-            processes.append(subprocess.Popen(
-                [sys.executable, str(Path(__file__).resolve()),
-                 "--worker", str(worker), "--workers", str(gpus),
-                 "--machine", str(machine), "--machines", str(machines)],
-                cwd=ROOT, env=env))
-        codes = [process.wait() for process in processes]
-        if any(code != 0 for code in codes):
-            step(f"retrain_failed exits={codes}")
+    note = write_plan(machine, machines)
+    (OUT / "shard.txt").write_text(f"{machine}/{machines} plan\n{note}\n", encoding="utf-8")
+    step(f"plan machine={machine}/{machines} {note}")
+    if gpus < WORKERS_PER_MACHINE:
+        step(f"warning: only {gpus} GPUs, workers {gpus}..{WORKERS_PER_MACHINE - 1} of this machine stay idle")
+    step(f"retrain_start gpus={gpus} machine={machine} machines={machines} recycle_songs={RECYCLE_SONGS} "
+         f"rss_limit={RSS_LIMIT_GB}GB avail_limit={AVAIL_LIMIT_GB}GB")
+    codes = supervise(machine, machines, gpus)
+    if any(code != 0 for code in codes):
+        step(f"retrain_failed exits={codes}")
     upload_failed = upload_machine(machine)
     if any(code != 0 for code in codes) or upload_failed:
         step(f"retrain_incomplete machine={machine} upload_failed={upload_failed}")
@@ -495,11 +674,11 @@ def launch(machine, machines, gpus, fresh=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--worker", type=int, default=-1)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--machine", type=int, default=0)
-    parser.add_argument("--machines", type=int, default=5)
+    parser.add_argument("--machines", type=int, default=MACHINES)
     parser.add_argument("--gpus", type=int, default=0)
     parser.add_argument("--fresh", action="store_true")
     parser.add_argument("--upload-only", action="store_true")
@@ -511,10 +690,9 @@ def main():
         return
     if args.upload_only:
         raise SystemExit(1 if upload_machine(args.machine) else 0)
-    gpus = args.gpus or min(8, gpu_count())
+    gpus = args.gpus or min(WORKERS_PER_MACHINE, gpu_count())
     if args.worker >= 0:
-        generate_shard(args.worker, args.workers or gpus, args.machine, args.machines)
-        return
+        raise SystemExit(generate_shard(args.worker, args.workers or WORKERS_PER_MACHINE, args.machine, args.machines))
     launch(args.machine, args.machines, gpus, fresh=args.fresh)
 
 

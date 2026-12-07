@@ -1,3 +1,9 @@
+### [2026-12-07 16:05] 生成改 6 台 48 worker、保留已生成、防爆內存
+
+- **修改的文件**：public/yue2_retrain.py、public/retrain_done_ids.txt、public/yue2_data_report.py、public/panelapp/*、tests/retrain/*、tests/panel/test_status_and_page.py、docs/v100_servers.md、SKILL.md
+- **核心邏輯**：剩餘 49,409 首（扣掉 591 首凍結名單和本機 .ok）按序輪流發給 48 個 worker；worker 每 6 首或 RSS/可用內存超線就退出，supervisor 換新進程；面板重跑不再刪資料。
+- **AI 備註**：V100 未實跑；內存根因未證明、換進程成本未測；約 10–11 天做完；待定：每 500 首上傳、資源採樣。
+
 ### [2026-12-07 15:44] 數據報告缺 sun-dev-01：診斷線程加超時、重試、可觀測
 
 - **修改的文件**：public/panelapp/{diag,config,system,fleet}.py、tests/panel/test_diag.py

@@ -177,7 +177,7 @@ def route_retrain(action, machine=""):
     shards = len(rows)
     own = machines.machine_id()
     if machine and not any(row["id"] == machine for row in rows):
-        return 404, {"error": "這台不參與 5 萬首生成"}
+        return 404, {"error": "這台不在服務器清單裡"}
     picked = [(index, row) for index, row in enumerate(rows) if not machine or row["id"] == machine]
     failed = []
     names = []
@@ -185,11 +185,8 @@ def route_retrain(action, machine=""):
         if row["id"] == own:
             code, _payload = apply_retrain_local(action, index, shards)
         else:
-            extra = {"shard": index, "shards": shards}
-            if action == "rerun":
-                extra["fresh"] = True
             code, _payload = fleet.send_remote_command(
-                action, "retrain_50k", row["id"], extra)
+                action, "retrain_50k", row["id"], {"shard": index, "shards": shards})
         if code >= 400:
             failed.append(row["name"])
         else:
@@ -197,24 +194,22 @@ def route_retrain(action, machine=""):
     if failed and len(failed) == len(picked):
         return 502, {"error": "送不到：" + "、".join(failed)}
     if action == "stop":
-        note = "已送出停止：" + "、".join(names) + "。34456 的轉譜不停。"
+        note = "已送出停止：" + "、".join(names)
     else:
-        note = "已送到 " + "、".join(names) + "。每台 1 萬首，34456 的轉譜不停。"
+        note = "已送到 " + "、".join(names) + "。已生成的歌保留，只做還沒做的。"
     return 202, {"action": action, "job": "retrain_50k", "machines": names, "failed": failed, "note": note}
 
 
-def apply_retrain_local(action, shard, shards, fresh=False):
+def apply_retrain_local(action, shard, shards):
+    """Start, stop or restart. A restart never deletes generated songs; the plan skips what has an .ok marker."""
     if action == "stop":
         return stop_retrain_local()
     if action == "rerun":
         stop_retrain_local()
-        fresh = True
-    return start_retrain_local(shard, shards, fresh=fresh)
+    return start_retrain_local(shard, shards)
 
 
-def start_retrain_local(shard, shards, fresh=False):
-    if "34456" in machines.machine_id():
-        return 409, {"error": "34456 繼續轉譜，不在這台生成"}
+def start_retrain_local(shard, shards):
     with LOCK:
         if CURRENT["job"] not in (None, "retrain_50k"):
             return 409, {"error": "a job is already running", "job": CURRENT["job"]}
@@ -225,7 +220,7 @@ def start_retrain_local(shard, shards, fresh=False):
         CURRENT["exit"] = None
     threading.Thread(
         target=procs.run_job,
-        args=("retrain_50k", log_name, ["--machine", str(shard), "--machines", str(shards)] + (["--fresh"] if fresh else [])),
+        args=("retrain_50k", log_name, ["--machine", str(shard), "--machines", str(shards)]),
         daemon=True,
     ).start()
     return 202, {"started": "retrain_50k", "log": log_name, "shard": f"{shard}/{shards}"}
@@ -270,11 +265,9 @@ def apply_remote_command():
             stop_copy_local()
             start_copy_local()
     elif job == "retrain_50k":
-        if "34456" not in mid:
-            shard = int(payload.get("shard") or 0)
-            shards = int(payload.get("shards") or 5)
-            fresh = bool(payload.get("fresh")) or action == "rerun"
-            apply_retrain_local(action, shard, shards, fresh)
+        shard = int(payload.get("shard") or 0)
+        shards = int(payload.get("shards") or 6)
+        apply_retrain_local(action, shard, shards)
     else:
         return
     seen_path.write_text(stamp, encoding="utf-8")

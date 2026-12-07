@@ -55,3 +55,20 @@ def test_gpu_rows_cached(monkeypatch):
 def test_machine_catalog_is_json_list():
     rows = machines.machine_catalog()
     assert rows and all(row["id"].startswith("node-") for row in rows)
+
+
+def test_retrain_total_reads_shard_note(tmp_path, monkeypatch):
+    from panelapp import progress
+    note = tmp_path / "shard.txt"
+    note.write_text("2/6 plan\nremaining=49409 mine=8240 kept=140 per_worker=1029-1030 workers=48 sha256=abc\n", encoding="utf-8")
+    real = progress.Path
+    monkeypatch.setattr(progress, "Path", lambda value: note if str(value).endswith("shard.txt") else real(value))
+    assert progress.retrain_total() == 8380
+
+
+def test_memory_info_sums_worker_rss():
+    import os
+    from panelapp import system
+    info = system.memory_info([os.getpid()])
+    assert info["total"] > 0 and info["avail"] > 0
+    assert info["workers"] == 1 and info["workers_rss"] > 0 and info["biggest"] == info["workers_rss"]

@@ -115,7 +115,7 @@ def machine_record(snapshot, catalog, local=False):
     return {
         "id": snapshot.get("id") or catalog.get("id") or "local",
         "prog_html": gpuview.render_gpu_progress(gpus, retrain, catalog),
-        "prog_note": gpuview.progress_note(retrain, catalog),
+        "prog_note": gpuview.progress_note(retrain, catalog, snapshot.get("memory")),
         "has_prog": not standalone(),
         "label": label,
         "name": catalog.get("name") or label,

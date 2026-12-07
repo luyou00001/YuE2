@@ -22,6 +22,7 @@ def local_snapshot():
         "gpus": system.gpu_rows(),
         "retrain": progress.retrain_progress(),
         "logs": logs.log_entries(),
+        "memory": system.memory_info(procs.retrain_pids()),
         "panel": {"head": STATE["head"][:7], "since": STATE["since"], "python": platform.python_version(),
                   "diag": system.service_info()},
     }
@@ -70,7 +71,7 @@ def send_remote_command(action, job, machine, extra=None):
 
 
 def copy_rows():
-    """Every machine except the view machine: the five that generate songs."""
+    """Every machine in the list."""
     return retrain_rows()
 
 
@@ -131,12 +132,8 @@ def copy_note():
 
 
 def retrain_rows():
-    rows = []
-    for row in machines.machine_catalog():
-        if str(row.get("port") or "") == "34456" or row.get("role") == "view":
-            continue
-        rows.append(row)
-    return rows
+    """Every machine in the list generates. The list order is the machine number (which 8 of the 48 worker lists it gets)."""
+    return list(machines.machine_catalog())
 
 
 def retrain_request_view():

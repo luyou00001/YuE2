@@ -72,13 +72,13 @@ def copy_request_view():
 
 
 def append_retrain(cards):
-    title = "五台批量推理 5 萬首"
+    title = "六台批量推理 5 萬首"
     detail = JOBS["retrain_50k"]["detail"]
     record = job_record("retrain_50k")
     active, pending, idle = fleet.retrain_fleet()
     view = progress.retrain_view()
     if active or pending:
-        text = f"五台各 1 萬首，已生成 {int(view.get('done') or 0)} / 50000，已上傳到 OBS {int(view.get('uploaded') or 0)}。"
+        text = f"六台 48 個 worker，已生成 {int(view.get('done') or 0)} / 50000，已上傳到 OBS {int(view.get('uploaded') or 0)}。"
         if int(view.get("done") or 0) >= 50000:
             text += "生成已完成，正在上傳。"
         elif view.get("eta"):
@@ -100,8 +100,7 @@ def append_retrain(cards):
     else:
         cards.append(task_card(
             "ready", "可以開始", title,
-            detail + " 依先前 217 秒音頻花 501 秒估算每台約 6 天；按 12-03 的實際速度（每台 3 到 4 小時 150 多首）約 9 天。"
-            "這段時間 OBS 上不會有新文件，重啟或清盤會丟掉該台全部進度。",
+            detail,
             record,
         ))
 

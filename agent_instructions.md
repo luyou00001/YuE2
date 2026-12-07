@@ -1,58 +1,51 @@
-**沒收到的是 hk-sun-dev-01（node-34178）。從你貼的內容看，它的面板是活的，只是診斷線程沒有回答，我現在無法確定是卡在哪一步。** 我已經把這個線程改成卡住時會自己報告，並已推送。
+已改好：保留已生成資料、hk-train-02 加入、6 台 48 個 worker 平均分配、加了防爆內存機制。V100 上我無法實跑，下面寫清楚哪些是測過的、哪些沒有。
 
-## 從報告能確定的事
-- sun-dev-01 的面板正常：程式版本 `4539e32`（和其他台一樣），啟動於 15:39:10，Python 3.9.11，OBS 狀態 12 秒前才更新。所以不是面板死了，也不是舊程式。
-- 其他 4 台都回答了，但回答時間差很多：train-02、qwen-02、qwen-03 在 15:39:23 到 15:39:25，qwen-01 到 15:39:53 才答，晚了約 30 秒。sun-dev-01 等了 152 秒仍沒答。
-- 所以問題在 **那兩台的診斷線程讀寫 OBS 很慢或卡住**。狀態上傳是另一個線程，仍然正常。
+## 怎麼分
+- 已完成名單：`public/retrain_done_ids.txt`，591 首（來自你貼的完整報告），這些不重做。
+- 剩餘 49,409 首，按 5 萬首清單順序輪流發給 48 個 worker，每個 1,029 或 1,030 首。
+- 機器編號是它在 `v100_servers.json` 裡的順序：0 hk-train-02、1 sun-dev-01、2 qwen-01、3 qwen-02、4 qwen-03、5 rl-develop-01。worker 編號 = 機器編號×8 + GPU 序號。
+- 每台各自算同一份分配，只寫自己的 `/cache/yue2_retrain/plan/w<g>.jsonl`。
+- 重啟時保留：面板的「執行」和「重跑」都不會再刪資料（不再傳 `--fresh`），worker 會跳過有 `.ok` 的歌，最多重做每個 worker 正在做的那一首。
+- 用真實 5 萬首清單測過：6 台算出的 plan 哈希相同，分到的 49,409 首沒有重複、沒有遺漏、不含已完成名單。
 
-## 舊代碼為什麼看不出原因
-診斷線程原本有三個毛病：
-1. OBS 操作沒有時間限制，一次卡住線程就永遠不動。
-2. 出錯被直接吞掉，面板日誌什麼都不寫。
-3. 一讀到請求就先標成已處理並從 OBS 刪掉，如果之後上傳答案失敗，請求就悄悄丟了。這最符合「答案沒回來、也沒留痕跡」。
+## 防爆內存
+- worker 做完 6 首就退出，由 supervisor 立刻換新進程；RSS 超過 40 GB（或第一首後 RSS+15 GB 取較大者）也換；可用內存低於 60 GB 且該 worker 超過 15 GB 時也換。
+- 每首後 `gc.collect()` + `malloc_trim(0)`，`MALLOC_ARENA_MAX=2`。
+- 每首日誌多了 `rss=…GB avail=…GB life=…`。
+- 連續 3 首失敗的 worker 退出，20 秒後重啟，連續崩 3 次放棄該 worker，其他繼續。失敗兩次的歌會跳過。
+- 參數可用環境變量調：`YUE2_RECYCLE_SONGS`、`YUE2_RSS_LIMIT_GB`、`YUE2_AVAIL_LIMIT_GB`。
 
-我沒法證明這台具體是哪一種，因為舊代碼本來就不留證據。
+## 面板
+- 6 台都有執行 / 重跑 / 停止；重跑的確認框改成「已生成的歌會保留」。
+- 進度總數讀 `shard.txt`（本機分到的 + 保留的）；機器列顯示可用內存和生成進程的 RSS 總和。
+- 數據報告也會讀 `plan/w*.jsonl`。
 
-## 這次改了什麼
-- 每個 OBS 操作都有時間限制（查詢 15 秒、下載 20 秒、上傳 40 秒）。
-- 答案上傳成功後才標記已處理、才刪請求。上傳失敗會保留請求，6 秒後自動重試。
-- 錯誤寫進面板日誌，並放進每 10 秒回報的狀態。診斷裡「最後一次看到這台」那行會寫：卡在哪一步、已卡幾秒、最後錯誤、最後收到的請求和答完時間。
-- 新增 3 個測試：上傳失敗會重試、OBS 卡住會報告而不是一直等、狀態行能顯示卡住的步驟。pytest 共 37 個通過。這只用假 OBS 驗證，沒在 V100 上跑過。
+## 測試
+- `tests/retrain/` 12 個、面板 39 個通過，瀏覽器檢查通過（H200 上跑的）。
 
-## 現在怎麼拿到 sun-dev-01 的報告
-你不用再手動登入每台，但這台建議直接執行一次，因為我需要它的完成 id 清單：
-1. 同步這次提交（`git moved` 時空閒的面板會自動重啟，新線程就是乾淨的）。重啟後再按一次「數據報告」，多半就收得到。
-2. 如果還是沒收到，這次診斷那一行會直接寫出卡在哪一步，貼給我。
-3. 如果你想現在就拿，在 sun-dev-01 上跑：
-```bash
-cd /home/ma-user/work/YuE2 && python public/yue2_data_report.py
-```
-想知道舊線程那次有沒有收到請求，可以在那台看：
-```bash
-cat /cache/yue2_panel/diag_seen.txt; ls -la --time-style=full-iso /cache/yue2_panel/diag*
-```
-`diag_seen.txt` 如果是 `2026-12-07 15:39:22.996580`，代表請求被收到了，之後是收集或上傳那步失敗。
+## 沒驗證的
+- 內存增長的根因我沒證明；換進程只是治標，有可能治不了。
+- 每次換進程要重新載模型，估計多 3–5% 時間，沒實測。
+- 保留名單假設那 591 首還在原機器上；某台 /cache 再被清，這些歌就丟了，plan 不知道。
+- 速度：約 190 首/小時，剩餘 49,409 首要 10–11 天，比面板舊的 6–9 天長。
 
-## 已經收到的 5 台數據（順便整理）
-| 機器 | 已生成 | 狀態 |
-|---|---|---|
-| hk-jukebox-qwen-01 | 151 首 | 檔案齊全，0 缺檔、0 失敗 |
-| hk-jukebox-qwen-02 | 146 首 | 檔案齊全 |
-| hk-jukebox-qwen-03 | 154 首 | 檔案齊全 |
-| hk-sun-dev-01 | 面板計數 140 首 | 報告沒收到，沒有 id 清單 |
-| hk-rl-develop-01 | 0 首 | 重啟後 `/cache/yue2_retrain` 不存在，之前的 158 首已丟失 |
-| hk-train-02 | 0 首 | 沒有生成資料，正常 |
+## 你重啟時
+1. 同步代碼，等面板自動重啟（沒任務時才會）。
+2. 在 sun-dev-01 的面板按「全部」批量推理，或每台各按一次。重啟後第一件事：看每台 `shard.txt` 的 `remaining` 和 `sha256` 是否一樣（診斷裡有）。
+3. 先盯第一個 recycle（約 1 小時後），看 `rss=` 是否在換進程後回落。
 
-- 已完成的歌都落在各自的 prompts 分片裡，沒有跑偏的。
-- 每個 worker 約 17 到 22 首，約 3.6 小時，平均每首約 11 分鐘；每台各留 8 個 `work` 殘留，重啟會清掉重做。
-- 目前還有的總數約 591 首（含 sun-dev-01 的 140），離 5 萬首很遠，所以 6 台重新平均分配剩下的歌是對的。
-- 4 台的記憶體現在都空了（可用約 493 GB），說明停掉進程後記憶體確實釋放，也符合「worker 常駐時記憶體累積」的判斷。
-
-拿到 sun-dev-01 的報告後我就改生成代碼。
+## 還等你決定
+- 每 500 首上傳 OBS（現在只在全做完才上傳）。
+- 30 秒資源採樣寫到不會被清的地方。
 
 ## 本次更新的文件
-- `public/panelapp/diag.py`
-- `public/panelapp/config.py`
-- `public/panelapp/system.py`
-- `public/panelapp/fleet.py`
-- `tests/panel/test_diag.py`
+- `public/yue2_retrain.py`
+- `public/retrain_done_ids.txt`
+- `public/yue2_data_report.py`
+- `public/panelapp/{config,diag,fleet,gpuview,jobs,machines,progress,system,views}.py`
+- `public/panelapp/static/panel.js`
+- `tests/retrain/conftest.py`
+- `tests/retrain/test_plan.py`
+- `tests/panel/test_status_and_page.py`
+- `docs/v100_servers.md`
+- `.cursor/skills/yue2-v100-panel/SKILL.md`

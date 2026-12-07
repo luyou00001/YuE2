@@ -136,3 +136,29 @@ def service_info():
     busy = int(time.time() - service["since"]) if service["stage"] != "idle" else 0
     return {"stage": service["stage"], "busy_s": busy, "last_stamp": service["last_stamp"],
             "last_done": service["last_done"], "error": service["error"], "error_at": service["error_at"]}
+
+
+def memory_info(worker_pids=()):
+    """Host memory in GB: total, available, and the summed RSS of the given worker processes."""
+    values = {}
+    try:
+        for line in open("/proc/meminfo", encoding="utf-8"):
+            key, _, rest = line.partition(":")
+            if key in ("MemTotal", "MemAvailable"):
+                values[key] = int(rest.split()[0]) / 1048576
+    except (OSError, ValueError, IndexError):
+        return {}
+    rss = 0.0
+    biggest = 0.0
+    for pid in worker_pids:
+        try:
+            for line in open(f"/proc/{pid}/status", encoding="utf-8"):
+                if line.startswith("VmRSS:"):
+                    size = int(line.split()[1]) / 1048576
+                    rss += size
+                    biggest = max(biggest, size)
+                    break
+        except (OSError, ValueError, IndexError):
+            continue
+    return {"total": round(values.get("MemTotal", 0), 1), "avail": round(values.get("MemAvailable", 0), 1),
+            "workers_rss": round(rss, 2), "biggest": round(biggest, 2), "workers": len(list(worker_pids))}

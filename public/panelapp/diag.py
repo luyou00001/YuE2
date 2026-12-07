@@ -23,7 +23,7 @@ def diag_targets():
     if own not in {row["id"] for row in rows}:
         labels = {row["id"]: row.get("label") or row["id"] for row in machines.machine_catalog()}
         label = labels.get(own) or own
-        rows.insert(0, {"id": own, "label": label, "name": label, "extra": "這台不參與 5 萬首生成，只是順便看。"})
+        rows.insert(0, {"id": own, "label": label, "name": label})
     return rows
 
 

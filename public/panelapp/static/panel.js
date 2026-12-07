@@ -96,7 +96,7 @@ function hostActions(item, data) {
   if (job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") {
     return pairButtons("retrain_50k", machine, true);
   }
-  if ((item.role === "spare" || item.role === "semantic") && job !== "尚未回報") {
+  if (job !== "尚未回報") {
     return pairButtons("retrain_50k", machine, false);
   }
   if (job === "尚未回報") {
@@ -253,7 +253,7 @@ function toggleView(host) {
 }
 function confirmRerun(button) {
   if (button.dataset.rerun !== "retrain_50k") return true;
-  return window.confirm("重跑會刪掉這台 /cache 裡的生成結果。5 萬首要生成完才一次過上傳，現在 OBS 上沒有這些歌，刪了就沒有了。確定要重跑嗎？");
+  return window.confirm("重跑會先停掉這台的生成進程再重新開始。已生成的歌會保留，正在做的那幾首（最多 8 首）會重做。確定嗎？");
 }
 function paintWorkerLogs(data) {
   const host = document.querySelector('.server-row[data-log-local="1"]');

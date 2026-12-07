@@ -52,8 +52,8 @@ JOBS = {
         "at_root": True,
     },
     "retrain_50k": {
-        "title": "五台批量推理 5 萬首",
-        "detail": "除了 34456，其餘五台各生成 1 萬首，分別寫入 batch_00000、batch_10000、batch_20000、batch_30000、batch_40000。/cache 和 OBS 的路徑一樣，也和 H200 一樣：{audio、prompt、abc、token、latent、meta}/batch_XXXXX/batch_YYYYY，每個 batch_YYYYY 100 首。生成時只寫 /cache，不碰 OBS；該台 1 萬首生成完才一次過上傳到 OBS。重跑會先刪掉 /cache/yue2_retrain 裡所有舊輸出。34456 的轉譜不停。",
+        "title": "六台批量推理 5 萬首",
+        "detail": "六台各 8 個 GPU worker，共 48 個，平均分配還沒生成的歌（public/retrain_done_ids.txt 裡已完成的不重做）。機器按清單順序編號，編號決定它拿哪 8 份。/cache 和 OBS 的路徑一樣，也和 H200 一樣：{audio、prompt、abc、token、latent、meta}/batch_XXXXX/batch_YYYYY，XXXXX 是歌在 5 萬首清單裡的位置（每 1 萬一個），YYYYY 每 100 首。生成時只寫 /cache，不碰 OBS；該台分到的歌都生成完才一次過上傳。按重跑只會停掉再開始，已生成的歌保留，正在做的那幾首會重做。每個 worker 做完 6 首就換新進程，內存或 RSS 超線也會換，避免內存慢慢吃滿。",
         "script": "yue2_retrain.py",
     },
 }
@@ -66,7 +66,6 @@ COPY_COMMAND = {}
 COPY_ERROR = {"text": ""}
 RETRAIN_COMMAND = {}
 RETRAIN_PROGRESS = {"at": 0.0, "done": 0, "total": 0, "failed": 0, "eta": "", "oldest": 0, "newest": 0, "uploaded": 0, "gpus": []}
-PER_MACHINE_SONGS = 10000
 RETRAIN_KEYS = ("done", "total", "failed", "eta", "oldest", "newest", "uploaded", "gpus")
 QUIET_LOCK = threading.Lock()
 QUIET = {"key": None, "line": None}

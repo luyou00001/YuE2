@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 from . import machines
@@ -81,12 +82,22 @@ def retrain_uploaded_count():
     return 0
 
 
+def retrain_total():
+    """Songs this machine is responsible for: its share of the plan plus the finished ones it kept (shard.txt)."""
+    try:
+        text = Path("/cache/yue2_retrain/shard.txt").read_text(encoding="utf-8")
+    except OSError:
+        return 0
+    found = dict(re.findall(r"(\w+)=(\d+)", text))
+    return int(found.get("mine", 0)) + int(found.get("kept", 0))
+
+
 def retrain_progress():
     folder = Path("/cache/yue2_retrain/audio")
     now = time.time()
     if now - RETRAIN_PROGRESS["at"] < 15 and RETRAIN_PROGRESS["total"]:
         return {key: RETRAIN_PROGRESS.get(key, 0) for key in RETRAIN_KEYS}
-    total = 10000 if Path("/cache/yue2_retrain/shard.txt").is_file() else 0
+    total = retrain_total()
     done, oldest, newest = scan_markers(folder, ".ok")
     failed = 0
     fail_path = Path("/cache/yue2_retrain/failures.tsv")

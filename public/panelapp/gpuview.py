@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import html
-from .config import PER_MACHINE_SONGS, standalone
+from .config import standalone
 
 
 def gpu_name_html(index, name):
@@ -42,10 +42,6 @@ def render_gpus(rows):
     return "".join(cards)
 
 
-def generates_songs(catalog):
-    return str(catalog.get("port") or "") != "34456" and (catalog.get("role") or "") != "view"
-
-
 def render_gpu_progress(gpus, retrain, catalog):
     """One bar per GPU, same row height as the GPU lines so the two sit side by side."""
     rows = {int(item["gpu"]): item for item in (retrain.get("gpus") or []) if isinstance(item, dict)}
@@ -59,9 +55,6 @@ def render_gpu_progress(gpus, retrain, catalog):
         indexes = sorted(rows)
     if not indexes:
         return '<p class="meter">尚未回報</p>'
-    if not rows and not generates_songs(catalog):
-        return '<p class="meter">這台不參與 5 萬首生成</p>'
-    workers = max(1, min(8, len(indexes)))
     out = []
     for index in indexes:
         item = rows.get(index)
@@ -72,21 +65,23 @@ def render_gpu_progress(gpus, retrain, catalog):
             pct = max(0.0, min(100.0, 100.0 * done / total))
             text = f"GPU {index}　生成 {done} / {total}（{pct:.1f}%）" + (f"　失敗 {failed}" if failed else "")
         else:
-            total = PER_MACHINE_SONGS // workers
             pct = 0.0
-            text = f"GPU {index}　尚未開始 0 / {total}"
+            text = f"GPU {index}　尚未開始"
         out.append(f'<div class="prog-line"><small>{html.escape(text)}</small>'
                    f'<div class="bar"><div style="width:{pct:.1f}%"></div></div></div>')
     return "".join(out)
 
 
-def progress_note(retrain, catalog):
-    if not generates_songs(catalog):
-        return ""
+def progress_note(retrain, catalog, memory=None):
     done = int(retrain.get("done") or 0)
-    total = int(retrain.get("total") or 0) or PER_MACHINE_SONGS
+    total = int(retrain.get("total") or 0)
     uploaded = int(retrain.get("uploaded") or 0)
-    text = f"生成 {done}/{total}　上傳 {uploaded}"
+    text = f"生成 {done}/{total}" if total else f"生成 {done}"
+    text += f"　上傳 {uploaded}"
     if retrain.get("eta"):
         text += "　" + str(retrain["eta"])
+    if memory and memory.get("total"):
+        text += f"　內存可用 {memory.get('avail', 0):.0f}/{memory['total']:.0f} GB"
+        if memory.get("workers"):
+            text += f"，{memory['workers']} 個進程共 {memory.get('workers_rss', 0):.0f} GB（最大 {memory.get('biggest', 0):.0f}）"
     return text
