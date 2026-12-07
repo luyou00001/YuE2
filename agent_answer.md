@@ -1,3 +1,9 @@
+### [2026-12-07 16:22] 內存條顯示數值
+
+- **修改的文件**：public/panelapp/gpuview.py、tests/panel/test_status_and_page.py
+- **核心邏輯**：內存行文字改為「內存: 已用/總共 GB · 百分比」，左側標題改為「主機」。
+- **AI 備註**：面板測試 41 個通過，瀏覽器截圖確認。
+
 ### [2026-12-07 16:15] 面板：每台加內存百分比條、統一進度條粗度
 
 - **修改的文件**：public/panelapp/{gpuview,machines}.py、static/panel.css、tests/panel/*

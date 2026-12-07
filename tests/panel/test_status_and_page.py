@@ -79,7 +79,7 @@ def test_ram_bar_segments_and_missing_memory():
     from panelapp import gpuview
     assert gpuview.render_ram({}) == ""
     out = gpuview.render_ram({"total": 500.0, "avail": 100.0, "workers_rss": 250.0})
-    assert "80%" in out and 'class="own" style="width:50.0%"' in out and 'class="rest" style="width:30.0%"' in out
+    assert "內存: 400/500 GB · 80%" in out and 'class="own" style="width:50.0%"' in out and 'class="rest" style="width:30.0%"' in out
     over = gpuview.render_ram({"total": 100.0, "avail": 90.0, "workers_rss": 50.0})
     assert 'class="own" style="width:10.0%"' in over  # workers capped at what is used
 

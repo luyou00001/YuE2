@@ -54,8 +54,8 @@ def render_ram(memory):
     other_pct = max(0.0, used_pct - workers_pct)
     tip = f"已用 {used:.0f} / {total:.0f} GB，生成進程 {workers:.0f} GB"
     return (
-        f'<div class="gpu-line ram" title="{html.escape(tip)}"><strong>內存</strong>'
-        f'<small>{used_pct:.0f}%</small>'
+        f'<div class="gpu-line ram" title="{html.escape(tip)}"><strong>主機</strong>'
+        f'<small>內存: {used:.0f}/{total:.0f} GB · {used_pct:.0f}%</small>'
         f'<div class="bar ram"><div class="own" style="width:{workers_pct:.1f}%"></div>'
         f'<div class="rest" style="width:{other_pct:.1f}%"></div></div></div>'
     )
