@@ -1,3 +1,9 @@
+### [2026-12-07 16:15] 面板：每台加內存百分比條、統一進度條粗度
+
+- **修改的文件**：public/panelapp/{gpuview,machines}.py、static/panel.css、tests/panel/*
+- **核心邏輯**：GPU 行下加一行內存條（深色=生成進程 RSS，淺色=其他已用），生成進度條由 8px 改為 6px 與其他條一致。
+- **AI 備註**：只用假資料瀏覽器截圖驗證；V100 同步並重啟面板後才會出現內存條。
+
 ### [2026-12-07 16:05] 生成改 6 台 48 worker、保留已生成、防爆內存
 
 - **修改的文件**：public/yue2_retrain.py、public/retrain_done_ids.txt、public/yue2_data_report.py、public/panelapp/*、tests/retrain/*、tests/panel/test_status_and_page.py、docs/v100_servers.md、SKILL.md

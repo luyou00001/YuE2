@@ -1,5 +1,6 @@
 """status payload size rules, reply API, template placeholders."""
 import re
+from pathlib import Path
 
 from panelapp import content, machines, server, status, system
 
@@ -72,3 +73,19 @@ def test_memory_info_sums_worker_rss():
     info = system.memory_info([os.getpid()])
     assert info["total"] > 0 and info["avail"] > 0
     assert info["workers"] == 1 and info["workers_rss"] > 0 and info["biggest"] == info["workers_rss"]
+
+
+def test_ram_bar_segments_and_missing_memory():
+    from panelapp import gpuview
+    assert gpuview.render_ram({}) == ""
+    out = gpuview.render_ram({"total": 500.0, "avail": 100.0, "workers_rss": 250.0})
+    assert "80%" in out and 'class="own" style="width:50.0%"' in out and 'class="rest" style="width:30.0%"' in out
+    over = gpuview.render_ram({"total": 100.0, "avail": 90.0, "workers_rss": 50.0})
+    assert 'class="own" style="width:10.0%"' in over  # workers capped at what is used
+
+
+def test_progress_and_gpu_bars_have_same_height():
+    css = (Path(__file__).resolve().parents[2] / "public/panelapp/static/panel.css").read_text(encoding="utf-8")
+    heights = {re.search(r"height:(\d+px)", line).group(1) for line in css.splitlines()
+               if (".prog-line > .bar {" in line or ".gpu-line > .bar {" in line)}
+    assert heights == {"6px"}

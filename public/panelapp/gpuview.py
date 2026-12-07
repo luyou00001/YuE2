@@ -42,6 +42,25 @@ def render_gpus(rows):
     return "".join(cards)
 
 
+def render_ram(memory):
+    """One line under the GPUs: used host memory as a bar. The dark part is the generation workers' RSS."""
+    if not memory or not memory.get("total"):
+        return ""
+    total = float(memory["total"])
+    used = max(0.0, total - float(memory.get("avail") or 0))
+    workers = max(0.0, min(used, float(memory.get("workers_rss") or 0)))
+    used_pct = max(0.0, min(100.0, 100.0 * used / total))
+    workers_pct = 100.0 * workers / total
+    other_pct = max(0.0, used_pct - workers_pct)
+    tip = f"已用 {used:.0f} / {total:.0f} GB，生成進程 {workers:.0f} GB"
+    return (
+        f'<div class="gpu-line ram" title="{html.escape(tip)}"><strong>內存</strong>'
+        f'<small>{used_pct:.0f}%</small>'
+        f'<div class="bar ram"><div class="own" style="width:{workers_pct:.1f}%"></div>'
+        f'<div class="rest" style="width:{other_pct:.1f}%"></div></div></div>'
+    )
+
+
 def render_gpu_progress(gpus, retrain, catalog):
     """One bar per GPU, same row height as the GPU lines so the two sit side by side."""
     rows = {int(item["gpu"]): item for item in (retrain.get("gpus") or []) if isinstance(item, dict)}
@@ -72,7 +91,7 @@ def render_gpu_progress(gpus, retrain, catalog):
     return "".join(out)
 
 
-def progress_note(retrain, catalog, memory=None):
+def progress_note(retrain, catalog):
     done = int(retrain.get("done") or 0)
     total = int(retrain.get("total") or 0)
     uploaded = int(retrain.get("uploaded") or 0)
@@ -80,8 +99,4 @@ def progress_note(retrain, catalog, memory=None):
     text += f"　上傳 {uploaded}"
     if retrain.get("eta"):
         text += "　" + str(retrain["eta"])
-    if memory and memory.get("total"):
-        text += f"　內存可用 {memory.get('avail', 0):.0f}/{memory['total']:.0f} GB"
-        if memory.get("workers"):
-            text += f"，{memory['workers']} 個進程共 {memory.get('workers_rss', 0):.0f} GB（最大 {memory.get('biggest', 0):.0f}）"
     return text

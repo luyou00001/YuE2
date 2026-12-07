@@ -108,7 +108,7 @@
   .prog-line { height:30px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:3px; min-width:0; font-size:12px; line-height:1.25; }
   .prog-line + .prog-line { margin-top:1px; }
   .prog-line > small { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .prog-line > .bar { height:8px; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
+  .prog-line > .bar { height:6px; margin:0; background:#e4ddd2; border-radius:99px; overflow:hidden; }
   .prog-line > .bar > div { height:100%; background:#b45309; }
   .server-row:not(.show-prog) .prog-pane, .server-row:not(.show-prog) .prog-note { display:none; }
   .server-row.show-prog .log-pane, .server-row.show-prog .pager > :not(.view-toggle):not(.prog-note) { display:none; }
@@ -121,6 +121,13 @@
   .gpu-line > div:nth-of-type(2) { grid-row:2; }
   .gpu-line .bar > div { height:100%; background:#0f6e56; }
   .gpu-line .bar.mem > div { background:#1d4e89; }
+  .gpu-line.ram { min-height:20px; }
+  .gpu-line.ram > strong { grid-row:1; }
+  .gpu-line.ram > small { grid-row:1; }
+  .gpu-line.ram > .bar { grid-row:1; display:flex; }
+  .gpu-line .bar.ram > div { flex:none; }
+  .gpu-line .bar.ram > .own { background:#6b4fa0; }
+  .gpu-line .bar.ram > .rest { background:#b9a8dc; }
   .mid > details.block, .right > details.block { flex:1 1 0; height:0; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
   .mid > details.block > summary, .right > details.block > summary { flex:none; }
   .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }

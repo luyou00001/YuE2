@@ -26,6 +26,7 @@ def gpus(count=8):
 def snapshot(node, label, job, done=0):
     return {"id": node, "label": label, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "job": job, "log": "x.log", "gpus": gpus(),
             "logs": [],
+            "memory": {"total": 502.0, "avail": 90.0, "workers_rss": 260.0, "biggest": 38.0, "workers": 9},
             "retrain": {"done": done, "total": 10000, "failed": 0, "eta": "", "oldest": 0, "newest": 0, "uploaded": 0,
                         "gpus": [{"gpu": i, "done": done // 8, "failed": 0, "total": 1250} for i in range(8)]}}
 

@@ -106,7 +106,7 @@ def machine_record(snapshot, catalog, local=False):
     }.get(job, job)
     label = catalog.get("label") or snapshot.get("label") or snapshot.get("id") or "machine"
     if gpus:
-        gpu_html = gpuview.render_gpus(gpus)
+        gpu_html = gpuview.render_gpus(gpus) + gpuview.render_ram(snapshot.get("memory"))
     elif local:
         gpu_html = '<p class="meter">沒有讀到 nvidia-smi</p>'
     else:
@@ -115,7 +115,7 @@ def machine_record(snapshot, catalog, local=False):
     return {
         "id": snapshot.get("id") or catalog.get("id") or "local",
         "prog_html": gpuview.render_gpu_progress(gpus, retrain, catalog),
-        "prog_note": gpuview.progress_note(retrain, catalog, snapshot.get("memory")),
+        "prog_note": gpuview.progress_note(retrain, catalog),
         "has_prog": not standalone(),
         "label": label,
         "name": catalog.get("name") or label,
