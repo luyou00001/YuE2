@@ -47,7 +47,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 JOBS = {
     "copy_yue2_files": {
         "title": "新服務器複製 yue2_files",
-        "detail": "在 34456 以外的五台生成機器（34178、39404、38337、33496、31134）同時執行 copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。/cache 被清空後用這個重新複製。",
+        "detail": "在清單裡的六台機器同時執行 copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。/cache 被清空後用這個重新複製。",
         "script": "copy_files_from_s3_roma_sh.py",
         "at_root": True,
     },
