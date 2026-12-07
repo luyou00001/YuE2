@@ -34,12 +34,12 @@ async function pollDiag(request, begun) {
   }
   diagTimer = setTimeout(() => pollDiag(request, begun), 3000);
 }
-async function runDiag(full) {
+async function runDiag(mode) {
   diagBusy(true);
   diagBox.value = "";
   diagNote.textContent = "正在向各台要資料…";
   try {
-    const response = await fetch("/api/diag" + (full ? "?full=1" : ""), { method: "POST" });
+    const response = await fetch("/api/diag?mode=" + mode, { method: "POST" });
     const data = await response.json();
     if (!response.ok) {
       diagNote.textContent = data.error || "送出失敗";
@@ -53,7 +53,7 @@ async function runDiag(full) {
   }
 }
 document.querySelectorAll("[data-diag]").forEach(button => {
-  button.onclick = () => runDiag(button.dataset.diag === "full");
+  button.onclick = () => runDiag(button.dataset.diag);
 });
 const diagCopy = document.getElementById("diag-copy");
 if (diagCopy) diagCopy.onclick = async function () {

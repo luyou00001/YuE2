@@ -1,3 +1,9 @@
+### [2026-12-07 15:28] 診斷區加「數據報告」一鍵按鈕（6 台各跑報告，合併後一鍵複製）
+
+- **修改的文件**：public/panelapp/diag.py、public/panelapp/server.py、public/panelapp/static/panel.js、tests/panel/test_diag.py（新）、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：診斷的 OBS 請求加 mode（short/full/data），data 時各台面板呼叫 yue2_data_report.build_report 寫回 diag.txt，面板合併顯示並用原有的複製全部；舊程式回的普通診斷會被辨識並提示。
+- **AI 備註**：6 台 OBS 實際往返沒測過，只用假資料與瀏覽器驗證；等使用者貼回報告後再改生成邏輯。
+
 ### [2026-12-07 15:23] 新增數據報告腳本，面板關閉轉譜、語義、複製三個任務卡
 
 - **修改的文件**：public/yue2_data_report.py（新）、public/panelapp/{config,jobs,fleet,procs,progress,views,status,server,machines}.py、public/panelapp/static/panel.js、tests/panel/test_jobs.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

@@ -238,7 +238,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "bad machine"})
             return
         if path == "/api/diag":
-            code, payload = diag.start_diag("full" in parse_qs(parsed.query))
+            query = parse_qs(parsed.query)
+            mode = (query.get("mode") or ["full" if "full" in query else "short"])[0]
+            code, payload = diag.start_diag(mode)
             self.send_json(code, payload)
             return
         prefix = "/api/run/"

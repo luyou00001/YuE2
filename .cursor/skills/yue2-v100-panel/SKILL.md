@@ -65,6 +65,6 @@ description: >-
 - H200 訓練監控：`h200_llm_train.py` 把 `step、total、epoch、loss、skipped、step_s、base、latest、best、epoch_holdout、done` 寫進 `progress_<run>.json` 的 `metrics`；面板只讀這些數字。沒有 `metrics` 的舊訓練退回去解析訓練日誌。每個 run 的中文名在 `pipeline_plan.json` 的 `label`，對照說明在 `reference_text`。剩餘時間 = 剩餘步數乘以 `step_s`（這個平均已含評估時間，不要再另加）。
 - 每張 GPU 佔兩行。利用率、顯存和 GPU 名稱的兩行使用同一行高，上下對齊。名稱、文字、百分比條之間都是 8px。百分比條固定 200px，每一條一樣長。名稱含 `V100-` 時從那裡換行。日誌黑底的底部對齊最後一張 GPU，打開時停在最後一行。往上翻之後就留在原處，回到底部會再跟著最新內容。
 - `set_machine_id.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1` 都讀 `public/v100_servers.json`。機器編號是 `node-端口`。`watch_sync_to_linux.ps1` 只留這一份。`stop_panel_tunnels.ps1` 停本機 8765 和清單上每台的面板。`open_panel_tunnel.ps1` 重開清單上每台面板，隧道只開 `role` 為 `view` 的那台，終端每台一行。不要再留按端口拆開的副本腳本。
-- 看各台已生成多少：在每台跑 `python public/yue2_data_report.py`（只讀，標準庫），報告也存在 `/cache/yue2_panel/data_report.txt`。
+- 看各台已生成多少：診斷區的「數據報告」按鈕。請求走診斷的 OBS 通道（`diag_request.json` 帶 `mode`：`short`、`full`、`data`），每台的面板跑 `public/yue2_data_report.py` 的 `build_report`，結果回到 `diag.txt`，面板合成一份，用「複製全部」複製。舊程式的面板會回普通診斷，面板會認出來並提示。腳本也能單獨在機器上跑：`python public/yue2_data_report.py`（只讀，標準庫）。
 - 每一輪完整回答追加到 `public/panel_replies.jsonl`。V100 和 H200 面板都讀這份文件，顯示在「本輪Agent回答」。狀態輪詢帶 `reply_stamp`，變了就去 `/api/replies` 重新讀，新的一則會出現在選單裡。
 - H200 的清單在 `public/h200_server.json`，不進 `public/v100_servers.json`，也不寫 V100 的機器狀態。資料根目錄只能是 `/public/sun`，分層是 `yue2_files`、`yue2_outputs`、`yue2_panel`。不要寫到 `/public` 的其他子目錄。它自己的面板用 `YUE2_STANDALONE=1`，只顯示這一台，並用本機密碼檔做登入。

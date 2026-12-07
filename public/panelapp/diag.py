@@ -1,4 +1,4 @@
-"""The diagnostics button: ask every machine for GPU, process and OBS facts."""
+"""The diagnostics buttons: ask every machine for GPU, process and OBS facts, or for its generated-data report."""
 
 from __future__ import annotations
 
@@ -7,10 +7,11 @@ import threading
 import time
 from datetime import datetime
 from . import fleet, logs, machines, system
-from .config import LOG_DIR, data_root, panel_path, standalone
+from .config import LOG_DIR, data_root, panel_dir, panel_path, standalone
 
 
-DIAG = {"stamp": "", "full": False, "at": 0.0, "machines": [], "got": {}, "errors": {}}
+MODES = ("short", "full", "data")
+DIAG = {"stamp": "", "mode": "short", "at": 0.0, "machines": [], "got": {}, "errors": {}}
 
 
 DIAG_LOCK = threading.Lock()
@@ -41,9 +42,16 @@ def diag_report(full, note=""):
         machine=f"{labels.get(mid) or mid}（{mid}）", note=note, status_path=panel_path("status.json"))
 
 
-def write_diag(stamp, full, note=""):
+def data_report_text():
+    """What this machine has generated (public/yue2_data_report.py), with the finished song ids at the end."""
+    import yue2_data_report
+    lines, ids = yue2_data_report.build_report(data_root() / "yue2_retrain", panel_dir())
+    return "\n".join(lines + ids) + "\n"
+
+
+def write_diag(stamp, mode, note=""):
     try:
-        text = diag_report(full, note)
+        text = data_report_text() if mode == "data" else diag_report(mode == "full", note)
     except Exception:
         import traceback
         text = "收集診斷時出錯：\n" + traceback.format_exc()
@@ -82,7 +90,8 @@ def serve_diag_request():
         mox.file.remove(uri)
     except Exception:
         pass
-    path = write_diag(stamp, bool(payload.get("full")))
+    mode = payload.get("mode") if payload.get("mode") in MODES else ("full" if payload.get("full") else "short")
+    path = write_diag(stamp, mode)
     mox.file.copy(str(path), f"{machines.OBS_MACHINES}/{mid}/diag.txt")
 
 
@@ -95,7 +104,7 @@ def diag_service_loop():
         time.sleep(6)
 
 
-def send_diag_request(machine, stamp, full):
+def send_diag_request(machine, stamp, mode):
     if not logs.safe_log_part(machine):
         return "bad machine"
     try:
@@ -104,19 +113,19 @@ def send_diag_request(machine, stamp, full):
         return f"沒有 moxing：{exc!r}"
     path = panel_path("diag_request_out.json")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"request": stamp, "full": bool(full)}), encoding="utf-8")
+    path.write_text(json.dumps({"request": stamp, "mode": mode, "full": mode == "full"}), encoding="utf-8")
     _value, error = system.with_timeout(12, mox.file.copy, str(path), f"{machines.OBS_MACHINES}/{machine}/diag_request.json")
     return error
 
 
-def diag_run(stamp, full, rows):
+def diag_run(stamp, mode, rows):
     own = machines.machine_id()
     for row in rows:
         if row["id"] == own:
-            threading.Thread(target=write_diag, args=(stamp, full, row.get("extra", "")), daemon=True).start()
+            threading.Thread(target=write_diag, args=(stamp, mode, "" if mode == "data" else row.get("extra", "")), daemon=True).start()
         else:
             def send(row=row):
-                error = send_diag_request(row["id"], stamp, full)
+                error = send_diag_request(row["id"], stamp, mode)
                 if error:
                     with DIAG_LOCK:
                         if DIAG["stamp"] == stamp:
@@ -124,14 +133,15 @@ def diag_run(stamp, full, rows):
             threading.Thread(target=send, daemon=True).start()
 
 
-def start_diag(full=False):
+def start_diag(mode="short"):
+    mode = mode if mode in MODES else "short"
     rows = diag_targets()
     if not rows:
         return 409, {"error": "清單裡沒有機器"}
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     with DIAG_LOCK:
-        DIAG.update(stamp=stamp, full=bool(full), at=time.time(), machines=rows, got={}, errors={})
-    diag_run(stamp, full, rows)
+        DIAG.update(stamp=stamp, mode=mode, at=time.time(), machines=rows, got={}, errors={})
+    diag_run(stamp, mode, rows)
     return 202, {"stamp": stamp, "machines": [row.get("label") or row["id"] for row in rows]}
 
 
@@ -178,7 +188,7 @@ def diag_view():
         got = dict(DIAG["got"])
         errors = dict(DIAG["errors"])
         begun = DIAG["at"]
-        full = DIAG["full"]
+        mode = DIAG["mode"]
     if not stamp:
         return {"stamp": "", "text": "", "ready": [], "waiting": [], "done": True}
     snaps, _error = system.with_timeout(10, machines.remote_snapshots)
@@ -191,11 +201,16 @@ def diag_view():
         text = got.get(row["id"])
         if text is None:
             text = diag_fetch(row, stamp)
+            if text is not None and mode == "data" and "面板機器編號" not in text:
+                # An older panel answers every request with the normal diagnostic.
+                errors[row["id"]] = "那台還是舊程式，回的是診斷不是數據報告。同步代碼並等它的面板重啟後再按一次"
+                text = None
             if text is not None:
                 with DIAG_LOCK:
                     if DIAG["stamp"] == stamp:
                         DIAG["got"][row["id"]] = text
-        head = f"################ {label}（{row['id']}）{'  ' + row['extra'] if row.get('extra') else ''}\n"
+        extra = row.get("extra") if mode != "data" else ""
+        head = f"################ {label}（{row['id']}）{'  ' + extra if extra else ''}\n"
         if row["id"] != own:
             head += snapshot_line(by_id.get(row["id"])) + "\n"
         if text is None:
@@ -205,19 +220,23 @@ def diag_view():
         else:
             ready.append(label)
             parts.append(head + text.split("\n", 2)[2] if text.count("\n") >= 2 else head + text)
-    top = (f"YuE2 V100 診斷　請求 {stamp}　{'完整版' if full else '簡版'}　收到 {len(ready)}/{len(rows)}　"
+    kind = {"short": "診斷　簡版", "full": "診斷　完整版", "data": "數據報告"}[mode]
+    top = (f"YuE2 V100 {kind}　請求 {stamp}　收到 {len(ready)}/{len(rows)}　"
            f"面板在 {own}，現在 {datetime.now():%H:%M:%S}\n")
     return {"stamp": stamp, "text": top + "\n".join(parts), "ready": ready, "waiting": waiting,
             "done": not waiting}
 
 
 def diag_block():
+    data_button = "" if standalone() else '<button class="ghost" data-diag="data" type="button">數據報告</button>'
     return (
         '<details class="block" open data-fold="diag"><summary>診斷</summary>'
         '<p class="meter">向每台生成機收集 GPU、進程停在哪、生成進度、日誌和 OBS 連通，收齊後按複製，貼給 Agent。'
-        '簡版約 10 KB 每台；完整版多日誌和進程棧。要等新程式的面板才會回，最長約 1 分鐘。</p>'
+        '簡版約 10 KB 每台；完整版多日誌和進程棧。「數據報告」改問每台已生成多少首、檔案齊不齊，並附完成的歌曲 id。'
+        '要等新程式的面板才會回，最長約 1 分鐘。</p>'
         '<div class="diag-bar"><button id="diag-run" data-diag="short" type="button">收集診斷</button>'
         '<button class="ghost" data-diag="full" type="button">完整版</button>'
+        + data_button +
         '<button id="diag-copy" class="ghost" type="button">複製全部</button></div>'
         '<p id="diag-note" class="meter"></p>'
         '<textarea id="diag-text" readonly rows="12" style="width:100%;box-sizing:border-box;'
