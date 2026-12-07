@@ -1,3 +1,9 @@
+### [2026-12-07 10:11] L4 改成全部數據加 LoRA 學習率 6e-4，重新列出四組參數表
+
+- **修改的文件**：public/h200_pipeline.py、public/v100_panel.py（另改 /public/sun/yue2_retrain/pipeline_plan.json）
+- **核心邏輯**：L4 由 5000 首改成全部 9740 首，只把 LoRA 峰值學習率從 3e-4 改為 6e-4（嵌入行學習率不變），讓 L4 對 L1 只差一個因素；四組現在都約 14.3 小時，同時結束。
+- **AI 備註**：6e-4 是我選的（W 系列 1e-4 到 3e-4 好了 0.038），沒在 8 epoch 上跑過，跳步過多監控會提醒；使用者可換成別的值。面板已重啟，仍在 await_confirm，TRAIN_CONFIRMED 未建立，GPU 0-3 空閒。
+
 ### [2026-12-07 10:03] 改成四組 8 epoch 長訓（L1 到 L4），列出全部參數表，等待確認
 
 - **修改的文件**：public/h200_pipeline.py、public/v100_panel.py（另改 /public/sun/yue2_retrain/pipeline_plan.json）

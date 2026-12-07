@@ -4439,7 +4439,7 @@ def h200_run_view():
         ("v9code_l1", "L1 全部數據 8 輪（對照）"),
         ("v9code_l2", "L2 rank 32 / alpha 64"),
         ("v9code_l3", "L3 每步 16 首"),
-        ("v9code_l4", "L4 只用 5000 首"),
+        ("v9code_l4", "L4 LoRA lr 6e-4"),
     ):
         try:
             extra = json.loads((root / f"progress_{key}.json").read_text(encoding="utf-8"))
