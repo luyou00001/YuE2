@@ -2477,6 +2477,12 @@ PAGE = """<!DOCTYPE html>
   .gpu-line + .gpu-line { margin-top:1px; }
   .gpu-line { min-height:30px; box-sizing:border-box; }
   .server-tools { flex:none; display:flex; gap:8px; margin:0 0 8px; }
+  table.cmp { border-collapse:collapse; width:100%; margin:6px 0; font:13px/1.4 sans-serif; }
+  table.cmp th, table.cmp td { border:1px solid var(--line); padding:3px 6px; text-align:right; }
+  table.cmp th:first-child { text-align:left; background:#efeae2; font-weight:600; white-space:nowrap; }
+  table.cmp thead th, table.cmp tr:first-child th { background:#efeae2; }
+  details.old-runs { margin-top:8px; }
+  details.old-runs > summary { cursor:pointer; font:600 14px/1.4 sans-serif; color:var(--muted); }
   .server-tools { align-items:center; flex-wrap:wrap; }
   .server-tools button { height:32px; padding:0 12px; font-size:13px; margin:0; }
   .server-tools .copy-all-note { font:13px/1.3 sans-serif; color:var(--muted); min-width:0; }
@@ -2835,6 +2841,48 @@ function h200Bar(text, pct) {
   const width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1);
   return "<p class='meter'>" + esc(text || "") + "</p><div class='bar'><span style='width:" + width + "%'></span></div>";
 }
+function longRunTable(runs) {
+  if (!runs.length) return "";
+  const cols = runs.length;
+  const fmt = v => (v === null || v === undefined) ? "-" : Number(v).toFixed(4);
+  const mark = values => {
+    const nums = values.filter(v => v !== null && v !== undefined);
+    const low = nums.length > 1 ? Math.min.apply(null, nums) : null;
+    return values.map(v => (v === null || v === undefined) ? "-" : (low !== null && v === low ? "<b>" + Number(v).toFixed(4) + "</b>" : Number(v).toFixed(4)));
+  };
+  const head = "<tr><th></th>" + runs.map(r => "<th>" + esc(r.label.split(" ")[0]) + "</th>").join("") + "</tr>";
+  const row = (name, cells) => "<tr><th>" + name + "</th>" + cells.map(c => "<td>" + c + "</td>").join("") + "</tr>";
+  const rows = [
+    row("進度", runs.map(r => r.pct.toFixed(1) + "%")),
+    row("第幾輪", runs.map(r => r.done ? "完成" : r.epoch + " / " + r.epochs)),
+    row("訓練損失", runs.map(r => r.loss === null ? "-" : r.loss.toFixed(3))),
+    row("跳步", runs.map(r => String(r.skipped))),
+    row("起點", runs.map(r => fmt(r.base))),
+  ];
+  const most = Math.max.apply(null, runs.map(r => r.epochs || 0));
+  for (let e = 1; e <= most; e++) {
+    const vals = runs.map(r => {
+      const v = r.epoch_holdout ? r.epoch_holdout[String(e)] : undefined;
+      return v === undefined ? null : v;
+    });
+    if (vals.every(v => v === null) && e > 1) { rows.push(row("第 " + e + " 輪", vals.map(() => "-"))); continue; }
+    rows.push(row("第 " + e + " 輪", mark(vals)));
+  }
+  rows.push(row("最新", mark(runs.map(r => r.latest))));
+  rows.push(row("最佳", mark(runs.map(r => r.best))));
+  return "<table class='cmp'>" + head + rows.join("") + "</table>";
+}
+function longSpan(seconds) {
+  const total = Math.max(0, Math.round(seconds));
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60);
+  return h ? h + " 小時 " + m + " 分" : m + " 分";
+}
+function longRunBars(runs) {
+  return runs.map(r => {
+    const state = r.done ? "完成" : "第 " + r.epoch + " / " + r.epochs + " 輪　" + r.step + " / " + r.total + " 步（" + r.pct.toFixed(1) + "%）　已跑 " + longSpan(r.elapsed) + "　剩餘約 " + longSpan(r.remain || 0) + "　每步 " + r.step_s.toFixed(1) + " 秒";
+    return h200Bar(r.label + "　" + state, r.pct);
+  }).join("");
+}
 function paintH200(info) {
   const box = document.getElementById("h200-monitor");
   if (!box || !info) return;
@@ -2843,8 +2891,12 @@ function paintH200(info) {
   box.dataset.mark = mark;
   box.innerHTML = "<p class='meter'>階段 " + esc(info.stage || "") + "　GPU " + esc(info.gpus || "") + "</p>"
     + h200Bar(info.gen_text, info.gen_pct)
-    + h200Bar(info.train_text, info.train_pct)
-    + (info.train_runs || []).map(item => h200Bar(item.text, item.pct)).join("")
+    + (info.long_runs && info.long_runs.length
+        ? "<p class='meter'>" + esc(info.long_note || "") + "</p>" + longRunBars(info.long_runs)
+          + "<p class='meter'>各輪結束時的留出損失（越小越好，粗體是該列最好）</p>" + longRunTable(info.long_runs)
+          + "<p class='meter'>" + esc(info.long_ref || "") + "</p>"
+        : h200Bar(info.train_text, info.train_pct))
+    + ((info.train_runs || []).length ? "<details class='old-runs'><summary>較早的訓練（A 到 K，已完成）</summary>" + (info.train_runs || []).map(item => h200Bar(item.text, item.pct)).join("") + "</details>" : "")
     + "<p class='meter'>TensorBoard</p><p><code>" + esc(info.tb_dir || "") + "</code></p><p>" + esc(info.tb_note || "") + "</p>";
 }
 let lastStatus = null;
@@ -4213,6 +4265,8 @@ def page_html():
     page = PAGE
     for key, value in pieces.items():
         page = page.replace(key, value)
+    if standalone():
+        page = re.sub(r'<button class="ghost" type="button" data-copy-all="1">.*?</button><span class="copy-all-note" id="copy-all-note"></span>', "", page)
     return page
 
 
@@ -4403,6 +4457,69 @@ def compact_done_note(note):
     return text
 
 
+LONG_RUNS = (
+    ("v9code_l1", "L1 全部數據 8 輪（對照）"),
+    ("v9code_l2", "L2 rank 32 / alpha 64"),
+    ("v9code_l3", "L3 每步 16 首"),
+    ("v9code_l4", "L4 LoRA lr 6e-4"),
+)
+LONG_CACHE = {}
+LONG_EVAL_SECONDS = 17.5
+
+
+def long_run_stats(root):
+    """Progress of the four 8-epoch runs, read from their training logs (cached by file size)."""
+    plan = {}
+    try:
+        for item in json.loads((root / "pipeline_plan.json").read_text(encoding="utf-8")).get("runs", []):
+            plan[str(item.get("name"))] = item
+    except (OSError, json.JSONDecodeError, AttributeError):
+        pass
+    out = []
+    for key, label in LONG_RUNS:
+        path = root / "logs" / f"train_{key}.log"
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+        cached = LONG_CACHE.get(key)
+        if cached and cached[0] == size:
+            out.append(cached[1])
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        steps = re.findall(r"^step=(\d+)/(\d+) loss=(\S+) lr=(\S+) gnorm=\S+ skipped=(\d+) step_s=([0-9.]+)", text, re.M)
+        evals = re.findall(r"^eval step=(\d+) holdout=([0-9.]+)", text, re.M)
+        epochs_done = {int(a): float(c) for a, _b, c in re.findall(r"^saved_epoch epoch=(\d+) step=(\d+) holdout=([0-9.]+)", text, re.M)}
+        base = re.search(r"^baseline holdout=([0-9.]+)", text, re.M)
+        final = re.search(r"^final holdout=([0-9.]+) best=([0-9.]+)@step(\d*)", text, re.M)
+        saved_best = re.findall(r"^saved_best step=(\d+) holdout=([0-9.]+)", text, re.M)
+        item = {"key": key, "label": label, "step": 0, "total": 0, "pct": 0.0, "epoch": 0,
+                "epochs": int((plan.get(key) or {}).get("epochs") or 8), "loss": None, "skipped": 0, "step_s": 0.0,
+                "base": float(base.group(1)) if base else None,
+                "latest": float(evals[-1][1]) if evals else None,
+                "best": min((float(v) for _s, v in saved_best), default=None),
+                "epoch_holdout": epochs_done, "elapsed": 0.0, "remain": None, "done": bool(final), "lr": ""}
+        if steps:
+            last = steps[-1]
+            step_no, total = int(last[0]), int(last[1])
+            recent = [float(row[2]) for row in steps[-10:] if row[2] not in ("nan", "inf")]
+            times = [float(row[5]) for row in steps[-20:]]
+            per = sum(times) / len(times) if times else 0.0
+            every = int((plan.get(key) or {}).get("eval_every") or 100)
+            left = max(0, total - step_no)
+            item.update(step=step_no, total=total, pct=round(step_no * 100 / total, 1) if total else 0.0,
+                        loss=sum(recent) / len(recent) if recent else None, skipped=int(last[4]), step_s=per,
+                        lr=last[3], elapsed=step_no * per + (step_no // every) * LONG_EVAL_SECONDS,
+                        remain=left * per + (left // every + 1) * LONG_EVAL_SECONDS)
+            spe = total / item["epochs"] if item["epochs"] else 0
+            item["epoch"] = min(item["epochs"], int((step_no - 1) // spe) + 1) if spe else 0
+        if final:
+            item.update(done=True, pct=100.0, remain=0.0, best=float(final.group(2)), latest=float(final.group(1)))
+        LONG_CACHE[key] = (size, item)
+        out.append(item)
+    return out
+
+
 def h200_run_view():
     root = data_root() / "yue2_retrain"
     try:
@@ -4494,10 +4611,6 @@ def h200_run_view():
         ("i", "I 只訓 LoRA 學習率 6.7e-5"),
         ("j", "J 只訓 LoRA rank 32"),
         ("k", "K 只訓 LoRA rank 4"),
-        ("v9code_l1", "L1 全部數據 8 輪（對照）"),
-        ("v9code_l2", "L2 rank 32 / alpha 64"),
-        ("v9code_l3", "L3 每步 16 首"),
-        ("v9code_l4", "L4 LoRA lr 6e-4"),
     ):
         try:
             extra = json.loads((root / f"progress_{key}.json").read_text(encoding="utf-8"))
@@ -4517,7 +4630,10 @@ def h200_run_view():
         else:
             pct, text = 0, extra_note or "訓練準備中"
         runs.append({"text": f"{label}　{text}", "pct": round(pct, 1)})
-    if runs:
+    long_runs = long_run_stats(root)
+    if long_runs:
+        train_text = ""
+    elif runs:
         train_text = f"A 預設　{train_text}"
     return {
         "stage": stage,
@@ -4527,6 +4643,9 @@ def h200_run_view():
         "train_text": train_text,
         "train_pct": round(train_pct, 1),
         "train_runs": runs,
+        "long_runs": long_runs,
+        "long_note": train_note if long_runs else "",
+        "long_ref": "起點（未訓練）3.8509　對照 W2（1865 首、4 輪學習率降到底）3.0583",
         "tb_dir": str(tb_dir),
         "tb_note": tb_note,
         "task_line": gen_text,
