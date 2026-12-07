@@ -25,7 +25,7 @@ def gpus(count=8):
 
 def snapshot(node, label, job, done=0):
     return {"id": node, "label": label, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "job": job, "log": "x.log", "gpus": gpus(),
-            "semantic": {}, "sheetsage": {}, "logs": [],
+            "logs": [],
             "retrain": {"done": done, "total": 10000, "failed": 0, "eta": "", "oldest": 0, "newest": 0, "uploaded": 0,
                         "gpus": [{"gpu": i, "done": done // 8, "failed": 0, "total": 1250} for i in range(8)]}}
 
@@ -56,7 +56,7 @@ def run(shot=None):
         page.goto(url, wait_until="domcontentloaded")
         page.wait_for_timeout(4500)
         assert page.locator(".server-row").count() == 6, "expected six machines"
-        assert page.locator("details.task-card").count() == 4, "expected the four V100 task cards"
+        assert page.locator("details.task-card").count() == 1, "expected only the generation task card"
         assert page.locator("#reply-pick option").count() >= 1
         before = page.eval_on_selector("#reply-pick", "e => e.value")
         page.click("#reply-prev")

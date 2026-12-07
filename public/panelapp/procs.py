@@ -30,12 +30,8 @@ def named_pids(pattern, fresh=False):
     return found
 
 
-def sheetsage_pids():
-    return named_pids("suno12w_sheetsage.py")
 
 
-def semantic_pids():
-    return named_pids("suno12w_semantic.py")
 
 
 def copy_pids():
@@ -47,8 +43,6 @@ def retrain_pids():
 
 
 PIDS_BY_LABEL = {
-    "sheetsage_12w": "suno12w_sheetsage.py",
-    "semantic_12w": "suno12w_semantic.py",
     "copy_yue2_files": "copy_files_from_s3_roma_sh.py",
     "retrain_50k": "yue2_retrain.py",
 }
@@ -82,10 +76,6 @@ def observed_job():
         job = CURRENT["job"]
     if job:
         return job
-    if sheetsage_pids():
-        return "sheetsage_12w"
-    if semantic_pids():
-        return "semantic_12w"
     if copy_pids():
         return "copy_yue2_files"
     if retrain_pids():
@@ -98,7 +88,7 @@ def watch_git():
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or sheetsage_pids() or semantic_pids() or copy_pids() or retrain_pids() or not STATE["head"]:
+        if busy or copy_pids() or retrain_pids() or not STATE["head"]:
             continue
         head = system.git_text(["rev-parse", "HEAD"])
         if head and head != STATE["head"]:
@@ -150,16 +140,11 @@ def stop_job():
         pid = CURRENT.get("pid")
         job = CURRENT.get("job")
     if proc is None or pid is None:
-        if semantic_pids() and not sheetsage_pids() and not copy_pids():
-            return kill_named(semantic_pids(), "semantic_12w")
-        if copy_pids() and not sheetsage_pids():
+        if copy_pids():
             return kill_named(copy_pids(), "copy_yue2_files")
         if retrain_pids():
             return kill_named(retrain_pids(), "retrain_50k")
-        pids = sheetsage_pids()
-        if not pids:
-            return 409, {"error": "no job"}
-        return kill_named(pids, "sheetsage_12w")
+        return 409, {"error": "no job"}
     try:
         os.killpg(pid, signal.SIGTERM)
     except ProcessLookupError:

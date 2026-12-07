@@ -14,7 +14,7 @@ description: >-
 
 | 文件 | 管什麼 |
 |---|---|
-| `config.py` | 路徑、四個任務表 `JOBS`、共用狀態（`CURRENT`、各種 `*_COMMAND`、`STATE`） |
+| `config.py` | 路徑、兩個任務表 `JOBS`、共用狀態（`CURRENT`、各種 `*_COMMAND`、`STATE`） |
 | `system.py` | git 摘要（快取 2 秒）、`ps` 快照（快取 1.5 秒）、nvidia-smi（快取 2 秒） |
 | `logs.py` | 日誌列表、讀日誌、上傳日誌到 OBS |
 | `machines.py` | 機器清單、OBS 快照、每台的顯示記錄 |
@@ -61,14 +61,10 @@ description: >-
 ## 程式
 
 - 面板綁 `127.0.0.1:8765`。網頁圖標是 `public/website_pic.png`。日誌在 `/cache/yue2_panel/logs`。
-- 任務只有四個：`sheetsage_12w`、`semantic_12w`、`copy_yue2_files`、`retrain_50k`，定義在 `config.JOBS`。H200 面板沒有任務按鈕，訓練由 `public/h200_pipeline.py` 管。
+- 面板上只有兩個任務：`copy_yue2_files`（只留給「全部複製 yue2_files」按鈕，沒有任務卡）和 `retrain_50k`，定義在 `config.JOBS`。分批轉譜（`sheetsage_12w`）和語義與 latent（`semantic_12w`）已完成，2026-12-07 從面板刪掉，對應的路由回 404。H200 面板沒有任務按鈕，訓練由 `public/h200_pipeline.py` 管。
 - H200 訓練監控：`h200_llm_train.py` 把 `step、total、epoch、loss、skipped、step_s、base、latest、best、epoch_holdout、done` 寫進 `progress_<run>.json` 的 `metrics`；面板只讀這些數字。沒有 `metrics` 的舊訓練退回去解析訓練日誌。每個 run 的中文名在 `pipeline_plan.json` 的 `label`，對照說明在 `reference_text`。剩餘時間 = 剩餘步數乘以 `step_s`（這個平均已含評估時間，不要再另加）。
-- 批量轉譜是 8 張 GPU、每張 4 個行程，共 32 個。失敗寫入 `failures.tsv` 並繼續。每寫完一首 ABC 就上傳到 `s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_abc`，然後刪掉 `/cache` 裡的那個 mp3。OBS 上的原曲不要刪。
-- 批量轉譜的進度條放在目前進度裡，用已寫出的 ABC 數除以索引總數。計數最多每 15 秒掃一次目錄。語意進度同樣每 15 秒計數。兩條都用第一首和最新一首完成檔的時間差估算剩餘時間，寫在進度後面。
 - 每張 GPU 佔兩行。利用率、顯存和 GPU 名稱的兩行使用同一行高，上下對齊。名稱、文字、百分比條之間都是 8px。百分比條固定 200px，每一條一樣長。名稱含 `V100-` 時從那裡換行。日誌黑底的底部對齊最後一張 GPU，打開時停在最後一行。往上翻之後就留在原處，回到底部會再跟著最新內容。
 - `set_machine_id.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1` 都讀 `public/v100_servers.json`。機器編號是 `node-端口`。`watch_sync_to_linux.ps1` 只留這一份。`stop_panel_tunnels.ps1` 停本機 8765 和清單上每台的面板。`open_panel_tunnel.ps1` 重開清單上每台面板，隧道只開 `role` 為 `view` 的那台，終端每台一行。不要再留按端口拆開的副本腳本。
-- 語義提取只在 `role` 為 `semantic` 的 34178。8 張 GPU、每張 2 個行程。S3 上已經有語義檔和 latent 的歌會跳過。單進程峰值約 10GB 時不要開到每卡 3 個。
-- 轉譜由 `role` 為 `spare` 的四台分片。每台 8 張 GPU、每張 4 個行程。索引切成 4 份。S3 上已經有 ABC 的歌會跳過。任務卡的重跑會先停掉 34456 上的整份轉譜。34178 不轉譜。進度條把各台已完成的 ABC 加在一起。
-- 複製 yue2_files 的任務卡只有「可以開始」「已送出」「正在進行」，不再有手寫的「已完成」（以前靠 `panel_state.json`，已刪）。這四台閒置時，標題上的按鈕是轉譜，不是語義提取。
+- 看各台已生成多少：在每台跑 `python public/yue2_data_report.py`（只讀，標準庫），報告也存在 `/cache/yue2_panel/data_report.txt`。
 - 每一輪完整回答追加到 `public/panel_replies.jsonl`。V100 和 H200 面板都讀這份文件，顯示在「本輪Agent回答」。狀態輪詢帶 `reply_stamp`，變了就去 `/api/replies` 重新讀，新的一則會出現在選單裡。
 - H200 的清單在 `public/h200_server.json`，不進 `public/v100_servers.json`，也不寫 V100 的機器狀態。資料根目錄只能是 `/public/sun`，分層是 `yue2_files`、`yue2_outputs`、`yue2_panel`。不要寫到 `/public` 的其他子目錄。它自己的面板用 `YUE2_STANDALONE=1`，只顯示這一台，並用本機密碼檔做登入。

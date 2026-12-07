@@ -1,4 +1,4 @@
-"""Progress counters of the three batch jobs (transcription, semantic, 50k generation)."""
+"""Progress counters of the 50k generation job."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import os
 import time
 from pathlib import Path
 from . import machines
-from .config import RETRAIN_KEYS, RETRAIN_PROGRESS, SEMANTIC_PROGRESS, SHEETSAGE_PROGRESS
+from .config import RETRAIN_KEYS, RETRAIN_PROGRESS
 
 
 def format_eta(done, total, oldest, newest):
@@ -49,40 +49,8 @@ def scan_markers(folder, suffix):
     return counted, oldest, newest
 
 
-def progress_view(store, folder, suffix, index):
-    now = time.time()
-    keys = ("done", "total", "failed", "eta", "oldest", "newest")
-    if now - store["at"] < 15:
-        return {key: store.get(key, 0) for key in keys}
-    total = 116122
-    done = store["done"]
-    failed = store["failed"]
-    oldest = newest = None
-    try:
-        if index.is_file():
-            with index.open("rb") as handle:
-                total = sum(1 for line in handle if line.strip()) or total
-        counted, oldest, newest = scan_markers(folder, suffix)
-        if folder.is_dir():
-            done = counted
-        fail_path = folder / "failures.tsv"
-        if fail_path.is_file():
-            with fail_path.open("rb") as handle:
-                failed = sum(1 for line in handle if line.strip())
-    except OSError:
-        pass
-    eta = format_eta(done, total, oldest, newest)
-    store.update(at=now, done=done, total=total, failed=failed, eta=eta, oldest=oldest or 0, newest=newest or 0)
-    return {key: store[key] for key in keys}
 
 
-def sheetsage_progress():
-    return progress_view(
-        SHEETSAGE_PROGRESS,
-        Path("/cache/yue2_outputs/suno12w_abc"),
-        ".abc",
-        Path("/cache/yue2_outputs/suno12w_index/paths.tsv"),
-    )
 
 
 def retrain_gpu_progress():
@@ -156,67 +124,7 @@ def retrain_view():
     return {"done": done, "total": 50000, "failed": failed, "eta": eta, "uploaded": uploaded}
 
 
-def semantic_progress():
-    return progress_view(
-        SEMANTIC_PROGRESS,
-        Path("/cache/yue2_outputs/suno12w_semlat"),
-        ".lat.npy.obs",
-        Path("/cache/yue2_outputs/suno12w_index/paths.tsv"),
-    )
 
 
-def semantic_view():
-    local = semantic_progress()
-    parts = []
-    if int(local.get("done") or 0) or int(local.get("failed") or 0):
-        parts.append(local)
-    for snap in machines.remote_snapshots():
-        remote = snap.get("semantic") or {}
-        if int(remote.get("done") or 0) or int(remote.get("failed") or 0):
-            parts.append(remote)
-    if not parts:
-        return {key: local.get(key, 0) for key in ("done", "total", "failed", "eta")}
-    done = sum(int(item.get("done") or 0) for item in parts)
-    failed = sum(int(item.get("failed") or 0) for item in parts)
-    total = max(int(item.get("total") or 0) for item in parts) or 116122
-    done = min(done, total)
-    oldest_values = [float(item.get("oldest") or 0) for item in parts if float(item.get("oldest") or 0) > 0]
-    newest_values = [float(item.get("newest") or 0) for item in parts if float(item.get("newest") or 0) > 0]
-    oldest = min(oldest_values) if oldest_values else None
-    newest = max(newest_values) if newest_values else None
-    eta = format_eta(done, total, oldest, newest)
-    if not eta:
-        richest = max(parts, key=lambda item: int(item.get("done") or 0))
-        eta = richest.get("eta") or ""
-    return {
-        "done": done,
-        "total": total,
-        "failed": failed,
-        "eta": eta,
-    }
 
 
-def sheetsage_view():
-    local = sheetsage_progress()
-    parts = []
-    if int(local.get("done") or 0) or int(local.get("failed") or 0):
-        parts.append(local)
-    for snap in machines.remote_snapshots():
-        remote = snap.get("sheetsage") or {}
-        if int(remote.get("done") or 0) or int(remote.get("failed") or 0):
-            parts.append(remote)
-    if not parts:
-        return {key: local.get(key, 0) for key in ("done", "total", "failed", "eta")}
-    done = sum(int(item.get("done") or 0) for item in parts)
-    failed = sum(int(item.get("failed") or 0) for item in parts)
-    total = max(int(item.get("total") or 0) for item in parts) or 116122
-    done = min(done, total)
-    oldest_values = [float(item.get("oldest") or 0) for item in parts if float(item.get("oldest") or 0) > 0]
-    newest_values = [float(item.get("newest") or 0) for item in parts if float(item.get("newest") or 0) > 0]
-    oldest = min(oldest_values) if oldest_values else None
-    newest = max(newest_values) if newest_values else None
-    eta = format_eta(done, total, oldest, newest)
-    if not eta:
-        richest = max(parts, key=lambda item: int(item.get("done") or 0))
-        eta = richest.get("eta") or ""
-    return {"done": done, "total": total, "failed": failed, "eta": eta}

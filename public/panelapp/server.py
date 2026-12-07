@@ -31,7 +31,7 @@ COPY_ALL_BUTTON = (
 PROGRESS_BLOCK = (
     '<details class="block" open data-fold="progress"><summary>進度</summary>'
     '<p id="run-live" class="run-live"></p>'
-    '<div id="sheetsage-bar" hidden></div><div id="semantic-bar" hidden></div><div id="retrain-bar" hidden></div>'
+    '<div id="retrain-bar" hidden></div>'
     "</details>"
 )
 STATIC_FILES = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8"}
@@ -260,14 +260,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stop/retrain_50k":
             code, payload = jobs.route_retrain("stop", machine)
-            self.send_json(code, payload)
-            return
-        if path == "/api/stop/sheetsage_12w":
-            code, payload = jobs.route_sheetsage("stop", machine)
-            self.send_json(code, payload)
-            return
-        if path == "/api/stop/semantic_12w":
-            code, payload = jobs.route_semantic("stop", machine)
             self.send_json(code, payload)
             return
         rerun = "/api/rerun/"

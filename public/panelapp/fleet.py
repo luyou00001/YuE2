@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from . import logs, machines, procs, progress, system
-from .config import COPY_COMMAND, COPY_ERROR, CURRENT, REMOTE_COMMAND, RETRAIN_COMMAND, SEMANTIC_COMMAND, SHEETSAGE_COMMAND, panel_path
+from .config import COPY_COMMAND, COPY_ERROR, CURRENT, REMOTE_COMMAND, RETRAIN_COMMAND, panel_path
 
 
 def local_snapshot():
@@ -19,8 +19,6 @@ def local_snapshot():
         "job": procs.observed_job() or "idle",
         "log": (CURRENT.get("log") or ""),
         "gpus": system.gpu_rows(),
-        "semantic": progress.semantic_progress(),
-        "sheetsage": progress.sheetsage_progress(),
         "retrain": progress.retrain_progress(),
         "logs": logs.log_entries(),
     }
@@ -28,23 +26,17 @@ def local_snapshot():
 
 
 
-def spare_rows():
-    return [row for row in machines.machine_catalog() if row.get("role") == "spare"]
-
-
-def extractor_rows():
-    return [row for row in machines.machine_catalog() if row.get("role") == "semantic"]
-
-
-def transcribe_rows():
-    return spare_rows()
 
 
 
 
 
 
-def send_remote_command(action, job="semantic_12w", machine="node-34178", extra=None):
+
+
+
+
+def send_remote_command(action, job, machine, extra=None):
     if not Path("/cache").is_dir():
         return 409, {"error": "這台沒有 /cache，送不出去"}
     if not logs.safe_log_part(machine):
@@ -63,17 +55,9 @@ def send_remote_command(action, job="semantic_12w", machine="node-34178", extra=
         import moxing as mox
         mox.file.copy(str(path), f"{machines.OBS_MACHINES}/{machine}/command.json")
     except Exception as exc:
-        if job == "semantic_12w":
-            REMOTE_COMMAND["action"] = ""
         return 502, {"error": f"送不到 {machine}：{exc}"}
     if job == "copy_yue2_files":
         COPY_COMMAND[machine] = action
-    elif job == "semantic_12w" and action in ("start", "rerun"):
-        SEMANTIC_COMMAND[machine] = action
-        REMOTE_COMMAND["action"] = action
-        REMOTE_COMMAND["at"] = payload["time"]
-    elif job == "sheetsage_12w" and action in ("start", "rerun"):
-        SHEETSAGE_COMMAND[machine] = action
     elif job == "retrain_50k" and action in ("start", "rerun"):
         RETRAIN_COMMAND[machine] = action
     else:
@@ -105,83 +89,16 @@ def copy_note():
     return COPY_ERROR["text"]
 
 
-def semantic_request_view():
-    for snap in machines.remote_snapshots():
-        if snap.get("job") == "semantic_12w":
-            SEMANTIC_COMMAND.pop(snap.get("id"), None)
-    if procs.observed_job() == "semantic_12w":
-        SEMANTIC_COMMAND.pop(machines.machine_id(), None)
-    return dict(SEMANTIC_COMMAND)
 
 
-def semantic_fleet():
-    snaps = {snap.get("id"): snap for snap in machines.remote_snapshots()}
-    mid = machines.machine_id()
-    running, pending, idle = [], [], []
-    for row in extractor_rows():
-        if row["id"] == mid:
-            job = procs.observed_job() or "idle"
-        else:
-            job = (snaps.get(row["id"]) or {}).get("job") or "idle"
-        if job == "semantic_12w":
-            running.append(row["name"])
-            SEMANTIC_COMMAND.pop(row["id"], None)
-        elif SEMANTIC_COMMAND.get(row["id"]) in ("start", "rerun"):
-            pending.append(row["name"])
-        else:
-            idle.append(row["name"])
-    return running, pending, idle
 
 
-def semantic_note():
-    running, pending, _idle = semantic_fleet()
-    if pending:
-        return "已送到 " + "、".join(pending) + "，約 10 秒內按分片開始。已上傳的歌會跳過。"
-    if running:
-        return "正在抽語義：" + "、".join(running)
-    return ""
 
 
-def sheetsage_request_view():
-    for snap in machines.remote_snapshots():
-        if snap.get("job") == "sheetsage_12w":
-            SHEETSAGE_COMMAND.pop(snap.get("id"), None)
-    if procs.observed_job() == "sheetsage_12w":
-        SHEETSAGE_COMMAND.pop(machines.machine_id(), None)
-    return dict(SHEETSAGE_COMMAND)
 
 
-def sheetsage_fleet():
-    snaps = {snap.get("id"): snap for snap in machines.remote_snapshots()}
-    mid = machines.machine_id()
-    running, pending, idle = [], [], []
-    for row in transcribe_rows():
-        if row["id"] == mid:
-            job = procs.observed_job() or "idle"
-        else:
-            job = (snaps.get(row["id"]) or {}).get("job") or "idle"
-        if job == "sheetsage_12w":
-            running.append(row["name"])
-            SHEETSAGE_COMMAND.pop(row["id"], None)
-        elif SHEETSAGE_COMMAND.get(row["id"]) in ("start", "rerun"):
-            pending.append(row["name"])
-        else:
-            idle.append(row["name"])
-    view_running = (not any(row["id"] == mid for row in transcribe_rows())) and (
-        procs.observed_job() == "sheetsage_12w" or bool(procs.sheetsage_pids())
-    )
-    return running, pending, idle, view_running
 
 
-def sheetsage_note():
-    running, pending, _idle, view_running = sheetsage_fleet()
-    if pending:
-        return "已送到 " + "、".join(pending) + "，約 10 秒內開始分片轉譜。已上傳的 ABC 會跳過。"
-    if view_running and not running:
-        return "34456 還在轉整份。按重跑會停掉它，改由四台閒置機器分片。"
-    if running:
-        return "正在分批轉譜：" + "、".join(running)
-    return ""
 
 
 

@@ -89,15 +89,7 @@ function hostActions(item, data) {
   const job = item.job || "idle";
   const machine = esc(item.id);
   const copyPending = data.copy_requests && data.copy_requests[item.id];
-  const semanticPending = data.semantic_requests && data.semantic_requests[item.id];
-  const sheetsagePending = data.sheetsage_requests && data.sheetsage_requests[item.id];
   const retrainPending = data.retrain_requests && data.retrain_requests[item.id];
-  if (job === "sheetsage_12w" || sheetsagePending === "start" || sheetsagePending === "rerun") {
-    return pairButtons("sheetsage_12w", machine, true);
-  }
-  if (job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") {
-    return pairButtons("semantic_12w", machine, true);
-  }
   if (job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun") {
     return pairButtons("copy_yue2_files", machine, true);
   }
@@ -114,12 +106,8 @@ function hostActions(item, data) {
 }
 function jobPhrase(item, data) {
   const copyPending = data && data.copy_requests && data.copy_requests[item.id];
-  const semanticPending = data && data.semantic_requests && data.semantic_requests[item.id];
-  const sheetsagePending = data && data.sheetsage_requests && data.sheetsage_requests[item.id];
   const retrainPending = data && data.retrain_requests && data.retrain_requests[item.id];
   if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
-  if (item.job === "sheetsage_12w" || sheetsagePending === "start" || sheetsagePending === "rerun") return "批量轉譜中";
-  if (item.job === "semantic_12w" || semanticPending === "start" || semanticPending === "rerun") return "語義提取中";
   if (item.job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") return "批量推理中";
   if (item.job === "尚未回報") return "尚未回報";
   if (!item.job || item.job === "idle") return "閒置中";
@@ -128,12 +116,6 @@ function jobPhrase(item, data) {
 function activeLogName(item) {
   if (!item.log) return "";
   return item.local ? item.log : "remote:" + item.id + ":" + item.log;
-}
-function paintSheetsage(info) {
-  paintMeter("sheetsage-bar", info, "轉譜");
-}
-function paintSemantic(info) {
-  paintMeter("semantic-bar", info, "語義");
 }
 function paintRetrain(info) {
   paintMeter("retrain-bar", info, "推理");
@@ -689,11 +671,9 @@ function applyStatus(data) {
   }
     if (doneBox) doneBox.hidden = false;
   }
-  if (note) note.textContent = data.copy_note || data.sheetsage_note || data.semantic_note || "";
+  if (note) note.textContent = data.copy_note || "";
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
-  paintSheetsage(data.sheetsage);
-  paintSemantic(data.semantic);
   paintRetrain(data.retrain);
   paintH200(data.h200_run);
   lastStatus = data;

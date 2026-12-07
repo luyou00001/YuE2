@@ -5,9 +5,8 @@ from panelapp import jobs, machines, procs, system
 def test_named_pids_uses_one_snapshot(monkeypatch):
     calls = []
     monkeypatch.setattr(system, "process_table", lambda age=1.5: calls.append(age) or [
-        (11, "python public/yue2_retrain.py --machine 0"), (12, "python public/suno12w_sheetsage.py"), (13, "bash")])
+        (11, "python public/yue2_retrain.py --machine 0"), (13, "bash")])
     assert procs.retrain_pids() == [11]
-    assert procs.sheetsage_pids() == [12]
     assert procs.pids_for("copy_yue2_files") == []
     assert procs.pids_for("nope") == []
     assert procs.named_pids("yue2_retrain", fresh=True) == [11] and calls[-1] == 0.0
@@ -45,3 +44,10 @@ def test_copy_all_refused_on_h200(standalone):
 def test_unknown_job_is_404():
     assert jobs.start_job("transcribe7")[0] == 404
     assert jobs.rerun_job("h200_demo")[0] == 404
+
+
+def test_closed_jobs_are_unknown(monkeypatch):
+    for job in ("sheetsage_12w", "semantic_12w"):
+        assert jobs.start_job(job)[0] == 404
+        assert jobs.rerun_job(job)[0] == 404
+    assert not hasattr(procs, "sheetsage_pids") and not hasattr(procs, "semantic_pids")

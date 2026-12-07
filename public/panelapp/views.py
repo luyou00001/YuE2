@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import html
-from pathlib import Path
 from . import fleet, h200, machines, progress
 from .config import COPY_COMMAND, CURRENT, JOBS, LOCK, standalone
 
@@ -46,46 +45,19 @@ def append_h200_valid(cards):
 
 
 def pipeline_view():
-    """The cards of the task block. The H200 shows its training card; the V100 shows its four jobs."""
+    """The cards of the task block. The H200 shows its training card; the V100 shows the generation job."""
     cards = []
     if standalone():
         append_h200_valid(cards)
         return "".join(cards)
-    append_copy_files(cards)
     append_retrain(cards)
-    append_sheetsage(cards)
-    append_semantic_batch(cards)
     return "".join(cards)
 
 
-def sheetsage_batch_done():
-    return Path("/cache/yue2_outputs/suno12w_abc/upload_done.txt").is_file()
 
 
-def append_sheetsage(cards):
-    title = "四台分批轉譜"
-    detail = JOBS["sheetsage_12w"]["detail"]
-    record = job_record("sheetsage_12w")
-    active, pending, idle, view_running = fleet.sheetsage_fleet()
-    if active or pending or view_running:
-        text = "四台閒置機器各 32 個進程，按索引切成 4 份。已經上傳的 ABC 會跳過。34178 繼續抽語義。"
-        if view_running and not active:
-            text += "34456 還在轉整份。按重跑會停掉它，改由這四台分片。"
-        if active:
-            text += "正在跑：" + "、".join(active) + "。"
-        if pending:
-            text += "已送到 " + "、".join(pending) + "，約 10 秒內開始。"
-        if idle and not view_running:
-            text += "還沒開始：" + "、".join(idle) + "。"
-        cards.append(task_card("running", "正在進行" if (active or view_running) else "已送出", title, text, record))
-    elif sheetsage_batch_done() and not idle:
-        cards.append(task_card("done", "已完成", title, "ABC 已上傳到 suno_abc。失敗清單在 failures.tsv。"))
-    else:
-        cards.append(task_card("ready", "可以開始", title, detail, record))
 
 
-def semantic_batch_done():
-    return Path("/cache/yue2_outputs/suno12w_semlat/batch_done.txt").is_file()
 
 
 def copy_request_view():
@@ -95,39 +67,8 @@ def copy_request_view():
     return dict(COPY_COMMAND)
 
 
-def append_copy_files(cards):
-    title = "新服務器複製 yue2_files"
-    detail = JOBS["copy_yue2_files"]["detail"]
-    record = job_record("copy_yue2_files")
-    running = [snap.get("label") or snap.get("id") for snap in machines.remote_snapshots() if snap.get("job") == "copy_yue2_files"]
-    pending = [row["name"] for row in fleet.copy_rows() if COPY_COMMAND.get(row["id"]) in ("start", "rerun") and row["name"] not in running]
-    if running:
-        cards.append(task_card("running", "正在進行", title, "正在複製：" + "、".join(str(name) for name in running), record))
-    elif pending:
-        cards.append(task_card("running", "已送出", title, "已送到 " + "、".join(pending) + "，約 10 秒內會開始。", record))
-    else:
-        cards.append(task_card("ready", "可以開始", title, detail, record))
 
 
-def append_semantic_batch(cards):
-    title = "五台分片語義與 latent"
-    detail = JOBS["semantic_12w"]["detail"]
-    record = job_record("semantic_12w")
-    active, pending, idle = fleet.semantic_fleet()
-    shards = len(fleet.extractor_rows()) or 5
-    if active or pending:
-        text = "只在 34178 上抽。8 張 GPU 各 2 個進程。四台閒置機器改去分批轉譜。"
-        if active:
-            text += "正在跑：" + "、".join(active) + "。"
-        if pending:
-            text += "已送到 " + "、".join(pending) + "，約 10 秒內開始。"
-        if idle:
-            text += "還沒開始：" + "、".join(idle) + "。按重跑會把這 " + str(shards) + " 台一起改成分片。"
-        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record))
-    elif semantic_batch_done():
-        cards.append(task_card("done", "已完成", title, "五台的語義碼和 latent 已完成。"))
-    else:
-        cards.append(task_card("ready", "可以開始", title, detail, record))
 
 
 def append_retrain(cards):

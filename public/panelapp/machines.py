@@ -100,9 +100,6 @@ def machine_record(snapshot, catalog, local=False):
     job = snapshot.get("job") or "idle"
     job_label = {
         "idle": "閒置",
-        "sheetsage_12w": "批量轉譜",
-        "semantic_probe": "語義測試",
-        "semantic_12w": "語義與 latent",
         "copy_yue2_files": "複製權重",
         "retrain_50k": "批量推理",
         "尚未回報": "尚未回報",

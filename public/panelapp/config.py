@@ -1,4 +1,4 @@
-"""Paths, the four runnable jobs and the shared mutable state of the panel.
+"""Paths, the two runnable jobs and the shared mutable state of the panel.
 
 Other modules import names from here. The dicts below are mutated in place and never rebound,
 so `from .config import CURRENT` gives every module the same object.
@@ -45,16 +45,6 @@ PORT = int(os.environ.get("YUE2_PANEL_PORT", "8765"))
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 JOBS = {
-    "sheetsage_12w": {
-        "title": "四台分批轉譜",
-        "detail": "四台閒置機器各 8 張 GPU、每張 4 個進程，按索引切成 4 份。已經上傳的 ABC 會跳過。按重跑會先停掉 34456 上的整份轉譜。語義那台不動。",
-        "script": "suno12w_sheetsage.py",
-    },
-    "semantic_12w": {
-        "title": "34178 語義與 latent",
-        "detail": "只在 34178 上抽。8 張 GPU 各兩個進程。四台閒置機器改去分批轉譜，不要在那邊按語義提取。",
-        "script": "suno12w_semantic.py",
-    },
     "copy_yue2_files": {
         "title": "新服務器複製 yue2_files",
         "detail": "在 34456 以外的五台生成機器（34178、39404、38337、33496、31134）同時執行 copy_files_from_s3_roma_sh.py，把 s3 的 yue2_files 複製到各台 /cache/yue2_files。/cache 被清空後用這個重新複製。",
@@ -71,13 +61,9 @@ JOBS = {
 # Shared state. Mutated in place everywhere, never rebound.
 LOCK = threading.Lock()
 CURRENT = {"job": None, "log": None, "started": None, "exit": None, "finished_id": None, "proc": None, "pid": None}
-SHEETSAGE_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": "", "oldest": 0, "newest": 0}
-SEMANTIC_PROGRESS = {"at": 0.0, "done": 0, "total": 116122, "failed": 0, "eta": "", "oldest": 0, "newest": 0}
 REMOTE_COMMAND = {"action": "", "at": ""}
 COPY_COMMAND = {}
 COPY_ERROR = {"text": ""}
-SEMANTIC_COMMAND = {}
-SHEETSAGE_COMMAND = {}
 RETRAIN_COMMAND = {}
 RETRAIN_PROGRESS = {"at": 0.0, "done": 0, "total": 0, "failed": 0, "eta": "", "oldest": 0, "newest": 0, "uploaded": 0, "gpus": []}
 PER_MACHINE_SONGS = 10000

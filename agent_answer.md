@@ -1,3 +1,9 @@
+### [2026-12-07 15:23] 新增數據報告腳本，面板關閉轉譜、語義、複製三個任務卡
+
+- **修改的文件**：public/yue2_data_report.py（新）、public/panelapp/{config,jobs,fleet,procs,progress,views,status,server,machines}.py、public/panelapp/static/panel.js、tests/panel/test_jobs.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：報告腳本只讀 /cache/yue2_retrain，掃一遍統計完成數、缺檔、半成品、並附完成 id 清單供新分配邏輯排除；面板刪除 sheetsage_12w、semantic_12w 兩個任務和複製任務卡，保留全部複製按鈕。
+- **AI 備註**：生成邏輯（6 台 48 worker、保留舊資料、防爆記憶體）等使用者貼回 6 份報告後再改。報告腳本只用假目錄樹測過，面板改動沒在 V100 實機驗。
+
 ### [2026-12-07 15:11] 提出 50k 生成記憶體問題的修復方案（等確認，未改代碼）
 
 - **修改的文件**：無
