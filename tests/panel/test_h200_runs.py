@@ -50,5 +50,33 @@ def test_run_without_files_is_skipped(tmp_path):
     assert h200.long_run_stats(tmp_path) == []
 
 
+def test_abc_v9_progress_bars_and_eta(tmp_path):
+    h200.ABC_CACHE["logs"] = {}
+    h200.ABC_CACHE["counts"] = {}
+    h200.ABC_CACHE["total"] = None
+    (tmp_path / "suno_12w.jsonl").write_text("\n".join(["{}"] * 100) + "\n", encoding="utf-8")
+    abc = tmp_path / "suno_abc" / "batch_00000" / "batch_00000"
+    v9 = tmp_path / "suno_v9" / "batch_00000" / "batch_00000"
+    abc.mkdir(parents=True)
+    v9.mkdir(parents=True)
+    (abc / "suno_cn_000001_0.abc").write_text("X:1\n", encoding="utf-8")
+    (v9 / "suno_cn_000001_0.npy").write_bytes(b"x")
+    logs = tmp_path / "logs_abc_v9"
+    logs.mkdir()
+    (logs / "group4.log").write_text(
+        "worker=0 gpu=4 assigned=50\n"
+        "gpu=4 worker=0 done=1 skip=0 fail=0 abc_s=40.0 v9_s=2.0 song_s=42.0 elapsed_s=42 song=suno_cn_000001_0\n"
+        "worker=1 gpu=4 assigned=50\n"
+        "gpu=4 worker=1 done=1 skip=1 fail=1 abc_s=50.0 v9_s=1.0 song_s=60.0 elapsed_s=60 song=suno_cn_000001_1\n",
+        encoding="utf-8")
+    view = h200.abc_v9_view(tmp_path)
+    assert view["summary"].startswith("ABC 1 / 100　v9 1 / 100")
+    assert "GPU 4　處理 3 / 100" in view["html"]
+    assert "失敗 1" in view["html"]
+    assert "剩餘約" in view["summary"]
+    again = h200.abc_v9_view(tmp_path)
+    assert again["summary"] == view["summary"]
+
+
 def test_missing_plan_is_empty(tmp_path):
     assert h200.long_run_stats(tmp_path) == []

@@ -11,6 +11,7 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 
 from . import machines
 from .config import data_root, standalone
@@ -213,6 +214,142 @@ def generation_text(progress, root, stage, alive):
     return f"生成 {done} / {total}（{pct:.1f}%）　失敗 {failed}　{hint}".rstrip(), pct
 
 
+ASSIGNED_RE = re.compile(r"worker=(\d+) gpu=(\d+) assigned=(\d+)")
+PROGRESS_RE = re.compile(
+    r"gpu=(\d+) worker=(\d+) done=(\d+) skip=(\d+) fail=(\d+) "
+    r"abc_s=([0-9.]+) v9_s=([0-9.]+) song_s=([0-9.]+)"
+)
+ABC_CACHE = {"logs": {}, "counts": {}, "total": None}
+
+
+def ingest_abc_chunk(workers, samples, text):
+    """Fold new log text into the latest per-worker state and the recent per-song times."""
+    for line in text.splitlines():
+        assigned = ASSIGNED_RE.search(line)
+        if assigned:
+            worker, gpu, count = (int(part) for part in assigned.groups())
+            state = workers.setdefault((gpu, worker), {})
+            state["assigned"] = count
+            continue
+        progress = PROGRESS_RE.search(line)
+        if not progress:
+            continue
+        gpu, worker, done, skip, fail = (int(part) for part in progress.groups()[:5])
+        song_s = float(progress.group(8))
+        state = workers.setdefault((gpu, worker), {})
+        if done > int(state.get("done") or 0) and song_s > 0:
+            samples.append(song_s)
+            if len(samples) > 80:
+                del samples[:-80]
+        state.update(done=done, skip=skip, fail=fail)
+    return workers, samples
+
+
+def abc_v9_payload(workers, samples, abc_count, v9_count, total):
+    """Headline plus one bar per GPU. ETA uses the median of recent per-song times."""
+    by_gpu = {}
+    for (gpu, _worker), state in workers.items():
+        bucket = by_gpu.setdefault(gpu, {"done": 0, "assigned": 0, "fail": 0, "workers": 0})
+        bucket["done"] += int(state.get("done") or 0) + int(state.get("skip") or 0)
+        bucket["assigned"] += int(state.get("assigned") or 0)
+        bucket["fail"] += int(state.get("fail") or 0)
+        bucket["workers"] += 1
+    bars = []
+    for gpu in sorted(by_gpu):
+        item = by_gpu[gpu]
+        denom = max(1, item["assigned"])
+        pct = max(0.0, min(100.0, 100.0 * item["done"] / denom))
+        text = f"GPU {gpu}　處理 {item['done']} / {item['assigned']}（{pct:.1f}%）"
+        if item["fail"]:
+            text += f"　失敗 {item['fail']}"
+        bars.append(f'<div class="prog-line"><small>{html.escape(text)}</small>'
+                    f'<div class="bar"><div style="width:{pct:.1f}%"></div></div></div>')
+    median = sorted(samples)[len(samples) // 2] if samples else 0.0
+    workers_n = sum(item["workers"] for item in by_gpu.values())
+    remaining = max(0, int(total) - int(abc_count))
+    if median > 0 and workers_n and remaining:
+        eta = "剩餘約 " + format_span(remaining * median / workers_n)
+    elif int(abc_count) >= int(total) > 0:
+        eta = "已完成"
+    else:
+        eta = "剩餘時間等第一批完成"
+    summary = (f"ABC {int(abc_count)} / {int(total)}　v9 {int(v9_count)} / {int(total)}"
+               f"　每首 {median:.0f} 秒　{eta}" if median else
+               f"ABC {int(abc_count)} / {int(total)}　v9 {int(v9_count)} / {int(total)}　{eta}")
+    return {"summary": summary, "html": "".join(bars)}
+
+
+def _cached_count(path, suffix):
+    stamp = None
+    try:
+        stamp = path.stat().st_mtime_ns
+    except OSError:
+        return 0
+    key = f"{path}:{suffix}"
+    cached = ABC_CACHE["counts"].get(key)
+    now = time.monotonic()
+    if cached and now - cached["at"] < 8 and cached["stamp"] == stamp:
+        return cached["value"]
+    count = 0
+    if path.is_dir():
+        for _dir, _names, files in os.walk(path):
+            count += sum(1 for name in files if name.endswith(suffix) and ".tmp." not in name)
+    ABC_CACHE["counts"][key] = {"at": now, "stamp": stamp, "value": count}
+    return count
+
+
+def _jsonl_total(path):
+    cached = ABC_CACHE["total"]
+    try:
+        stamp = (path.stat().st_mtime_ns, path.stat().st_size)
+    except OSError:
+        return 0
+    if cached and cached["stamp"] == stamp:
+        return cached["value"]
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        total = sum(1 for _line in handle)
+    ABC_CACHE["total"] = {"stamp": stamp, "value": total}
+    return total
+
+
+def _refresh_abc_logs(log_dir):
+    logs = ABC_CACHE["logs"]
+    if not log_dir.is_dir():
+        return {}, []
+    samples = logs.setdefault("samples", [])
+    for path in sorted(log_dir.glob("group*.log")):
+        state = logs.setdefault(str(path), {"offset": 0, "workers": {}})
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+        if size < state["offset"]:
+            state["offset"] = 0
+            state["workers"] = {}
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            handle.seek(state["offset"])
+            ingest_abc_chunk(state["workers"], samples, handle.read())
+            state["offset"] = handle.tell()
+    workers = {}
+    for state in logs.values():
+        if isinstance(state, dict) and "workers" in state:
+            workers.update(state["workers"])
+    return workers, samples
+
+
+def abc_v9_view(root=None):
+    root = Path(root) if root is not None else data_root() / "suno_12w"
+    if not (root / "suno_abc").is_dir() and not (root / "logs_abc_v9").is_dir():
+        return None
+    workers, samples = _refresh_abc_logs(root / "logs_abc_v9")
+    return abc_v9_payload(
+        workers, samples,
+        _cached_count(root / "suno_abc", ".abc"),
+        _cached_count(root / "suno_v9", ".npy"),
+        _jsonl_total(root / "suno_12w.jsonl"),
+    )
+
+
 def h200_run_view():
     root = data_root() / "yue2_retrain"
     progress = read_json(root / "progress.json")
@@ -244,6 +381,7 @@ def h200_run_view():
         "tb_dir": str(root / "tb_full"),
         "tb_note": tb_note,
         "task_line": gen_text,
+        "abc_v9": abc_v9_view(),
     }
 
 

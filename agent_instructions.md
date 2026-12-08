@@ -1,23 +1,11 @@
-每張卡 16 個 worker，一共 64 個，都在 GPU 4–7 上。顯存現在是 104 到 107GB。已經做好的檔會跳過，不會重做。
+H200 面板的「H200 推理與訓練」最上方現在有 11.6 萬首轉 ABC 和 v9 的進度。每張卡一行，和 V100 的每卡進度條一樣，並有剩餘時間。
 
-合併權重在 `/public/sun/yue2_ckpts/llm-v9code-l2-merged/`。主要是這幾個檔：
-- `model-00001-of-00002.safetensors`（4.7GB）
-- `model-00002-of-00002.safetensors`（2.2GB）
-- `model.safetensors.index.json`
-- `config.json`、`qwen.tiktoken`、`generation_config.json`、`yue2_generation_config.json`
-- `merge_info.json` 寫了 step 4872、係數 2、公式
-原版 `/public/sun/yue2_files/YuE2-3B` 沒有改。抽過一層 q_proj 和語意碼那 32768 行，和公式的差在 fp16 的捨入以內。
+剛打開時的數字是：ABC 229 / 116122，v9 236 / 116122，每首大約 228 秒，剩餘約 4 天 18 小時。這是現在 64 個 worker 擠在 4 張卡上的速度，後面每首如果變快或變慢，剩餘時間會跟著改。
 
-ABC 和 v9 跟音頻同一套兩層 batch，只是上層目錄不同：
-- 音頻 `/public/sun/suno_12w/suno_wav/batch_00000/batch_00000/suno_cn_000001_0.mp3`
-- 樂譜 `/public/sun/suno_12w/suno_abc/batch_00000/batch_00000/suno_cn_000001_0.abc`
-- v9 `/public/sun/suno_12w/suno_v9/batch_00000/batch_00000/suno_cn_000001_0.npy`
-
-batch 編號用 jsonl 的行號：外層是行號去掉萬位以下，內層去掉百位以下。這首是第 0 行，所以兩層都是 batch_00000。
-
-abc 是一般 ABC，有 Vocal 和 Ins 兩軌，開頭是 X:1、M:4/4、K:Eb。v9 是 int32 的一維陣列，這首 5026 個編號，範圍 25 到 32755。
-
-譜面格子對不上的歌仍會抽 v9。目前看到 suno_cn_000005_0 的 ABC 失敗，v9 會補上。
+GPU 4 到 7 各顯示自己走到第幾首、百分比和失敗數。重整面板後就能看到。
 
 本次更新的文件：
-- `public/h200_suno_abc_v9.py`
+- `public/panelapp/h200.py`
+- `public/panelapp/static/panel.js`
+- `tests/panel/test_h200_runs.py`
+- `.cursor/skills/yue2-v100-panel/SKILL.md`

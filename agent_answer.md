@@ -1,3 +1,9 @@
+### [2026-12-08 18:07] H200 面板顯示 11.6 萬首轉 ABC 和 v9 的每卡進度
+
+- **修改的文件**：public/panelapp/h200.py, public/panelapp/static/panel.js, tests/panel/test_h200_runs.py, .cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：每卡進度讀 groupN.log 的處理位置，總數數 abc 和 npy 檔，剩餘時間用最近每首秒數。
+- **AI 備註**：打開時約 4 天 18 小時。64 個 worker 還在跑。
+
 ### [2026-12-08 17:52] 每卡 16 個 worker，顯存 104–107GB
 
 - **修改的文件**：public/h200_suno_abc_v9.py

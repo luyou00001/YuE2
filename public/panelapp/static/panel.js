@@ -172,7 +172,10 @@ function paintH200(info) {
   const mark = JSON.stringify(info);
   if (box.dataset.mark === mark) return;
   box.dataset.mark = mark;
+  const abc = info.abc_v9;
+  const abcHtml = abc ? "<p class='meter'>11.6 萬首轉 ABC 和 v9</p><p class='meter'>" + esc(abc.summary) + "</p>" + (abc.html || "") : "";
   box.innerHTML = "<p class='meter'>階段 " + esc(info.stage || "") + "　GPU " + esc(info.gpus || "") + "</p>"
+    + abcHtml
     + h200Bar(info.gen_text, info.gen_pct)
     + (info.long_runs && info.long_runs.length
         ? "<p class='meter'>" + esc(info.long_note || "") + "</p>" + longRunBars(info.long_runs)
