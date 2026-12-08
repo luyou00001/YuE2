@@ -1,3 +1,9 @@
+### [2026-12-08 17:34] 合併不用 GPU；11.6 萬首 v9 約數小時、ABC 約 17 天
+
+- **修改的文件**：無
+- **核心邏輯**：合併在 CPU 上做。v9 用 GPU 4–7、每卡 4 個 worker 約 6 到 10 小時；ABC 每首中位數 203 秒，16 個 worker 約 17 天。腳本目前寫死 V100 的 /cache 和 OBS。
+- **AI 備註**：等確認。建議先數 OBS 已有的 ABC，只補缺的。
+
 ### [2026-12-08 17:20] Suno 聽音打包；12 萬首資料與 L2 合併只做分析
 
 - **修改的文件**：public/panelapp/listen.py, public/panelapp/server.py, tests/panel/test_http.py
