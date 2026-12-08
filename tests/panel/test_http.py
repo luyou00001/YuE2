@@ -57,6 +57,15 @@ def test_reply_api(base):
     assert "html" in json.loads(body)
 
 
+def test_suno_zip_downloads_when_present(base, tmp_path, monkeypatch):
+    archive = tmp_path / "yue2_suno_check.zip"
+    archive.write_bytes(b"PK\x03\x04suno")
+    monkeypatch.setattr(server.listen, "suno_pack", lambda: archive)
+    status, headers, body = get(base + "/suno-check/pack.zip")
+    assert status == 200 and headers["Content-Type"] == "application/zip"
+    assert body == b"PK\x03\x04suno"
+
+
 def test_audio_zip_downloads_when_present(base, tmp_path, monkeypatch):
     archive = tmp_path / "yue2_review_pack.zip"
     archive.write_bytes(b"PK\x03\x04test-zip")

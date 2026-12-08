@@ -276,6 +276,9 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/suno-check/pack.zip":
+            self.send_file(listen.suno_pack(), "application/zip", "yue2_suno_check.zip")
+            return
         if path == "/suno-check":
             body = listen.page_html(listen.suno_check_dir(), "/suno-check/file").encode("utf-8")
             self.send_response(200)

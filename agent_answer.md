@@ -1,3 +1,9 @@
+### [2026-12-08 17:20] Suno 聽音打包；12 萬首資料與 L2 合併只做分析
+
+- **修改的文件**：public/panelapp/listen.py, public/panelapp/server.py, tests/panel/test_http.py
+- **核心邏輯**：24 個 mp3 打成 /public/sun/yue2_suno_check.zip。116122 條音軌裡本機只有約 1995 首同時有 v9 碼和樂譜。L2 step 4872 的合併公式已寫明，未執行。
+- **AI 備註**：等使用者確認才合併，並要決定預訓練是否仍帶 ABC。
+
 ### [2026-12-08 16:41] Suno 驗證完成：L2 loss 4.013，基模 5.276
 
 - **修改的文件**：無

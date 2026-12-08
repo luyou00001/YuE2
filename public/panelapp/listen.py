@@ -105,6 +105,11 @@ def suno_check_dir():
     return data_root() / "yue2_listen" / "suno_check"
 
 
+def suno_pack():
+    path = data_root() / "yue2_suno_check.zip"
+    return path if path.is_file() else None
+
+
 def render_track(song, track, file_prefix="/listen/file"):
     meta = track["meta"]
     extra = []
@@ -160,12 +165,14 @@ def page_html(root=None, file_prefix="/listen/file"):
                           "裡有 manifest.json 和每首歌的 mp3，然後重新整理。</p>" + songs_html)
         stamp = f'<p class="meter">清單建立於 {html.escape(data["created"])}。重新整理頁面可看到新生成的軌。</p>'
     note = ""
+    if file_prefix.startswith("/suno-check") and suno_pack() is not None:
+        note = '<p><a href="/suno-check/pack.zip">下載這 6 首（24 個 mp3）</a></p>'
     if root is not None:
         loss = read_json(Path(root) / "loss.json")
         if loss and loss.get("base") is not None and loss.get("l2") is not None:
-            note = (f'<p class="meter">Suno 原曲的 v9 碼，{int(loss["songs"])} 首，這些歌不在 L1–L4 的訓練裡。'
-                    f'原版基模 loss {float(loss["base"]):.3f}，L2 {float(loss["l2"]):.3f}。'
-                    "只算語意碼，不含歌曲結束符號。</p>")
+            note += (f'<p class="meter">Suno 原曲的 v9 碼，{int(loss["songs"])} 首，這些歌不在 L1–L4 的訓練裡。'
+                     f'原版基模 loss {float(loss["base"]):.3f}，L2 {float(loss["l2"]):.3f}。'
+                     "只算語意碼，不含歌曲結束符號。</p>")
     return PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp).replace("__NOTE__", note)
 
 
