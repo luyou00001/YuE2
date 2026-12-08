@@ -10,8 +10,9 @@ import sys
 import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
-from . import content, diag, h200, jobs, listen, logs, procs, status, system, views
+from . import content, diag, h200, jobs, listen, logs, procs, review, status, system, views
 from .config import HOST, LOG_DIR, PORT, QUIET, QUIET_LOCK, ROOT, STATE, STATIC_DIR, panel_path, standalone
 
 
@@ -73,6 +74,7 @@ def page_html():
         "__DIAG__": diag.diag_block(),
         "__PROGRESS__": "" if standalone_page else PROGRESS_BLOCK,
         "__H200__": h200.render_h200_monitor() if standalone_page else h200.render_h200_card(),
+        "__REVIEW__": review.render_card(),
         "__COPYALL__": "" if standalone_page else COPY_ALL_BUTTON,
     }
     page = (STATIC_DIR / "panel.html").read_text(encoding="utf-8")
@@ -101,6 +103,27 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            with target.open("rb") as handle:
+                while True:
+                    chunk = handle.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
+    def send_file(self, target, content_type, filename):
+        if target is None or not Path(target).is_file():
+            self.send_json(404, {"error": "not found"})
+            return
+        target = Path(target)
+        size = target.stat().st_size
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.send_header("Content-Length", str(size))
             self.end_headers()
@@ -240,6 +263,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/static/"):
             self.send_static(path[len("/static/"):])
+            return
+        if path == "/review/pack.zip":
+            self.send_file(review.pack_zip(), "application/zip", "yue2_review_pack.zip")
+            return
+        if path == "/review":
+            body = review.page_html().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
             return
         if path == "/listen":
             body = listen.page_html().encode("utf-8")

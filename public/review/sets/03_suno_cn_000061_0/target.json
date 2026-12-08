@@ -1,0 +1,10 @@
+{
+  "id": "suno_cn_000061_0",
+  "key": "target",
+  "decoder": "v9",
+  "tokens": 6640,
+  "seconds": 265.6,
+  "semantic_wall_s": 0.0,
+  "wall_s": 17.7,
+  "seed": 1106333697
+}

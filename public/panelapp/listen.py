@@ -1,7 +1,9 @@
 """Listening page: original Suno, base YuE2 and the trained models side by side, per song.
 
-The files come from public/h200_listen_sets.py: <data>/yue2_listen/sets/manifest.json and one folder per
-song with an mp3 (and a small json) per track. A track that has no mp3 yet shows as pending.
+Audio is not in git. The page plays <data>/yue2_review/sets when that folder has a manifest: on a V100
+that is /cache/yue2_review/sets, which is where the zip is unpacked. Otherwise it uses a repo copy that
+actually contains mp3s, then <data>/yue2_listen/sets from h200_listen_sets.py. A track with no mp3 yet
+shows as pending.
 """
 from __future__ import annotations
 
@@ -23,8 +25,28 @@ TRACK_TEXT = {
 }
 
 
+def placed_sets():
+    """Where a person unpacks yue2_review_pack.zip. V100: /cache/yue2_review/sets."""
+    return data_root() / "yue2_review" / "sets"
+
+
+def repo_sets():
+    return Path(__file__).resolve().parents[1] / "review" / "sets"
+
+
 def sets_dir():
-    return data_root() / "yue2_listen" / "sets"
+    placed = placed_sets()
+    if (placed / "manifest.json").is_file():
+        return placed
+    repo = repo_sets()
+    if (repo / "manifest.json").is_file() and any(repo.glob("*/*.mp3")):
+        return repo
+    generated = data_root() / "yue2_listen" / "sets"
+    if (generated / "manifest.json").is_file():
+        return generated
+    if (repo / "manifest.json").is_file():
+        return repo
+    return generated
 
 
 def read_json(path):
@@ -111,6 +133,11 @@ def page_html(root=None):
                 f'<section class="song"><h2>{title}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
                 f'<p class="style">{html.escape(song.get("style", ""))}</p>{rows}</section>')
         songs_html = "".join(cards)
+        ready_total = sum(1 for song in data["songs"] for track in song["tracks"] if track["ready"])
+        if ready_total == 0:
+            place = html.escape(str(placed_sets()))
+            songs_html = (f'<p class="pending">音頻不在 git 裡。把壓縮檔解壓到這台機器，使 <code>{place}</code> '
+                          "裡有 manifest.json 和每首歌的 mp3，然後重新整理。</p>" + songs_html)
         stamp = f'<p class="meter">清單建立於 {html.escape(data["created"])}。重新整理頁面可看到新生成的軌。</p>'
     return PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp)
 

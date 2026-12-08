@@ -1,0 +1,12 @@
+{
+  "id": "suno_cn_015344_0",
+  "key": "l3",
+  "decoder": "v9",
+  "adapter_step": 2436,
+  "truncated": false,
+  "tokens": 6108,
+  "seconds": 244.3,
+  "semantic_wall_s": 153.4,
+  "wall_s": 170.4,
+  "seed": 1109505792
+}

@@ -1,0 +1,140 @@
+{
+  "created": "2026-12-07 17:37:19",
+  "songs": [
+    {
+      "order": 1,
+      "id": "suno_cn_015344_0",
+      "codes": 6089,
+      "style": "Mandarin, Dance, Electronic, Pop, C-pop, Upbeat, Energetic, Synthesizer, Drum Machine, Female Vocal, Anthemic"
+    },
+    {
+      "order": 2,
+      "id": "suno_en_002168_0",
+      "codes": 5419,
+      "style": "Synthwave, Electronic, Dance, Pop, Upbeat, Retro, Male Vocal, Synthesizer, Drum Machine, Vocal Harmony"
+    },
+    {
+      "order": 3,
+      "id": "suno_cn_000061_0",
+      "codes": 6640,
+      "style": "Mandarin, C-pop, Ballad, Romantic, Soft Rock, Piano, Strings, Male Vocal, Emotional, Sentimental, Orchestral, Acoustic Guitar, Cello"
+    },
+    {
+      "order": 4,
+      "id": "suno_en_015272_0",
+      "codes": 6999,
+      "style": "Epic, Cinematic, Orchestral, Pop, Inspirational, Anthemic, Female Vocal, Choir, Piano, Strings, Percussion, Uplifting, Powerful, Emotional, Contemporary, Ballad"
+    },
+    {
+      "order": 5,
+      "id": "suno_cn_000006_0",
+      "codes": 3590,
+      "style": "Mandarin, Pop, C-pop, Dance-pop, Electronic, Empowerment, Female Vocal, Synthesizer, Drum Machine, Uplifting"
+    },
+    {
+      "order": 6,
+      "id": "suno_en_010836_0",
+      "codes": 6999,
+      "style": "R&B, Soul, Ballad, Slow Jam, Smooth, Male Vocal, Piano, Synth Pad, Electronic Drums, Emotional, Romantic"
+    }
+  ],
+  "models": [
+    {
+      "key": "l1",
+      "name": "L1",
+      "step": 4872,
+      "holdout": 2.9705472028642976,
+      "baseline": {
+        "c0_500": 4.13442826171875,
+        "c500_2k": 3.9924468229166665,
+        "c2k_5k": 3.8313363749802862,
+        "c5k_up": 3.6568823578355523,
+        "all": 3.85086428056497,
+        "end": 3.262682941801662
+      },
+      "epochs": 8,
+      "note": "rank 8 · 每步 8 首 · LoRA lr 0.0003 · 訓練 9740 首",
+      "source": "/public/sun/yue2_ckpts/llm-v9code-l1/adapter_epoch04.pt"
+    },
+    {
+      "key": "l2",
+      "name": "L2",
+      "step": 4872,
+      "holdout": 2.9524940749076802,
+      "baseline": {
+        "c0_500": 4.13442826171875,
+        "c500_2k": 3.9924468229166665,
+        "c2k_5k": 3.8313363749802862,
+        "c5k_up": 3.6568823578355523,
+        "all": 3.85086428056497,
+        "end": 3.262682941801662
+      },
+      "epochs": 8,
+      "note": "rank 32 · 每步 8 首 · LoRA lr 0.0003 · 訓練 9740 首",
+      "source": "/public/sun/yue2_ckpts/llm-v9code-l2/adapter_epoch04.pt"
+    },
+    {
+      "key": "l3",
+      "name": "L3",
+      "step": 2436,
+      "holdout": 2.969164218348401,
+      "baseline": {
+        "c0_500": 4.13442826171875,
+        "c500_2k": 3.9924468229166665,
+        "c2k_5k": 3.8313363749802862,
+        "c5k_up": 3.6568823578355523,
+        "all": 3.85086428056497,
+        "end": 3.262682941801662
+      },
+      "epochs": 8,
+      "note": "rank 8 · 每步 16 首 · LoRA lr 0.0003 · 訓練 9740 首",
+      "source": "/public/sun/yue2_ckpts/llm-v9code-l3/adapter_epoch04.pt"
+    },
+    {
+      "key": "l4",
+      "name": "L4",
+      "step": 4872,
+      "holdout": 2.966655406401009,
+      "baseline": {
+        "c0_500": 4.13442826171875,
+        "c500_2k": 3.9924468229166665,
+        "c2k_5k": 3.8313363749802862,
+        "c5k_up": 3.6568823578355523,
+        "all": 3.85086428056497,
+        "end": 3.262682941801662
+      },
+      "epochs": 8,
+      "note": "rank 8 · 每步 8 首 · LoRA lr 0.0006 · 訓練 9740 首",
+      "source": "/public/sun/yue2_ckpts/llm-v9code-l4/adapter_epoch04.pt"
+    },
+    {
+      "key": "w2",
+      "name": "W2",
+      "step": 936,
+      "holdout": 3.0583374175421594,
+      "baseline": {
+        "c0_500": 4.13442826171875,
+        "c500_2k": 3.9924468229166665,
+        "c2k_5k": 3.8313363749802862,
+        "c5k_up": 3.6568823578355523,
+        "all": 3.85086428056497,
+        "end": 3.262682941801662
+      },
+      "epochs": 4,
+      "note": "rank 8 · 每步 8 首 · LoRA lr 0.0003 · 訓練 1865 首",
+      "source": "/public/sun/yue2_ckpts/llm-v9code-w2/adapter_best.pt"
+    }
+  ],
+  "tracks": [
+    "suno",
+    "base",
+    "target",
+    "l1",
+    "l2",
+    "l3",
+    "l4",
+    "w2",
+    "l1_offnar"
+  ],
+  "epoch": "04"
+}

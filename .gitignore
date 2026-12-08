@@ -21,3 +21,6 @@ runs/
 *.whl
 *.partial
 .DS_Store
+
+# Listening mp3s are delivered as /public/sun/yue2_review_pack.zip, not in git.
+public/review/**/*.mp3

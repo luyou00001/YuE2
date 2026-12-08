@@ -1,3 +1,9 @@
+### [2026-12-08 09:59] 重訓對照進面板，音頻改走壓縮檔
+
+- **修改的文件**：public/panelapp/review.py, listen.py, server.py, static/panel.html, public/export_review_pack.py, public/review/, tests/panel/test_review.py, test_listen.py, test_http.py, .gitignore, .cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：曲線和匯報文字進倉庫；54 個 mp3 打成 /public/sun/yue2_review_pack.zip，V100 面板讀 /cache/yue2_review/sets。
+- **AI 備註**：壓縮檔只在 H200。要聽音頻，請在 hk-train-02 把壓縮檔解壓到 /cache。我沒有聽這些音頻。
+
 ### [2026-12-07 19:00] 聽感對照生成完成（6 首 × 9 軌）
 
 - **修改的文件**：public/panelapp/listen.py, tests/panel/test_listen.py, public/h200_listen_sets.py, public/h200_listen_wait.sh

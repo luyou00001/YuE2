@@ -1,0 +1,12 @@
+{
+  "id": "suno_en_010836_0",
+  "key": "l1_offnar",
+  "decoder": "official",
+  "adapter_step": 4872,
+  "truncated": false,
+  "tokens": 6999,
+  "seconds": 280.0,
+  "semantic_wall_s": 161.4,
+  "wall_s": 178.8,
+  "seed": 1083150080
+}

@@ -1,31 +1,47 @@
-聽感對照已經生成好了：6 首歌，每首 9 軌，共 54 個音頻，用的是 GPU 4–7，不是 0–3。打開 H200 面板的 `/listen` 頁就能聽。
+音頻沒有放進 git。54 個 mp3 打成一個壓縮檔，在 H200 上。曲線、參數和匯報摘要在倉庫裡，代碼同步後 V100 面板就能看。音頻要你把壓縮檔解壓到指定路徑。
 
-## 為什麼不是 GPU 0–3
-- GPU 0–3 被 L1–L4 訓練占著，守衛不許再開第二個行程組，所以我沒有用它們，訓練完全沒動。
-- 你沒回答我的問題。我後來看到 GPU 4–7 的 music_dev 任務結束、卡空出來，就改用它們。中途 music_dev 又拿回過一次，我寫了個等卡的腳本，卡空了才開跑。
-- 其中 GPU 4 那一組被搶佔過一次，重開後把沒跑完的補齊，已生成的不會重做。
+## 壓縮檔
+- 位置：H200 的 `/public/sun/yue2_review_pack.zip`，292MB，54 個 mp3，沒有再壓縮（mp3 本身已經壓過）。
+- H200 面板代碼同步並重整後，重訓對照那一塊有「下載音頻壓縮檔」，網址是 `/review/pack.zip`。
 
-## 怎麼聽
-- 頁面在 H200 面板的「H200 推理與訓練」塊裡有連結，網址是 `/listen`。
-- 每首歌一張卡，9 軌：原版 Suno、YuE2 原版、目標碼還原、L1、L2、L3、L4、W2、L1 + 官方 NAR。
-- 切換播放器時會接著同一個時間點播放，方便比同一段。可以取消勾選。
-- 6 首是 3 中 3 英，都是留出集，訓練沒看過。
-- 同一首歌的提示、ABC 和隨機種子都一樣，只有語義碼這步不同。
-- 「目標碼還原」是 Suno 音頻的 v9 碼用 v9 NAR 解回來，是重訓模型在這套碼上能到的上限。
-- 重訓模型的碼都用 v9 NAR 還原。「L1 + 官方 NAR」是同一串 L1 碼換成官方 NAR，聽 v9 NAR 到底幫了多少。
-- L1–L4 是第 4 輪（共 8 輪），W2 是 1865 首訓完的版本。
+## 放到哪裡
+只需要放在你打開的那台面板，也就是 **hk-train-02**（10.155.175.163，端口 34456，使用者 ma-user）。其他五台不用放。
 
-## 我先驗證過的
-- 生成腳本用鉤子重現了訓練的 LoRA 加 codec 行偏移。我在 100 首留出集上用它算 loss：未重訓 3.8513（訓練記錄 3.8509），L2 2.9535（訓練記錄 2.9525）。差 0.001，所以鉤子是對的。
-- 6 首歌裡，每個模型生成的碼長度都和目標碼接近（例如第 1 首目標 6089，L1 6106、L2 6087）。第 4、6 首和目標一樣碰到 6999 的上限被截斷。碼長接近只說明長度和結構學到了，聽感好不好要靠你聽。
+在那台機器上解壓到 `/cache`，完成後必須能看到這個檔：
 
-## 聽之前先知道
-- 我沒有聽過這些音頻，無法替你判斷好壞。loss 從 3.85 降到 2.95，不等於聽感一定好；這組對照就是用來看這一點。
-- 建議先聽第 1 首（中文舞曲）和第 2 首（英文 synthwave）：先比「YuE2 原版」和「目標碼還原」，再比 L2 和 L1，最後看「L1 + 官方 NAR」。
-- 還有一個修正：面板第一次推送的版本遇到真實資料會報錯（權重記錄裡的基準值是個字典，我當成了數字），已修好並加了測試，下次面板重啟後生效。
+`/cache/yue2_review/sets/manifest.json`
+
+壓縮檔的最外層資料夾就叫 `yue2_review`，所以在 `/cache` 裡解壓即可，不要再套一層。
+
+在你的電腦上下載之後，可以這樣傳：
+
+```
+scp -P 34456 -i C:/Users/c00871154/.ssh/Saxphone.pem yue2_review_pack.zip ma-user@10.155.175.163:/cache/yue2_review_pack.zip
+ssh -p 34456 -i C:/Users/c00871154/.ssh/Saxphone.pem ma-user@10.155.175.163 "cd /cache && unzip -o yue2_review_pack.zip && ls yue2_review/sets/manifest.json"
+```
+
+然後重整 V100 面板，打開 `/listen`。6 首歌、每首 9 軌。
+
+## 面板上已經有的
+- `/review`：四組參數、每一輪的留出集 loss、12 張曲線、匯報用的文字。這些在 git 裡，約 3MB，同步代碼就看得到，不用等壓縮檔。
+- 最好的留出集 loss：L2 2.952（第 4 輪）、L3 2.964（第 7 輪）、L4 2.966（第 5 輪）、L1 2.969（第 5 輪）。未重訓 3.851。四組相差 0.016。第 8 輪都沒有更好。
+- 主頁左邊最上面有「重訓對照（L1–L4）」，裡面有這兩個連結，也寫了解壓路徑。
+- 音頻沒放上去之前，`/listen` 會顯示「還沒生成」，並寫出這台機器該放的路徑。
+
+## 我核對過的
+- 壓縮檔裡 54 個 mp3，`unzip -t` 通過。
+- 倉庫裡的 `public/review` 現在 3.2MB，沒有 mp3。`.gitignore` 擋住 `public/review/**/*.mp3`。
+- 面板測試 67 通過、1 跳過。H200 上還沒解壓時，聽音頁仍讀 `/public/sun/yue2_listen/sets`，原來的 54 軌還在。
 
 本次更新的文件：
+- `public/panelapp/review.py`（新）
 - `public/panelapp/listen.py`
+- `public/panelapp/server.py`
+- `public/panelapp/static/panel.html`
+- `public/export_review_pack.py`（新）
+- `public/review/`（曲線、參數、REPORT.md、每軌的 json，不含 mp3）
+- `tests/panel/test_review.py`（新）
 - `tests/panel/test_listen.py`
-- `public/h200_listen_sets.py`
-- `public/h200_listen_wait.sh`（新）
+- `tests/panel/test_http.py`
+- `.gitignore`
+- `.cursor/skills/yue2-v100-panel/SKILL.md`

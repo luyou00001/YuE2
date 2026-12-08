@@ -23,6 +23,56 @@ def make_sets(root):
     return folder
 
 
+def test_placed_pack_wins_over_the_repo(tmp_path, monkeypatch):
+    placed = tmp_path / "placed"
+    placed.mkdir()
+    (placed / "manifest.json").write_text("{}", encoding="utf-8")
+    repo = tmp_path / "repo" / "01_song"
+    repo.mkdir(parents=True)
+    (repo.parent / "manifest.json").write_text("{}", encoding="utf-8")
+    (repo / "suno.mp3").write_bytes(b"ID3")
+    monkeypatch.setattr(listen, "placed_sets", lambda: placed)
+    monkeypatch.setattr(listen, "repo_sets", lambda: repo.parent)
+    assert listen.sets_dir() == placed
+
+
+def test_repo_without_mp3_does_not_hide_generated_audio(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "manifest.json").write_text("{}", encoding="utf-8")
+    generated = tmp_path / "yue2_listen" / "sets"
+    generated.mkdir(parents=True)
+    (generated / "manifest.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(listen, "data_root", lambda: tmp_path)
+    monkeypatch.setattr(listen, "repo_sets", lambda: repo)
+    assert listen.sets_dir() == generated
+
+
+def test_page_without_audio_names_the_unpack_path(tmp_path, monkeypatch):
+    folder = tmp_path / "01_suno_en_000001_0"
+    folder.mkdir()
+    (tmp_path / "manifest.json").write_text(json.dumps({
+        "created": "2026-12-08 09:50:00", "tracks": ["suno"],
+        "songs": [{"order": 1, "id": "suno_en_000001_0", "style": "Pop"}], "models": [],
+    }), encoding="utf-8")
+    monkeypatch.setattr(listen, "placed_sets", lambda: tmp_path / "yue2_review" / "sets")
+    page = listen.page_html(tmp_path)
+    assert "yue2_review/sets" in page and "音頻不在 git" in page
+    assert page.count("<audio") == 0
+
+
+def test_sets_dir_prefers_the_repo_copy(tmp_path, monkeypatch):
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(listen, "repo_sets", lambda: tmp_path)
+    assert listen.sets_dir() == tmp_path
+
+
+def test_sets_dir_falls_back_without_a_repo_copy(tmp_path, monkeypatch):
+    from panelapp.config import data_root
+    monkeypatch.setattr(listen, "repo_sets", lambda: tmp_path / "missing")
+    assert listen.sets_dir() == data_root() / "yue2_listen" / "sets"
+
+
 def test_missing_manifest_shows_hint(tmp_path):
     assert listen.collect(tmp_path) is None
     assert "還沒有對照音頻" in listen.page_html(tmp_path)

@@ -1,0 +1,11 @@
+{
+  "id": "suno_cn_015344_0",
+  "key": "l1_offnar",
+  "decoder": "official",
+  "reused_codes": true,
+  "tokens": 6106,
+  "seconds": 244.2,
+  "semantic_wall_s": 0.0,
+  "wall_s": 16.7,
+  "seed": 1109505792
+}
