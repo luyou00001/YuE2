@@ -1,3 +1,9 @@
+### [2026-12-08 16:26] Suno 驗證：基模 loss 5.276，L2 還在算
+
+- **修改的文件**：同上，沒有新檔
+- **核心邏輯**：339 首中文 Suno 原曲的 v9 碼上，原版基模 loss 5.276，高於它在 YuE2 音頻 v9 上的 3.851。
+- **AI 備註**：L2 和 6 首生成還在 GPU 6、7 上跑。英文原曲都在訓練集裡，沒有納入。
+
 ### [2026-12-08 16:24] 用本機 Suno 原曲驗證 L2，並開對聽頁
 
 - **修改的文件**：public/h200_suno_check.py, public/panelapp/listen.py, server.py, review.py, tests/panel/test_listen.py, .cursor/skills/yue2-v100-panel/SKILL.md
