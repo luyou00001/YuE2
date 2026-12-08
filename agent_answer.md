@@ -1,3 +1,9 @@
+### [2026-12-08 10:30] 給出 V100 解壓指令
+
+- **修改的文件**：無
+- **核心邏輯**：壓縮檔已在 /cache/yue2_review_pack.zip，於 /cache 解壓後路徑是 /cache/yue2_review/sets/manifest.json。
+- **AI 備註**：指令要在 hk-train-02 上跑。解壓完重整面板再打開 /listen。
+
 ### [2026-12-08 09:59] 重訓對照進面板，音頻改走壓縮檔
 
 - **修改的文件**：public/panelapp/review.py, listen.py, server.py, static/panel.html, public/export_review_pack.py, public/review/, tests/panel/test_review.py, test_listen.py, test_http.py, .gitignore, .cursor/skills/yue2-v100-panel/SKILL.md
