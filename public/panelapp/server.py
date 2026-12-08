@@ -276,6 +276,19 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/suno-check":
+            body = listen.page_html(listen.suno_check_dir(), "/suno-check/file").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path.startswith("/suno-check/file/"):
+            folder, _, name = path[len("/suno-check/file/"):].partition("/")
+            self.send_audio(listen.resolve_file(folder, name, listen.suno_check_dir()))
+            return
         if path == "/listen":
             body = listen.page_html().encode("utf-8")
             self.send_response(200)

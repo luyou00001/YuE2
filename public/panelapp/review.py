@@ -85,7 +85,8 @@ def render_card():
                 f"最好一次：{'、'.join(parts)}。四組最好值相差 {params['spread']:.3f}，"
                 "第 8 輪都沒有比最好的那次更好。</p>")
     place = html.escape(str(data_root() / "yue2_review"))
-    links = '<p><a href="/review">參數、曲線和匯報摘要</a>　<a href="/listen">聽 6 首對照</a></p>'
+    links = ('<p><a href="/review">參數、曲線和匯報摘要</a>　<a href="/listen">聽 6 首對照</a>'
+             '　<a href="/suno-check">Suno 驗證</a></p>')
     place_note = f"<p>音頻不進 git。解壓到這台機器的 <code>{place}</code>，要能看到 <code>sets/manifest.json</code>。</p>"
     download = '<p><a href="/review/pack.zip">下載音頻壓縮檔</a></p>' if pack_zip() else ""
     return ('<details class="block" open data-fold="review"><summary>重訓對照（L1–L4）</summary>'

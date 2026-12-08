@@ -46,7 +46,7 @@ description: >-
 - 本輪回答用 Markdown 畫出來，包含標題、`**粗體**`、行內程式碼、程式碼區塊、無序和有序清單、引用、連結，以及表格。表格要有框線，太寬時在回答區裡橫向捲動。
 - 日誌和回答的時間用同一種選單。上一則、下一則、回到最新一則都用圖標，高度和日期選單一樣。複製後的「已複製 N 字」跟複製按鈕同一行。
 - 每台服務器的日誌在該台 GPU 右邊，並且佔比較寬的一欄。上一則、下一則、最新任務日誌、複製完整日誌用圖標，日期仍是選單。畫面只顯示最後 200 行。複製時讀完整檔；超過 10000 行就彈出視窗，可以下載檔案，也可以關閉不下載。
-- 舊的內嵌對聽播放器、選擇題、推理和訓練兩條流程已經刪除（`panel_state.json`、`panel_flow.json`、`panel_questions.json` 也已刪），不要加回主頁。聽音頻用 `/listen`：波形可點、可拖，白線跟著播放，可改成頻譜或按長度對齊。重訓匯報用 `/review`。曲線、參數和 `REPORT.md` 在 `public/review/`。mp3 不進 git，解壓到這台機器的 `<data>/yue2_review/`（V100 是 `/cache/yue2_review/`）。壓縮檔在 H200 的 `/public/sun/yue2_review_pack.zip`。
+- 舊的內嵌對聽播放器、選擇題、推理和訓練兩條流程已經刪除（`panel_state.json`、`panel_flow.json`、`panel_questions.json` 也已刪），不要加回主頁。Suno 驗證在 `/suno-check`（音頻在 `<data>/yue2_listen/suno_check/`）。聽音頻用 `/listen`：波形可點、可拖，白線跟著播放，可改成頻譜或按長度對齊。重訓匯報用 `/review`。曲線、參數和 `REPORT.md` 在 `public/review/`。mp3 不進 git，解壓到這台機器的 `<data>/yue2_review/`（V100 是 `/cache/yue2_review/`）。壓縮檔在 H200 的 `/public/sun/yue2_review_pack.zip`。
 - 轉譜進程還在時，就算面板重開過，也要把該任務顯示成正在進行，不要再給出執行按鈕。
 
 ## 任務

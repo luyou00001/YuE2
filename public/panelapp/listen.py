@@ -21,6 +21,9 @@ TRACK_TEXT = {
     "suno": ("原版 Suno", "這首歌本來的音訊，也是 YuE2 這次要重現的對象。"),
     "base": ("YuE2 原版", "沒有重訓的 YuE2-3B：官方碼，官方 NAR。"),
     "target": ("目標碼還原", "YuE2 原版那條音頻的 v9 碼，再用 v9 NAR 解回來。訓練學的是這套碼，不是原版 Suno。"),
+    "suno_v9": ("Suno 的 v9 還原", "這首 Suno 原曲編成 v9 碼，再用 v9 NAR 解回來。"),
+    "base_v9": ("原版基模", "用這首的風格、歌詞和樂譜重抽語意碼，v9 NAR 解碼。沒有重訓。"),
+    "l2_v9": ("L2", "同一份樂譜和種子，語意碼改用 L2，v9 NAR 解碼。"),
     "l1_offnar": ("L1 + 官方 NAR", "和 L1 同一串碼，只把 v9 NAR 換成官方 NAR，聽 v9 NAR 的作用。"),
 }
 
@@ -98,7 +101,11 @@ def collect(root=None):
     return {"created": manifest.get("created", ""), "songs": songs}
 
 
-def render_track(song, track):
+def suno_check_dir():
+    return data_root() / "yue2_listen" / "suno_check"
+
+
+def render_track(song, track, file_prefix="/listen/file"):
     meta = track["meta"]
     extra = []
     if meta.get("seconds"):
@@ -107,7 +114,7 @@ def render_track(song, track):
         extra.append("碼被截斷")
     head = f'<strong>{html.escape(track["title"])}</strong>'
     if track["ready"]:
-        src = f"/listen/file/{html.escape(song['folder'], quote=True)}/{html.escape(track['key'], quote=True)}.mp3"
+        src = f"{file_prefix}/{html.escape(song['folder'], quote=True)}/{html.escape(track['key'], quote=True)}.mp3"
         ident = html.escape(f"{song['folder']}__{track['key']}", quote=True)
         player = (
             f'<div class="wave"><audio data-id="{ident}" preload="metadata" src="{src}"></audio>'
@@ -127,16 +134,19 @@ def render_track(song, track):
     return f'<div class="row"><div class="label">{head}<small>{note}</small></div>{player}</div>'
 
 
-def page_html(root=None):
+def page_html(root=None, file_prefix="/listen/file"):
     data = collect(root)
     if data is None:
-        body = '<p class="pending">還沒有對照音頻。腳本 public/h200_listen_sets.py 跑完 prepare 與 run 後會出現在這裡。</p>'
+        if file_prefix.startswith("/suno-check"):
+            body = '<p class="pending">Suno 驗證還沒生成。public/h200_suno_check.py 跑完後會出現在這裡。</p>'
+        else:
+            body = '<p class="pending">還沒有對照音頻。腳本 public/h200_listen_sets.py 跑完 prepare 與 run 後會出現在這裡。</p>'
         songs_html = body
         stamp = ""
     else:
         cards = []
         for song in data["songs"]:
-            rows = "".join(render_track(song, track) for track in song["tracks"])
+            rows = "".join(render_track(song, track, file_prefix) for track in song["tracks"])
             ready = sum(1 for track in song["tracks"] if track["ready"])
             title = f'{song["order"]}. {html.escape(song["id"])}'
             cards.append(
@@ -149,7 +159,14 @@ def page_html(root=None):
             songs_html = (f'<p class="pending">音頻不在 git 裡。把壓縮檔解壓到這台機器，使 <code>{place}</code> '
                           "裡有 manifest.json 和每首歌的 mp3，然後重新整理。</p>" + songs_html)
         stamp = f'<p class="meter">清單建立於 {html.escape(data["created"])}。重新整理頁面可看到新生成的軌。</p>'
-    return PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp)
+    note = ""
+    if root is not None:
+        loss = read_json(Path(root) / "loss.json")
+        if loss and loss.get("base") is not None and loss.get("l2") is not None:
+            note = (f'<p class="meter">Suno 原曲的 v9 碼，{int(loss["songs"])} 首，這些歌不在 L1–L4 的訓練裡。'
+                    f'原版基模 loss {float(loss["base"]):.3f}，L2 {float(loss["l2"]):.3f}。'
+                    "只算語意碼，不含歌曲結束符號。</p>")
+    return PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp).replace("__NOTE__", note)
 
 
 def resolve_file(folder, name, root=None):
@@ -221,6 +238,7 @@ header button.tool{appearance:none;border:1px solid #dde1e8;background:#fff;bord
 <button class="tool" id="spec-mode" type="button">寬度：等寬</button>
 <label><input type="checkbox" id="sync" checked> 按播放時接著同一個時間點</label></header>
 <main>__STAMP__
+__NOTE__
 <p class="meter">點波形或拖曳白線，會從那個位置開始播放。同一首歌的波形等寬對齊；改成「按長度」後，相同的橫向位置是相同的時間。</p>
 __SONGS__
 </main>

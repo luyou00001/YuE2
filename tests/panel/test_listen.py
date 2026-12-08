@@ -61,6 +61,15 @@ def test_page_without_audio_names_the_unpack_path(tmp_path, monkeypatch):
     assert page.count("<audio") == 0
 
 
+def test_suno_page_uses_its_own_audio_prefix(tmp_path):
+    make_sets(tmp_path)
+    (tmp_path / "loss.json").write_text(json.dumps({"songs": 100, "base": 4.1, "l2": 3.4}), encoding="utf-8")
+    page = listen.page_html(tmp_path, "/suno-check/file")
+    assert "/suno-check/file/01_suno_en_000001_0/suno.mp3" in page
+    assert "/listen/file/" not in page
+    assert "原版基模 loss 4.100" in page and "L2 3.400" in page
+
+
 def test_sets_dir_prefers_the_repo_copy(tmp_path, monkeypatch):
     (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(listen, "repo_sets", lambda: tmp_path)

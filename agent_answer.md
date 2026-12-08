@@ -1,3 +1,9 @@
+### [2026-12-08 16:24] 用本機 Suno 原曲驗證 L2，並開對聽頁
+
+- **修改的文件**：public/h200_suno_check.py, public/panelapp/listen.py, server.py, review.py, tests/panel/test_listen.py, .cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：339 首不在重訓樹裡的 Suno 原曲算 base 和 L2 的 v9 loss；6 首生成原曲、v9 還原、基模、L2，頁面 /suno-check。
+- **AI 備註**：GPU 6 先 loss 再生成，GPU 7 同時生成。合格的英文原曲為 0，因為都在 1 萬首訓練裡。
+
 ### [2026-12-08 15:58] 怎樣確認 L2 能當配 v9 的新基模
 
 - **修改的文件**：無
