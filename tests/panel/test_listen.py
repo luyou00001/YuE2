@@ -82,8 +82,8 @@ def test_page_lists_ready_and_pending_tracks(tmp_path):
     make_sets(tmp_path)
     page = listen.page_html(tmp_path)
     assert "/listen/file/01_suno_en_000001_0/suno.mp3" in page
-    assert page.count("<audio") == 1
-    assert page.count("還沒生成") == 2
+    assert page.count("<audio") == 1 and 'class="spec"' in page and ">播放</button>" in page
+    assert page.count("還沒生成") == 2 and "點波形" in page
     assert "留出集 loss 2.950" in page and "1/3 軌" in page and "Pop, Upbeat" in page
 
 
