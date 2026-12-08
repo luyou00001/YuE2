@@ -1,3 +1,9 @@
+### [2026-12-08 11:00] 說明生成用的提示，以及目標碼還原是同一條音頻
+
+- **修改的文件**：無
+- **核心邏輯**：生成只用 Suno 的風格詞和歌詞；目標碼還原是 YuE2 音頻的 v9 往返，所以和基模波形接近（第 1 首相關 0.76），和 Suno 無關（約 0.00）。
+- **AI 備註**：Suno 音訊的 v9 碼是另一套已存在、但這次沒用的編號。
+
 ### [2026-12-08 10:50] 說明該聽哪三軌，以及訓練目的不是 Suno
 
 - **修改的文件**：public/panelapp/listen.py, public/h200_listen_sets.py, public/review/REPORT.md, public/export_review_pack.py
