@@ -1,3 +1,9 @@
+### [2026-12-08 10:50] 說明該聽哪三軌，以及訓練目的不是 Suno
+
+- **修改的文件**：public/panelapp/listen.py, public/h200_listen_sets.py, public/review/REPORT.md, public/export_review_pack.py
+- **核心邏輯**：v9 目標是 YuE2 生成音頻的重編碼，不是原版 Suno。聽感應比 YuE2 原版、目標碼還原、L2。
+- **AI 備註**：頁面上「目標碼還原是 Suno 上限」是錯的，已改。使用者聽到其餘軌差不多，和這個目的一致。
+
 ### [2026-12-08 10:38] 聽音頁改回波形點選播放
 
 - **修改的文件**：public/panelapp/listen.py, tests/panel/test_listen.py, .cursor/skills/yue2-v100-panel/SKILL.md

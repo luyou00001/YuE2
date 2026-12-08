@@ -3,7 +3,8 @@
 Per holdout song the folder holds one mp3 per track:
   suno     the original Suno audio the request was made from (track 0 of the song)
   base     the saved audio of the base YuE2-3B generation run (official codes, official NAR)
-  target   the v9 codes of the Suno audio decoded with the v9 NAR (what a perfect model would give)
+  target   the v9 codes of the base YuE2 audio, decoded with the v9 NAR. Training learns these
+           codes. They are not a re-encode of the original Suno audio.
   <key>    a trained adapter (LoRA plus the codec-row deltas), same request, same saved ABC, same seed.
            Only the semantic step uses the adapter; it is taken off again before the NAR step.
            The codes are decoded with the v9 NAR (nar_lora_joint_v9), the NAR those codes were made for.

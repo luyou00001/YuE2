@@ -287,7 +287,7 @@ def write_report(params, manifest):
     lines.append("")
     lines.append("- 原版 Suno：這首歌本來的音訊。")
     lines.append("- YuE2 原版：沒有重訓的模型，用官方碼和官方 NAR。")
-    lines.append("- 目標碼還原：把 Suno 音訊的 v9 碼用 v9 NAR 解回來，是這套碼能還原到的程度。")
+    lines.append("- 目標碼還原：把 YuE2 原版那條音頻的 v9 碼用 v9 NAR 解回來。訓練學的是這套碼，不是原版 Suno。")
     lines.append("- L1、L2、L3、L4：第 4 輪的權重。W2：上一輪 1865 首訓完的權重。重訓模型的碼用 v9 NAR 還原。")
     lines.append("- L1 + 官方 NAR：和 L1 同一串碼，換成官方 NAR，用來聽 v9 NAR 的差別。")
     lines.append("")

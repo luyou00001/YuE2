@@ -20,7 +20,7 @@ FILE_RE = re.compile(r"^[A-Za-z0-9_]+\.mp3$")
 TRACK_TEXT = {
     "suno": ("原版 Suno", "這首歌本來的音訊，也是 YuE2 這次要重現的對象。"),
     "base": ("YuE2 原版", "沒有重訓的 YuE2-3B：官方碼，官方 NAR。"),
-    "target": ("目標碼還原", "Suno 音訊的 v9 碼，用 v9 NAR 還原。重訓模型在這套碼上能達到的上限。"),
+    "target": ("目標碼還原", "YuE2 原版那條音頻的 v9 碼，再用 v9 NAR 解回來。訓練學的是這套碼，不是原版 Suno。"),
     "l1_offnar": ("L1 + 官方 NAR", "和 L1 同一串碼，只把 v9 NAR 換成官方 NAR，聽 v9 NAR 的作用。"),
 }
 
