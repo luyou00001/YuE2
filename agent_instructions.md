@@ -1,17 +1,23 @@
-合併權重不用 GPU。3B 的 fp16 權重大約 6GB，這台機器記憶體夠，在 CPU 上把 LoRA 和兩行調整量加進去再存檔即可。之後若要核對合併前後的 loss 或再生一首，那一步才用一張卡。
+每張卡 16 個 worker，一共 64 個，都在 GPU 4–7 上。顯存現在是 104 到 107GB。已經做好的檔會跳過，不會重做。
 
-11.6 萬首在 GPU 4–7 上可以做，但 v9 和 ABC 差很多，而且現有腳本不能直接開。
+合併權重在 `/public/sun/yue2_ckpts/llm-v9code-l2-merged/`。主要是這幾個檔：
+- `model-00001-of-00002.safetensors`（4.7GB）
+- `model-00002-of-00002.safetensors`（2.2GB）
+- `model.safetensors.index.json`
+- `config.json`、`qwen.tiktoken`、`generation_config.json`、`yue2_generation_config.json`
+- `merge_info.json` 寫了 step 4872、係數 2、公式
+原版 `/public/sun/yue2_files/YuE2-3B` 沒有改。抽過一層 q_proj 和語意碼那 32768 行，和公式的差在 fp16 的捨入以內。
 
-v9：之前在這台機器上，一張卡空閒時每首大約 1 到 4 秒。4 張卡、每卡 4 個 worker，116,122 首大約 6 到 10 小時，含載入模型。產物大約 3GB。
+ABC 和 v9 跟音頻同一套兩層 batch，只是上層目錄不同：
+- 音頻 `/public/sun/suno_12w/suno_wav/batch_00000/batch_00000/suno_cn_000001_0.mp3`
+- 樂譜 `/public/sun/suno_12w/suno_abc/batch_00000/batch_00000/suno_cn_000001_0.abc`
+- v9 `/public/sun/suno_12w/suno_v9/batch_00000/batch_00000/suno_cn_000001_0.npy`
 
-ABC：本機完整歌曲的舊日誌裡，轉譜中位數是 203 秒一首（`/public/sun/yue2_llm_valid/logs/gpu0_w2.log`，34 首）。V100 上穩定的開法是每卡 4 個 worker。4 張卡共 16 個，116,122 × 203 秒 / 16 ≈ 17 天。卡如果已經滿，再多開 worker 不會按比例變快。失敗率以前大約 3%，主要是譜面格子對不上，那些首會沒有 ABC。
+batch 編號用 jsonl 的行號：外層是行號去掉萬位以下，內層去掉百位以下。這首是第 0 行，所以兩層都是 batch_00000。
 
-兩件事的順序：先抽 v9，再轉 ABC。不要刪 `/public/sun/suno_12w` 裡的 mp3，現有的 V100 腳本做完會刪暫存並上傳 OBS，路徑也寫死在 `/cache`。拿到 H200 用之前要改成讀本機音頻、結果留在本機。
+abc 是一般 ABC，有 Vocal 和 Ins 兩軌，開頭是 X:1、M:4/4、K:Eb。v9 是 int32 的一維陣列，這首 5026 個編號，範圍 25 到 32755。
 
-另外，V100 的轉譜你在 12 月 7 日標過完成。當時看到的進度大約是 32 個 worker 各 2500 首，約 8 萬首，不是 11.6 萬。OBS 上 `suno_abc` 裡可能已經有一大半。我這次沒有重新數 OBS。確認要跑的話，第一步應該先數已有的 ABC 和 v9，只補缺的，不要 11.6 萬首全部重轉。
+譜面格子對不上的歌仍會抽 v9。目前看到 suno_cn_000005_0 的 ABC 失敗，v9 會補上。
 
-本機現在能直接拿來訓的，仍是那約 1995 首（有 v9 也有 ABC）。11.6 萬首的音頻和風格、歌詞都在，碼和譜還不齊。
-
-你確認後我才做。若要開始，請一起定這三件事：合併 L2 是否現在就做；v9 和 ABC 是否就用 GPU 4–7；已在 OBS 上的譜和碼是跳過，還是全部重做。
-
-本次沒有更新任何文件。
+本次更新的文件：
+- `public/h200_suno_abc_v9.py`
