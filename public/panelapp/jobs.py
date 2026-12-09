@@ -531,7 +531,7 @@ TRAIN_MODELS = {
 }
 TRAIN_FIELDS = {
     "epochs": ("YUE2_EPOCHS", int, 1, 100),
-    "rank": ("YUE2_RANK", int, 1, 128),
+    "rank": ("YUE2_LORA_RANK", int, 1, 128),
     "alpha": ("YUE2_ALPHA", int, 1, 256),
     "lr_lora": ("YUE2_LR_LORA", float, 1e-8, 1.0),
     "lr_codec": ("YUE2_LR_CODEC", float, 1e-8, 1.0),
@@ -574,7 +574,7 @@ def train_env_updates(params):
 
 
 def start_train(mode, gpus, model, machine="", params=None):
-    """One process group per selected GPU. Each card writes its own checkpoint."""
+    """One process per selected GPU. They share one checkpoint. YUE2_DIST_RANK is the process index."""
     if standalone():
         return 409, {"error": "訓練按鈕只在 V100 面板上用"}
     if mode not in ("smoke", "full"):
@@ -628,15 +628,19 @@ def start_train(mode, gpus, model, machine="", params=None):
             "YUE2_TB": str(out / "tb"),
             "YUE2_PROGRESS": str(out / "progress.json"),
             "YUE2_TRAIN_GPU": str(gpu),
-            "YUE2_RANK": str(index),
             "YUE2_WORLD": str(len(chosen)),
             "YUE2_MASTER_PORT": "29531",
         })
+        env.pop("YUE2_RANK", None)
         if mode == "smoke":
             env["YUE2_SMOKE"] = "1"
         else:
             env.pop("YUE2_SMOKE", None)
         env.update(extra)
+        env["YUE2_DIST_RANK"] = str(index)
+        env["YUE2_WORLD"] = str(len(chosen))
+        env["YUE2_TRAIN_GPU"] = str(gpu)
+        env["CUDA_VISIBLE_DEVICES"] = str(gpu)
         handle = log_path.open("w", encoding="utf-8")
         handle.write(f"job suno_train gpu={gpu} mode={mode} model={model_path}\n")
         handle.flush()

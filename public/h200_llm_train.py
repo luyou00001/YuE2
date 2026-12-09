@@ -62,7 +62,7 @@ HOLDOUT_FILE = os.environ.get("YUE2_HOLDOUT_FILE", "")
 TRAIN_LIMIT = int(os.environ.get("YUE2_TRAIN_LIMIT", "0"))
 ACCUM = env_int("YUE2_ACCUM", 8)
 WORLD = env_int("YUE2_WORLD", 1)
-RANK = env_int("YUE2_RANK", 0)
+DIST_RANK = env_int("YUE2_DIST_RANK", 0)
 EPOCHS = env_int("YUE2_EPOCHS", 2)
 # 0 keeps the original behaviour (init seed 0, epoch shuffle seed = epoch). Another value changes
 # the LoRA init and the song order but never the holdout split, so runs stay comparable.
@@ -72,7 +72,7 @@ EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 40)
 SAVE_EPOCHS = env_int("YUE2_SAVE_EPOCHS", 0)
 PATIENCE = env_int("YUE2_PATIENCE", 5)
 WARMUP = env_int("YUE2_WARMUP", 20)
-RANK = env_int("YUE2_RANK", 8)
+RANK = env_int("YUE2_LORA_RANK", os.environ.get("YUE2_RANK") or 8)
 ALPHA = env_int("YUE2_ALPHA", 16)
 LR_LORA = env_float("YUE2_LR_LORA", 1e-4)
 LR_CODEC = env_float("YUE2_LR_CODEC", 5e-4)
@@ -94,7 +94,7 @@ USE_CKPT = True
 
 
 def step(text):
-    if int(os.environ.get("YUE2_RANK", "0") or "0") != 0:
+    if DIST_RANK != 0:
         return
     print(text, flush=True)
 
@@ -438,7 +438,7 @@ def init_dist():
     port = os.environ.get("YUE2_MASTER_PORT", "29531")
     dist.init_process_group(
         backend="gloo", init_method=f"tcp://127.0.0.1:{port}",
-        rank=RANK, world_size=WORLD, timeout=wall.timedelta(minutes=3))
+        rank=DIST_RANK, world_size=WORLD, timeout=wall.timedelta(minutes=3))
 
 
 def sync_count(value):
@@ -482,16 +482,16 @@ def sync_flag(flag):
 
 def train():
     os.environ["CUDA_VISIBLE_DEVICES"] = str(GPU)
-    print(f"train_start rank={RANK} world={WORLD} gpu={GPU}", flush=True)
-    if RANK == 0:
+    print(f"train_start rank={DIST_RANK} world={WORLD} gpu={GPU}", flush=True)
+    if DIST_RANK == 0:
         report_metrics(step=0, total=0, loss=None, batch=ACCUM, done=False)
         patch_progress(stage="準備", train_note=f"正在連接 {WORLD} 張卡", latency="尚未開始訓練。")
     try:
         init_dist()
     except Exception as exc:
-        print(f"train_connect_failed rank={RANK} {type(exc).__name__}: {exc}", flush=True)
+        print(f"train_connect_failed rank={DIST_RANK} {type(exc).__name__}: {exc}", flush=True)
         raise
-    print(f"train_connected rank={RANK}", flush=True)
+    print(f"train_connected rank={DIST_RANK}", flush=True)
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     from yue2.modeling_yue2 import YuE2ForCausalLM
@@ -508,7 +508,7 @@ def train():
         torch.cuda.set_per_process_memory_fraction(min(1.0, MEM_CAP_GIB * 2**30 / total))
         step(f"mem_cap_gib={MEM_CAP_GIB}")
 
-    if RANK == 0:
+    if DIST_RANK == 0:
         patch_progress(stage="統計歌曲", train_note="正在統計有 ABC 的歌", latency="尚未開始訓練。")
     songs = list_songs()
     train_songs, holdout = split_songs(songs)
@@ -557,9 +557,9 @@ def train():
          {"params": trainable[len(lora_params):], "lr": LR_CODEC, "base": LR_CODEC}], weight_decay=0.0)
     scaler = torch.amp.GradScaler("cuda")
     model.eval()
-    if RANK == 0 and SMOKE:
+    if DIST_RANK == 0 and SMOKE:
         selfcheck(model, train_songs, weight, head, trainable, named)
-    if RANK == 0:
+    if DIST_RANK == 0:
         baseline = evaluate(model, holdout, weight, head)
         step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
              + f" load_eval_s={time.perf_counter() - started:.1f}")
@@ -592,7 +592,7 @@ def train():
         random.Random(epoch if SEED == 0 else SEED * 1000 + epoch).shuffle(order)
         for start in range(0, len(order), ACCUM):
             group = [train_songs[index] for index in order[start:start + ACCUM]]
-            mine = [song for index, song in enumerate(group) if index % WORLD == RANK]
+            mine = [song for index, song in enumerate(group) if index % WORLD == DIST_RANK]
             factor = lr_factor(step_no, total_steps)
             for item in optimizer.param_groups:
                 item["lr"] = item["base"] * factor
@@ -625,7 +625,7 @@ def train():
             elapsed = time.perf_counter() - train_started
             RECENT_LOSS.append(loss)
             del RECENT_LOSS[:-10]
-            if RANK == 0 and (step_no == 1 or step_no % 5 == 0):
+            if DIST_RANK == 0 and (step_no == 1 or step_no % 5 == 0):
                 report_metrics(step=step_no, total=total_steps, epoch=epoch + 1, loss=sum(RECENT_LOSS) / len(RECENT_LOSS),
                                lr=optimizer.param_groups[0]["lr"], step_s=elapsed / step_no,
                                elapsed=elapsed, usable=len(songs), batch=ACCUM)
@@ -643,7 +643,7 @@ def train():
                     latency=f"訓練已跑 {elapsed / 60:.1f} 分，每步 {elapsed / step_no:.2f} 秒。")
             last = step_no >= total_steps
             epoch_end = start + ACCUM >= len(order)
-            if RANK == 0 and (step_no % EVAL_EVERY == 0 or last or (SAVE_EPOCHS and epoch_end)):
+            if DIST_RANK == 0 and (step_no % EVAL_EVERY == 0 or last or (SAVE_EPOCHS and epoch_end)):
                 model.eval()
                 held = evaluate(model, holdout, weight, head)
                 model.train()
@@ -665,7 +665,7 @@ def train():
                         stop = True
                 report_metrics(latest=held["all"], best=hold_best if best_step else None, usable=len(songs), batch=ACCUM)
             stop = sync_flag(stop)
-            if RANK == 0 and SAVE_EPOCHS and epoch_end:
+            if DIST_RANK == 0 and SAVE_EPOCHS and epoch_end:
                 try:
                     save_atomic(CKPT / f"adapter_epoch{epoch + 1:02d}.pt", snapshot(named, codec_embed, codec_head, tied, {
                         "step": step_no, "epoch": epoch + 1, "holdout": held_last, "holdout_baseline": baseline}))
@@ -678,7 +678,7 @@ def train():
                 break
         if stop:
             break
-    if RANK != 0:
+    if DIST_RANK != 0:
         return
     if held_step == step_no:
         final = held_last

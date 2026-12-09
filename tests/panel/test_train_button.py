@@ -69,18 +69,21 @@ def test_start_train_one_process_per_gpu(tmp_path, monkeypatch):
             return 0
 
     def popen(cmd, **kwargs):
-        launched.append((kwargs["env"]["YUE2_TRAIN_GPU"], kwargs["env"]["YUE2_RANK"], kwargs["env"]["YUE2_WORLD"], kwargs["env"]["YUE2_CKPT"]))
+        launched.append((
+            kwargs["env"]["YUE2_TRAIN_GPU"], kwargs["env"]["YUE2_DIST_RANK"], kwargs["env"]["YUE2_WORLD"],
+            kwargs["env"]["YUE2_CKPT"], kwargs["env"].get("YUE2_LORA_RANK"), "YUE2_RANK" in kwargs["env"]))
         return Proc()
 
     monkeypatch.setattr(jobs.subprocess, "Popen", popen)
     monkeypatch.setattr(jobs.threading, "Thread", lambda *args, **kwargs: type("T", (), {"start": lambda self: None})())
     with LOCK:
         CURRENT["job"] = None
-    code, payload = jobs.start_train("smoke", [4, 0], "merged")
+    code, payload = jobs.start_train("smoke", [4, 0], "merged", params={"rank": 32})
     assert code == 202, payload
     assert [item[0] for item in launched] == ["0", "4"]
     assert [item[1] for item in launched] == ["0", "1"]
     assert launched[0][2] == "2" and launched[0][3] == launched[1][3]
+    assert launched[0][4] == "32" and launched[0][5] is False
     with LOCK:
         CURRENT["job"] = None
         CURRENT["proc"] = None

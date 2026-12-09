@@ -1,14 +1,12 @@
-卡住是因為多張卡用 NCCL 互等，連線沒有完成之前日誌不會再印東西，面板就一直停在「正在啟動」。那個等待最長會掛兩小時。
+八張卡都把自己當成 rank 8，所以沒有人去開 29531，三分鐘後全部逾時。
 
-現在改成：
+表單裡的 LoRA rank（預設 8）和每張卡的編號用了同一個環境變數 `YUE2_RANK`。啟動時先寫上卡的編號，接著又被表單的 8 蓋掉。日誌裡的 `rank=8 world=8 gpu=0` 就是這個：GPU 0 也以為自己是第 8 號。
 
-- 一開始就寫進度：先顯示「正在連接 N 張卡」，接著「正在統計有 ABC 的歌」
-- 每張卡的日誌立刻有 `train_start`，連上後有 `train_connected`
-- 卡和卡之間改走本機的 gloo，不再用 NCCL。三分鐘連不上就在日誌裡寫 `train_connect_failed`，不會再空等
+現在分開了。卡的編號是 `YUE2_DIST_RANK`（0 到 7），LoRA rank 是 `YUE2_LORA_RANK`。rank 0 會先聽埠，其他卡再連上來。
 
-先在面板上按「停止訓練」，把現在卡住的行程停掉，拉到這次提交、面板重開，再按一次開始。
+先按「停止訓練」，把這次逾時的行程停掉，拉到這次提交、面板重開，再按一次開始。日誌裡應先看到 `train_start rank=0`，接著 `train_connected`。
 
 本次更新的文件：
 - `public/h200_llm_train.py`
-- `public/panelapp/progress.py`
-- `public/panelapp/static/panel.js`
+- `public/panelapp/jobs.py`
+- `tests/panel/test_train_button.py`

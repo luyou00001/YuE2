@@ -1,3 +1,9 @@
+### [2026-12-09 16:12] 多卡 rank 被 LoRA rank 蓋掉
+
+- **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、tests/panel/test_train_button.py
+- **核心邏輯**：表單的 LoRA rank 改走 YUE2_LORA_RANK，每張卡的編號改走 YUE2_DIST_RANK，不再互相覆蓋。
+- **AI 備註**：日誌 rank=8 world=8 是因為八張卡都變成 rank 8，沒有 rank 0 開埠。先停止再重開。
+
 ### [2026-12-09 15:59] 多卡訓練不再空等 NCCL
 
 - **修改的文件**：public/h200_llm_train.py、public/panelapp/progress.py、public/panelapp/static/panel.js
