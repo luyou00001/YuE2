@@ -583,7 +583,8 @@ def resolve_train_out(raw, mode):
     root = (data_root() / "yue2_ckpts").resolve()
     text = str(raw or "").strip()
     if not text:
-        path = root / "llm-suno12w" / mode
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        path = root / "llm-suno12w" / f"{mode}-{stamp}"
     else:
         chosen = Path(text)
         path = chosen.resolve() if chosen.is_absolute() else (root / chosen).resolve()

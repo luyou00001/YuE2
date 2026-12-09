@@ -886,17 +886,30 @@ if (trainAll) trainAll.onclick = function () {
   boxes.forEach(input => { input.checked = !allOn; });
   trainAll.textContent = allOn ? "全選 GPU select all" : "取消全選 clear";
 };
+function trainStamp() {
+  const now = new Date();
+  const pad = function (value) { return String(value).padStart(2, "0"); };
+  return now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
+    + "-" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+}
+function trainOutPath(mode) {
+  const name = mode === "smoke" ? "smoke" : "full";
+  return "/cache/yue2_ckpts/llm-suno12w/" + name + "-" + trainStamp();
+}
 const trainOut = document.getElementById("train-out");
 const trainMode = document.getElementById("train-mode");
 if (trainOut && trainMode) {
-  trainMode.addEventListener("change", function () {
+  const refreshOut = function () {
     if (trainOut.dataset.touched) return;
-    trainOut.value = "/cache/yue2_ckpts/llm-suno12w/" + (trainMode.value === "smoke" ? "smoke" : "full");
-  });
+    trainOut.value = trainOutPath(trainMode.value);
+  };
+  refreshOut();
+  trainMode.addEventListener("change", refreshOut);
   trainOut.addEventListener("input", function () { trainOut.dataset.touched = "1"; });
 }
 const trainStart = document.getElementById("train-start");
 if (trainStart) trainStart.onclick = async function () {
+  if (trainOut && trainMode && !trainOut.dataset.touched) trainOut.value = trainOutPath(trainMode.value);
   const choice = selectedTrain();
   const note = document.getElementById("train-note");
   if (!choice.gpus.length) {

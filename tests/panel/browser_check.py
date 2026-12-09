@@ -5,6 +5,7 @@ Run with a Python that has playwright (this repo's H200 box: /public/sun/pw/venv
 Also run by pytest (tests/panel/test_browser.py) when playwright is importable.
 """
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -68,7 +69,12 @@ def run(shot=None):
         assert page.locator("#train-micro").input_value() == "2"
         assert page.locator("#train-eval-every").input_value() == "1000"
         assert page.locator("#train-save-best").is_checked() is False
-        assert page.locator("#train-out").input_value() == "/cache/yue2_ckpts/llm-suno12w/full"
+        assert re.fullmatch(r"/cache/yue2_ckpts/llm-suno12w/full-\d{8}-\d{6}", page.locator("#train-out").input_value())
+        page.locator("#train-mode").select_option("smoke")
+        assert re.fullmatch(r"/cache/yue2_ckpts/llm-suno12w/smoke-\d{8}-\d{6}", page.locator("#train-out").input_value())
+        page.locator("#train-out").fill("/cache/yue2_ckpts/llm-suno12w/keep")
+        page.locator("#train-mode").select_option("full")
+        assert page.locator("#train-out").input_value() == "/cache/yue2_ckpts/llm-suno12w/keep"
         box = page.locator("#train-box").inner_text()
         assert "micro-batch" in box and "songs / step" in box and "server" in box
         ink = page.evaluate("""() => {

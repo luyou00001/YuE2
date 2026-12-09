@@ -20,6 +20,9 @@ def test_train_form_keeps_lora_rank_apart_from_the_process_index():
 def test_train_output_must_stay_inside_checkpoints(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
     assert jobs.resolve_train_out("runs/a", "full") == (tmp_path / "yue2_ckpts" / "runs" / "a").resolve()
+    stamped = jobs.resolve_train_out("", "full")
+    assert stamped.parent == (tmp_path / "yue2_ckpts" / "llm-suno12w").resolve()
+    assert len(stamped.name) == len("full-20261209-172600") and stamped.name.startswith("full-")
     with pytest.raises(ValueError):
         jobs.resolve_train_out("/tmp/elsewhere", "full")
     base = tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged"

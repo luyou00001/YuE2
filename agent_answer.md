@@ -1,3 +1,9 @@
+### [2026-12-09 17:28] 訓練輸出路徑加上時間
+
+- **修改的文件**：public/panelapp/static/panel.js、public/panelapp/jobs.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：沒改過的輸出路徑在按開始時加上 YYYYMMDD-HHMMSS，每次訓練各寫一個目錄。
+- **AI 備註**：手改過的路徑保持原樣。正在跑的那次仍寫舊目錄。
+
 ### [2026-12-09 16:51] 訓練曲線加刻度，欄位附英文
 
 - **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、public/panelapp/progress.py、public/panelapp/jobs.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、tests/panel/test_jobs.py、.cursor/skills/yue2-v100-panel/SKILL.md
