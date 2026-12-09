@@ -395,8 +395,12 @@ def token_losses(h, target, weight, head):
 
 def evaluate(model, songs, weight, head):
     sums, counts = defaultdict(float), defaultdict(int)
+    total = len(songs)
+    step(f"eval_begin songs={total}")
     with torch.no_grad():
-        for song in songs:
+        for index, song in enumerate(songs, 1):
+            if index == 1 or index % 25 == 0 or index == total:
+                step(f"eval_progress {index}/{total}")
             built = take_song(song)
             if built is None:
                 continue
@@ -606,6 +610,8 @@ def train():
     if DIST_RANK == 0 and SMOKE:
         selfcheck(model, train_songs, weight, head, trainable, named)
     if DIST_RANK == 0:
+        patch_progress(stage="留出評估", train_note=f"正在算留出 {len(holdout)} 首。算完才會出現 baseline，這段沒有訓練 loss。",
+                       latency="留出評估進行中。")
         baseline = evaluate(model, holdout, weight, head)
         step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
              + f" load_eval_s={time.perf_counter() - started:.1f}")

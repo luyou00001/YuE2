@@ -1,3 +1,9 @@
+### [2026-12-09 18:24] 留出 500 首評估時日誌是空的
+
+- **修改的文件**：public/h200_llm_train.py
+- **核心邏輯**：載入完成後先默默算完全部留出。現在評估開始就印 eval_begin，之後每 25 首一行。
+- **AI 備註**：這次約 18:19 開始，500 首大約要 8 到 15 分鐘。不用停，等 baseline holdout。
+
 ### [2026-12-09 18:18] 每步 64 首，留出和存檔改為 500
 
 - **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
