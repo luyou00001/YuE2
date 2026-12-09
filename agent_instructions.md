@@ -1,21 +1,22 @@
-第二條指令正在把全部 116122 首逐首問 OBS 檔在不在，沒有把檔案下載下來。每首查三個位址：音訊、ABC、v9。每 1000 首印一行。現在 `checked=6000`，大約 5%。
+查完還不能開始練 12 萬首。OBS 檢查只回答三個檔在不在，不產生訓練樣本。
 
-抽查已經跑完，那一行是結論的預覽，因為它每隔 500 首取一筆、蓋過整份清單：
+`public/h200_llm_train.py` 不讀 `suno_wav`、`suno_abc`、`suno_sem`，也不讀 `suno12w_obs_missing.tsv`。它只認生成樹裡、同一首歌都齊的這四樣：
 
-- 音訊 233/233
-- v9 233/233
-- ABC 200/233，缺 33 首，大約 14%
+- `audio/<batch>/<id>.ok`
+- `token/<batch>/<id>.prefix.npy`（風格、歌詞、ABC 已經編成的前綴，結尾是 ABC_END 和 MUSIC_START）
+- `token/<batch>/<id>.v9.npy`
+- `meta/<batch>/<id>.result.json`，而且裡面有 `truncated.semantic`
 
-正在跑的全量檢查只掃到前面 6000 首：音訊 6000、v9 6000、ABC 5814（缺 186 首，大約 3%）。前面這一段 ABC 缺得比較少。抽查蓋過整份清單，所以全部跑完時，ABC 缺的比例會靠近 14%（大約 1.6 萬首），不會停在現在的 3%。路徑是對的：路徑錯的話 ABC 會接近 0，不會有 97%。
+缺任何一樣，這首歌直接不進清單。沒有「看到沒有 ABC 就排除」這一步。日誌裡的 `skipped` 是 GradScaler 把一步丟掉的次數，不是缺檔的歌數。
 
-音訊和 v9 在抽查和前 6000 首裡都沒有缺。要等最後一行才能說完全沒有遺漏。結束時日誌會多這一行：
+所以缺 ABC 的歌不會被自動排除。它們現在根本進不了訓練：OBS 上的 ABC 是樂譜原文，v9 是 `.sem.npy`，都還沒編成 `prefix.npy` 和 `.v9.npy`。要練 Suno，得先把有 ABC 的歌打成這種前綴，再把 `.sem.npy` 放到訓練腳本找得到的位置。沒有 ABC 的歌就在那一步不打包。這段還沒寫。
+
+腳本可以在 V100 上跑。權重是 fp16，損失和優化器是 fp32，有 GradScaler，長歌開 gradient checkpointing，按 32GB 設計。在 V100 上對應的是：
 
 ```
-jsonl=/cache/suno_12w/suno_12w.jsonl sample=1 checked=116122 audio=... abc=... v9=... missing_file=suno12w_obs_missing.tsv
+YUE2_DATA=/cache YUE2_TREE=/cache/yue2_retrain python public/h200_llm_train.py
 ```
 
-看到 `checked=116122` 就是查完了。缺的名單在 hk-train-02 的 `/home/ma-user/work/YuE2/suno12w_obs_missing.tsv`。全量檢查一開始會把這個檔清掉重寫，所以現在裡面只有已經掃過的那些，要等最後一行出現才是完整名單。
-
-這份日誌沒有時間戳。進度大約每 1000 首一行，後面還有約 110 行。看畫面上兩行隔多久，乘 110，就是剩下的時間。這台在跑的時候不要再下別的指令。
+它載入的是 `/cache/yue2_files/YuE2-3B`，另存一份新的 LoRA，不改基模，也不讀已經合併的 L2。5 萬首生成寫的是 `semantic.npy` 和 `prefix.npy`，沒有 `.v9.npy`。用預設的 `YUE2_CODES=v9` 去掃這棵樹，歌會因為沒有 v9 檔被跳過，最後因為歌太少而停。12 萬首 Suno 還差打包，5 萬首 YuE2 還差把生成音訊編成 v9。兩條都還沒到能按下去訓練的時候。
 
 本次沒有更新任何文件。
