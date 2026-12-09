@@ -56,6 +56,7 @@ description: >-
 - 5 萬首生成（`retrain_50k`）：任務卡上「這次用」勾選哪些機器。全勾時機器編號是它在 `public/v100_servers.json` 的順序，`shards` 是 6。只勾一部分時，勾選的機器按清單順序重編 0..n-1，`shards` 是勾選數，沒勾的不跑。單台快捷「執行」仍用它在完整清單裡的編號。重跑只是停掉再開始，**不刪資料**（不再傳 `--fresh`）。總數從 `/cache/yue2_retrain/shard.txt` 第二行的 `mine=`+`kept=` 讀。機器列顯示可用內存和生成進程的 RSS（`system.memory_info`）。
 - 「上傳到 OBS」對清單裡每一台送 `yue2_retrain.py --upload-only --machine <清單編號>`。日誌和別的任務一樣，出現在該台的日誌區。
 - 「收集已完成 id」讓每台把 `/cache/yue2_retrain/audio` 裡 `.ok` 的檔名放到 OBS，面板合成一份可複製的清單。使用者自己貼進 `public/retrain_done_ids.txt`。id 清單不放進 `/api/status`。
+- Suno 12 萬首訓練按鈕在任務區，只在 V100 面板、只跑本機。可選短試或正式、GPU 0–7、合併 L2 或原版基模。一張卡一個行程，多張卡各寫 `/cache/yue2_ckpts/llm-suno12w/<模式>/gpuN`。進度讀該目錄的 `progress.json`，不放進大段日誌。
 - V100 每台日誌下方有指令框。在該台倉庫目錄用 bash 跑多行指令，輸出進該台日誌。一次一台只跑一個任務（上傳、生成、指令互斥）。H200 面板沒有這個框。
 - 已完成的任務卡收起。新任務一開始，把已完成的任務卡收起。
 - 正在跑的細節只在「目前進度」放一行，不要把整份日誌塞進任務卡，也不要在任務角標寫「正在跑」。

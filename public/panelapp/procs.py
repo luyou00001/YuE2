@@ -72,6 +72,10 @@ def kill_named(pids, label):
     return 200, {"stopped": label}
 
 
+def train_pids():
+    return named_pids(r"h200_llm_train\.py")
+
+
 def observed_job():
     with LOCK:
         job = CURRENT["job"]
@@ -81,6 +85,8 @@ def observed_job():
         return "copy_yue2_files"
     if retrain_pids():
         return "retrain_50k"
+    if train_pids():
+        return "suno_train"
     return None
 
 
@@ -89,7 +95,7 @@ def watch_git():
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or copy_pids() or retrain_pids() or not STATE["head"]:
+        if busy or copy_pids() or retrain_pids() or train_pids() or not STATE["head"]:
             continue
         head = system.git_text(["rev-parse", "HEAD"])
         if head and head != STATE["head"]:

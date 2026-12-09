@@ -60,7 +60,10 @@
   .retrain-pick .pick, .retrain-pick .pick-label { font-size:13px; white-space:nowrap; }
   #done-ids-wrap { padding:0 14px 12px; }
   #done-ids { width:100%; box-sizing:border-box; min-height:96px; margin:0 0 8px; font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  body[data-standalone="1"] #done-ids-wrap { display:none; }
+  body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box { display:none; }
+  #train-box { padding:0 14px 12px; }
+  .train-row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:0 0 8px; }
+  #train-bars .bar { margin:0 0 8px; }
   table { width:100%; border-collapse:collapse; }
   td { padding:8px 0; border-top:1px solid var(--line); vertical-align:top; }
   .ok { color:var(--accent); } .miss { color:#9a3412; }

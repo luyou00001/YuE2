@@ -40,6 +40,24 @@
   <details class="block" open data-fold="task">
     <summary>任務</summary>
     <div id="task-board">__TASKS__</div>
+    <div id="train-box">
+      <p class="meter">Suno 12 萬首訓練。一張卡一個行程，多張卡各寫一份權重，不會合成一個模型。</p>
+      <div class="train-row">
+        <label class="pick"><input type="radio" name="train-mode" value="smoke" checked> 短試</label>
+        <label class="pick"><input type="radio" name="train-mode" value="full"> 正式</label>
+      </div>
+      <div class="train-row" id="train-gpus"></div>
+      <div class="train-row">
+        <label class="pick"><input type="radio" name="train-model" value="merged" checked> 合併 L2</label>
+        <label class="pick"><input type="radio" name="train-model" value="base"> 原版基模</label>
+      </div>
+      <div class="train-row">
+        <button id="train-start" type="button">開始訓練</button>
+        <button id="train-stop" class="ghost" type="button">停止訓練</button>
+      </div>
+      <p id="train-note" class="meter"></p>
+      <div id="train-bars"></div>
+    </div>
     <div id="done-ids-wrap">
       <p id="done-ids-note" class="meter">收集到的 id 會出現在這裡。複製後貼進 public/retrain_done_ids.txt，一行一個。</p>
       <textarea id="done-ids" readonly rows="4" spellcheck="false"></textarea>

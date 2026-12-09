@@ -1,3 +1,9 @@
+### [2026-12-09 14:53] V100 面板可啟動 Suno 訓練
+
+- **修改的文件**：public/panelapp 的 jobs、procs、progress、status、server、machines、panel.html、panel.css、panel.js，tests/panel/test_train_button.py、browser_check.py，面板技能說明
+- **核心邏輯**：本機按鈕選短試或正式、GPU 0–7、合併 L2 或原版基模。一張卡一個行程，進度讀 progress.json。
+- **AI 備註**：多張卡各寫一份權重。基模目錄不在就不會啟動。H200 面板不顯示。
+
 ### [2026-12-09 14:31] 12 萬首查完；合併權重放到 /cache/yue2_ckpts
 
 - **修改的文件**：public/run_yue2_train.sh, tests/retrain/test_train_launch.py

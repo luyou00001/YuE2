@@ -89,6 +89,7 @@ def status_payload(known=None):
             "run_detail": run_detail(),
             "reply_stamp": content.reply_stamp(),
             "retrain": progress.retrain_view(),
+            "train": {**progress.train_view(), "running": bool(procs.train_pids())},
             "retrain_requests": fleet.retrain_request_view(),
             "h200_run": h200.h200_run_view() if standalone() else None,
             "copy_requests": views.copy_request_view(),

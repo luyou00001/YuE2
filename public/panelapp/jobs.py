@@ -6,11 +6,12 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime
 from . import fleet, logs, machines, procs
-from .config import COPY_ERROR, CURRENT, JOBS, LOCK, data_root, panel_path, standalone
+from .config import COPY_ERROR, CURRENT, JOBS, LOCK, LOG_DIR, ROOT, data_root, panel_path, standalone
 
 
 def start_job(job_id, machine="", chosen=None):
@@ -514,3 +515,122 @@ def publish_machine_loop():
         except Exception:
             pass
         time.sleep(10)
+
+
+TRAIN_MODELS = {
+    "merged": ("yue2_ckpts", "llm-v9code-l2-merged"),
+    "base": ("yue2_files", "YuE2-3B"),
+}
+
+
+def start_train(mode, gpus, model):
+    """One process group per selected GPU. Each card writes its own checkpoint."""
+    if standalone():
+        return 409, {"error": "訓練按鈕只在 V100 面板上用"}
+    if mode not in ("smoke", "full"):
+        return 400, {"error": "模式要是短試或正式"}
+    if model not in TRAIN_MODELS:
+        return 400, {"error": "基模要是合併 L2 或原版"}
+    try:
+        chosen = sorted({int(gpu) for gpu in gpus})
+    except (TypeError, ValueError):
+        return 400, {"error": "GPU 編號不對"}
+    if not chosen or any(gpu < 0 or gpu > 7 for gpu in chosen):
+        return 400, {"error": "請選擇 GPU 0 到 7"}
+    with LOCK:
+        if CURRENT["job"] not in (None,):
+            return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
+    if procs.train_pids():
+        return 409, {"error": "訓練進程還在"}
+    parts = TRAIN_MODELS[model]
+    model_path = data_root().joinpath(*parts)
+    if not (model_path / "config.json").is_file():
+        return 409, {"error": f"找不到基模 {model_path}"}
+    jsonl = data_root() / "suno_12w" / "suno_12w.jsonl"
+    out_root = data_root() / "yue2_ckpts" / "llm-suno12w" / mode
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    started = []
+    for gpu in chosen:
+        out = out_root / f"gpu{gpu}"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "tb").mkdir(exist_ok=True)
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_suno_train_gpu{gpu}.log"
+        log_path = LOG_DIR / log_name
+        env = os.environ.copy()
+        env.update({
+            "PYTHONPATH": "src",
+            "PYTHONUNBUFFERED": "1",
+            "HF_HUB_OFFLINE": "1",
+            "TRANSFORMERS_OFFLINE": "1",
+            "YUE2_DATA": str(data_root()),
+            "YUE2_MODEL": str(model_path),
+            "YUE2_SUNO_JSONL": str(jsonl),
+            "YUE2_CKPT": str(out),
+            "YUE2_TB": str(out / "tb"),
+            "YUE2_PROGRESS": str(out / "progress.json"),
+            "YUE2_TRAIN_GPU": str(gpu),
+        })
+        if mode == "smoke":
+            env["YUE2_SMOKE"] = "1"
+        else:
+            env.pop("YUE2_SMOKE", None)
+        handle = log_path.open("w", encoding="utf-8")
+        handle.write(f"job suno_train gpu={gpu} mode={mode} model={model_path}\n")
+        handle.flush()
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT / "public" / "h200_llm_train.py")],
+            cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT, start_new_session=True)
+        threading.Thread(target=_wait_train, args=(proc, handle), daemon=True).start()
+        started.append(gpu)
+        if gpu == chosen[0]:
+            with LOCK:
+                CURRENT["job"] = "suno_train"
+                CURRENT["log"] = log_name
+                CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                CURRENT["exit"] = None
+                CURRENT["finished_id"] = None
+                CURRENT["proc"] = proc
+                CURRENT["pid"] = proc.pid
+    names = "、".join(f"GPU {gpu}" for gpu in started)
+    note = f"已在這台啟動{('短試' if mode == 'smoke' else '正式訓練')}：{names}。每張卡各寫一份權重。"
+    return 202, {"started": "suno_train", "gpus": started, "mode": mode, "note": note}
+
+
+def _wait_train(proc, handle):
+    try:
+        proc.wait()
+    finally:
+        handle.close()
+    with LOCK:
+        if CURRENT.get("pid") == proc.pid:
+            CURRENT["exit"] = proc.returncode
+            CURRENT["finished_id"] = "suno_train"
+            CURRENT["proc"] = None
+            CURRENT["pid"] = None
+        if CURRENT.get("job") == "suno_train" and not procs.train_pids():
+            CURRENT["job"] = None
+
+
+def stop_train():
+    pids = procs.train_pids()
+    with LOCK:
+        pid = CURRENT.get("pid") if CURRENT.get("job") == "suno_train" else None
+    if pid and pid not in pids:
+        pids.append(pid)
+    if not pids:
+        return 200, {"stopped": "suno_train"}
+    for pid in pids:
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+    with LOCK:
+        if CURRENT.get("job") == "suno_train":
+            CURRENT["job"] = None
+            CURRENT["proc"] = None
+            CURRENT["pid"] = None
+            CURRENT["finished_id"] = "suno_train"
+    return 200, {"stopped": "suno_train", "pids": pids}

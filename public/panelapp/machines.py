@@ -102,6 +102,7 @@ def machine_record(snapshot, catalog, local=False):
         "idle": "閒置",
         "copy_yue2_files": "複製權重",
         "retrain_50k": "批量推理",
+        "suno_train": "Suno 訓練",
         "panel_shell": "執行指令",
         "尚未回報": "尚未回報",
     }.get(job, job)

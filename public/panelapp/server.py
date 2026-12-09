@@ -395,6 +395,24 @@ class Handler(BaseHTTPRequestHandler):
             code, payload = procs.stop_job()
             self.send_json(code, payload)
             return
+        if path == "/api/train":
+            body = self.raw_text()
+            if body is None:
+                self.send_json(400, {"error": "內容太長"})
+                return
+            try:
+                data = json.loads(body) if body else {}
+            except json.JSONDecodeError:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
+            code, payload = jobs.start_train(data.get("mode"), data.get("gpus") or [], data.get("model"))
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/suno_train":
+            code, payload = jobs.stop_train()
+            self.send_json(code, payload)
+            return
         if path == "/api/stop/retrain_50k":
             code, payload = jobs.route_retrain("stop", machine)
             self.send_json(code, payload)

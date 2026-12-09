@@ -8,7 +8,7 @@ import re
 import time
 from pathlib import Path
 from . import machines
-from .config import RETRAIN_KEYS, RETRAIN_PROGRESS
+from .config import RETRAIN_KEYS, RETRAIN_PROGRESS, data_root
 
 
 def format_eta(done, total, oldest, newest):
@@ -133,6 +133,45 @@ def retrain_view():
     newest = max(newest_values) if newest_values else None
     eta = format_eta(done, 50000, oldest, newest)
     return {"done": done, "total": 50000, "failed": failed, "eta": eta, "uploaded": uploaded}
+
+
+def _span(seconds):
+    seconds = int(seconds)
+    if seconds < 90:
+        return f"剩餘約 {max(1, seconds)} 秒"
+    minutes, _ = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"剩餘約 {hours} 小時 {minutes} 分"
+    return f"剩餘約 {minutes} 分"
+
+
+def train_view():
+    """One small row per GPU from the progress file the trainer already writes."""
+    root = data_root() / "yue2_ckpts" / "llm-suno12w"
+    rows = []
+    if root.is_dir():
+        for path in sorted(root.glob("*/gpu*/progress.json")):
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            metrics = payload.get("metrics") or {}
+            gpu = path.parent.name.removeprefix("gpu")
+            step = int(metrics.get("step") or 0)
+            total = int(metrics.get("total") or 0)
+            loss = metrics.get("loss")
+            rows.append({
+                "mode": path.parent.parent.name,
+                "gpu": gpu,
+                "step": step,
+                "total": total,
+                "loss": None if loss is None else round(float(loss), 4),
+                "epoch": metrics.get("epoch"),
+                "done": bool(metrics.get("done")),
+                "eta": _span((total - step) * float(metrics["step_s"])) if metrics.get("step_s") and total > step else "",
+            })
+    return {"running": False, "rows": rows}
 
 
 

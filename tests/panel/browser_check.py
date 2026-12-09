@@ -59,6 +59,8 @@ def run(shot=None):
         assert page.locator(".server-row").count() == 6, "expected six machines"
         assert page.locator("details.task-card").count() == 1, "expected only the generation task card"
         assert page.locator("button[data-upload]").count() == 1
+        assert page.locator("#train-start").count() == 1
+        assert page.locator("#train-gpus input").count() == 8
         assert page.locator("button[data-ids]").count() == 1
         assert page.locator(".cmd-box").count() == 6
         assert page.locator("#retrain-pick input").count() == 6

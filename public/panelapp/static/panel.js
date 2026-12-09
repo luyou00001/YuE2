@@ -99,6 +99,9 @@ function hostActions(item, data) {
   if (job === "panel_shell") {
     return `<button data-stop="panel_shell" data-machine="${machine}" type="button">停止指令</button>`;
   }
+  if (job === "suno_train") {
+    return `<button data-stop="suno_train" data-machine="${machine}" type="button">停止訓練</button>`;
+  }
   if (job !== "尚未回報") {
     return pairButtons("retrain_50k", machine, false);
   }
@@ -112,6 +115,7 @@ function jobPhrase(item, data) {
   const retrainPending = data && data.retrain_requests && data.retrain_requests[item.id];
   if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
   if (item.job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") return "批量推理中";
+  if (item.job === "suno_train") return "Suno 訓練中";
   if (item.job === "尚未回報") return "尚未回報";
   if (!item.job || item.job === "idle") return "閒置中";
   return item.job_label || item.job;
@@ -122,6 +126,28 @@ function activeLogName(item) {
 }
 function paintRetrain(info) {
   paintMeter("retrain-bar", info, "推理");
+}
+function paintTrain(info) {
+  const box = document.getElementById("train-bars");
+  if (!box) return;
+  const rows = (info && info.rows) || [];
+  if (!rows.length) {
+    box.innerHTML = info && info.running ? "<p class='meter'>正在啟動</p>" : "";
+    return;
+  }
+  box.innerHTML = rows.map(row => {
+    const pct = row.total ? Math.max(0, Math.min(100, row.step * 100 / row.total)) : 0;
+    const loss = row.loss === null || row.loss === undefined ? "-" : Number(row.loss).toFixed(4);
+    const label = (row.mode === "smoke" ? "短試 " : "正式 ") + "GPU " + row.gpu + "  " + row.step + " / " + row.total
+      + "  loss " + loss + (row.eta ? "  " + row.eta : "") + (row.done ? "  完成" : "");
+    return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>";
+  }).join("");
+}
+function selectedTrain() {
+  const mode = (document.querySelector("input[name=train-mode]:checked") || {}).value || "smoke";
+  const model = (document.querySelector("input[name=train-model]:checked") || {}).value || "merged";
+  const gpus = [...document.querySelectorAll("#train-gpus input:checked")].map(input => Number(input.value));
+  return {mode, model, gpus};
 }
 function h200Bar(text, pct) {
   const width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1);
@@ -651,6 +677,39 @@ if (copyIds) copyIds.onclick = async function () {
   }
   if (note) note.textContent = "已複製 " + text.split("\n").filter(Boolean).length + " 個 id";
 };
+const trainGpus = document.getElementById("train-gpus");
+if (trainGpus && !trainGpus.childElementCount) {
+  for (let gpu = 0; gpu < 8; gpu++) {
+    const label = document.createElement("label");
+    label.className = "pick";
+    label.innerHTML = `<input type="checkbox" value="${gpu}"${gpu === 0 ? " checked" : ""}> GPU ${gpu}`;
+    trainGpus.appendChild(label);
+  }
+}
+const trainStart = document.getElementById("train-start");
+if (trainStart) trainStart.onclick = async function () {
+  const choice = selectedTrain();
+  const note = document.getElementById("train-note");
+  if (!choice.gpus.length) {
+    if (note) note.textContent = "請至少選一張卡";
+    return;
+  }
+  const modeName = choice.mode === "smoke" ? "短試" : "正式訓練";
+  const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
+  if (!window.confirm(modeName + "，" + modelName + "，GPU " + choice.gpus.join("、") + "。每張卡各練一份。確定嗎？")) return;
+  if (note) note.textContent = "正在啟動";
+  const response = await fetch("/api/train", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(choice),
+  });
+  let data = {};
+  try { data = await response.json(); } catch (error) { data = {}; }
+  if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
+  refresh();
+};
+const trainStop = document.getElementById("train-stop");
+if (trainStop) trainStop.onclick = function () { controlJob("/api/stop/suno_train", "正在停止訓練"); };
 let gitPhase = "";
 function paintGitNotice(data) {
   const box = document.getElementById("git-notice");
@@ -726,6 +785,7 @@ function applyStatus(data) {
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintRetrain(data.retrain);
+  paintTrain(data.train);
   paintH200(data.h200_run);
   lastStatus = data;
   paintServers(data);
