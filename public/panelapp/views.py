@@ -7,7 +7,7 @@ from . import fleet, h200, machines, progress
 from .config import COPY_COMMAND, CURRENT, JOBS, LOCK, standalone
 
 
-def task_card(state, label, title, detail, button=None, stoppable=True):
+def task_card(state, label, title, detail, button=None, stoppable=True, extra=""):
     actions = []
     if button and state != "running":
         actions.append(f'<button data-job="{html.escape(button["id"])}" type="button">執行</button>')
@@ -16,7 +16,8 @@ def task_card(state, label, title, detail, button=None, stoppable=True):
     if state == "running" and stoppable:
         stop_name = button["id"] if button else "1"
         actions.append(f'<button data-stop="{html.escape(stop_name)}" class="ghost" type="button">殺死進程</button>')
-    action = f'<div class="task-actions">{"".join(actions)}</div>' if actions else ""
+    inner = extra + "".join(actions)
+    action = f'<div class="task-actions">{inner}</div>' if inner else ""
     open_attr = "" if state == "done" else " open"
     return (
         f'<details class="task-card task-{state}"{open_attr}>'
@@ -71,6 +72,20 @@ def copy_request_view():
 
 
 
+def retrain_controls():
+    boxes = []
+    for row in fleet.retrain_rows():
+        name = html.escape(row.get("name") or row["id"])
+        mid = html.escape(row["id"], quote=True)
+        boxes.append(f'<label class="pick"><input type="checkbox" value="{mid}" checked> {name}</label>')
+    pick = '<span id="retrain-pick" class="retrain-pick"><span class="pick-label">這次用</span>' + "".join(boxes) + "</span>"
+    return (
+        pick
+        + '<button data-upload="1" type="button">上傳到 OBS</button>'
+        + '<button data-ids="1" type="button">收集已完成 id</button>'
+    )
+
+
 def append_retrain(cards):
     title = "六台批量推理 5 萬首"
     detail = JOBS["retrain_50k"]["detail"]
@@ -87,21 +102,21 @@ def append_retrain(cards):
             text += "正在跑：" + "、".join(active) + "。"
         if pending:
             text += "已送到 " + "、".join(pending) + "。"
-        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record))
+        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record, extra=retrain_controls()))
     elif int(view.get("done") or 0) >= 50000 and int(view.get("uploaded") or 0) >= 50000:
-        cards.append(task_card("done", "已完成", title, "5 萬首已生成並上傳到 yue2_retrain。"))
+        cards.append(task_card("done", "已完成", title, "5 萬首已生成並上傳到 yue2_retrain。", extra=retrain_controls()))
     elif int(view.get("done") or 0) >= 50000:
         left = 50000 - int(view.get("uploaded") or 0)
         cards.append(task_card(
             "ready", "可以開始", title,
-            f"5 萬首已生成，OBS 還差 {left} 首沒上傳。按執行補傳，只會傳還沒傳的，不會重新生成。",
-            record,
+            f"5 萬首已生成，OBS 還差 {left} 首沒上傳。按「上傳到 OBS」，只傳還沒傳的，不會重新生成。",
+            record, extra=retrain_controls(),
         ))
     else:
         cards.append(task_card(
             "ready", "可以開始", title,
             detail,
-            record,
+            record, extra=retrain_controls(),
         ))
 
 

@@ -58,16 +58,25 @@ def run(shot=None):
         page.wait_for_timeout(4500)
         assert page.locator(".server-row").count() == 6, "expected six machines"
         assert page.locator("details.task-card").count() == 1, "expected only the generation task card"
+        assert page.locator("button[data-upload]").count() == 1
+        assert page.locator("button[data-ids]").count() == 1
+        assert page.locator(".cmd-box").count() == 6
+        assert page.locator("#retrain-pick input").count() == 6
+        page.locator(".cmd-input").first.fill("echo hi")
+        page.locator("#retrain-pick input").nth(1).uncheck()
+        page.wait_for_timeout(2500)
+        assert page.locator(".cmd-input").first.input_value() == "echo hi"
+        assert page.locator("#retrain-pick input").nth(1).is_checked() is False
         assert page.locator("#reply-pick option").count() >= 1
         before = page.eval_on_selector("#reply-pick", "e => e.value")
         page.click("#reply-prev")
         page.wait_for_timeout(800)
         assert page.eval_on_selector("#reply-pick", "e => e.value") != before or page.locator("#reply-pick option").count() == 1
         page.click("[data-copy-all]", trial=True)
-        page.click(".server-tools [data-all-view=progress]")
-        assert page.locator(".server-row.show-prog").count() >= 1, "看進度 should switch rows to progress bars"
         if shot:
             page.screenshot(path=shot)
+        page.click(".server-tools [data-all-view=progress]")
+        assert page.locator(".server-row.show-prog").count() >= 1, "看進度 should switch rows to progress bars"
         browser.close()
     httpd.shutdown()
     assert not errors, errors

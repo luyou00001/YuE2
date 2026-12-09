@@ -76,6 +76,7 @@ def page_html():
         "__H200__": h200.render_h200_monitor() if standalone_page else h200.render_h200_card(),
         "__REVIEW__": review.render_card(),
         "__COPYALL__": "" if standalone_page else COPY_ALL_BUTTON,
+        "__STANDALONE__": "1" if standalone_page else "0",
     }
     page = (STATIC_DIR / "panel.html").read_text(encoding="utf-8")
     for key, value in pieces.items():
@@ -325,6 +326,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.send_json(200, view)
             return
+        if path == "/api/retrain-ids":
+            self.send_json(200, jobs.gather_done_ids())
+            return
         self.send_json(404, {"error": "not found"})
 
     def do_POST(self):
@@ -344,7 +348,39 @@ class Handler(BaseHTTPRequestHandler):
             return
         prefix = "/api/run/"
         if path.startswith(prefix):
-            code, payload = jobs.start_job(path[len(prefix):], machine)
+            chosen = None
+            body = self.raw_text()
+            if body is None:
+                self.send_json(400, {"error": "內容太長"})
+                return
+            if body:
+                try:
+                    data = json.loads(body)
+                except json.JSONDecodeError:
+                    data = {}
+                if isinstance(data, dict) and isinstance(data.get("machines"), list):
+                    chosen = [str(item) for item in data["machines"] if str(item)]
+            code, payload = jobs.start_job(path[len(prefix):], machine, chosen)
+            self.send_json(code, payload)
+            return
+        if path == "/api/retrain-upload":
+            code, payload = jobs.upload_retrain()
+            self.send_json(code, payload)
+            return
+        if path == "/api/retrain-ids":
+            code, payload = jobs.request_done_ids()
+            self.send_json(code, payload)
+            return
+        if path == "/api/shell":
+            script = self.raw_text()
+            if script is None:
+                self.send_json(400, {"error": "指令太長"})
+                return
+            code, payload = jobs.start_shell(machine, script)
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/panel_shell":
+            code, payload = jobs.stop_shell(machine)
             self.send_json(code, payload)
             return
         if path == "/api/copy-all":
@@ -369,6 +405,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(code, payload)
             return
         self.send_json(404, {"error": "not found"})
+
+    def raw_text(self, limit=12000):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return ""
+        if length > limit:
+            return None
+        if length <= 0:
+            return ""
+        return self.rfile.read(length).decode("utf-8", "replace")
 
     def log_message(self, fmt, *args):
         message = f"{self.address_string()} {fmt % args}"

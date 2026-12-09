@@ -96,6 +96,9 @@ function hostActions(item, data) {
   if (job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") {
     return pairButtons("retrain_50k", machine, true);
   }
+  if (job === "panel_shell") {
+    return `<button data-stop="panel_shell" data-machine="${machine}" type="button">停止指令</button>`;
+  }
   if (job !== "尚未回報") {
     return pairButtons("retrain_50k", machine, false);
   }
@@ -196,8 +199,10 @@ function paintServers(data) {
       logState[key].at = 0;
     });
     board.dataset.ids = ids;
+    const shellBox = document.body.dataset.standalone === "1" ? ""
+      : '<div class="cmd-box"><textarea class="cmd-input" rows="4" spellcheck="false" placeholder="在這台倉庫目錄執行，多行依序跑"></textarea><button class="cmd-run" type="button">執行指令</button></div>';
     board.innerHTML = machines.map(item =>
-      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="host-actions"></span><div class="pager"><button class="ghost view-toggle" type="button" title="切換日誌和進度">看進度</button><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span><span class="meter prog-note"></span></div><div class="gpu-lines"></div><div class="prog-pane"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div></section>`
+      `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="host-actions"></span><div class="pager"><button class="ghost view-toggle" type="button" title="切換日誌和進度">看進度</button><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span><span class="meter prog-note"></span></div><div class="gpu-lines"></div><div class="prog-pane"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div>${shellBox}</section>`
     ).join("");
   }
   machines.forEach(item => {
@@ -294,6 +299,19 @@ let treeMark = (document.getElementById("code-tree") || { dataset: {} }).dataset
 let workerMark = "";
 let seenHead = document.body.getAttribute("data-head") || "";
 let taskSig = "";
+let retrainPick = null;
+function retrainChecked() {
+  const box = document.getElementById("retrain-pick");
+  if (!box) return null;
+  return [...box.querySelectorAll("input")].filter(input => input.checked).map(input => input.value);
+}
+function restoreRetrainPick() {
+  if (!retrainPick) return;
+  const box = document.getElementById("retrain-pick");
+  if (!box) return;
+  const chosen = new Set(retrainPick);
+  box.querySelectorAll("input").forEach(input => { input.checked = chosen.has(input.value); });
+}
 let sawJob = false;
 const logState = {};
 function stateFor(kind) {
@@ -468,6 +486,13 @@ if (serverFold) {
   serverFold.addEventListener("click", function (event) {
     const all = event.target.closest("button[data-all-view]");
     if (all) { setAllViews(all.dataset.allView); return; }
+    const cmd = event.target.closest(".cmd-run");
+    if (cmd) {
+      const row = event.target.closest(".server-row");
+      const area = row && row.querySelector(".cmd-input");
+      runShell(row.dataset.host, area ? area.value : "", row.querySelector(".log-note"));
+      return;
+    }
     const copyAll = event.target.closest("button[data-copy-all]");
     if (copyAll) { copyAllMachines(copyAll); return; }
     const row = event.target.closest(".server-row");
@@ -591,9 +616,13 @@ function paintReplies(stamp) {
 }
 loadReplies();
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
+  const upload = event.target.closest("button[data-upload]");
+  const collect = event.target.closest("button[data-ids]");
   const stop = event.target.closest("button[data-stop]");
   const rerun = event.target.closest("button[data-rerun]");
   const button = event.target.closest("button[data-job]");
+  if (upload && !upload.disabled) { controlJob("/api/retrain-upload", "正在上傳"); return; }
+  if (collect && !collect.disabled) { collectIds(); return; }
   if (stop && !stop.disabled) {
     const which = stop.dataset.stop;
     const url = (!which || which === "1" ? "/api/stop" : "/api/stop/" + encodeURIComponent(which)) + machineQuery(stop);
@@ -601,8 +630,27 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
     return;
   }
   if (rerun && !rerun.disabled) { if (confirmRerun(rerun)) controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
-  if (button && !button.disabled) runJob(button.dataset.job, button.dataset.machine);
+  if (button && !button.disabled) {
+    if (button.dataset.job === "retrain_50k" && !button.dataset.machine) { startChosenRetrain(); return; }
+    runJob(button.dataset.job, button.dataset.machine);
+  }
 });
+const copyIds = document.getElementById("copy-ids");
+if (copyIds) copyIds.onclick = async function () {
+  const area = document.getElementById("done-ids");
+  const text = ((area && area.value) || "").trim();
+  const note = document.getElementById("done-ids-note");
+  if (!text) { if (note) note.textContent = "還沒有 id"; return; }
+  try {
+    await navigator.clipboard.writeText(text + "\n");
+  } catch (error) {
+    area.removeAttribute("readonly");
+    area.select();
+    document.execCommand("copy");
+    area.setAttribute("readonly", "readonly");
+  }
+  if (note) note.textContent = "已複製 " + text.split("\n").filter(Boolean).length + " 個 id";
+};
 let gitPhase = "";
 function paintGitNotice(data) {
   const box = document.getElementById("git-notice");
@@ -683,9 +731,12 @@ function applyStatus(data) {
   paintServers(data);
   if (data.worker_mark) workerMark = data.worker_mark;
   const board = document.getElementById("task-board");
+  const pickedNow = retrainChecked();
+  if (pickedNow) retrainPick = pickedNow;
   if (board && data.task_html && data.task_html !== taskSig) {
     taskSig = data.task_html;
     board.innerHTML = data.task_html;
+    restoreRetrainPick();
   }
   document.querySelectorAll("button[data-job]").forEach(button => {
     const id = button.dataset.job;
@@ -740,6 +791,69 @@ async function controlJob(url, label) {
   const response = await fetch(url, { method: "POST" });
   const data = await response.json();
   if (live) live.textContent = response.ok ? label : (data.error || "無法執行");
+  refresh();
+}
+async function startChosenRetrain() {
+  const box = document.getElementById("retrain-pick");
+  const ids = box ? [...box.querySelectorAll("input:checked")].map(input => input.value) : [];
+  const note = document.getElementById("note");
+  if (!ids.length) {
+    if (note) note.textContent = "請至少勾一台機器";
+    return;
+  }
+  const all = box ? box.querySelectorAll("input").length : ids.length;
+  if (ids.length < all && !window.confirm("沒勾的機器不會跑。只在那些機器上完成、還沒收進 retrain_done_ids.txt 的歌，會被勾到的機器重做。確定嗎？")) return;
+  const live = document.getElementById("run-live");
+  if (live) live.textContent = "啟動中";
+  const response = await fetch("/api/run/retrain_50k", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({machines: ids}),
+  });
+  const data = await response.json();
+  if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
+  if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
+  refresh();
+}
+async function collectIds() {
+  const note = document.getElementById("done-ids-note");
+  if (note) note.textContent = "正在向各台收集…";
+  try {
+    const sent = await fetch("/api/retrain-ids", {method: "POST"});
+    const sentData = await sent.json();
+    if (!sent.ok) {
+      if (note) note.textContent = sentData.error || "無法收集";
+      return;
+    }
+  } catch (error) {
+    if (note) note.textContent = "無法收集";
+    return;
+  }
+  for (let i = 0; i < 6; i++) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    let data;
+    try { data = await (await fetch("/api/retrain-ids")).json(); } catch (error) { continue; }
+    const box = document.getElementById("done-ids");
+    if (box) box.value = data.text || "";
+    const parts = (data.machines || []).map(row => row.name + " " + row.count + " 首");
+    if (note) note.textContent = parts.join("，") + "。共 " + (data.count || 0) + " 個不重複 id。複製後貼進 public/retrain_done_ids.txt。";
+  }
+}
+async function runShell(machine, script, note) {
+  const text = (script || "").replace(/\r\n/g, "\n");
+  if (!text.trim()) {
+    if (note) note.textContent = "沒有指令";
+    return;
+  }
+  if (note) note.textContent = "正在送出";
+  const response = await fetch("/api/shell?machine=" + encodeURIComponent(machine), {
+    method: "POST",
+    headers: {"Content-Type": "text/plain;charset=utf-8"},
+    body: text,
+  });
+  let data = {};
+  try { data = await response.json(); } catch (error) { data = {}; }
+  if (note) note.textContent = response.ok ? "已送出，輸出在上方日誌" : (data.error || "無法執行");
   refresh();
 }
 async function runJob(id, machine) {

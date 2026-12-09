@@ -1,3 +1,9 @@
+### [2026-12-09 10:38] V100 面板：上傳 OBS、收集 id、勾選機器、指令框
+
+- **修改的文件**：public/panelapp/jobs.py, procs.py, views.py, machines.py, server.py, static/panel.html, panel.css, panel.js, tests/panel/test_jobs.py, tests/panel/browser_check.py, .cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：上傳和收集用舊面板不認識的命令名，避免被當成開始生成。勾選的機器重編 0..n-1。每台日誌下的指令框把輸出寫進該台日誌。
+- **AI 備註**：先等六台面板更新再按上傳和收集。任務卡上的執行才吃勾選。hk-train-02 的指令框可跑 suno12w_obs_check。一台同時只跑一件事。
+
 ### [2026-12-09 10:05] 六台停推理、上傳 OBS、五台續跑、OBS 檢查腳本
 
 - **修改的文件**：public/suno12w_obs_check.py, tests/retrain/test_obs_check.py

@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 from . import system
 from .config import CURRENT, JOBS, LOCK, LOG_DIR, ROOT, STATE
 
@@ -128,6 +129,42 @@ def run_job(job_id, log_name, args=None):
         if CURRENT.get("pid") == proc.pid:
             CURRENT["exit"] = code
             CURRENT["finished_id"] = job_id
+            CURRENT["proc"] = None
+            CURRENT["pid"] = None
+            if CURRENT["log"] == log_name:
+                CURRENT["job"] = None
+
+
+def run_shell(log_name, script_path):
+    """Run a shell script from the repo directory and keep the output in the panel log."""
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = LOG_DIR / log_name
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "src"
+    env["PYTHONUNBUFFERED"] = "1"
+    with log_path.open("w", encoding="utf-8") as handle:
+        handle.write("job panel_shell\n")
+        try:
+            preview = Path(script_path).read_text(encoding="utf-8")
+        except OSError:
+            preview = ""
+        handle.write(preview)
+        if preview and not preview.endswith("\n"):
+            handle.write("\n")
+        handle.write("---\n")
+        handle.flush()
+        proc = subprocess.Popen(
+            ["bash", str(script_path)],
+            cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        with LOCK:
+            CURRENT["proc"] = proc
+            CURRENT["pid"] = proc.pid
+        code = proc.wait()
+    with LOCK:
+        if CURRENT.get("pid") == proc.pid:
+            CURRENT["exit"] = code
+            CURRENT["finished_id"] = "panel_shell"
             CURRENT["proc"] = None
             CURRENT["pid"] = None
             if CURRENT["log"] == log_name:

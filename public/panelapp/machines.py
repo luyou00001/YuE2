@@ -102,6 +102,7 @@ def machine_record(snapshot, catalog, local=False):
         "idle": "閒置",
         "copy_yue2_files": "複製權重",
         "retrain_50k": "批量推理",
+        "panel_shell": "執行指令",
         "尚未回報": "尚未回報",
     }.get(job, job)
     label = catalog.get("label") or snapshot.get("label") or snapshot.get("id") or "machine"

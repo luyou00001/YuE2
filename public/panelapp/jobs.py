@@ -13,13 +13,13 @@ from . import fleet, logs, machines, procs
 from .config import COPY_ERROR, CURRENT, JOBS, LOCK, data_root, panel_path, standalone
 
 
-def start_job(job_id, machine=""):
+def start_job(job_id, machine="", chosen=None):
     if job_id not in JOBS:
         return 404, {"error": "unknown job"}
     if job_id == "copy_yue2_files":
         return route_copy("start", machine)
     if job_id == "retrain_50k":
-        return route_retrain("start", machine)
+        return route_retrain("start", machine, None if machine else chosen)
     return 404, {"error": "unknown job"}
 
 
@@ -170,15 +170,38 @@ def stop_copy_local():
 
 
 
-def route_retrain(action, machine=""):
+def retrain_targets(rows, chosen=None, machine=""):
+    """(shard, row) pairs and how many machines share the plan.
+
+    A chosen subset is renumbered 0..n-1 so those machines cover every remaining song.
+    One named machine keeps its place in the full list.
+    """
+    if machine:
+        for index, row in enumerate(rows):
+            if row["id"] == machine:
+                return [(index, row)], len(rows)
+        return [], len(rows)
+    if chosen:
+        wanted = set(chosen)
+        picked = [row for row in rows if row["id"] in wanted]
+        return list(enumerate(picked)), len(picked)
+    return list(enumerate(rows)), len(rows)
+
+
+def route_retrain(action, machine="", chosen=None):
     rows = fleet.retrain_rows()
     if not rows:
         return 409, {"error": "清單裡沒有可生成的機器"}
-    shards = len(rows)
     own = machines.machine_id()
     if machine and not any(row["id"] == machine for row in rows):
         return 404, {"error": "這台不在服務器清單裡"}
-    picked = [(index, row) for index, row in enumerate(rows) if not machine or row["id"] == machine]
+    if chosen:
+        unknown = [item for item in chosen if not any(row["id"] == item for row in rows)]
+        if unknown:
+            return 400, {"error": "不在清單裡：" + "、".join(unknown)}
+    picked, shards = retrain_targets(rows, chosen, machine)
+    if chosen and not picked:
+        return 400, {"error": "請至少勾一台機器"}
     failed = []
     names = []
     for index, row in picked:
@@ -195,6 +218,11 @@ def route_retrain(action, machine=""):
         return 502, {"error": "送不到：" + "、".join(failed)}
     if action == "stop":
         note = "已送出停止：" + "、".join(names)
+    elif chosen and shards < len(rows):
+        note = (
+            "已送到 " + "、".join(names) + f"（{shards} 台分攤，沒勾的不跑）。"
+            "已生成的歌保留。只在沒勾的機器上完成、又還沒貼進 retrain_done_ids.txt 的歌，會被重做。"
+        )
     else:
         note = "已送到 " + "、".join(names) + "。已生成的歌保留，只做還沒做的。"
     return 202, {"action": action, "job": "retrain_50k", "machines": names, "failed": failed, "note": note}
@@ -207,6 +235,180 @@ def apply_retrain_local(action, shard, shards):
     if action == "rerun":
         stop_retrain_local()
     return start_retrain_local(shard, shards)
+
+
+def start_upload_local(shard):
+    """Upload this machine's finished songs. The log is the same kind the panel already shows."""
+    with LOCK:
+        if CURRENT["job"] not in (None,):
+            return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
+        if procs.retrain_pids():
+            return 409, {"error": "生成進程還在，先停掉再上傳"}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_retrain_upload.log"
+        CURRENT["job"] = "retrain_50k"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+        CURRENT["finished_id"] = None
+    threading.Thread(
+        target=procs.run_job,
+        args=("retrain_50k", log_name, ["--upload-only", "--machine", str(shard)]),
+        daemon=True,
+    ).start()
+    return 202, {"started": "upload", "log": log_name, "shard": shard}
+
+
+def upload_retrain():
+    """One click: every machine uploads the songs it already finished. Nothing is regenerated."""
+    if standalone():
+        return 409, {"error": "這個按鈕只在 V100 面板上用"}
+    rows = fleet.retrain_rows()
+    if not rows:
+        return 409, {"error": "清單裡沒有可生成的機器"}
+    own = machines.machine_id()
+    failed, names = [], []
+    for index, row in enumerate(rows):
+        name = row.get("label") or row.get("name") or row["id"]
+        if row["id"] == own:
+            code, _payload = start_upload_local(index)
+        else:
+            code, _payload = fleet.send_remote_command("upload", "retrain_upload", row["id"], {"shard": index})
+        if code >= 400:
+            failed.append(name)
+        else:
+            names.append(name)
+    if failed and len(failed) == len(rows):
+        return 502, {"error": "送不到：" + "、".join(failed)}
+    return 202, {"started": "upload", "machines": names, "failed": failed,
+                 "note": "已送出上傳：" + "、".join(names) + "。每台的日誌會出現這次的上傳記錄。"}
+
+
+def done_ids_text():
+    """Ids this machine has finished, one per line, from the .ok markers."""
+    root = data_root() / "yue2_retrain" / "audio"
+    found = []
+    if root.is_dir():
+        found = sorted({path.name[:-3] for path in root.rglob("*.ok") if path.name.endswith(".ok")})
+    return "\n".join(found)
+
+
+def publish_done_ids():
+    text = done_ids_text()
+    path = panel_path("done_ids.txt")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text + ("\n" if text else ""), encoding="utf-8")
+    if not standalone():
+        try:
+            import moxing as mox
+            mox.file.copy(str(path), f"{machines.OBS_MACHINES}/{machines.machine_id()}/done_ids.txt")
+        except Exception:
+            pass
+    return text
+
+
+def request_done_ids():
+    if standalone():
+        return 409, {"error": "這個按鈕只在 V100 面板上用"}
+    rows = fleet.retrain_rows()
+    own = machines.machine_id()
+    failed = []
+    for row in rows:
+        if row["id"] == own:
+            publish_done_ids()
+            continue
+        code, _payload = fleet.send_remote_command("ids", "retrain_ids", row["id"])
+        if code >= 400:
+            failed.append(row.get("label") or row.get("name") or row["id"])
+    return 202, {"requested": True, "failed": failed}
+
+
+def gather_done_ids():
+    """Ids already published by each machine. Remote files arrive a few seconds after the request."""
+    rows = fleet.retrain_rows()
+    own = machines.machine_id()
+    parts = []
+    ids = []
+    for row in rows:
+        name = row.get("label") or row.get("name") or row["id"]
+        if row["id"] == own:
+            text = publish_done_ids()
+        else:
+            text = _remote_done_ids(row["id"])
+        found = [line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")]
+        ids.extend(found)
+        parts.append({"name": name, "count": len(found), "ready": row["id"] == own or bool(found) or text == ""})
+    unique = sorted(set(ids))
+    return {"text": "\n".join(unique), "count": len(unique), "machines": parts}
+
+
+def _remote_done_ids(machine):
+    if not logs.safe_log_part(machine):
+        return ""
+    try:
+        import moxing as mox
+    except Exception:
+        return ""
+    local = panel_path(f"done_ids_{machine}.txt")
+    try:
+        mox.file.copy(f"{machines.OBS_MACHINES}/{machine}/done_ids.txt", str(local))
+        return local.read_text(encoding="utf-8")
+    except Exception:
+        return ""
+
+
+def start_shell(machine, script):
+    script = str(script or "").replace("\r\n", "\n")
+    if not script.strip():
+        return 400, {"error": "沒有指令"}
+    if len(script) > 8000:
+        return 400, {"error": "指令太長"}
+    if standalone():
+        return 409, {"error": "指令框只在 V100 面板上用"}
+    rows = fleet.retrain_rows()
+    if machine and not any(row["id"] == machine for row in rows):
+        return 404, {"error": "這台不在服務器清單裡"}
+    target = machine or machines.machine_id()
+    if target != machines.machine_id():
+        return fleet.send_remote_command("shell", "panel_shell", target, {"script": script})
+    return start_shell_local(script)
+
+
+def stop_shell_local():
+    with LOCK:
+        job = CURRENT.get("job")
+    if job != "panel_shell":
+        return 409, {"error": "沒有正在跑的指令"}
+    return procs.stop_job()
+
+
+def stop_shell(machine=""):
+    if machine and machine != machines.machine_id():
+        if standalone():
+            return 409, {"error": "指令框只在 V100 面板上用"}
+        return fleet.send_remote_command("stop", "panel_shell", machine)
+    return stop_shell_local()
+
+
+def start_shell_local(script):
+    script = str(script or "").replace("\r\n", "\n")
+    if not script.strip():
+        return 400, {"error": "沒有指令"}
+    if len(script) > 8000:
+        return 400, {"error": "指令太長"}
+    with LOCK:
+        if CURRENT["job"] not in (None,):
+            return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_shell.log"
+        CURRENT["job"] = "panel_shell"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+        CURRENT["finished_id"] = None
+    path = panel_path("shell_cmd.sh")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(script if script.endswith("\n") else script + "\n", encoding="utf-8")
+    threading.Thread(target=procs.run_shell, args=(log_name, path), daemon=True).start()
+    return 202, {"started": "shell", "log": log_name}
 
 
 def start_retrain_local(shard, shards):
@@ -268,6 +470,17 @@ def apply_remote_command():
         shard = int(payload.get("shard") or 0)
         shards = int(payload.get("shards") or 6)
         apply_retrain_local(action, shard, shards)
+    elif job == "retrain_upload" and action == "upload":
+        start_upload_local(int(payload.get("shard") or 0))
+    elif job == "retrain_ids" and action == "ids":
+        publish_done_ids()
+    elif job == "panel_shell":
+        if action == "shell":
+            start_shell_local(str(payload.get("script") or ""))
+        elif action == "stop":
+            stop_shell_local()
+        else:
+            return
     else:
         return
     seen_path.write_text(stamp, encoding="utf-8")

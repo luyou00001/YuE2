@@ -1,4 +1,6 @@
 """Process lookup from one ps snapshot, and the copy-everywhere button's fan-out."""
+import time
+
 from panelapp import jobs, machines, procs, system
 
 
@@ -51,3 +53,80 @@ def test_closed_jobs_are_unknown(monkeypatch):
         assert jobs.start_job(job)[0] == 404
         assert jobs.rerun_job(job)[0] == 404
     assert not hasattr(procs, "sheetsage_pids") and not hasattr(procs, "semantic_pids")
+
+
+def test_chosen_machines_are_renumbered(monkeypatch):
+    rows = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}, {"id": "c", "name": "C"}]
+    monkeypatch.setattr(jobs.fleet, "retrain_rows", lambda: rows)
+    monkeypatch.setattr(machines, "machine_id", lambda: "a")
+    seen = []
+    monkeypatch.setattr(jobs, "apply_retrain_local", lambda action, shard, shards: seen.append(("local", action, shard, shards)) or (202, {}))
+    monkeypatch.setattr(jobs.fleet, "send_remote_command", lambda action, job, machine, extra=None: seen.append((machine, extra)) or (202, {}))
+    code, payload = jobs.route_retrain("start", chosen=["c", "a"])
+    assert code == 202
+    assert seen == [("local", "start", 0, 2), ("c", {"shard": 1, "shards": 2})]
+    assert "2 台" in payload["note"]
+    named, full = jobs.retrain_targets(rows, machine="c")
+    assert named == [(2, rows[2])] and full == 3
+
+
+def test_upload_reaches_every_machine(monkeypatch):
+    rows = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]
+    monkeypatch.setattr(jobs, "standalone", lambda: False)
+    monkeypatch.setattr(jobs.fleet, "retrain_rows", lambda: rows)
+    monkeypatch.setattr(machines, "machine_id", lambda: "a")
+    seen = []
+    monkeypatch.setattr(jobs, "start_upload_local", lambda shard: seen.append(("local", shard)) or (202, {}))
+    monkeypatch.setattr(jobs.fleet, "send_remote_command", lambda action, job, machine, extra=None: seen.append((action, job, machine, extra)) or (202, {}))
+    code, payload = jobs.upload_retrain()
+    assert code == 202
+    assert seen == [("local", 0), ("upload", "retrain_upload", "b", {"shard": 1})]
+    assert payload["machines"] == ["A", "B"]
+
+
+def test_done_ids_come_from_ok_markers(tmp_path, monkeypatch):
+    audio = tmp_path / "yue2_retrain" / "audio" / "batch_00000" / "batch_00000"
+    audio.mkdir(parents=True)
+    (audio / "song_b.ok").write_text("ok", encoding="utf-8")
+    (audio / "song_a.ok").write_text("ok", encoding="utf-8")
+    (audio / "note.txt").write_text("no", encoding="utf-8")
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    assert jobs.done_ids_text() == "song_a\nsong_b"
+
+
+def test_shell_rejects_empty_and_h200(standalone):
+    assert jobs.start_shell("", "   ")[0] == 400
+    assert jobs.start_shell("", "echo hi")[0] == 409
+
+
+def test_shell_output_lands_in_the_panel_log(monkeypatch):
+    from panelapp.config import CURRENT, LOCK, LOG_DIR
+    monkeypatch.setattr(jobs, "standalone", lambda: False)
+    monkeypatch.setattr(machines, "machine_id", lambda: "local")
+    monkeypatch.setattr(jobs.fleet, "retrain_rows", lambda: [{"id": "local", "name": "here"}])
+    with LOCK:
+        CURRENT["job"] = None
+        CURRENT["proc"] = None
+        CURRENT["pid"] = None
+    code, payload = jobs.start_shell("", "echo panel-shell-ok")
+    assert code == 202
+    log = LOG_DIR / payload["log"]
+    text = ""
+    for _ in range(50):
+        if log.is_file():
+            text = log.read_text(encoding="utf-8")
+            if "panel-shell-ok" in text:
+                break
+        time.sleep(0.05)
+    assert "echo panel-shell-ok" in text and "panel-shell-ok" in text
+    with LOCK:
+        assert CURRENT["job"] is None
+
+
+def test_retrain_card_offers_upload_and_picks():
+    from panelapp import views
+    html = views.pipeline_view()
+    assert html.count("上傳到 OBS") == 1
+    assert html.count("收集已完成 id") == 1
+    assert html.count('id="retrain-pick"') == 1
+    assert html.count('type="checkbox"') >= 1
