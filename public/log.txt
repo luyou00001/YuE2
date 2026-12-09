@@ -1,325 +1,136 @@
-export USER=ma-user;
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
-export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH;
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True;
-
-cd /home/ma-user/modelarts/user-job-dir/20261125_v1;
-source ~/anaconda3/etc/profile.d/conda.sh
-conda activate PyTorch-2.0.0
-
-bash trl_grpo/run_songbench_roma.sh \
-  --max_steps=2000 \
-  --num_generations=8
-
-
-############# 以下是 trl_grpo/run_songbench_roma.sh
-
-#!/bin/bash
-# ===========================================================================
-# SongBench GRPO on ROMA -- one self-contained script, paste as the start cmd.
-#
-#   4 nodes x 8 V100, role from VC_TASK_INDEX:
-#     node 0, 1  trainer  (torchrun, 16 ranks)
-#     node 2     decode   token -> wav (8 workers)
-#     node 3     reward   SongBench 8137-8140 + score watcher
-#
-# All paths are the LOCAL ones ROMA creates for the web-console parameters.
-# ROMA downloads each parameter to $IN_ROOT/<param_name>_0/ on every node, so
-# this script never touches /ttsingsh and never copies weights itself.
-#
-# Web console parameters expected:
-#   weights_root      -> jukebox_files  (model + dataset + web_servers)
-#   songbench_files   -> songbench_files (start_songbench.sh + python + ckpt)
-#   train_output_dir  -> checkpoints + logs (per-node local, uploaded to OBS)
-#
-# token/wav/scores are NOT in train_output_dir: that dir is per-node local, so
-# the decode and reward nodes could never see the trainer's files. They live on
-# the NFS mount ROMA provides (MA_NFS_MOUNT_VOLUMES, normally /ai-music).
-#
-# Everything can still be overridden with --key=value or an env var.
-# ===========================================================================
-set -u
-
-# ---------- job dir --------------------------------------------------------
-# ROMA copies the repo into user-job-dir/<job>/; auto-detect the single one so
-# this whole file can be pasted as the start command with no wrapper script.
-JOB_DIR=${JOB_DIR:-$(ls -d /home/ma-user/modelarts/user-job-dir/*/ 2>/dev/null | head -1)}
-if [ -n "$JOB_DIR" ]; then
-  cd "$JOB_DIR" || { echo "[mn] FATAL: cannot cd to $JOB_DIR" >&2; exit 1; }
-fi
-
-# ---------- paths (ROMA mount points) --------------------------------------
-# ROMA downloads each console parameter to $IN_ROOT/<name>_0/ on every node.
-IN_ROOT=${IN_ROOT:-/home/ma-user/modelarts/inputs}
-OUT_ROOT=${OUT_ROOT:-$(ls -d /home/ma-user/modelarts/outputs/train_output_dir* 2>/dev/null | head -1)}
-OUT_ROOT=${OUT_ROOT:-/home/ma-user/modelarts/outputs/train_output_dir_0}
-WEIGHTS=${WEIGHTS:-$(ls -d "$IN_ROOT"/weights_root* 2>/dev/null | head -1)}
-SONGBENCH=${SONGBENCH:-$(ls -d "$IN_ROOT"/songbench_files* 2>/dev/null | head -1)}
-
-MODEL=${MODEL:-$WEIGHTS/seqcap_hf_from_jukebox_1104}
-DATA=${DATA:-$WEIGHTS/chinese_english_data.jsonl}
-
-# train_output_dir is a normal directory that every node can see, and ROMA
-# mirrors it to OBS on its own. So token/wav/score are written with plain local
-# file IO under $OUT_ROOT/<run_tag>/ - no moxing, no manual OBS upload, no NFS.
-# (Calling moxing here was both slower and unnecessary: the platform already
-# syncs this path for us.)
-SYNC_BACKEND=${SYNC_BACKEND:-fs}
-
-
-# ---------- run knobs ------------------------------------------------------
-# The tag must be identical on all 4 nodes or decode/reward watch different
-# dirs. Derive it from the ROMA job id, not from each node's own clock.
-RUN_TAG=${RUN_TAG:-${MA_JOB_NAME:-$(date +%Y%m%d_%H%M%S)}}
-MAX_STEPS=${MAX_STEPS:-3004}
-NUM_GEN=${NUM_GEN:-16}
-GEN_BATCH=${GEN_BATCH:-}          # empty = derived below
-LR=${LR:-1e-5}
-GRAD_ACCUM=${GRAD_ACCUM:-2}
-MAX_COMPLETION=${MAX_COMPLETION:-} # empty = keep the config's value (8192)
-# songbench_fs = plain local files under the output dir (ROMA syncs it to OBS).
-REWARD_KIND=${REWARD_KIND:-songbench_fs}
-TRAIN_NODES=${TRAIN_NODES:-2}
-MASTER_PORT=${MASTER_PORT:-29520}
-CONFIG=${CONFIG:-trl_grpo/configs/songbench_fs.yaml}
-
-# ---------- --key=value overrides ------------------------------------------
-for a in "$@"; do
-  case "$a" in
-    --weights_root=*)        WEIGHTS="${a#*=}"; MODEL="$WEIGHTS/seqcap_hf_from_jukebox_1104"; DATA="$WEIGHTS/chinese_english_data.jsonl" ;;
-    --songbench_files=*)     SONGBENCH="${a#*=}" ;;
-    --train_output_dir=*)    OUT_ROOT="${a#*=}" ;;
-    --model=*)               MODEL="${a#*=}" ;;
-    --data=*)                DATA="${a#*=}" ;;
-    --run_tag=*)             RUN_TAG="${a#*=}" ;;
-    --max_steps=*)           MAX_STEPS="${a#*=}" ;;
-    --num_generations=*)     NUM_GEN="${a#*=}" ;;
-    --generation_batch_size=*) GEN_BATCH="${a#*=}" ;;
-    --learning_rate=*)       LR="${a#*=}" ;;
-    --max_completion_length=*) MAX_COMPLETION="${a#*=}" ;;
-    --train_nodes=*)         TRAIN_NODES="${a#*=}" ;;
-    --train_resume_from=*)   RESUME="${a#*=}" ;;
-    --*) echo "[mn] WARNING unknown parameter: $a" >&2 ;;
-  esac
-done
-RESUME=${RESUME:-}
-
-# ---------- derived --------------------------------------------------------
-# TRL needs generation_batch_size divisible by num_generations and by the
-# global batch (1 sample x 8 GPUs x TRAIN_NODES) -> use the lcm.
-if [ -z "$GEN_BATCH" ]; then
-  world=$((TRAIN_NODES * 8)); a=$NUM_GEN; b=$world
-  while [ "$b" -ne 0 ]; do t=$b; b=$((a % b)); a=$t; done
-  GEN_BATCH=$((NUM_GEN / a * world))
-fi
-
-if [ -z "$OUT_ROOT" ]; then
-  echo "[mn] FATAL: no output dir; add a train_output_dir parameter on the console" >&2
-  exit 1
-fi
-# token/wav/score live under the output dir itself: plain local IO, and ROMA
-# takes care of pushing it to OBS. Checkpoints/logs go to the same tree.
-RUN_DIR=$OUT_ROOT/$RUN_TAG
-LOGDIR=$OUT_ROOT/logs
-mkdir -p "$RUN_DIR" 2>/dev/null
-if ! mkdir -p "$LOGDIR" 2>/dev/null; then
-  echo "[mn] WARNING: cannot write to $OUT_ROOT; logs go to /tmp" >&2
-  LOGDIR=/tmp/mn_logs
-  mkdir -p "$LOGDIR"
-fi
-if ! touch "$RUN_DIR/.probe" 2>/dev/null; then
-  echo "[mn] FATAL: output dir not writable: $RUN_DIR" >&2
-  echo "[mn]   check the train_output_dir parameter on the console" >&2
-  exit 1
-fi
-rm -f "$RUN_DIR/.probe"
-
-# ---------- environment ----------------------------------------------------
-export USER=${USER:-ma-user}
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
-export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-export OMP_NUM_THREADS=1
-export MKL_NUM_THREADS=1
-export TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=3600
-
-# Shared-filesystem backend: token/wav/score are ordinary files under
-# $OUT_ROOT/<run_tag>/. ROMA mirrors that path to OBS itself, so nothing here
-# talks to moxing.
-export SYNC_BACKEND=fs
-export FS_ROOT="$OUT_ROOT"
-export OBS_RUN_TAG="$RUN_TAG"
-# muflow + mucodec live in the mounted weights dir (decode node).
-export JUKEBOX_ROOT="$WEIGHTS"
-
-PY=${PY:-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python}
-export PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin:$PATH
-
-# ---------- node identity --------------------------------------------------
-NNODES=${VC_WORKER_NUM:-4}
-NODE=${VC_TASK_INDEX:-0}
-if [ -n "${VC_WORKER_HOSTS:-}" ]; then
-  MASTER_ADDR=$(echo "${VC_WORKER_HOSTS}" | cut -d ',' -f 1 | cut -d ':' -f 1)
-else
-  MASTER_ADDR=${MASTER_ADDR:-127.0.0.1}
-fi
-
-echo "=============================================================="
-echo "[mn] node           = $NODE / $NNODES"
-echo "[mn] master         = $MASTER_ADDR:$MASTER_PORT"
-echo "[mn] train_nodes    = $TRAIN_NODES"
-echo "[mn] run_tag        = $RUN_TAG"
-echo "[mn] run dir        = $RUN_DIR"
-echo "[mn] model          = $MODEL"
-echo "[mn] dataset        = $DATA"
-echo "[mn] songbench      = $SONGBENCH"
-echo "[mn] backend        = local files (ROMA syncs $OUT_ROOT to OBS)"
-echo "[mn] reward         = $REWARD_KIND"
-echo "[mn] artifacts      = $RUN_DIR/{token,wav,songbench_reward}"
-echo "[mn] max_steps      = $MAX_STEPS"
-echo "[mn] num_generations= $NUM_GEN  (gen_batch $GEN_BATCH)"
-echo "[mn] learning_rate  = $LR"
-echo "=============================================================="
-
-if [ "$NNODES" -lt "$((TRAIN_NODES + 2))" ]; then
-  echo "[mn] FATAL: need $((TRAIN_NODES + 2)) nodes (2 trainers + decode + reward), got $NNODES" >&2
-  exit 1
-fi
-
-# =========================== node 0,1: trainer =============================
-if [ "$NODE" -lt "$TRAIN_NODES" ]; then
-  echo "[mn] role = TRAINER (node_rank=$NODE)"
-  for f in "$MODEL/config.json" "$DATA"; do
-    [ -e "$f" ] || { echo "[mn] FATAL: missing $f" >&2; exit 1; }
-  done
-  EXTRA=""
-  [ -n "$RESUME" ] && EXTRA="--resume_from_checkpoint $RESUME"
-  [ -n "$MAX_COMPLETION" ] && EXTRA="$EXTRA --max_completion_length $MAX_COMPLETION"
-  torchrun \
-    --nnodes "$TRAIN_NODES" --node_rank "$NODE" \
-    --master_addr "$MASTER_ADDR" --master_port "$MASTER_PORT" \
-    --nproc_per_node 8 \
-    trl_grpo/train_grpo.py \
-    --config "$CONFIG" \
-    --reward "$REWARD_KIND" \
-    --run_tag "$RUN_TAG" \
-    --obs_root "$OUT_ROOT" \
-    --vocal_out_root "$OUT_ROOT" \
-    --model_name_or_path "$MODEL" \
-    --dataset_path "$DATA" \
-    --num_generations "$NUM_GEN" \
-    --generation_batch_size "$GEN_BATCH" \
-    --learning_rate "$LR" \
-    --gradient_accumulation_steps "$GRAD_ACCUM" \
-    --max_steps "$MAX_STEPS" \
-    $EXTRA \
-    2>&1 | tee -a "$LOGDIR/${RUN_TAG}_train_node${NODE}.log"
-  exit 0
-fi
-
-# ============================== node 2: decode =============================
-if [ "$NODE" -eq "$TRAIN_NODES" ]; then
-  echo "[mn] role = DECODE (8 workers)"
-  mkdir -p /tmp/mn_decode
-  for i in 0 1 2 3 4 5 6 7; do
-    nohup env CUDA_VISIBLE_DEVICES=$i "$PY" trl_grpo/obs_decode.py --watch \
-      --gpu $i --world 8 --local-root /tmp/mn_decode --run-tag "$RUN_TAG" \
-      > "$LOGDIR/${RUN_TAG}_decode_g$i.log" 2>&1 &
-    echo "  decode gpu $i pid $!"
-  done
-  echo "[mn] decode up; tail -f $LOGDIR/${RUN_TAG}_decode_g0.log"
-  wait
-  exit 0
-fi
-
-# ============================== node 3: reward =============================
-if [ "$NODE" -eq "$((TRAIN_NODES + 1))" ]; then
-  echo "[mn] role = REWARD (SongBench + watcher)"
-  mkdir -p /tmp/mn_score
-
-  [ -f "$SONGBENCH/start_songbench.sh" ] || {
-    echo "[mn] FATAL: SongBench bundle not found: $SONGBENCH" >&2
-    echo "[mn]   pass --songbench_files=<dir with start_songbench.sh>" >&2
-    exit 1
-  }
-
-  # The bundle's server/server.py hardcodes SB=/home/ma-user/work/SongBench,
-  # a path that does not exist on ROMA, so every server dies right after
-  # startup and /health stays empty. Copy the tiny server dir to the shared
-  # run dir and re-point SB at the mounted bundle before launching.
-  SB_SERVER="$RUN_DIR/songbench_server"
-  rm -rf "$SB_SERVER"; mkdir -p "$SB_SERVER"
-  cp -r "$SONGBENCH/server/." "$SB_SERVER/" 2>/dev/null
-  rm -rf "$SB_SERVER/__pycache__"
-  [ -f "$SB_SERVER/server.py" ] || {
-    echo "[mn] FATAL: server.py not found under $SONGBENCH/server" >&2
-    ls -la "$SONGBENCH" "$SONGBENCH/server" >&2
-    exit 1
-  }
-  # Match any "SB = ..." assignment: the s3 bundle may differ in spacing or
-  # quotes from the /cache copy, so an exact sed pattern is not safe.
-  sed -i -E "s|^SB[[:space:]]*=.*$|SB = os.path.join(os.environ.get('SONGBENCH_BUNDLE', '/cache/songbench_files'), 'SongBench')|" \
-    "$SB_SERVER/server.py"
-  grep -q "SONGBENCH_BUNDLE" "$SB_SERVER/server.py" || {
-    echo "[mn] FATAL: failed to patch SB path in $SB_SERVER/server.py" >&2
-    sed -n '1,8p' "$SB_SERVER/server.py" | cat -A >&2
-    exit 1
-  }
-
-  # OBS download does not always preserve the exec bit on the bundled python.
-  SB_PY="$SONGBENCH/python/bin/python3.12"
-  [ -x "$SB_PY" ] || chmod +x "$SB_PY" 2>/dev/null
-  [ -x "$SB_PY" ] || {
-    echo "[mn] FATAL: bundled python not executable: $SB_PY" >&2
-    exit 1
-  }
-
-  if ! curl -s -m 3 "localhost:8137/health" >/dev/null 2>&1; then
-    echo "[mn] starting SongBench from $SONGBENCH (patched server dir $SB_SERVER)"
-    for i in 0 1 2 3; do
-      gpu=$((4 + i)); port=$((8137 + i))
-      log="$LOGDIR/songbench_server_${port}.log"
-      : > "$log"
-      setsid nohup env -u LD_LIBRARY_PATH \
-        CUDA_VISIBLE_DEVICES="$gpu" SONGBENCH_PORT="$port" \
-        SONGBENCH_BUNDLE="$SONGBENCH" SONGBENCH_OUT="$RUN_DIR/songbench_reward" \
-        HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
-        PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True OMP_NUM_THREADS=2 \
-        "$SONGBENCH/python/bin/python3.12" "$SB_SERVER/server_sun.py" \
-        >> "$log" 2>&1 < /dev/null &
-      echo "  songbench gpu=$gpu port=$port pid=$!"
-    done
-    for _ in $(seq 1 60); do
-      ok=1
-      for p in 8137 8138 8139 8140; do
-        curl -s -m 2 "localhost:$p/health" >/dev/null 2>&1 || ok=0
-      done
-      [ "$ok" = "1" ] && break
-      sleep 2
-    done
-  fi
-  bad=0
-  for p in 8137 8138 8139 8140; do
-    body=$(curl -s -m 3 "localhost:$p/health")
-    echo "  port $p: $(echo "$body" | head -c 70)"
-    [ -n "$body" ] || bad=$((bad + 1))
-  done
-  if [ "$bad" -gt 0 ]; then
-    echo "[mn] FATAL: $bad/4 SongBench servers did not answer /health" >&2
-    for f in "$LOGDIR"/songbench_server_*.log; do
-      [ -f "$f" ] || continue
-      echo "--- $(basename "$f") (last 25 lines) ---" >&2
-      tail -25 "$f" >&2
-    done
-    exit 1
-  fi
-
-  "$PY" trl_grpo/obs_score_songbench.py --watch \
-    --run-tag "$RUN_TAG" --ports 8137,8138,8139,8140 \
-    --local-root /tmp/mn_score \
-    2>&1 | tee -a "$LOGDIR/${RUN_TAG}_score.log"
-  exit 0
-fi
-
-echo "[mn] FATAL: unknown role for VC_TASK_INDEX=$NODE" >&2
-exit 1
+job panel_shell
+python public/suno12w_obs_check.py --sample 500
+python public/suno12w_obs_check.py
+---
+jsonl_copy_start s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_12w.jsonl
+jsonl_bytes=271357806
+jsonl=/cache/suno_12w/suno_12w.jsonl sample=500 checked=233 audio=233 abc=200 v9=233 missing_file=suno12w_obs_missing.tsv
+checked=1000 audio=1000 abc=969 v9=1000
+checked=2000 audio=2000 abc=1945 v9=2000
+checked=3000 audio=3000 abc=2911 v9=3000
+checked=4000 audio=4000 abc=3882 v9=4000
+checked=5000 audio=5000 abc=4845 v9=5000
+checked=6000 audio=6000 abc=5814 v9=6000
+checked=7000 audio=7000 abc=6782 v9=7000
+checked=8000 audio=8000 abc=7753 v9=8000
+checked=9000 audio=9000 abc=8725 v9=9000
+checked=10000 audio=10000 abc=9692 v9=10000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31775 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=11000 audio=11000 abc=10660 v9=11000
+checked=12000 audio=12000 abc=11634 v9=12000
+checked=13000 audio=13000 abc=12595 v9=13000
+checked=14000 audio=14000 abc=13561 v9=14000
+checked=15000 audio=15000 abc=14533 v9=15000
+checked=16000 audio=16000 abc=15507 v9=16000
+checked=17000 audio=17000 abc=16475 v9=17000
+checked=18000 audio=18000 abc=17445 v9=18000
+checked=19000 audio=19000 abc=18422 v9=19000
+checked=20000 audio=20000 abc=19389 v9=20000
+checked=21000 audio=21000 abc=20362 v9=21000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31745 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=22000 audio=22000 abc=21337 v9=22000
+checked=23000 audio=23000 abc=22314 v9=23000
+checked=24000 audio=24000 abc=23285 v9=24000
+checked=25000 audio=25000 abc=24262 v9=25000
+checked=26000 audio=26000 abc=25230 v9=26000
+checked=27000 audio=27000 abc=26199 v9=27000
+checked=28000 audio=28000 abc=27174 v9=28000
+checked=29000 audio=29000 abc=28147 v9=29000
+checked=30000 audio=30000 abc=29119 v9=30000
+checked=31000 audio=31000 abc=30081 v9=31000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31691 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=32000 audio=32000 abc=31050 v9=32000
+checked=33000 audio=33000 abc=32017 v9=33000
+checked=34000 audio=34000 abc=32988 v9=34000
+checked=35000 audio=35000 abc=33958 v9=35000
+checked=36000 audio=36000 abc=34933 v9=36000
+checked=37000 audio=37000 abc=35906 v9=37000
+checked=38000 audio=38000 abc=36879 v9=38000
+checked=39000 audio=39000 abc=37848 v9=39000
+checked=40000 audio=40000 abc=38821 v9=40000
+checked=41000 audio=41000 abc=39795 v9=41000
+checked=42000 audio=42000 abc=40760 v9=42000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31758 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=43000 audio=43000 abc=41734 v9=43000
+checked=44000 audio=44000 abc=42710 v9=44000
+checked=45000 audio=45000 abc=43680 v9=45000
+checked=46000 audio=46000 abc=44652 v9=46000
+checked=47000 audio=47000 abc=45630 v9=47000
+checked=48000 audio=48000 abc=46602 v9=48000
+checked=49000 audio=49000 abc=47577 v9=49000
+checked=50000 audio=50000 abc=48548 v9=50000
+checked=51000 audio=51000 abc=49519 v9=51000
+checked=52000 audio=52000 abc=50487 v9=52000
+checked=53000 audio=53000 abc=51447 v9=53000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 32091 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=54000 audio=54000 abc=52423 v9=54000
+checked=55000 audio=55000 abc=53387 v9=55000
+checked=56000 audio=56000 abc=54352 v9=56000
+checked=57000 audio=57000 abc=55322 v9=57000
+checked=58000 audio=58000 abc=56299 v9=58000
+checked=59000 audio=59000 abc=57264 v9=59000
+checked=60000 audio=60000 abc=58234 v9=60000
+checked=61000 audio=61000 abc=59206 v9=61000
+checked=62000 audio=62000 abc=60172 v9=62000
+checked=63000 audio=63000 abc=61141 v9=63000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31601 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=64000 audio=64000 abc=62111 v9=64000
+checked=65000 audio=65000 abc=63090 v9=65000
+checked=66000 audio=66000 abc=64064 v9=66000
+checked=67000 audio=67000 abc=65030 v9=67000
+checked=68000 audio=68000 abc=65995 v9=68000
+checked=69000 audio=69000 abc=66959 v9=69000
+checked=70000 audio=70000 abc=67929 v9=70000
+checked=71000 audio=71000 abc=68894 v9=71000
+checked=72000 audio=72000 abc=69867 v9=72000
+checked=73000 audio=73000 abc=70838 v9=73000
+checked=74000 audio=74000 abc=71809 v9=74000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 32143 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=75000 audio=75000 abc=72778 v9=75000
+checked=76000 audio=76000 abc=73749 v9=76000
+checked=77000 audio=77000 abc=74722 v9=77000
+checked=78000 audio=78000 abc=75698 v9=78000
+checked=79000 audio=79000 abc=76661 v9=79000
+checked=80000 audio=80000 abc=77630 v9=80000
+checked=81000 audio=81000 abc=78599 v9=81000
+checked=82000 audio=82000 abc=79576 v9=82000
+checked=83000 audio=83000 abc=80544 v9=83000
+checked=84000 audio=84000 abc=81518 v9=84000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31661 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=85000 audio=85000 abc=82483 v9=85000
+checked=86000 audio=86000 abc=83454 v9=86000
+checked=87000 audio=87000 abc=84379 v9=87000
+checked=88000 audio=88000 abc=84691 v9=88000
+checked=89000 audio=89000 abc=84699 v9=89000
+checked=90000 audio=90000 abc=84699 v9=90000
+checked=91000 audio=91000 abc=84699 v9=91000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 20138 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=92000 audio=92000 abc=84699 v9=92000
+checked=93000 audio=93000 abc=84699 v9=93000
+checked=94000 audio=94000 abc=84699 v9=94000
+checked=95000 audio=95000 abc=84699 v9=95000
+checked=96000 audio=96000 abc=84699 v9=96000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 16118 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=97000 audio=97000 abc=84699 v9=97000
+checked=98000 audio=98000 abc=84699 v9=98000
+checked=99000 audio=99000 abc=84699 v9=99000
+checked=100000 audio=100000 abc=84699 v9=100000
+checked=101000 audio=101000 abc=85676 v9=101000
+checked=102000 audio=102000 abc=86652 v9=102000
+checked=103000 audio=103000 abc=87622 v9=103000
+checked=104000 audio=104000 abc=88589 v9=104000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 23037 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=105000 audio=105000 abc=89559 v9=105000
+checked=106000 audio=106000 abc=90523 v9=106000
+checked=107000 audio=107000 abc=91491 v9=107000
+checked=108000 audio=108000 abc=92466 v9=108000
+checked=109000 audio=109000 abc=93434 v9=109000
+checked=110000 audio=110000 abc=94398 v9=110000
+checked=111000 audio=111000 abc=95368 v9=111000
+checked=112000 audio=112000 abc=96338 v9=112000
+checked=113000 audio=113000 abc=97313 v9=113000
+checked=114000 audio=114000 abc=98281 v9=114000
+checked=115000 audio=115000 abc=99252 v9=115000
+WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31739 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+checked=116000 audio=116000 abc=100219 v9=116000
+jsonl=/cache/suno_12w/suno_12w.jsonl sample=1 checked=116122 audio=116122 abc=100339 v9=116122 missing_file=suno12w_obs_missing.tsv
