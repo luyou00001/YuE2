@@ -1,3 +1,9 @@
+### [2026-12-09 11:57] 一份腳本同時給 V100 和雲道訓練
+
+- **修改的文件**：public/run_yue2_train.sh, tests/retrain/test_train_launch.py
+- **核心邏輯**：本機傳 /cache，網頁端讀平台掛載的 weights_root、train_data、train_output_dir。命令裡出現 /ttsingsh 就停。訓練仍是 h200_llm_train.py，單卡 fp16。
+- **AI 備註**：songbench_files 不讀。沒有 v9.npy 時本體還是會停；5 萬首取樣碼要加 --codes=sampled。
+
 ### [2026-12-09 11:36] 12 萬首查完還不能訓練
 
 - **修改的文件**：沒有

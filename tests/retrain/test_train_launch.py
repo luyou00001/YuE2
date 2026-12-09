@@ -1,0 +1,65 @@
+"""The one launch script accepts /cache paths and refuses the web form's OBS prefix."""
+import os
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "public" / "run_yue2_train.sh"
+
+
+def run(args, **env):
+    merged = os.environ.copy()
+    merged["IN_ROOT"] = "/no/such/modelarts/inputs"
+    merged.update(env)
+    return subprocess.run(
+        ["bash", str(SCRIPT), *args],
+        cwd=ROOT, env=merged, text=True, capture_output=True, check=False,
+    )
+
+
+def test_dry_run_prints_the_cache_paths(tmp_path):
+    weights = tmp_path / "yue2_files"
+    data = tmp_path / "yue2_retrain"
+    out = tmp_path / "out"
+    result = run([
+        "--dry-run",
+        f"--weights_root={weights}",
+        f"--train_data={data}",
+        f"--train_output_dir={out}",
+        "--codes=sampled",
+        "--gpu=2",
+    ])
+    assert result.returncode == 0, result.stderr
+    text = result.stdout
+    assert f"model        = {weights}/YuE2-3B" in text
+    assert f"train_data   = {data}" in text
+    assert f"output       = {out}/llm-full-v100" in text
+    assert "codes        = sampled" in text
+    assert "gpu          = 2" in text
+    assert "h200_llm_train.py" in text
+    assert "ttsingsh" not in text
+
+
+def test_web_mounts_fill_empty_arguments(tmp_path):
+    inputs = tmp_path / "inputs"
+    (inputs / "weights_root_0").mkdir(parents=True)
+    (inputs / "train_data_0").mkdir()
+    (inputs / "songbench_files_0").mkdir()
+    out = tmp_path / "outputs"
+    out.mkdir()
+    result = run(["--dry-run"], IN_ROOT=str(inputs), OUT_ROOT=str(out))
+    assert result.returncode == 0, result.stderr
+    assert f"weights_root = {inputs}/weights_root_0" in result.stdout
+    assert f"train_data   = {inputs}/train_data_0" in result.stdout
+    assert "not used by this LM run" in result.stdout
+
+
+def test_obs_form_path_is_rejected_on_the_command_line():
+    result = run([
+        "--dry-run",
+        "--weights_root=/ttsingsh/sun_data_processing/yue2_files",
+        "--train_data=/cache/yue2_retrain",
+        "--train_output_dir=/cache/yue2_ckpts/llm-full-v100",
+    ])
+    assert result.returncode != 0
+    assert "ttsingsh" in result.stderr
