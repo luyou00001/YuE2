@@ -1,136 +1,28 @@
-job panel_shell
-python public/suno12w_obs_check.py --sample 500
-python public/suno12w_obs_check.py
----
-jsonl_copy_start s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_12w.jsonl
-jsonl_bytes=271357806
-jsonl=/cache/suno_12w/suno_12w.jsonl sample=500 checked=233 audio=233 abc=200 v9=233 missing_file=suno12w_obs_missing.tsv
-checked=1000 audio=1000 abc=969 v9=1000
-checked=2000 audio=2000 abc=1945 v9=2000
-checked=3000 audio=3000 abc=2911 v9=3000
-checked=4000 audio=4000 abc=3882 v9=4000
-checked=5000 audio=5000 abc=4845 v9=5000
-checked=6000 audio=6000 abc=5814 v9=6000
-checked=7000 audio=7000 abc=6782 v9=7000
-checked=8000 audio=8000 abc=7753 v9=8000
-checked=9000 audio=9000 abc=8725 v9=9000
-checked=10000 audio=10000 abc=9692 v9=10000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31775 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=11000 audio=11000 abc=10660 v9=11000
-checked=12000 audio=12000 abc=11634 v9=12000
-checked=13000 audio=13000 abc=12595 v9=13000
-checked=14000 audio=14000 abc=13561 v9=14000
-checked=15000 audio=15000 abc=14533 v9=15000
-checked=16000 audio=16000 abc=15507 v9=16000
-checked=17000 audio=17000 abc=16475 v9=17000
-checked=18000 audio=18000 abc=17445 v9=18000
-checked=19000 audio=19000 abc=18422 v9=19000
-checked=20000 audio=20000 abc=19389 v9=20000
-checked=21000 audio=21000 abc=20362 v9=21000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31745 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=22000 audio=22000 abc=21337 v9=22000
-checked=23000 audio=23000 abc=22314 v9=23000
-checked=24000 audio=24000 abc=23285 v9=24000
-checked=25000 audio=25000 abc=24262 v9=25000
-checked=26000 audio=26000 abc=25230 v9=26000
-checked=27000 audio=27000 abc=26199 v9=27000
-checked=28000 audio=28000 abc=27174 v9=28000
-checked=29000 audio=29000 abc=28147 v9=29000
-checked=30000 audio=30000 abc=29119 v9=30000
-checked=31000 audio=31000 abc=30081 v9=31000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31691 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=32000 audio=32000 abc=31050 v9=32000
-checked=33000 audio=33000 abc=32017 v9=33000
-checked=34000 audio=34000 abc=32988 v9=34000
-checked=35000 audio=35000 abc=33958 v9=35000
-checked=36000 audio=36000 abc=34933 v9=36000
-checked=37000 audio=37000 abc=35906 v9=37000
-checked=38000 audio=38000 abc=36879 v9=38000
-checked=39000 audio=39000 abc=37848 v9=39000
-checked=40000 audio=40000 abc=38821 v9=40000
-checked=41000 audio=41000 abc=39795 v9=41000
-checked=42000 audio=42000 abc=40760 v9=42000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31758 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=43000 audio=43000 abc=41734 v9=43000
-checked=44000 audio=44000 abc=42710 v9=44000
-checked=45000 audio=45000 abc=43680 v9=45000
-checked=46000 audio=46000 abc=44652 v9=46000
-checked=47000 audio=47000 abc=45630 v9=47000
-checked=48000 audio=48000 abc=46602 v9=48000
-checked=49000 audio=49000 abc=47577 v9=49000
-checked=50000 audio=50000 abc=48548 v9=50000
-checked=51000 audio=51000 abc=49519 v9=51000
-checked=52000 audio=52000 abc=50487 v9=52000
-checked=53000 audio=53000 abc=51447 v9=53000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 32091 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=54000 audio=54000 abc=52423 v9=54000
-checked=55000 audio=55000 abc=53387 v9=55000
-checked=56000 audio=56000 abc=54352 v9=56000
-checked=57000 audio=57000 abc=55322 v9=57000
-checked=58000 audio=58000 abc=56299 v9=58000
-checked=59000 audio=59000 abc=57264 v9=59000
-checked=60000 audio=60000 abc=58234 v9=60000
-checked=61000 audio=61000 abc=59206 v9=61000
-checked=62000 audio=62000 abc=60172 v9=62000
-checked=63000 audio=63000 abc=61141 v9=63000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31601 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=64000 audio=64000 abc=62111 v9=64000
-checked=65000 audio=65000 abc=63090 v9=65000
-checked=66000 audio=66000 abc=64064 v9=66000
-checked=67000 audio=67000 abc=65030 v9=67000
-checked=68000 audio=68000 abc=65995 v9=68000
-checked=69000 audio=69000 abc=66959 v9=69000
-checked=70000 audio=70000 abc=67929 v9=70000
-checked=71000 audio=71000 abc=68894 v9=71000
-checked=72000 audio=72000 abc=69867 v9=72000
-checked=73000 audio=73000 abc=70838 v9=73000
-checked=74000 audio=74000 abc=71809 v9=74000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 32143 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=75000 audio=75000 abc=72778 v9=75000
-checked=76000 audio=76000 abc=73749 v9=76000
-checked=77000 audio=77000 abc=74722 v9=77000
-checked=78000 audio=78000 abc=75698 v9=78000
-checked=79000 audio=79000 abc=76661 v9=79000
-checked=80000 audio=80000 abc=77630 v9=80000
-checked=81000 audio=81000 abc=78599 v9=81000
-checked=82000 audio=82000 abc=79576 v9=82000
-checked=83000 audio=83000 abc=80544 v9=83000
-checked=84000 audio=84000 abc=81518 v9=84000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31661 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=85000 audio=85000 abc=82483 v9=85000
-checked=86000 audio=86000 abc=83454 v9=86000
-checked=87000 audio=87000 abc=84379 v9=87000
-checked=88000 audio=88000 abc=84691 v9=88000
-checked=89000 audio=89000 abc=84699 v9=89000
-checked=90000 audio=90000 abc=84699 v9=90000
-checked=91000 audio=91000 abc=84699 v9=91000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 20138 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=92000 audio=92000 abc=84699 v9=92000
-checked=93000 audio=93000 abc=84699 v9=93000
-checked=94000 audio=94000 abc=84699 v9=94000
-checked=95000 audio=95000 abc=84699 v9=95000
-checked=96000 audio=96000 abc=84699 v9=96000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 16118 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=97000 audio=97000 abc=84699 v9=97000
-checked=98000 audio=98000 abc=84699 v9=98000
-checked=99000 audio=99000 abc=84699 v9=99000
-checked=100000 audio=100000 abc=84699 v9=100000
-checked=101000 audio=101000 abc=85676 v9=101000
-checked=102000 audio=102000 abc=86652 v9=102000
-checked=103000 audio=103000 abc=87622 v9=103000
-checked=104000 audio=104000 abc=88589 v9=104000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 23037 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=105000 audio=105000 abc=89559 v9=105000
-checked=106000 audio=106000 abc=90523 v9=106000
-checked=107000 audio=107000 abc=91491 v9=107000
-checked=108000 audio=108000 abc=92466 v9=108000
-checked=109000 audio=109000 abc=93434 v9=109000
-checked=110000 audio=110000 abc=94398 v9=110000
-checked=111000 audio=111000 abc=95368 v9=111000
-checked=112000 audio=112000 abc=96338 v9=112000
-checked=113000 audio=113000 abc=97313 v9=113000
-checked=114000 audio=114000 abc=98281 v9=114000
-checked=115000 audio=115000 abc=99252 v9=115000
-WARNING:root:[MOX_PROFILE] PID 1713896: Exists called 31739 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-checked=116000 audio=116000 abc=100219 v9=116000
-jsonl=/cache/suno_12w/suno_12w.jsonl sample=1 checked=116122 audio=116122 abc=100339 v9=116122 missing_file=suno12w_obs_missing.tsv
+job suno_train gpu=0 mode=smoke model=/cache/yue2_ckpts/llm-v9code-l2-merged
+suno_obs jsonl=/cache/suno_12w/suno_12w.jsonl songs=116122 root=s3://bucket-1857/z60109380/sun_data_processing/suno_12w
+code_source=v9 songs=116122 train=4 holdout=2 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
+`torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.10it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  4.77it/s]
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 623, in <module>
+    train()
+  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 462, in train
+    model = YuE2ForCausalLM.from_pretrained(MODEL, torch_dtype=torch.float16, low_cpu_mem_usage=True).cuda()
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/modeling_utils.py", line 4276, in cuda
+    return super().cuda(*args, **kwargs)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/module.py", line 915, in cuda
+    return self._apply(lambda t: t.cuda(device))
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/module.py", line 779, in _apply
+    module._apply(fn)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/module.py", line 779, in _apply
+    module._apply(fn)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/module.py", line 804, in _apply
+    param_applied = fn(param)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/modules/module.py", line 915, in <lambda>
+    return self._apply(lambda t: t.cuda(device))
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/cuda/__init__.py", line 293, in _lazy_init
+    torch._C._cuda_init()
+RuntimeError: The NVIDIA driver on your system is too old (found version 11040). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver.
