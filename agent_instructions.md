@@ -1,23 +1,13 @@
-可以試跑，但只限短試，而且不要在正在推理的那五台上跑。
+有。Suno 12 萬首的 v9 之前就在 V100 上轉過，傳上 OBS 之後本機的 npy 被刪掉了。現在不在 `/cache` 裡，在這個目錄：
 
-H200 上通過的是：fp16、32GB 上限、峰值 12.5GB、2 步。V100 單卡就是這個尺寸。真正的 v9 訓練還不行。V100 的 `/cache/yue2_retrain` 裡是生成時的 `semantic.npy`，沒有 `.v9.npy`。不加參數的話腳本會去找 v9，然後因為歌太少停掉。
+`s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_sem/suno_wav/batch_XXXXX/batch_YYYYY/<歌>_<軌>.sem.npy`
 
-在一台沒有批量推理的機器上，先拉到含 `public/run_yue2_train.sh` 的提交，再跑：
+同一批還有 latent，在旁邊的 `suno_lat`，檔名是 `.lat.npy`。你截圖裡的 `suno_sem` 和 `suno_lat` 就是這兩個。
 
-```
-bash public/run_yue2_train.sh \
-  --weights_root=/cache/yue2_files \
-  --train_data=/cache/yue2_retrain \
-  --train_output_dir=/cache/yue2_ckpts/llm-v100-smoke \
-  --codes=sampled \
-  --smoke \
-  --gpu=0
-```
+檢查已經對過的部分，v9 都在：抽查 233/233，全量掃到的前 6000 首也是 6000/6000。整份 116122 首要等日誌出現 `checked=116122` 才算點完，以目前的命中來看，v9 是齊的。缺的是 ABC，不是 v9。
 
-`--codes=sampled` 用已經生成的取樣碼。`--smoke` 只拿 4 首訓練、2 首留出，跑 2 步。這台本地至少要有 6 首已經寫完的歌（`.ok`、`prefix.npy`、`semantic.npy`、`result.json` 都在）。hk-train-02 可以，只要這台的指令框沒被 OBS 檢查占著；檢查本身不用 GPU，占著指令框時就另開終端跑上面這段。五台推理的卡不要拿來試。
+這和 H200 上暫停的那批不是同一份。H200 本地是 `/public/sun/suno_12w/suno_v9/` 裡的 `.npy`，停在 16936 首。OBS 上這份才是之前 V100 轉完上傳的 12 萬首。
 
-跑通的樣子和 H200 一樣：日誌有 `selfcheck loss`，最後有 `final holdout=`，`peak_gb` 在 32 以下。權重寫在 `/cache/yue2_ckpts/llm-v100-smoke/llm-full-v100`，不改 YuE2-3B。
-
-這一步只證明 V100 能把訓練迴圈跑完。5 萬首的 v9 還沒抽，12 萬首 Suno 還沒打成 prefix，這兩批都還不能開正式訓練。
+現在的訓練腳本還讀不到這些 `.sem.npy`。它要的是生成樹裡的 `prefix.npy` 加 `token/*.v9.npy`。所以 v9 在 OBS 上，還不能直接拿去開訓；要先把有 ABC 的歌打成 prefix，再把 `.sem.npy` 放進訓練讀得到的位置。
 
 本次沒有更新任何文件。
