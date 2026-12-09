@@ -1,3 +1,9 @@
+### [2026-12-09 16:34] 正式訓練預設 10 輪，每步多讀歌
+
+- **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、tests/retrain/test_batch_mask.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：預設正式 10 輪、每步 16 首、每次前向 2 首。留出改為每 1000 步才算，save_best 可勾。每步日誌寫本步秒數。
+- **AI 備註**：舊的累積步數是 8 首歌的梯度加總，每張卡一次只算 1 首，所以顯存約 13GB。
+
 ### [2026-12-09 16:12] 多卡 rank 被 LoRA rank 蓋掉
 
 - **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、tests/panel/test_train_button.py

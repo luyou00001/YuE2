@@ -5,6 +5,16 @@ from panelapp import jobs, progress
 from panelapp.config import CURRENT, LOCK
 
 
+def test_train_form_keeps_lora_rank_apart_from_the_process_index():
+    updates = jobs.train_env_updates({
+        "epochs": 10, "accum": 16, "micro": 2, "eval_every": 1000, "rank": 8, "save_best": False,
+    })
+    assert updates["YUE2_EPOCHS"] == "10" and updates["YUE2_ACCUM"] == "16"
+    assert updates["YUE2_MICRO"] == "2" and updates["YUE2_EVAL_EVERY"] == "1000"
+    assert updates["YUE2_LORA_RANK"] == "8" and updates["YUE2_SAVE_BEST"] == "0"
+    assert "YUE2_RANK" not in updates and "YUE2_DIST_RANK" not in updates
+
+
 def test_cuda_env_drops_the_compat_library():
     env = jobs.cuda_launch_env({"LD_LIBRARY_PATH": "/usr/local/cuda/compat:/usr/local/cuda/lib64:/usr/lib64", "LD_PRELOAD": ""})
     assert "compat" not in env["LD_LIBRARY_PATH"]
@@ -25,7 +35,7 @@ def test_train_progress_row(tmp_path, monkeypatch):
     folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "smoke"
     folder.mkdir(parents=True)
     (folder / "progress.json").write_text(json.dumps({
-        "metrics": {"step": 1, "total": 2, "loss": 3.5, "step_s": 3, "epoch": 1, "usable": 6, "batch": 8},
+        "metrics": {"step": 1, "total": 2, "loss": 3.5, "step_s": 3, "last_s": 12.5, "epoch": 1, "usable": 6, "batch": 8},
     }), encoding="utf-8")
     finished = tmp_path / "yue2_ckpts" / "llm-suno12w" / "old"
     finished.mkdir()
@@ -35,7 +45,7 @@ def test_train_progress_row(tmp_path, monkeypatch):
     assert len(rows) == 1
     row = rows[0]
     assert row["step"] == 1 and row["total"] == 2 and row["usable"] == 6 and row["batch"] == 8
-    assert row["loss"] == 3.5 and row["eta"]
+    assert row["loss"] == 3.5 and row["eta"] and row["last_s"] == 12.5
     curve = folder / "tb" / "curve.jsonl"
     curve.parent.mkdir()
     curve.write_text('{"step":1,"train/loss":3.7}\n{"step":2,"holdout/loss":4.1}\n', encoding="utf-8")

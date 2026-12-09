@@ -62,6 +62,12 @@ def run(shot=None):
         assert page.locator("#task-board #done-ids").count() == 1
         assert page.locator("button[data-upload]").count() == 1
         assert page.locator("#train-start").count() == 1
+        assert page.locator("#train-mode").input_value() == "full"
+        assert page.locator("#train-epochs").input_value() == "10"
+        assert page.locator("#train-accum").input_value() == "16"
+        assert page.locator("#train-micro").input_value() == "2"
+        assert page.locator("#train-eval-every").input_value() == "1000"
+        assert page.locator("#train-save-best").is_checked() is False
         assert page.locator("#train-gpus input").count() == 8
         assert page.locator("button[data-ids]").count() == 1
         assert page.locator(".cmd-box").count() == 6

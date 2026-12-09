@@ -158,9 +158,10 @@ function paintTrain(data) {
     const pct = row.total ? Math.max(0, Math.min(100, row.step * 100 / row.total)) : 0;
     const loss = row.loss === null || row.loss === undefined ? "-" : Number(row.loss).toFixed(4);
     const usable = row.usable ? ("可用 " + row.usable + " 首，每步 " + row.batch + " 首  ") : "";
+    const last = row.last_s ? ("  本步 " + Number(row.last_s).toFixed(1) + " 秒") : "";
     const label = row.total
       ? ((row.mode === "smoke" ? "短試  " : "正式  ") + usable + row.step + " / " + row.total
-        + "  loss " + loss + (row.eta ? "  " + row.eta : ""))
+        + "  loss " + loss + last + (row.eta ? "  " + row.eta : ""))
       : (row.note || "正在準備");
     return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>";
   }).join("");
@@ -230,7 +231,7 @@ function drawCurve(canvas, points) {
   });
 }
 function selectedTrain() {
-  const mode = (document.getElementById("train-mode") || {}).value || "smoke";
+  const mode = (document.getElementById("train-mode") || {}).value || "full";
   const model = (document.getElementById("train-model") || {}).value || "merged";
   const machine = (document.getElementById("train-server") || {}).value || "";
   const gpus = [...document.querySelectorAll("#train-gpus input:checked")].map(input => Number(input.value));
@@ -242,7 +243,10 @@ function selectedTrain() {
     lr_codec: document.getElementById("train-lr-codec").value,
     max_len: document.getElementById("train-max-len").value,
     accum: document.getElementById("train-accum").value,
+    micro: document.getElementById("train-micro").value,
+    eval_every: document.getElementById("train-eval-every").value,
     warmup: document.getElementById("train-warmup").value,
+    save_best: Boolean((document.getElementById("train-save-best") || {}).checked),
   };
   return {mode, model, machine, gpus, params};
 }
@@ -815,7 +819,9 @@ if (trainStart) trainStart.onclick = async function () {
   const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
   if (!window.confirm(serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
       + "。輪數 " + choice.params.epochs + "，rank " + choice.params.rank + "，alpha " + choice.params.alpha
-      + "，LoRA 學習率 " + choice.params.lr_lora + "，每步 " + choice.params.accum + " 首，同一份訓練。確定嗎？")) return;
+      + "，LoRA 學習率 " + choice.params.lr_lora + "，每步 " + choice.params.accum + " 首，每次前向 "
+      + choice.params.micro + " 首，每隔 " + choice.params.eval_every + " 步算留出"
+      + (choice.params.save_best ? "，留出變好才存檔" : "，不存 save_best") + "。確定嗎？")) return;
   if (note) note.textContent = "正在啟動";
   const response = await fetch("/api/train", {
     method: "POST",

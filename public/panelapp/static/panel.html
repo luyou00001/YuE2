@@ -48,24 +48,26 @@
     </div>
     <details id="train-box" class="task-card task-running" open>
       <summary>YuE2 訓練</summary>
-      <p class="meter">目前讀 Suno 12 萬首。勾選的卡一起練同一份權重，每步按累積步數把歌分下去。</p>
+      <p class="meter">目前讀 Suno 12 萬首。勾選的卡一起練同一份權重。每步幾首是一次更新前加總的歌數，按卡分；每次前向幾首是一張卡一次算幾首，用來把顯存用上去。</p>
       <div class="train-grid">
         <label>服務器<select id="train-server"></select></label>
         <label>模式<select id="train-mode">
-          <option value="smoke">短試（6 首，2 步）</option>
-          <option value="full">正式（有 ABC 的約 10 萬首）</option>
+          <option value="full" selected>正式（有 ABC 的約 10 萬首）</option>
+          <option value="smoke">短試（6 首）</option>
         </select></label>
         <label>基模<select id="train-model">
           <option value="merged">合併 L2　/cache/yue2_ckpts/llm-v9code-l2-merged</option>
           <option value="base">原版　/cache/yue2_files/YuE2-3B</option>
         </select></label>
-        <label>輪數 epochs<input id="train-epochs" type="number" min="1" max="100" value="2"></label>
+        <label>輪數 epochs<input id="train-epochs" type="number" min="1" max="100" value="10"></label>
         <label>LoRA rank<input id="train-rank" type="number" min="1" max="128" value="8"></label>
         <label>LoRA alpha<input id="train-alpha" type="number" min="1" max="256" value="16"></label>
         <label>LoRA 學習率<input id="train-lr-lora" type="number" min="0.00000001" max="1" step="0.0001" value="0.0001"></label>
         <label>碼表學習率<input id="train-lr-codec" type="number" min="0.00000001" max="1" step="0.0001" value="0.0005"></label>
         <label>最長 token<input id="train-max-len" type="number" min="256" max="24576" value="14336"></label>
-        <label>累積步數<input id="train-accum" type="number" min="1" max="64" value="8"></label>
+        <label>每步幾首<input id="train-accum" type="number" min="1" max="256" value="16"></label>
+        <label>每次前向幾首<input id="train-micro" type="number" min="1" max="8" value="2"></label>
+        <label>每隔幾步算留出<input id="train-eval-every" type="number" min="0" max="100000" value="1000"></label>
         <label>暖身步數<input id="train-warmup" type="number" min="0" max="10000" value="20"></label>
       </div>
       <div class="train-row">
@@ -73,6 +75,7 @@
         <span id="train-gpus"></span>
       </div>
       <div class="train-row">
+        <label class="pick"><input id="train-save-best" type="checkbox"> 留出變好才存檔</label>
         <button id="train-start" type="button">開始訓練</button>
         <button id="train-stop" class="ghost" type="button">停止訓練</button>
       </div>

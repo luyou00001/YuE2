@@ -6,8 +6,9 @@ codes only, as a softmax over the 32768 codes plus MUSIC_END, which is the set t
 sampler allows. MUSIC_END is a target only when the song really ended there.
 
 Weights stay fp16. LoRA, the code-row deltas, the loss and the optimizer state stay
-fp32 with a GradScaler. Songs run one at a time with per-layer checkpointing and a
-chunked loss, so a 14k-token song fits a 32GB V100. The same script runs on H200.
+fp32 with a GradScaler. Each GPU packs YUE2_MICRO songs into one forward, with
+per-layer checkpointing and a chunked loss, so two songs still fit a 32GB V100.
+The same script runs on H200.
 
 The target codes are the open-source v9 tokenizer's codes of the generated audio
 (token/<id>.v9.npy, written by h200_v9_extract.py) when YUE2_CODES=v9, the default;
@@ -60,14 +61,16 @@ HOLDOUT_N = env_int("YUE2_HOLDOUT", 100)
 # Optional fixed holdout (one id per line) and an optional cap on the training songs, taken in sha256 order.
 HOLDOUT_FILE = os.environ.get("YUE2_HOLDOUT_FILE", "")
 TRAIN_LIMIT = int(os.environ.get("YUE2_TRAIN_LIMIT", "0"))
-ACCUM = env_int("YUE2_ACCUM", 8)
+ACCUM = env_int("YUE2_ACCUM", 16)
+MICRO = env_int("YUE2_MICRO", 2)
 WORLD = env_int("YUE2_WORLD", 1)
 DIST_RANK = env_int("YUE2_DIST_RANK", 0)
-EPOCHS = env_int("YUE2_EPOCHS", 2)
+EPOCHS = env_int("YUE2_EPOCHS", 10)
 # 0 keeps the original behaviour (init seed 0, epoch shuffle seed = epoch). Another value changes
 # the LoRA init and the song order but never the holdout split, so runs stay comparable.
 SEED = env_int("YUE2_SEED", 0)
-EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 40)
+EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 1000)
+SAVE_BEST = os.environ.get("YUE2_SAVE_BEST", "1") == "1"
 # 1: at the end of every epoch also run the holdout eval and keep CKPT/adapter_epochNN.pt (about 550 MB each).
 SAVE_EPOCHS = env_int("YUE2_SAVE_EPOCHS", 0)
 PATIENCE = env_int("YUE2_PATIENCE", 5)
@@ -166,7 +169,8 @@ def list_songs():
         from suno12w_train_data import list_suno_songs, missing_abc_ids
         missing_path = os.environ.get("YUE2_SUNO_MISSING", "").strip() or str(ROOT / "suno12w_obs_missing.tsv")
         songs, no_abc = list_suno_songs(suno_jsonl, missing_abc_ids(missing_path))
-        step(f"suno_obs usable={len(songs)} no_abc={no_abc} batch={ACCUM} jsonl={suno_jsonl}")
+        step(f"suno_obs usable={len(songs)} no_abc={no_abc} songs_per_step={ACCUM} "
+             f"songs_per_forward={MICRO} eval_every={EVAL_EVERY} save_best={int(SAVE_BEST)} jsonl={suno_jsonl}")
         return songs
     songs = []
     audio = TREE / "audio"
@@ -314,11 +318,47 @@ def enable_checkpointing(model):
         layer.forward = wrapped
 
 
-def run_backbone(model, ids):
-    positions = torch.arange(ids.shape[1], device=ids.device)[None]
+def batch_attention_mask(lengths, width, device):
+    """True means that query may use that key. Padding cannot see or be seen, and keys stay causal."""
+    index = torch.arange(width, device=device)
+    lengths = torch.tensor(list(lengths), device=device)
+    valid = index[None, :] < lengths[:, None]
+    causal = index[None, :] <= index[:, None]
+    keep = causal[None, :, :] & valid[:, None, :] & valid[:, :, None]
+    return keep[:, None]
+
+
+def run_backbone(model, ids, positions=None, attention_mask=None):
+    if positions is None:
+        positions = torch.arange(ids.shape[1], device=ids.device)[None]
     with torch.autocast("cuda", dtype=torch.float16):
-        hidden, _ = model.model(input_ids=ids, position_ids=positions, use_cache=False)
+        hidden, _ = model.model(
+            input_ids=ids, position_ids=positions, use_cache=False, attention_mask=attention_mask)
     return hidden
+
+
+def rows_loss(model, rows, weight, head):
+    """Sum of token losses. One song keeps the unpadded causal path. Several songs share one forward."""
+    if len(rows) == 1:
+        ids, target, pos, count, ended = rows[0]
+        hidden = run_backbone(model, ids)
+        return loss_sum(hidden[0, pos:pos + target.shape[0]], target, weight, head)
+    width = max(int(item[0].shape[1]) for item in rows)
+    device = rows[0][0].device
+    ids = torch.zeros(len(rows), width, dtype=torch.long, device=device)
+    positions = torch.zeros(len(rows), width, dtype=torch.long, device=device)
+    lengths = []
+    for row, (song_ids, target, pos, count, ended) in enumerate(rows):
+        length = int(song_ids.shape[1])
+        lengths.append(length)
+        ids[row, :length] = song_ids[0]
+        positions[row, :length] = torch.arange(length, device=device)
+    hidden = run_backbone(model, ids, positions, batch_attention_mask(lengths, width, device))
+    total = None
+    for row, (song_ids, target, pos, count, ended) in enumerate(rows):
+        piece = loss_sum(hidden[row, pos:pos + target.shape[0]], target, weight, head)
+        total = piece if total is None else total + piece
+    return total
 
 
 def head_piece(h, target, weight, head, reduction):
@@ -591,6 +631,7 @@ def train():
         order = list(range(len(train_songs)))
         random.Random(epoch if SEED == 0 else SEED * 1000 + epoch).shuffle(order)
         for start in range(0, len(order), ACCUM):
+            step_t0 = time.perf_counter()
             group = [train_songs[index] for index in order[start:start + ACCUM]]
             mine = [song for index, song in enumerate(group) if index % WORLD == DIST_RANK]
             factor = lr_factor(step_no, total_steps)
@@ -603,12 +644,11 @@ def train():
             optimizer.zero_grad(set_to_none=True)
             running = 0.0
             if built:
-                for ids, target, pos, count, ended in built:
-                    h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
-                    total_loss = loss_sum(h, target, weight, head)
+                for offset in range(0, len(built), MICRO):
+                    total_loss = rows_loss(model, built[offset:offset + MICRO], weight, head)
                     scaler.scale(total_loss / labelled).backward()
                     running += float(total_loss.detach())
-                    del h, total_loss
+                    del total_loss
             else:
                 scaler.scale((trainable[0] * 0).sum()).backward()
             sync_grads(trainable)
@@ -622,28 +662,31 @@ def train():
                 skipped += 1
             step_no += 1
             loss = running / labelled
+            this_s = time.perf_counter() - step_t0
             elapsed = time.perf_counter() - train_started
             RECENT_LOSS.append(loss)
             del RECENT_LOSS[:-10]
-            if DIST_RANK == 0 and (step_no == 1 or step_no % 5 == 0):
+            if DIST_RANK == 0:
                 report_metrics(step=step_no, total=total_steps, epoch=epoch + 1, loss=sum(RECENT_LOSS) / len(RECENT_LOSS),
-                               lr=optimizer.param_groups[0]["lr"], step_s=elapsed / step_no,
+                               lr=optimizer.param_groups[0]["lr"], step_s=elapsed / step_no, last_s=this_s,
                                elapsed=elapsed, usable=len(songs), batch=ACCUM)
                 step(f"step={step_no}/{total_steps} loss={loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
-                     f"gnorm={grad_norm:.2f} step_s={elapsed / step_no:.2f} "
-                     f"peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
+                     f"gnorm={grad_norm:.2f} step_s={this_s:.2f} avg_s={elapsed / step_no:.2f} "
+                     f"songs={ACCUM} tokens={labelled} peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
                 write_tb(step_no, {"train/loss": loss, "train/lr": optimizer.param_groups[0]["lr"],
-                                   "train/grad_norm": grad_norm, "train/seconds_per_step": elapsed / step_no,
+                                   "train/grad_norm": grad_norm, "train/seconds_per_step": this_s,
                                    "train/labelled_tokens": labelled},
                          {"loss": loss, "holdout_best": hold_best, "best_step": best_step})
                 patch_progress(
                     stage="驗證訓練",
-                    train_note=(f"第 {step_no}/{total_steps} 步，損失 {loss:.4f}，可用 {len(songs)} 首，每步 {ACCUM} 首，"
+                    train_note=(f"第 {step_no}/{total_steps} 步，損失 {loss:.4f}，本步 {this_s:.1f} 秒，"
+                                f"可用 {len(songs)} 首，每步 {ACCUM} 首、每次前向 {MICRO} 首，"
                                 f"留出起點 {baseline['all']:.4f}，目前最佳 {hold_best:.4f}"),
-                    latency=f"訓練已跑 {elapsed / 60:.1f} 分，每步 {elapsed / step_no:.2f} 秒。")
+                    latency=f"訓練已跑 {elapsed / 60:.1f} 分，本步 {this_s:.1f} 秒，平均每步 {elapsed / step_no:.1f} 秒。")
             last = step_no >= total_steps
             epoch_end = start + ACCUM >= len(order)
-            if DIST_RANK == 0 and (step_no % EVAL_EVERY == 0 or last or (SAVE_EPOCHS and epoch_end)):
+            due = (EVAL_EVERY > 0 and step_no % EVAL_EVERY == 0) or last or (SAVE_EPOCHS and epoch_end)
+            if DIST_RANK == 0 and due:
                 model.eval()
                 held = evaluate(model, holdout, weight, head)
                 model.train()
@@ -655,12 +698,15 @@ def train():
                          {"loss": loss, "holdout": held["all"], "holdout_best": min(hold_best, held["all"])})
                 if held["all"] < hold_best:
                     hold_best, best_step, bad_evals = held["all"], step_no, 0
-                    save_atomic(CKPT / "adapter_best.pt", snapshot(named, codec_embed, codec_head, tied, {
-                        "step": step_no, "holdout": held, "holdout_baseline": baseline}))
-                    step(f"saved_best step={step_no} holdout={hold_best:.4f}")
+                    if SAVE_BEST:
+                        save_atomic(CKPT / "adapter_best.pt", snapshot(named, codec_embed, codec_head, tied, {
+                            "step": step_no, "holdout": held, "holdout_baseline": baseline}))
+                        step(f"saved_best step={step_no} holdout={hold_best:.4f}")
+                    else:
+                        step(f"holdout_best step={step_no} holdout={hold_best:.4f}")
                 else:
                     bad_evals += 1
-                    if bad_evals >= PATIENCE:
+                    if SAVE_BEST and bad_evals >= PATIENCE:
                         step(f"early_stop step={step_no} best={hold_best:.4f}@{best_step}")
                         stop = True
                 report_metrics(latest=held["all"], best=hold_best if best_step else None, usable=len(songs), batch=ACCUM)

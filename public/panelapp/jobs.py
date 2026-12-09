@@ -536,7 +536,9 @@ TRAIN_FIELDS = {
     "lr_lora": ("YUE2_LR_LORA", float, 1e-8, 1.0),
     "lr_codec": ("YUE2_LR_CODEC", float, 1e-8, 1.0),
     "max_len": ("YUE2_MAX_LEN", int, 256, 24576),
-    "accum": ("YUE2_ACCUM", int, 1, 64),
+    "accum": ("YUE2_ACCUM", int, 1, 256),
+    "micro": ("YUE2_MICRO", int, 1, 8),
+    "eval_every": ("YUE2_EVAL_EVERY", int, 0, 100000),
     "warmup": ("YUE2_WARMUP", int, 0, 10000),
 }
 DRIVER_LIBCUDA = (
@@ -570,6 +572,8 @@ def train_env_updates(params):
         if value < low or value > high:
             raise ValueError(key)
         updates[name] = str(value)
+    if params and "save_best" in params:
+        updates["YUE2_SAVE_BEST"] = "1" if params["save_best"] in (True, 1, "1", "true") else "0"
     return updates
 
 
