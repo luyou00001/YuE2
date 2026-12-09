@@ -1,26 +1,12 @@
-一個腳本：`public/run_yue2_train.sh`。V100 用 `/cache` 參數跑，網頁端把同一份貼進執行命令。腳本不會去開 `/ttsingsh`。
+ABC 和 v9 轉換已停。停的時候 ABC 16741 首，v9 16936 首。已寫好的檔還在，之後用原來的命令重開會跳過它們。
 
-V100：
+訓練代碼在 GPU 4 上按 V100 的樣子跑通了。顯存上限設成 32GB，fp16，用的是已經打好的 1 萬首生成樹（9840 首可用，160 首在排除清單），不是這 1.6 萬首還沒打成 prefix 的 Suno。這次只是短檢查：4 首訓練、2 首留出、2 步。
 
-```
-bash public/run_yue2_train.sh \
-  --weights_root=/cache/yue2_files \
-  --train_data=/cache/yue2_retrain \
-  --train_output_dir=/cache/yue2_ckpts/llm-full-v100
-```
+- 自檢損失 4.03970 對 4.03971，梯度檢查點開和關一致
+- 載入峰值 25.7GB，訓練峰值 12.5GB，都在 32GB 裡
+- 2 步跑完，留出 4.0476 到 4.0417。這是 2 首歌的短跑，不能拿來跟 L2 的 2.95 比
+- 權重在 `/public/sun/yue2_ckpts/llm-v100-smoke`，沒有改 YuE2-3B，也沒有改 L2
 
-網頁端執行命令貼這個檔的全文，或在任務代碼已經是這份倉庫時寫 `bash public/run_yue2_train.sh`。表單另填 OBS 路徑，平台下載後腳本讀掛載目錄：
+這個訓練迴圈是一張卡一個行程。GPU 5、6、7 沒有一起算。四張卡現在回到佔位進程，轉換沒有自動重開。
 
-- `weights_root`：`/ttsingsh/sun_data_processing/yue2_files/`
-- `train_data`：`/ttsingsh/sun_data_processing/yue2_retrain/`
-- `train_output_dir`：你要回傳的輸出路徑
-
-`weights_root` 要指到含 `YuE2-3B` 的目錄，不是舊任務的 `jukebox_files`。`songbench_files` 是舊的 GRPO 用的，這個 LM 訓練不讀它；表單裡還留著的話，日誌會註明未使用。命令列如果寫了 `/ttsingsh`，腳本會直接停，避免在 V100 上把 OBS 路徑當本地路徑。
-
-輸出寫在 `train_output_dir/llm-full-v100`。只在 node 0、一張卡上跑 `public/h200_llm_train.py`（fp16，一次一首）。其它節點直接退出。
-
-資料還沒齊，現在按下去訓練本體會停。預設要 `token/*.v9.npy`。5 萬首生成樹目前是 `semantic.npy`，要先跑那批取樣碼時加 `--codes=sampled`。12 萬首 Suno 還要先打成 `prefix.npy` 再配上 v9，這個腳本不負責那一步。
-
-本次更新的文件：
-- `public/run_yue2_train.sh`
-- `tests/retrain/test_train_launch.py`
+本次沒有更新任何文件。
