@@ -1,64 +1,22 @@
-job suno_train gpu=0 mode=smoke model=/cache/yue2_ckpts/llm-v9code-l2-merged
-suno_obs jsonl=/cache/suno_12w/suno_12w.jsonl songs=116122 root=s3://bucket-1857/z60109380/sun_data_processing/suno_12w
-code_source=v9 songs=116122 train=4 holdout=2 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
-`torch_dtype` is deprecated! Use `dtype` instead!
-
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.27it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.11it/s]
-selfcheck loss reference=3.29215 mine=3.29215
-selfcheck grads ckpt=(2.6600701808929443, 0.008375788107514381) plain=(2.6600701808929443, 0.008375788107514381)
-baseline holdout=4.1284 c0_500=4.3566 c500_2k=4.0351 c2k_5k=4.0698 c5k_up=4.3604 end=1.0057 load_eval_s=15.3
-peak_gb_before_training=20.6 static_gb=7.4
-ERROR:root:Failed to call:
-	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f16b724d760>>
-	args=('bucket-1857', 'z60109380/sun_data_processing/suno_12w/suno_abc/suno_wav/batch_90000/batch_91600/suno_en_021693_1.abc')
-	kwargs={loadStreamInMemory:False, cache:False, }
-ERROR:root:
-	stat:404
-	errorCode:NoSuchKey
-	errorMessage:The specified key does not exist.
-	reason:Not Found
-	request-id:000001A259A418728010C8C2B9678132
-	retry:0
-skip_song suno_en_021693_1
-ERROR:root:Failed to call:
-	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f16b724d760>>
-	args=('bucket-1857', 'z60109380/sun_data_processing/suno_12w/suno_abc/suno_wav/batch_90000/batch_98100/suno_en_025038_1.abc')
-	kwargs={loadStreamInMemory:False, cache:False, }
-ERROR:root:
-	stat:404
-	errorCode:NoSuchKey
-	errorMessage:The specified key does not exist.
-	reason:Not Found
-	request-id:000001A259A418948018FF01534E0298
-	retry:0
-skip_song suno_en_025038_1
-step=1/2 loss=3.7829 lr=5.00e-06 gnorm=0.49 skipped=0 step_s=7.20 peak_gb=10.6
-ERROR:root:Failed to call:
-	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f16b724d760>>
-	args=('bucket-1857', 'z60109380/sun_data_processing/suno_12w/suno_abc/suno_wav/batch_90000/batch_98100/suno_en_025038_1.abc')
-	kwargs={loadStreamInMemory:False, cache:False, }
-ERROR:root:
-	stat:404
-	errorCode:NoSuchKey
-	errorMessage:The specified key does not exist.
-	reason:Not Found
-	request-id:000001A259A434428019983D851D1A41
-	retry:0
-skip_song suno_en_025038_1
-ERROR:root:Failed to call:
-	func=<bound method ObsClientDecorated.getObject of <moxing.framework.file.file_io_obs_wrapper.ObsClientDecorated object at 0x7f16b724d760>>
-	args=('bucket-1857', 'z60109380/sun_data_processing/suno_12w/suno_abc/suno_wav/batch_90000/batch_91600/suno_en_021693_1.abc')
-	kwargs={loadStreamInMemory:False, cache:False, }
-ERROR:root:
-	stat:404
-	errorCode:NoSuchKey
-	errorMessage:The specified key does not exist.
-	reason:Not Found
-	request-id:000001A259A4346E84C7AC840EAC8D84
-	retry:0
-skip_song suno_en_021693_1
-eval step=2 holdout=4.1276 c0_500=4.3552 c500_2k=4.0349 c2k_5k=4.0691 c5k_up=4.3588 end=1.0087
-saved_best step=2 holdout=4.1276
-final holdout=4.1276 best=4.1276@2 train_s=17.0 saved=/cache/yue2_ckpts/llm-suno12w/smoke/gpu0 peak_gb=11.4
+job suno_train gpu=0 mode=full model=/cache/yue2_ckpts/llm-v9code-l2-merged
+train_start rank=8 world=8 gpu=0
+[E socket.cpp:957] [c10d] The client socket has timed out after 180s while trying to connect to (127.0.0.1, 29531).
+train_connect_failed rank=8 DistNetworkError: The client socket has timed out after 180s while trying to connect to (127.0.0.1, 29531).
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 709, in <module>
+    train()
+  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 490, in train
+    init_dist()
+  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 439, in init_dist
+    dist.init_process_group(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/c10d_logger.py", line 75, in wrapper
+    return func(*args, **kwargs)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/c10d_logger.py", line 89, in wrapper
+    func_return = func(*args, **kwargs)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/distributed_c10d.py", line 1305, in init_process_group
+    store, rank, world_size = next(rendezvous_iterator)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/rendezvous.py", line 199, in _tcp_rendezvous_handler
+    store = _create_c10d_store(result.hostname, result.port, rank, world_size, timeout, use_libuv)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/rendezvous.py", line 174, in _create_c10d_store
+    return TCPStore(
+torch.distributed.DistNetworkError: The client socket has timed out after 180s while trying to connect to (127.0.0.1, 29531).
