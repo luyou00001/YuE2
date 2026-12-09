@@ -1,3 +1,9 @@
+### [2026-12-09 10:05] 六台停推理、上傳 OBS、五台續跑、OBS 檢查腳本
+
+- **修改的文件**：public/suno12w_obs_check.py, tests/retrain/test_obs_check.py
+- **核心邏輯**：停掉後每台 --upload-only，batch 路徑不變。五台續跑前要把六台 .ok 併進 retrain_done_ids.txt，並用 --machines 5，不要按面板的執行。
+- **AI 備註**：H200 只拷合併權重。OBS 檢查腳本在 hk-train-02 上跑。訓練讀檔還沒改，等確認。
+
 ### [2026-12-08 18:07] H200 面板顯示 11.6 萬首轉 ABC 和 v9 的每卡進度
 
 - **修改的文件**：public/panelapp/h200.py, public/panelapp/static/panel.js, tests/panel/test_h200_runs.py, .cursor/skills/yue2-v100-panel/SKILL.md
