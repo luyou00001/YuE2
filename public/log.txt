@@ -2,5 +2,12 @@ job panel_shell
 python public/suno12w_obs_check.py --sample 500
 python public/suno12w_obs_check.py
 ---
-suno_12w.jsonl not found; pass --jsonl
-suno_12w.jsonl not found; pass --jsonl
+jsonl_copy_start s3://bucket-1857/z60109380/sun_data_processing/suno_12w/suno_12w.jsonl
+jsonl_bytes=271357806
+jsonl=/cache/suno_12w/suno_12w.jsonl sample=500 checked=233 audio=233 abc=200 v9=233 missing_file=suno12w_obs_missing.tsv
+checked=1000 audio=1000 abc=969 v9=1000
+checked=2000 audio=2000 abc=1945 v9=2000
+checked=3000 audio=3000 abc=2911 v9=3000
+checked=4000 audio=4000 abc=3882 v9=4000
+checked=5000 audio=5000 abc=4845 v9=5000
+checked=6000 audio=6000 abc=5814 v9=6000
