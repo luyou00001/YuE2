@@ -1,44 +1,6 @@
-(PyTorch-2.0.0) [ma-user YuE2]$python public/yue2_data_report.py 
-=====
-主機 notebook-f05cd625-2c8d-4b67-b541-04fb261a9b27　時間 2026-12-07 15:48:27
-面板機器編號 node-34178
-shard.txt：0/5 batch_00000 | prompts=10000 first=suno_cn_000110_0 last=suno_cn_004602_0 sha256=cd5cb1cccede89b4
-磁碟 /cache/yue2_retrain：共 3.78 TB，剩 3.56 TB
-內存：共 502 GB，可用 492 GB，swap 0 GB
-生成進程：沒有在跑
-
-===== 提示詞分片 =====
-  prompts_0.jsonl：10000 首，first=suno_cn_000110_0 last=suno_cn_004602_0 sha256=cd5cb1cccede89b4
-
-===== 已生成 =====
-有 .ok 完成標記的歌：140 首
-  其中檔案齊全（audio、prompt、abc、3 個 token、latent、result.json）：140 首
-  其中缺檔：0 首
-沒有 .ok 但有檔案的歌（半成品，會被重做）：0 首
-大小為 0 的檔案：0 個
-音頻：mp3 140 個，flac 140 個；mp3 合計 0.83 GB，flac 合計 7.38 GB
-
-===== 按資料夾 =====
-  batch_00000：140 首
-  分到 2 個 batch_YYYYY 資料夾，最多一個 100 首
-完成的歌落在 prompts_0.jsonl 的有 140 首；不在任何本機 prompts 檔裡的有 0 首
-
-===== 時間 =====
-最早一首 3.7 小時前，最近一首 33.8 分鐘前
-近 1 小時 21 首
-
-===== 其他 =====
-work 目錄裡殘留 8 個（沒做完的歌，重啟會清掉重做）
-failures.tsv：0 行
-uploaded.txt（已上傳 OBS 的歌）：0 首
-worker_progress：w0 18/1250，w1 17/1250，w2 17/1250，w3 20/1250，w4 17/1250，w5 18/1250，w6 17/1250，w7 16/1250
-
-（掃描用了 0.3 秒）
-
-===== 已完成歌曲 id（按資料夾；新的生成邏輯用它來排除） =====
-batch_00000/batch_00000: suno_cn_000001_0 suno_cn_000003_0 suno_cn_000017_0 suno_cn_000018_0 suno_cn_000044_0 suno_cn_000053_0 suno_cn_000110_0 suno_cn_000189_0 suno_cn_000263_0 suno_cn_000485_0 suno_cn_000505_0 suno_cn_000720_0 suno_cn_001468_0 suno_cn_002151_0 suno_cn_002866_0 suno_cn_003053_0 suno_cn_003367_0 suno_cn_004532_0 suno_cn_006018_0 suno_cn_006301_0 suno_cn_006320_0 suno_cn_006838_0 suno_cn_009597_0 suno_cn_009788_0 suno_cn_012459_0 suno_cn_013120_0 suno_cn_015055_0 suno_cn_016229_0 suno_cn_017468_0 suno_cn_018555_0 suno_cn_021791_0 suno_cn_022368_0 suno_cn_022650_0 suno_en_000010_0 suno_en_000021_0 suno_en_000027_0 suno_en_000122_0 suno_en_000141_0 suno_en_000143_0 suno_en_000215_0 suno_en_000283_0 suno_en_000337_0 suno_en_000368_0 suno_en_000516_0 suno_en_000544_0 suno_en_000570_0 suno_en_000585_0 suno_en_000757_0 suno_en_000825_0 suno_en_000912_0 suno_en_001033_0 suno_en_001135_0 suno_en_001313_0 suno_en_001321_0 suno_en_001604_0 suno_en_001713_0 suno_en_001723_0 suno_en_001786_0 suno_en_001860_0 suno_en_001884_0 suno_en_001927_0 suno_en_002160_0 suno_en_002303_0 suno_en_002338_0 suno_en_002416_0 suno_en_002497_0 suno_en_002512_0 suno_en_002778_0 suno_en_003429_0 suno_en_003455_0 suno_en_004028_0 suno_en_004106_0 suno_en_004276_0 suno_en_004926_0 suno_en_005182_0 suno_en_005420_0 suno_en_006222_0 suno_en_006279_0 suno_en_006654_0 suno_en_007884_0 suno_en_008672_0 suno_en_008750_0 suno_en_011636_0 suno_en_011876_0 suno_en_015092_0 suno_en_015694_0 suno_en_016418_0 suno_en_016906_0 suno_en_017045_0 suno_en_017455_0 suno_en_017489_0 suno_en_018442_0 suno_en_018559_0 suno_en_020239_0 suno_en_020469_0 suno_en_020802_0 suno_en_021330_0 suno_en_026610_0 suno_en_029444_0 suno_en_033123_0
-batch_00000/batch_00100: suno_cn_000002_0 suno_cn_000038_0 suno_cn_000072_0 suno_cn_000080_0 suno_cn_000313_0 suno_cn_001072_0 suno_cn_004767_0 suno_cn_005235_0 suno_cn_015344_0 suno_cn_022997_0 suno_en_000029_0 suno_en_000066_0 suno_en_000074_0 suno_en_000245_0 suno_en_000247_0 suno_en_000340_0 suno_en_000509_0 suno_en_000540_0 suno_en_000611_0 suno_en_000944_0 suno_en_000969_0 suno_en_000994_0 suno_en_001384_0 suno_en_001406_0 suno_en_002037_0 suno_en_002055_0 suno_en_002263_0 suno_en_002486_0 suno_en_002540_0 suno_en_004242_0 suno_en_006080_0 suno_en_007399_0 suno_en_009980_0 suno_en_012719_0 suno_en_014142_0 suno_en_015801_0 suno_en_017697_0 suno_en_017968_0 suno_en_023208_0 suno_en_028241_0
-共 140 首，id 清單 sha256=5987c24e83d4e6d6
-=====
-已另存 /cache/yue2_panel/data_report.txt
-(PyTorch-2.0.0) [ma-user YuE2]$
+job panel_shell
+python public/suno12w_obs_check.py --sample 500
+python public/suno12w_obs_check.py
+---
+suno_12w.jsonl not found; pass --jsonl
+suno_12w.jsonl not found; pass --jsonl
