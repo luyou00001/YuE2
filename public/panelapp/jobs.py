@@ -475,6 +475,14 @@ def apply_remote_command():
         start_upload_local(int(payload.get("shard") or 0))
     elif job == "retrain_ids" and action == "ids":
         publish_done_ids()
+    elif job == "suno_train":
+        if action == "stop":
+            stop_train()
+        elif action == "start":
+            start_train(payload.get("mode"), payload.get("gpus") or [], payload.get("model"),
+                        params=payload.get("params") or {})
+        else:
+            return
     elif job == "panel_shell":
         if action == "shell":
             start_shell_local(str(payload.get("script") or ""))
@@ -521,9 +529,51 @@ TRAIN_MODELS = {
     "merged": ("yue2_ckpts", "llm-v9code-l2-merged"),
     "base": ("yue2_files", "YuE2-3B"),
 }
+TRAIN_FIELDS = {
+    "epochs": ("YUE2_EPOCHS", int, 1, 100),
+    "rank": ("YUE2_RANK", int, 1, 128),
+    "alpha": ("YUE2_ALPHA", int, 1, 256),
+    "lr_lora": ("YUE2_LR_LORA", float, 1e-8, 1.0),
+    "lr_codec": ("YUE2_LR_CODEC", float, 1e-8, 1.0),
+    "max_len": ("YUE2_MAX_LEN", int, 256, 24576),
+    "accum": ("YUE2_ACCUM", int, 1, 64),
+    "warmup": ("YUE2_WARMUP", int, 0, 10000),
+}
+DRIVER_LIBCUDA = (
+    "/usr/lib/x86_64-linux-gnu/libcuda.so.1",
+    "/usr/lib64/libcuda.so.1",
+)
 
 
-def start_train(mode, gpus, model):
+def cuda_launch_env(base):
+    """Use the real driver library. /usr/local/cuda/compat reports driver 11.4 and PyTorch then refuses to start."""
+    env = dict(base)
+    parts = []
+    for item in str(env.get("LD_LIBRARY_PATH") or "").split(":"):
+        if item and "/compat" not in item and item != "/usr/local/cuda/lib64":
+            parts.append(item)
+    library = next((path for path in DRIVER_LIBCUDA if os.path.isfile(path)), "")
+    if library:
+        parts.insert(0, os.path.dirname(library))
+        preload = str(env.get("LD_PRELOAD") or "")
+        env["LD_PRELOAD"] = library if not preload else library + " " + preload
+    env["LD_LIBRARY_PATH"] = ":".join(parts)
+    return env
+
+
+def train_env_updates(params):
+    updates = {}
+    for key, (name, kind, low, high) in TRAIN_FIELDS.items():
+        if params is None or key not in params or params[key] in ("", None):
+            continue
+        value = kind(params[key])
+        if value < low or value > high:
+            raise ValueError(key)
+        updates[name] = str(value)
+    return updates
+
+
+def start_train(mode, gpus, model, machine="", params=None):
     """One process group per selected GPU. Each card writes its own checkpoint."""
     if standalone():
         return 409, {"error": "訓練按鈕只在 V100 面板上用"}
@@ -537,6 +587,15 @@ def start_train(mode, gpus, model):
         return 400, {"error": "GPU 編號不對"}
     if not chosen or any(gpu < 0 or gpu > 7 for gpu in chosen):
         return 400, {"error": "請選擇 GPU 0 到 7"}
+    try:
+        extra = train_env_updates(params)
+    except (TypeError, ValueError):
+        return 400, {"error": "有個參數不在允許範圍裡"}
+    target = str(machine or "")
+    if target and target != machines.machine_id():
+        return fleet.send_remote_command("start", "suno_train", target, {
+            "mode": mode, "gpus": chosen, "model": model, "params": params or {},
+        })
     with LOCK:
         if CURRENT["job"] not in (None,):
             return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
@@ -556,7 +615,8 @@ def start_train(mode, gpus, model):
         (out / "tb").mkdir(exist_ok=True)
         log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_suno_train_gpu{gpu}.log"
         log_path = LOG_DIR / log_name
-        env = os.environ.copy()
+        env = cuda_launch_env(os.environ.copy())
+        env["CUDA_VISIBLE_DEVICES"] = str(gpu)
         env.update({
             "PYTHONPATH": "src",
             "PYTHONUNBUFFERED": "1",
@@ -574,6 +634,7 @@ def start_train(mode, gpus, model):
             env["YUE2_SMOKE"] = "1"
         else:
             env.pop("YUE2_SMOKE", None)
+        env.update(extra)
         handle = log_path.open("w", encoding="utf-8")
         handle.write(f"job suno_train gpu={gpu} mode={mode} model={model_path}\n")
         handle.flush()

@@ -127,12 +127,31 @@ function activeLogName(item) {
 function paintRetrain(info) {
   paintMeter("retrain-bar", info, "推理");
 }
-function paintTrain(info) {
+function paintTrainServers(machines) {
+  const pick = document.getElementById("train-server");
+  if (!pick) return;
+  const ids = (machines || []).map(item => item.id).join("|");
+  if (pick.dataset.ids === ids) return;
+  const current = pick.value;
+  pick.dataset.ids = ids;
+  pick.innerHTML = (machines || []).map(item =>
+    `<option value="${esc(item.id)}">${esc(item.name || item.label || item.id)}${item.local ? "（本機）" : ""}</option>`
+  ).join("");
+  if ([...pick.options].some(option => option.value === current)) pick.value = current;
+  else {
+    const local = (machines || []).find(item => item.local);
+    if (local) pick.value = local.id;
+  }
+}
+function paintTrain(data) {
   const box = document.getElementById("train-bars");
   if (!box) return;
-  const rows = (info && info.rows) || [];
+  const pick = document.getElementById("train-server");
+  const chosen = (data && data.machines || []).find(item => pick && item.id === pick.value);
+  const rows = (chosen && chosen.train_rows) || (data && data.train && data.train.rows) || [];
+  const running = chosen ? chosen.job === "suno_train" : Boolean(data && data.train && data.train.running);
   if (!rows.length) {
-    box.innerHTML = info && info.running ? "<p class='meter'>正在啟動</p>" : "";
+    box.innerHTML = running ? "<p class='meter'>正在啟動</p>" : "";
     return;
   }
   box.innerHTML = rows.map(row => {
@@ -144,10 +163,21 @@ function paintTrain(info) {
   }).join("");
 }
 function selectedTrain() {
-  const mode = (document.querySelector("input[name=train-mode]:checked") || {}).value || "smoke";
-  const model = (document.querySelector("input[name=train-model]:checked") || {}).value || "merged";
+  const mode = (document.getElementById("train-mode") || {}).value || "smoke";
+  const model = (document.getElementById("train-model") || {}).value || "merged";
+  const machine = (document.getElementById("train-server") || {}).value || "";
   const gpus = [...document.querySelectorAll("#train-gpus input:checked")].map(input => Number(input.value));
-  return {mode, model, gpus};
+  const params = {
+    epochs: document.getElementById("train-epochs").value,
+    rank: document.getElementById("train-rank").value,
+    alpha: document.getElementById("train-alpha").value,
+    lr_lora: document.getElementById("train-lr-lora").value,
+    lr_codec: document.getElementById("train-lr-codec").value,
+    max_len: document.getElementById("train-max-len").value,
+    accum: document.getElementById("train-accum").value,
+    warmup: document.getElementById("train-warmup").value,
+  };
+  return {mode, model, machine, gpus, params};
 }
 function h200Bar(text, pct) {
   const width = Math.max(0, Math.min(100, Number(pct) || 0)).toFixed(1);
@@ -686,6 +716,13 @@ if (trainGpus && !trainGpus.childElementCount) {
     trainGpus.appendChild(label);
   }
 }
+const trainAll = document.getElementById("train-all");
+if (trainAll) trainAll.onclick = function () {
+  const boxes = [...document.querySelectorAll("#train-gpus input")];
+  const allOn = boxes.every(input => input.checked);
+  boxes.forEach(input => { input.checked = !allOn; });
+  trainAll.textContent = allOn ? "全選 GPU" : "取消全選";
+};
 const trainStart = document.getElementById("train-start");
 if (trainStart) trainStart.onclick = async function () {
   const choice = selectedTrain();
@@ -694,9 +731,13 @@ if (trainStart) trainStart.onclick = async function () {
     if (note) note.textContent = "請至少選一張卡";
     return;
   }
+  const server = (document.getElementById("train-server") || {}).selectedOptions;
+  const serverName = server && server[0] ? server[0].textContent : "這台";
   const modeName = choice.mode === "smoke" ? "短試" : "正式訓練";
   const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
-  if (!window.confirm(modeName + "，" + modelName + "，GPU " + choice.gpus.join("、") + "。每張卡各練一份。確定嗎？")) return;
+  if (!window.confirm(serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
+      + "。輪數 " + choice.params.epochs + "，rank " + choice.params.rank + "，alpha " + choice.params.alpha
+      + "，LoRA 學習率 " + choice.params.lr_lora + "。每張卡各練一份。確定嗎？")) return;
   if (note) note.textContent = "正在啟動";
   const response = await fetch("/api/train", {
     method: "POST",
@@ -785,7 +826,8 @@ function applyStatus(data) {
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintRetrain(data.retrain);
-  paintTrain(data.train);
+  paintTrainServers(data.machines || []);
+  paintTrain(data);
   paintH200(data.h200_run);
   lastStatus = data;
   paintServers(data);

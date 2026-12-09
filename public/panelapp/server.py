@@ -406,7 +406,9 @@ class Handler(BaseHTTPRequestHandler):
                 data = {}
             if not isinstance(data, dict):
                 data = {}
-            code, payload = jobs.start_train(data.get("mode"), data.get("gpus") or [], data.get("model"))
+            code, payload = jobs.start_train(
+                data.get("mode"), data.get("gpus") or [], data.get("model"),
+                data.get("machine") or "", data.get("params") or {})
             self.send_json(code, payload)
             return
         if path == "/api/stop/suno_train":

@@ -180,10 +180,26 @@ fi
 mkdir -p "$CKPT" "$TB"
 
 export USER=${USER:-ma-user}
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-if [ -d /usr/local/openmpi/lib ]; then
-  export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH
-fi
+# /usr/local/cuda/compat 會把驅動報成 11.4，torch 2.3 就拒絕啟動。改用系統上的 libcuda。
+CLEAN_LIB=""
+IFS=':' read -r -a _libparts <<< "${LD_LIBRARY_PATH:-}"
+for _part in "${_libparts[@]}"; do
+  case "$_part" in
+    ""|*compat*|/usr/local/cuda/lib64) ;;
+    *) CLEAN_LIB="${CLEAN_LIB:+$CLEAN_LIB:}$_part" ;;
+  esac
+done
+unset _libparts _part
+for _cuda in /usr/lib/x86_64-linux-gnu/libcuda.so.1 /usr/lib64/libcuda.so.1; do
+  if [ -f "$_cuda" ]; then
+    export LD_PRELOAD="$_cuda${LD_PRELOAD:+:$LD_PRELOAD}"
+    CLEAN_LIB="$(dirname "$_cuda")${CLEAN_LIB:+:$CLEAN_LIB}"
+    break
+  fi
+done
+unset _cuda
+export LD_LIBRARY_PATH="$CLEAN_LIB"
+unset CLEAN_LIB
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1

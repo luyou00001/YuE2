@@ -5,6 +5,22 @@ from panelapp import jobs, progress
 from panelapp.config import CURRENT, LOCK
 
 
+def test_cuda_env_drops_the_compat_library():
+    env = jobs.cuda_launch_env({"LD_LIBRARY_PATH": "/usr/local/cuda/compat:/usr/local/cuda/lib64:/usr/lib64", "LD_PRELOAD": ""})
+    assert "compat" not in env["LD_LIBRARY_PATH"]
+    assert "/usr/local/cuda/lib64" not in env["LD_LIBRARY_PATH"].split(":")
+
+
+def test_remote_machine_is_sent_the_parameters(monkeypatch):
+    monkeypatch.setattr(jobs, "standalone", lambda: False)
+    monkeypatch.setattr(jobs.machines, "machine_id", lambda: "local")
+    sent = []
+    monkeypatch.setattr(jobs.fleet, "send_remote_command", lambda action, job, machine, extra=None: sent.append(extra) or (202, {}))
+    code, _payload = jobs.start_train("full", [1], "base", machine="node-9", params={"epochs": 3, "rank": 32})
+    assert code == 202
+    assert sent[0]["params"]["epochs"] == 3 and sent[0]["gpus"] == [1]
+
+
 def test_train_progress_row(tmp_path, monkeypatch):
     folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "smoke" / "gpu0"
     folder.mkdir(parents=True)

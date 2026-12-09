@@ -1,3 +1,9 @@
+### [2026-12-09 15:03] 訓練改用真驅動，面板可調參數和服務器
+
+- **修改的文件**：panelapp jobs/fleet/machines/server、panel.html/css/js、run_yue2_train.sh、test_train_button.py、面板技能說明
+- **核心邏輯**：compat 的 libcuda 會把驅動報成 11.4。啟動時改預載系統 libcuda。任務表單列出輪數、rank、學習率等數字，可選服務器和一鍵全選 GPU。
+- **AI 備註**：拉到這次提交再重開面板，然後重按短試。
+
 ### [2026-12-09 14:53] V100 面板可啟動 Suno 訓練
 
 - **修改的文件**：public/panelapp 的 jobs、procs、progress、status、server、machines、panel.html、panel.css、panel.js，tests/panel/test_train_button.py、browser_check.py，面板技能說明

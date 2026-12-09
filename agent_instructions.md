@@ -1,25 +1,23 @@
-V100 面板的任務區加了 Suno 12 萬首訓練。H200 面板沒有這個區塊。拉到這次提交、面板重開之後，在 hk-train-02 的面板上用。
+報錯是 PyTorch 讀到了 `/usr/local/cuda/compat` 裡的舊 `libcuda`，所以它認為驅動是 11.4（版本號 11040），載入模型後拒絕進 GPU。和基模、資料無關。啟動訓練時現在會拿掉 compat 路徑，改預載系統上的 `/usr/lib64/libcuda.so.1`，和之前抽 v9 的做法一樣。
 
-可以選：
+任務區收成一塊。每個參數旁邊就是現在要用的數字，改完再按開始：
 
-- 模式：短試（6 首、2 步）或正式（有 ABC 的歌都練，沒有 ABC 的跳過）
-- GPU：0 到 7，預設只勾 GPU 0。一張卡一個行程。勾多張會各練一份，權重分開寫，不會合成一個模型
-- 基模：合併 L2（`/cache/yue2_ckpts/llm-v9code-l2-merged`）或原版 YuE2-3B
+- 服務器：清單裡的任何一台。遠端的會在約 10 秒內在那台啟動
+- 模式：短試（6 首，2 步）或正式（有 ABC 的約 10 萬首）
+- 基模：合併 L2 的路徑，或原版 YuE2-3B 的路徑
+- 輪數 2、LoRA rank 8、alpha 16、LoRA 學習率 0.0001、碼表學習率 0.0005、最長 token 14336、累積步數 8、暖身步數 20
+- GPU 0 到 7，有「全選 GPU」。一張卡一個行程，多張卡各寫一份權重
 
-按「開始訓練」後，每張卡的步數、loss 和剩餘時間顯示在按鈕下面，數字來自該卡的 `progress.json`。停止訓練會停掉這台上所有訓練行程。
-
-合併目錄還沒放到那台機器上的話，按鈕會說找不到基模。五台正在推理的機器不要在它們的面板上按這個。
+進度仍在按鈕下面，會跟著你選的那台服務器更新。拉到這次提交、面板重開後再按一次短試。
 
 本次更新的文件：
 - `public/panelapp/jobs.py`
-- `public/panelapp/procs.py`
-- `public/panelapp/progress.py`
-- `public/panelapp/status.py`
-- `public/panelapp/server.py`
+- `public/panelapp/fleet.py`
 - `public/panelapp/machines.py`
+- `public/panelapp/server.py`
 - `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
 - `public/panelapp/static/panel.js`
+- `public/run_yue2_train.sh`
 - `tests/panel/test_train_button.py`
-- `tests/panel/browser_check.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

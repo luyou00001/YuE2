@@ -21,6 +21,7 @@ def local_snapshot():
         "log": (CURRENT.get("log") or ""),
         "gpus": system.gpu_rows(),
         "retrain": progress.retrain_progress(),
+        "train": progress.train_view()["rows"],
         "logs": logs.log_entries(),
         "memory": system.memory_info(procs.retrain_pids()),
         "panel": {"head": STATE["head"][:7], "since": STATE["since"], "python": platform.python_version(),
