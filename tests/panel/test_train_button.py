@@ -33,6 +33,16 @@ def test_train_output_must_stay_inside_checkpoints(tmp_path, monkeypatch):
         jobs.resolve_train_out(str(base), "full")
 
 
+def test_nan_train_loss_becomes_null(tmp_path, monkeypatch):
+    folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "full-nan"
+    folder.mkdir(parents=True)
+    (folder / "progress.json").write_text(
+        '{"metrics": {"step": 3, "total": 10, "loss": NaN, "step_s": 2, "last_s": NaN}}', encoding="utf-8")
+    monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
+    row = progress.train_view()["rows"][0]
+    assert row["loss"] is None and row["last_s"] is None and row["step"] == 3
+
+
 def test_train_banner_lists_the_launch():
     text = jobs.train_banner({
         "YUE2_ACCUM": "16", "YUE2_MICRO": "2", "YUE2_MODEL": "/cache/m", "CUDA_VISIBLE_DEVICES": "0",

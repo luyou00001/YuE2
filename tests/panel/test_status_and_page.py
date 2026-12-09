@@ -1,8 +1,15 @@
 """status payload size rules, reply API, template placeholders."""
+import json
 import re
 from pathlib import Path
 
 from panelapp import content, machines, server, status, system
+
+
+def test_status_json_drops_nan_loss():
+    text = json.dumps(server.json_ready({"train": {"rows": [{"loss": float("nan"), "last_s": float("inf")}]}}), allow_nan=False)
+    assert "NaN" not in text and "Infinity" not in text
+    assert json.loads(text)["train"]["rows"][0]["loss"] is None
 
 
 def test_page_has_no_unfilled_placeholders():

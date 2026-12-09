@@ -57,6 +57,8 @@ def run(shot=None):
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.goto(url, wait_until="domcontentloaded")
         page.wait_for_timeout(4500)
+        revision = page.locator("#revision").inner_text()
+        assert "不是有效資料" not in revision and "連不上" not in revision
         assert page.locator(".server-row").count() == 6, "expected six machines"
         assert page.locator("#task-board details.task-card").count() == 1, "expected only the generation task card"
         assert page.locator("#train-box").count() == 1

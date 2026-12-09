@@ -1,3 +1,9 @@
+### [2026-12-09 18:06] 狀態不再因 nan loss 變成無效資料
+
+- **修改的文件**：public/panelapp/server.py、public/panelapp/progress.py、public/panelapp/static/panel.js、tests/panel/test_status_and_page.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：訓練 loss 為 nan 時，狀態 JSON 改寫 null，頁面也接受舊的 NaN 字樣。
+- **AI 備註**：HTTP 200 但瀏覽器拒收 NaN。重整畫面即可。這次訓練仍是 nan，要重開才有正常 loss。
+
 ### [2026-12-09 18:01] 訓練 loss 為 nan，只留最新進度
 
 - **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/status.py、public/panelapp/server.py、public/panelapp/views.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/retrain/test_batch_mask.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

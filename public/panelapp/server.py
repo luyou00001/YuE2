@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import math
 import os
 import sys
 import threading
@@ -83,9 +84,20 @@ def page_html():
     return page
 
 
+def json_ready(value):
+    """Browser JSON.parse rejects NaN and Infinity. Training loss can be nan; keep the status body valid."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {key: json_ready(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_ready(item) for item in value]
+    return value
+
+
 class Handler(BaseHTTPRequestHandler):
     def send_json(self, code, payload):
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        body = json.dumps(json_ready(payload), ensure_ascii=False, allow_nan=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))

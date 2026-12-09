@@ -965,7 +965,8 @@ async function refresh() {
   }
   let data;
   try {
-    data = await response.json();
+    const text = await response.text();
+    data = JSON.parse(text.replace(/-Infinity\b/g, "null").replace(/\bInfinity\b/g, "null").replace(/\bNaN\b/g, "null"));
   } catch (error) {
     document.getElementById("revision").textContent = "狀態不是有效資料，HTTP " + response.status;
     return;

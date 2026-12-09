@@ -35,7 +35,7 @@ description: >-
 
 測試：`tests/panel/`（`pytest tests/panel`），不需要 GPU。改完面板先跑它，再用假資料開一次瀏覽器看。
 
-輪詢 `/api/status` 只更新活動區塊，不要因為 git HEAD 變了就 `location.reload()`。`/api/status` 要保持小：回答不放進去（只有 `reply_stamp`，歷史走 `/api/replies` 和 `/api/reply/<n>`），代碼樹和工作日誌只在跟頁面手上的標記（`?tree=`、`?wl=`）不同時才附上。
+輪詢 `/api/status` 只更新活動區塊，不要因為 git HEAD 變了就 `location.reload()`。`/api/status` 要保持小：回答不放進去（只有 `reply_stamp`，歷史走 `/api/replies` 和 `/api/reply/<n>`），代碼樹和工作日誌只在跟頁面手上的標記（`?tree=`、`?wl=`）不同時才附上。狀態裡的 nan 要寫成 null，不能把 `NaN` 放進 JSON，瀏覽器會當成無效資料。
 
 ## 版面
 

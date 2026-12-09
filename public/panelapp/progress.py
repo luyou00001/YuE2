@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -146,6 +147,16 @@ def _span(seconds):
     return f"剩餘約 {minutes} 分"
 
 
+def _finite(value, ndigits=None):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return round(number, ndigits) if ndigits is not None else number
+
+
 def _take(items, count):
     if len(items) <= count:
         return list(items)
@@ -200,13 +211,13 @@ def train_view():
                 "gpu": "",
                 "step": step,
                 "total": total,
-                "loss": None if loss is None else round(float(loss), 4),
+                "loss": _finite(loss, 4),
                 "epoch": metrics.get("epoch"),
                 "done": bool(metrics.get("done")),
                 "eta": _span((total - step) * float(metrics["step_s"])) if metrics.get("step_s") and total > step else "",
                 "usable": metrics.get("usable"),
                 "batch": metrics.get("batch"),
-                "last_s": None if metrics.get("last_s") is None else round(float(metrics["last_s"]), 2),
+                "last_s": _finite(metrics.get("last_s"), 2),
                 "note": payload.get("train_note") or "",
                 "out": str(path.parent),
                 "curves": _curve(path.parent / "tb" / "curve.jsonl"),
