@@ -394,13 +394,14 @@ def token_losses(h, target, weight, head):
 
 
 def evaluate(model, songs, weight, head):
+    """Every rank scores its own share, then the sums are added. Idle ranks were dropped while rank 0 worked alone."""
+    mine = [song for index, song in enumerate(songs) if index % WORLD == DIST_RANK]
     sums, counts = defaultdict(float), defaultdict(int)
-    total = len(songs)
-    step(f"eval_begin songs={total}")
+    print(f"eval_begin rank={DIST_RANK} songs={len(songs)} mine={len(mine)}", flush=True)
     with torch.no_grad():
-        for index, song in enumerate(songs, 1):
-            if index == 1 or index % 25 == 0 or index == total:
-                step(f"eval_progress {index}/{total}")
+        for index, song in enumerate(mine, 1):
+            if index == 1 or index % 25 == 0 or index == len(mine):
+                step(f"eval_progress rank={DIST_RANK} {index}/{len(mine)}")
             built = take_song(song)
             if built is None:
                 continue
@@ -418,9 +419,12 @@ def evaluate(model, songs, weight, head):
                 sums["end"] += float(losses[-1])
                 counts["end"] += 1
             del h
-    if not counts["all"]:
+    names = [name for name, _, _ in BUCKETS] + ["all", "end"]
+    merged_sums = {name: sync_sum(sums.get(name, 0.0)) for name in names}
+    merged_counts = {name: sync_count(counts.get(name, 0)) for name in names}
+    if not merged_counts["all"]:
         raise SystemExit("no usable songs in this eval set")
-    return {name: sums[name] / counts[name] for name in sums if counts[name]}
+    return {name: merged_sums[name] / merged_counts[name] for name in names if merged_counts[name]}
 
 
 def snapshot(named, codec_embed, codec_head, tied, extra):
@@ -610,9 +614,10 @@ def train():
     if DIST_RANK == 0 and SMOKE:
         selfcheck(model, train_songs, weight, head, trainable, named)
     if DIST_RANK == 0:
-        patch_progress(stage="留出評估", train_note=f"正在算留出 {len(holdout)} 首。算完才會出現 baseline，這段沒有訓練 loss。",
+        patch_progress(stage="留出評估", train_note=f"正在算留出 {len(holdout)} 首，{WORLD} 張卡一起算。",
                        latency="留出評估進行中。")
-        baseline = evaluate(model, holdout, weight, head)
+    baseline = evaluate(model, holdout, weight, head)
+    if DIST_RANK == 0:
         step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
              + f" load_eval_s={time.perf_counter() - started:.1f}")
         write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
@@ -620,8 +625,6 @@ def train():
         report_metrics(step=0, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA, skipped=0, step_s=0.0,
                        elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False,
                        usable=len(songs), batch=ACCUM)
-    else:
-        baseline = {"all": 0.0}
     if WORLD > 1:
         import torch.distributed as dist
         dist.barrier()
@@ -701,10 +704,11 @@ def train():
             last = step_no >= total_steps
             epoch_end = start + ACCUM >= len(order)
             due = (EVAL_EVERY > 0 and step_no % EVAL_EVERY == 0) or last or (SAVE_EPOCHS and epoch_end)
-            if DIST_RANK == 0 and due:
+            if due:
                 model.eval()
                 held = evaluate(model, holdout, weight, head)
                 model.train()
+            if DIST_RANK == 0 and due:
                 held_last, held_step = held, step_no
                 history.append((step_no, held["all"]))
                 step(f"eval step={step_no} holdout={held['all']:.4f} " +
@@ -746,13 +750,13 @@ def train():
                 break
         if stop:
             break
-    if DIST_RANK != 0:
-        return
-    if held_step == step_no:
-        final = held_last
-    else:
+    if sync_flag(held_step != step_no):
         model.eval()
         final = evaluate(model, holdout, weight, head)
+    elif DIST_RANK == 0:
+        final = held_last
+    if DIST_RANK != 0:
+        return
     seconds = time.perf_counter() - train_started
     save_atomic(CKPT / "adapter.pt", snapshot(named, codec_embed, codec_head, tied, {
         "step": step_no, "holdout": final, "holdout_baseline": baseline, "best_step": best_step,
