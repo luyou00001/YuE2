@@ -1,3 +1,9 @@
+### [2026-12-09 18:43] 訓練日誌正常，曲線可懸停看數值
+
+- **修改的文件**：public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：前兩步 loss 和梯度都正常。圖上滑鼠靠近線或點時顯示 step 和該點各條線的數值。
+- **AI 備註**：重整畫面即可，不用停訓練。全程大約 11 天。
+
 ### [2026-12-09 18:29] 其他卡在留出時空等後斷線
 
 - **修改的文件**：public/h200_llm_train.py

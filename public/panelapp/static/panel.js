@@ -242,6 +242,7 @@ function drawChart(canvas, points, series) {
     ctx.stroke();
     ctx.fillText(String(Math.round(xMin + frac * xSpan)), x, padT + plotH + 4);
   }
+  const hits = [];
   present.forEach(item => {
     ctx.beginPath();
     ctx.strokeStyle = item[1];
@@ -258,6 +259,7 @@ function drawChart(canvas, points, series) {
       else ctx.lineTo(x, y);
       lastX = x;
       lastY = y;
+      hits.push({x, y, step: Number(point.step) || 0, value, label: item[2], key: item[0]});
     });
     ctx.stroke();
     ctx.fillStyle = item[1];
@@ -265,7 +267,61 @@ function drawChart(canvas, points, series) {
     ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);
     ctx.fill();
   });
+  canvas._hits = hits;
   return true;
+}
+function pointSegmentDistance(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return {d: Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)), t};
+}
+function chartTipAt(canvas, tip, x, y) {
+  const hits = canvas._hits || [];
+  let best = null;
+  let bestD = 12;
+  const byKey = {};
+  hits.forEach(hit => {
+    const d = Math.hypot(hit.x - x, hit.y - y);
+    if (d < bestD) { best = hit; bestD = d; }
+    (byKey[hit.key] = byKey[hit.key] || []).push(hit);
+  });
+  Object.keys(byKey).forEach(key => {
+    const list = byKey[key];
+    for (let i = 1; i < list.length; i++) {
+      const seg = pointSegmentDistance(x, y, list[i - 1].x, list[i - 1].y, list[i].x, list[i].y);
+      if (seg.d < bestD) {
+        best = seg.t < 0.5 ? list[i - 1] : list[i];
+        bestD = seg.d;
+      }
+    }
+  });
+  if (!best) {
+    tip.classList.remove("on");
+    return "";
+  }
+  const lines = ["step " + best.step];
+  const seen = {};
+  hits.forEach(hit => {
+    if (hit.step !== best.step || seen[hit.key]) return;
+    seen[hit.key] = true;
+    lines.push(hit.label + " " + formatTick(hit.value));
+  });
+  tip.textContent = lines.join("\n");
+  tip.classList.add("on");
+  const width = canvas.clientWidth || 280;
+  tip.style.left = Math.max(4, Math.min(x + 12, width - 96)) + "px";
+  tip.style.top = Math.max(4, y - 36) + "px";
+  return tip.textContent;
+}
+function bindChartHover(canvas, tip) {
+  canvas.addEventListener("mousemove", function (event) {
+    const rect = canvas.getBoundingClientRect();
+    chartTipAt(canvas, tip, event.clientX - rect.left, event.clientY - rect.top);
+  });
+  canvas.addEventListener("mouseleave", function () { tip.classList.remove("on"); });
 }
 function paintTrainCurves(rows) {
   const host = document.getElementById("train-curves");
@@ -304,9 +360,16 @@ function paintTrainCurves(rows) {
       const canvas = document.createElement("canvas");
       canvas.className = "train-curve";
       if (spec.tall) canvas.dataset.tall = "1";
+      const wrap = document.createElement("div");
+      wrap.className = "train-plot";
+      const tip = document.createElement("div");
+      tip.className = "train-tip";
+      wrap.appendChild(canvas);
+      wrap.appendChild(tip);
       host.appendChild(title);
-      host.appendChild(canvas);
-      if (!drawChart(canvas, points, spec.series)) canvas.remove();
+      host.appendChild(wrap);
+      if (!drawChart(canvas, points, spec.series)) wrap.remove();
+      else bindChartHover(canvas, tip);
     });
   });
 }

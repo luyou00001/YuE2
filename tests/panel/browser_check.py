@@ -98,10 +98,16 @@ def run(shot=None):
           const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
           let count = 0;
           for (let i = 0; i < data.length; i += 16) if (data[i] + data[i + 1] + data[i + 2] > 80) count++;
+          const tip = document.createElement("div");
+          tip.className = "train-tip";
+          host.appendChild(tip);
+          const hit = (canvas._hits || []).find(item => item.step === 200 && item.key === "train/loss");
+          const text = hit ? chartTipAt(canvas, tip, hit.x, hit.y) : "";
           host.innerHTML = "";
-          return count;
+          return {count, text};
         }""")
-        assert ink > 30, ink
+        assert ink["count"] > 30, ink
+        assert "step 200" in ink["text"] and "train 3.60" in ink["text"] and "holdout 3.90" in ink["text"]
         assert page.locator("#train-gpus input").count() == 8
         assert page.locator("button[data-ids]").count() == 1
         assert page.locator(".cmd-box").count() == 6
