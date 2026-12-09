@@ -1,24 +1,27 @@
-對。五台接著做推理，hk-train-02 做 OBS 檢查。兩件事同時進行，不用等推理結束再查 OBS。
+兩次都沒有查到 OBS。日誌只有這一句：
 
-`public/retrain_done_ids.txt` 已經在 `agent-auto-draft` 的 `0ff1cb4`，一共 12163 首（原先 591 首還在裡面）。推理腳本讀的是每台倉庫裡的這份檔。五台都拉到 `0ff1cb4`、面板修訂號對上之後再按執行。有一台還是舊檔，它就只會跳過那 591 首，其餘已完成的歌會被重做。
+```
+suno_12w.jsonl not found; pass --jsonl
+```
 
-在任務卡的「這次用」裡只留這五台，取消 hk-train-02，然後按任務卡上的「執行」：
+腳本先在本機找清單，只看 `/cache/suno_12w/suno_12w.jsonl` 和 `/public/sun/suno_12w/suno_12w.jsonl`。hk-train-02 上這兩個都不在，所以 `--sample 500` 和後面的全量檢查都在連 OBS 之前就退出了。
 
-- hk-sun-dev-01
-- hk-jukebox-qwen-01
-- hk-jukebox-qwen-02
-- hk-jukebox-qwen-03
-- hk-rl-develop-01
+截圖的最外層和預期一致。`s3://bucket-1857/z60109380/sun_data_processing/suno_12w/` 底下是：
 
-這樣它們會重編成 0 到 4，40 張卡把剩下的歌分完。不要按每台標題旁邊的「執行」，那個仍把一台當成六台裡的一個編號。不要加 `--fresh`。
+- `suno_wav`、`suno_abc`、`suno_sem`、`suno_lat` 四個資料夾
+- `suno_12w.jsonl`，258.79 MB，2026-11-30 16:58
 
-hk-train-02 的指令框貼這兩行，先抽查再查全部：
+清單就在這四個資料夾旁邊。`suno_lat` 是 latent，這次檢查不開它。這張圖沒有點進資料夾，所以還看不出 abc 和 sem 裡面是不是 `suno_wav/batch_XXXXX/batch_YYYYY/`。那要等抽查跑起來才知道。
+
+腳本已改成：本機沒有清單時，從 OBS 的 `suno_12w/suno_12w.jsonl` 拷到 `/cache/suno_12w/suno_12w.jsonl`（約 259 MB），再開始對檔。hk-train-02 拉到這次提交後，指令框還是貼原來兩行：
 
 ```
 python public/suno12w_obs_check.py --sample 500
 python public/suno12w_obs_check.py
 ```
 
-輸出在這台上方的日誌。這台正在跑檢查時不要再按上傳或推理。五台正在推理時也不要在那五台上按上傳。
+日誌會先出現 `jsonl_copy_start` 和 `jsonl_bytes`，然後才是 `checked=`。抽查大約 230 條。這台還在跑的時候不要按上傳或推理。
 
-本次沒有更新任何文件。
+本次更新的文件：
+- `public/suno12w_obs_check.py`
+- `tests/retrain/test_obs_check.py`

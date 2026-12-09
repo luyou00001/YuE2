@@ -1,6 +1,8 @@
 """Check that every 12w Suno track on OBS has its audio, ABC and v9 code.
 
-Run this on a V100 machine, where moxing can see OBS. It does not download the files.
+Run this on a V100 machine, where moxing can see OBS. It does not download the audio.
+The song list is suno_12w.jsonl in this same OBS folder. A local copy is used when one
+exists; otherwise the script copies that one file (about 259 MB) to /cache/suno_12w/.
 The paths are the ones the V100 jobs wrote:
 
   audio  s3://.../suno_12w/suno_wav/batch_XXXXX/batch_YYYYY/<song>_<track>.mp3
@@ -21,6 +23,7 @@ import sys
 from pathlib import Path
 
 OBS = "s3://bucket-1857/z60109380/sun_data_processing/suno_12w"
+OBS_JSONL = f"{OBS}/suno_12w.jsonl"
 JSONL_CANDIDATES = (
     Path("/cache/suno_12w/suno_12w.jsonl"),
     Path("/public/sun/suno_12w/suno_12w.jsonl"),
@@ -74,9 +77,21 @@ def find_jsonl(given):
             raise SystemExit(f"jsonl not found: {path}")
         return path
     for path in JSONL_CANDIDATES:
-        if path.is_file():
+        if path.is_file() and path.stat().st_size > 0:
             return path
-    raise SystemExit("suno_12w.jsonl not found; pass --jsonl")
+    return copy_jsonl(JSONL_CANDIDATES[0])
+
+
+def copy_jsonl(local):
+    """The index lives next to suno_wav on OBS. V100 machines do not keep a local copy."""
+    import moxing as mox
+    local.parent.mkdir(parents=True, exist_ok=True)
+    print(f"jsonl_copy_start {OBS_JSONL}", flush=True)
+    mox.file.copy(OBS_JSONL, str(local))
+    if not local.is_file() or local.stat().st_size == 0:
+        raise SystemExit(f"jsonl copy failed: {OBS_JSONL}")
+    print(f"jsonl_bytes={local.stat().st_size}", flush=True)
+    return local
 
 
 def main():

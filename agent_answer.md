@@ -1,3 +1,9 @@
+### [2026-12-09 11:23] OBS 檢查沒找到本機 jsonl
+
+- **修改的文件**：public/suno12w_obs_check.py, tests/retrain/test_obs_check.py
+- **核心邏輯**：hk-train-02 沒有本機清單，兩次都在連 OBS 前退出。截圖顯示 jsonl 在 suno_12w 根目錄，腳本改為從那裡拷到 /cache 再查。
+- **AI 備註**：最外層四個資料夾符合預期。內層有沒有多一層 suno_wav，要等抽查跑完才知道。suno_lat 這次不查。
+
 ### [2026-12-09 11:10] 確認五台續跑與 hk-train-02 查 OBS
 
 - **修改的文件**：沒有
