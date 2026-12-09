@@ -41,3 +41,5 @@ eval_progress rank=0 25/40
 eval_progress rank=0 40/40
 baseline holdout=3.9323 c0_500=3.7898 c500_2k=3.8631 c2k_5k=4.0018 c5k_up=3.9041 end=3.1153 load_eval_s=52.1
 peak_gb_before_training=8.0 static_gb=7.4
+step=1/15630 loss=3.9436 lr=5.00e-06 gnorm=0.13 step_s=62.37 avg_s=62.46 songs=64 tokens=379677 peak_gb=20.9
+step=2/15630 loss=3.9530 lr=1.00e-05 gnorm=0.16 step_s=64.66 avg_s=63.57 songs=64 tokens=376212 peak_gb=21.7
