@@ -44,11 +44,14 @@ EVAL_ONLY=${EVAL_ONLY:-}
 OVERWRITE=${OVERWRITE:-}
 DRY_RUN=0
 SONGBENCH=${SONGBENCH:-}
+SUNO_JSONL=${SUNO_JSONL:-}
 
 for arg in "$@"; do
   case "$arg" in
     --weights_root=*)     WEIGHTS="${arg#*=}" ;;
     --train_data=*)       TRAIN_DATA="${arg#*=}" ;;
+    --suno_jsonl=*)       SUNO_JSONL="${arg#*=}" ;;
+    --suno)               SUNO_JSONL=${SUNO_JSONL:-/cache/suno_12w/suno_12w.jsonl} ;;
     --train_output_dir=*) OUT_ROOT="${arg#*=}" ;;
     --songbench_files=*)  SONGBENCH="${arg#*=}" ;;
     --gpu=*)              GPU="${arg#*=}" ;;
@@ -85,6 +88,7 @@ refuse_obs_path "$WEIGHTS" weights_root
 refuse_obs_path "$TRAIN_DATA" train_data
 refuse_obs_path "$OUT_ROOT" train_output_dir
 refuse_obs_path "$SONGBENCH" songbench_files
+refuse_obs_path "$SUNO_JSONL" suno_jsonl
 
 IN_ROOT=${IN_ROOT:-/home/ma-user/modelarts/inputs}
 if [ -d "$IN_ROOT" ]; then
@@ -105,10 +109,10 @@ if [ -z "$OUT_ROOT" ] && [ -d /cache ]; then
   OUT_ROOT=/cache/yue2_ckpts/llm-full-v100
 fi
 
-if [ -z "$WEIGHTS" ] || [ -z "$TRAIN_DATA" ] || [ -z "$OUT_ROOT" ]; then
-  echo "[yue2] FATAL: need weights_root, train_data, and train_output_dir" >&2
-  echo "[yue2]   V100: --weights_root=/cache/yue2_files --train_data=/cache/yue2_retrain --train_output_dir=/cache/yue2_ckpts/llm-full-v100" >&2
-  echo "[yue2]   web:  fill those three parameters on the form; do not pass /ttsingsh here" >&2
+if [ -z "$WEIGHTS" ] || [ -z "$OUT_ROOT" ] || { [ -z "$TRAIN_DATA" ] && [ -z "$SUNO_JSONL" ]; }; then
+  echo "[yue2] FATAL: need weights_root, train_output_dir, and train_data or --suno_jsonl" >&2
+  echo "[yue2]   V100 tree: --weights_root=/cache/yue2_files --train_data=/cache/yue2_retrain --train_output_dir=/cache/yue2_ckpts/llm-full-v100" >&2
+  echo "[yue2]   Suno 12w:  --weights_root=/cache/yue2_files --suno_jsonl=/cache/suno_12w/suno_12w.jsonl --train_output_dir=/cache/yue2_ckpts/llm-suno12w" >&2
   exit 1
 fi
 
@@ -141,7 +145,11 @@ fi
 echo "=============================================================="
 echo "[yue2] weights_root = $WEIGHTS"
 echo "[yue2] model        = $MODEL"
-echo "[yue2] train_data   = $TRAIN_DATA"
+echo "[yue2] train_data   = ${TRAIN_DATA:-<unused>}"
+if [ -n "$SUNO_JSONL" ]; then
+  echo "[yue2] suno_jsonl   = $SUNO_JSONL"
+  echo "[yue2] suno_obs     = abc + sem.npy per song, missing ABC is skipped"
+fi
 echo "[yue2] output       = $CKPT"
 echo "[yue2] codes        = $CODES"
 echo "[yue2] gpu          = $GPU"
@@ -178,7 +186,10 @@ export PYTHONUNBUFFERED=1
 export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 
 export YUE2_MODEL="$MODEL"
-export YUE2_TREE="$TRAIN_DATA"
+export YUE2_TREE="${TRAIN_DATA:-/cache/yue2_retrain}"
+if [ -n "$SUNO_JSONL" ]; then
+  export YUE2_SUNO_JSONL="$SUNO_JSONL"
+fi
 export YUE2_CKPT="$CKPT"
 export YUE2_TB="$TB"
 export YUE2_PROGRESS="$PROGRESS"

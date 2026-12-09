@@ -54,6 +54,21 @@ def test_web_mounts_fill_empty_arguments(tmp_path):
     assert "not used by this LM run" in result.stdout
 
 
+def test_suno_jsonl_does_not_need_the_retrain_tree(tmp_path):
+    weights = tmp_path / "yue2_files"
+    out = tmp_path / "out"
+    jsonl = tmp_path / "suno_12w.jsonl"
+    result = run([
+        "--dry-run",
+        f"--weights_root={weights}",
+        f"--suno_jsonl={jsonl}",
+        f"--train_output_dir={out}",
+    ])
+    assert result.returncode == 0, result.stderr
+    assert f"suno_jsonl   = {jsonl}" in result.stdout
+    assert "missing ABC is skipped" in result.stdout
+
+
 def test_obs_form_path_is_rejected_on_the_command_line():
     result = run([
         "--dry-run",

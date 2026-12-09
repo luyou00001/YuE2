@@ -36,6 +36,7 @@ from torch.utils.checkpoint import checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "public"))
 
 DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
 TREE = Path(os.environ.get("YUE2_TREE", str(DATA / "yue2_retrain")))
@@ -149,6 +150,12 @@ def excluded_ids():
 
 def list_songs():
     import numpy as np
+    suno_jsonl = os.environ.get("YUE2_SUNO_JSONL", "").strip()
+    if suno_jsonl:
+        from suno12w_train_data import list_suno_songs
+        songs = list_suno_songs(suno_jsonl)
+        step(f"suno_obs jsonl={suno_jsonl} songs={len(songs)} root={__import__('suno12w_obs_check').OBS}")
+        return songs
     songs = []
     audio = TREE / "audio"
     skip = excluded_ids()
@@ -198,11 +205,42 @@ def split_songs(songs):
     return longest + rest[2:4], rest[:2]
 
 
+def suno_tokenizer():
+    cached = getattr(suno_tokenizer, "value", None)
+    if cached is None:
+        from yue2.tokenization_yue2 import YuE2TextTokenizer
+        cached = YuE2TextTokenizer.from_pretrained(MODEL)
+        suno_tokenizer.value = cached
+    return cached
+
+
+def take_song(song, limit=None):
+    """One training example, or None when an OBS song has no ABC or no codes."""
+    from suno12w_train_data import SkipSong
+    try:
+        return build(song, limit)
+    except SkipSong as exc:
+        step(f"skip_song {exc}")
+        return None
+    except ValueError as exc:
+        if song.get("source") != "suno_obs":
+            raise
+        step(f"skip_song {song.get('id')} {exc}")
+        return None
+
+
 def build(song, limit=None):
     import numpy as np
     from yue2.protocol import ABC_END, CODEC_OFFSET, CODEC_SIZE, EOD, MUSIC_START
-    prefix = np.load(song["prefix"], allow_pickle=False).astype(np.int64)
-    codes = np.load(song["codes"], allow_pickle=False).astype(np.int64)
+    from suno12w_train_data import SkipSong, load_suno_arrays
+    if song.get("source") == "suno_obs":
+        loaded = load_suno_arrays(song, suno_tokenizer())
+        if loaded is None:
+            raise SkipSong(song["id"])
+        prefix, codes = loaded
+    else:
+        prefix = np.load(song["prefix"], allow_pickle=False).astype(np.int64)
+        codes = np.load(song["codes"], allow_pickle=False).astype(np.int64)
     if prefix.ndim != 1 or int(prefix[0]) != EOD or int(prefix[-1]) != MUSIC_START or int(prefix[-2]) != ABC_END:
         raise ValueError("saved prefix is not a generation prefix")
     if codes.ndim != 1 or int(codes.min()) < 0 or int(codes.max()) >= CODEC_SIZE:
@@ -303,7 +341,10 @@ def evaluate(model, songs, weight, head):
     sums, counts = defaultdict(float), defaultdict(int)
     with torch.no_grad():
         for song in songs:
-            ids, target, pos, count, ended = build(song)
+            built = take_song(song)
+            if built is None:
+                continue
+            ids, target, pos, count, ended = built
             h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
             losses = token_losses(h, target, weight, head).float().cpu()
             codes = losses[:count]
@@ -317,6 +358,8 @@ def evaluate(model, songs, weight, head):
                 sums["end"] += float(losses[-1])
                 counts["end"] += 1
             del h
+    if not counts["all"]:
+        raise SystemExit("no usable songs in this eval set")
     return {name: sums[name] / counts[name] for name in sums if counts[name]}
 
 
@@ -473,7 +516,10 @@ def train():
             factor = lr_factor(step_no, total_steps)
             for item in optimizer.param_groups:
                 item["lr"] = item["base"] * factor
-            built = [build(song) for song in group]
+            built = [item for item in (take_song(song) for song in group) if item is not None]
+            if not built:
+                step("skip_step empty group")
+                continue
             labelled = sum(int(item[1].shape[0]) for item in built)
             optimizer.zero_grad(set_to_none=True)
             running = 0.0

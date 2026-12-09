@@ -1,3 +1,9 @@
+### [2026-12-09 14:17] 訓練改為按首讀 OBS 上的 Suno ABC 和 v9
+
+- **修改的文件**：public/suno12w_train_data.py, public/h200_llm_train.py, public/run_yue2_train.sh, tests/retrain/test_suno_train_data.py, tests/retrain/test_train_launch.py
+- **核心邏輯**：jsonl 做清單，moxing 只拷 .abc 和 .sem.npy，沒有 ABC 就跳過。prefix 用現成的 tokenizer，訓練步和 fp16 不動。
+- **AI 備註**：這裡沒有 moxing，沒真的讀 OBS。V100 先加 --smoke 試 6 首。
+
 ### [2026-12-09 14:15] V100 還不能直接開 12 萬首訓練
 
 - **修改的文件**：沒有

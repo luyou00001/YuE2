@@ -1,16 +1,23 @@
-不能直接開始。訓練迴圈在 V100 上已經試過，不用改精度。要改的是它讀哪裡的資料。
+接上了。訓練迴圈沒改。差的那一段是按首從 OBS 讀，跟舊腳本一樣：缺檔就跳過，不把整包下下來。
 
-`h200_llm_train.py` 的 `list_songs()` 只認本地生成樹：`audio/*.ok`、`token/*.prefix.npy`、`token/*.v9.npy`、`meta/*.result.json`。Suno 12 萬首在 OBS 上是另一套：jsonl 裡的風格和歌詞、`suno_abc/.../*.abc`、`suno_sem/.../*.sem.npy`。V100 的 `/cache` 裡沒有這批 npy，上傳後就刪了。照現在的腳本跑，會因為找不到 `.v9.npy` 停掉。
+`public/suno12w_train_data.py` 用 `suno_12w.jsonl` 當清單。每一首只拷兩個小檔：`suno_abc/.../*.abc` 和 `suno_sem/.../*.sem.npy`。沒有 ABC、ABC 是空的、或 v9 不在，這首跳過，換下一首。風格、歌詞和 ABC 打成 prefix，`.sem.npy` 就是語意碼。mp3 不讀。
 
-要改的是資料這一段，訓練步本身不動：
+V100 上先拉這次提交。hk-train-02 可以，五台正在推理的不要用。OBS 檢查如果還占著指令框，另開終端。先跑短試，只碰 6 首：
 
-- 用 `suno_12w.jsonl` 當清單。每一首用和 `suno12w_obs_check.py` 一樣的位址，用 moxing 讀 ABC 原文和 `.sem.npy`，不下載 mp3。
-- 沒有 ABC 的歌跳過，跟舊腳本讀失敗就換下一首一樣。
-- 風格、歌詞、ABC 用現成的 `make_request` 和 `token_prefixes` 打成 prefix。`.sem.npy` 就是語意碼，對上 `build()` 要的 0 到 32767。
-- `run_yue2_train.sh` 的 `train_data` 要指向這份 jsonl 和 OBS 根目錄，不再指向 `/cache/yue2_retrain`。
+```
+bash public/run_yue2_train.sh \
+  --weights_root=/cache/yue2_files \
+  --suno_jsonl=/cache/suno_12w/suno_12w.jsonl \
+  --train_output_dir=/cache/yue2_ckpts/llm-suno12w \
+  --smoke \
+  --gpu=0
+```
 
-`pack_suno_one.py` 已經能把本地的一首 ABC 打成 prefix，但它不讀 OBS，也不帶 v9。舊的 `online_data.py` 只說明可以按首讀 S3，它的線上編碼和 bfloat16 不搬過來。
+短試通過（日誌有 `selfcheck loss` 和 `final holdout=`，`peak_gb` 低於 32）再拿掉 `--smoke` 跑全部。讀過的 ABC 和 v9 留在 `/cache/yue2_outputs/suno12w_train`，下一輪不用再向 OBS 要。這台機器沒有 moxing，所以這裡只測了跳過和打包，沒有真的去讀 OBS。
 
-這段接上之前，V100 上還不能開 12 萬首的訓練。
-
-本次沒有更新任何文件。
+本次更新的文件：
+- `public/suno12w_train_data.py`
+- `public/h200_llm_train.py`
+- `public/run_yue2_train.sh`
+- `tests/retrain/test_suno_train_data.py`
+- `tests/retrain/test_train_launch.py`

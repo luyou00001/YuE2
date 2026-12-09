@@ -1,0 +1,107 @@
+"""One Suno 12w song at a time, from OBS, for the whole-song LM trainer.
+
+The index is the local jsonl. Audio stays on OBS. Each step copies that song's
+ABC text and .sem.npy, the same objects suno12w_obs_check.py looks up. A song
+with no ABC is skipped, the same way the old online loader moved to the next
+file when a read failed. Nothing here re-encodes audio.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from suno12w_obs_check import track_uris
+from suno12w_v9_one import lyrics_from_sections, style_text
+from yue2.protocol import CODEC_SIZE, make_request, token_prefixes
+
+
+class SkipSong(Exception):
+    pass
+
+
+def cache_dir():
+    import os
+    chosen = os.environ.get("YUE2_SUNO_CACHE", "").strip()
+    if chosen:
+        return Path(chosen)
+    if Path("/cache").is_dir():
+        return Path("/cache/yue2_outputs/suno12w_train")
+    return Path("/public/sun/yue2_outputs/suno12w_train")
+
+
+def list_suno_songs(jsonl_path):
+    """Every jsonl row that has style and lyrics. OBS is not touched here."""
+    path = Path(jsonl_path)
+    if not path.is_file() or path.stat().st_size == 0:
+        from suno12w_obs_check import copy_jsonl
+        path = copy_jsonl(path)
+    songs = []
+    with path.open(encoding="utf-8") as handle:
+        for index, line in enumerate(handle):
+            line = line.strip()
+            if not line:
+                continue
+            row = json.loads(line)
+            song_id = str(row.get("song_id") or "")
+            try:
+                track = int(row.get("track_index"))
+                lyrics = lyrics_from_sections(row.get("sections") or [])
+                style = style_text(song_id, row.get("style"))
+            except (SystemExit, KeyError, TypeError, ValueError):
+                continue
+            uris = track_uris(index, song_id, track)
+            songs.append({
+                "id": f"{song_id}_{track}",
+                "source": "suno_obs",
+                "style": style,
+                "lyrics": lyrics,
+                "abc_uri": uris["abc"],
+                "sem_uri": uris["v9"],
+                "truncated": False,
+                "plen": 0,
+                "clen": 0,
+            })
+    songs.sort(key=lambda item: hashlib.sha256(item["id"].encode("utf-8")).hexdigest())
+    return songs
+
+
+def obs_fetch(uri, dest):
+    """Copy one small object. A missing object is a skip, not a crash."""
+    import moxing as mox
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.is_file() and dest.stat().st_size > 0:
+        return dest
+    try:
+        mox.file.copy(uri, str(dest))
+    except Exception:
+        if dest.is_file():
+            dest.unlink()
+        return None
+    if not dest.is_file() or dest.stat().st_size == 0:
+        return None
+    return dest
+
+
+def load_suno_arrays(song, tokenizer, fetch=obs_fetch, cache=None):
+    """Prefix tokens and v9 codes, or None when the ABC or the codes are absent."""
+    folder = Path(cache) if cache is not None else cache_dir()
+    stem = song["id"]
+    abc_path = fetch(song["abc_uri"], folder / f"{stem}.abc")
+    if abc_path is None:
+        return None
+    sem_path = fetch(song["sem_uri"], folder / f"{stem}.sem.npy")
+    if sem_path is None:
+        return None
+    abc = Path(abc_path).read_text(encoding="utf-8")
+    if not abc.strip():
+        return None
+    request = make_request(
+        style=song["style"], lyrics=song["lyrics"], cot="full", abc=abc, id=song["id"])
+    prefix = np.asarray(token_prefixes(request, tokenizer), dtype=np.int64)
+    codes = np.load(sem_path, allow_pickle=False).astype(np.int64).reshape(-1)
+    if codes.size < 32 or int(codes.min()) < 0 or int(codes.max()) >= CODEC_SIZE:
+        return None
+    return prefix, codes
