@@ -1,3 +1,9 @@
+### [2026-12-09 14:31] 12 萬首查完；合併權重放到 /cache/yue2_ckpts
+
+- **修改的文件**：public/run_yue2_train.sh, tests/retrain/test_train_launch.py
+- **核心邏輯**：音訊和 v9 全在，ABC 缺 15783 首。合併目錄放 /cache/yue2_ckpts/llm-v9code-l2-merged，用 --model 載入，不覆蓋 YuE2-3B。
+- **AI 備註**：先 --smoke。缺 ABC 的歌訓練時跳過。
+
 ### [2026-12-09 14:17] 訓練改為按首讀 OBS 上的 Suno ABC 和 v9
 
 - **修改的文件**：public/suno12w_train_data.py, public/h200_llm_train.py, public/run_yue2_train.sh, tests/retrain/test_suno_train_data.py, tests/retrain/test_train_launch.py

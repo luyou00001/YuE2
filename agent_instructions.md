@@ -1,23 +1,24 @@
-接上了。訓練迴圈沒改。差的那一段是按首從 OBS 讀，跟舊腳本一樣：缺檔就跳過，不把整包下下來。
+12 萬首查完了。音訊 116122 首全在，v9 116122 首全在，ABC 100339 首。缺 15783 首 ABC，大約 13.6%。缺最多的是清單中間大約第 88000 到 100000 首，那一段幾乎沒有樂譜；前後大約每千首缺三十首。訓練會跳過沒有 ABC 的歌。
 
-`public/suno12w_train_data.py` 用 `suno_12w.jsonl` 當清單。每一首只拷兩個小檔：`suno_abc/.../*.abc` 和 `suno_sem/.../*.sem.npy`。沒有 ABC、ABC 是空的、或 v9 不在，這首跳過，換下一首。風格、歌詞和 ABC 打成 prefix，`.sem.npy` 就是語意碼。mp3 不讀。
+合併權重不要蓋掉 `/cache/yue2_files/YuE2-3B`。整份目錄放到：
 
-V100 上先拉這次提交。hk-train-02 可以，五台正在推理的不要用。OBS 檢查如果還占著指令框，另開終端。先跑短試，只碰 6 首：
+`/cache/yue2_ckpts/llm-v9code-l2-merged`
+
+裡面要有 `config.json`、`qwen.tiktoken`，以及合併時寫出的 safetensors 分片和 index。這就是 H200 上 `/public/sun/yue2_ckpts/llm-v9code-l2-merged` 的同一份。
+
+啟動時用 `--model` 指過去。先短試：
 
 ```
 bash public/run_yue2_train.sh \
-  --weights_root=/cache/yue2_files \
+  --model=/cache/yue2_ckpts/llm-v9code-l2-merged \
   --suno_jsonl=/cache/suno_12w/suno_12w.jsonl \
   --train_output_dir=/cache/yue2_ckpts/llm-suno12w \
   --smoke \
   --gpu=0
 ```
 
-短試通過（日誌有 `selfcheck loss` 和 `final holdout=`，`peak_gb` 低於 32）再拿掉 `--smoke` 跑全部。讀過的 ABC 和 v9 留在 `/cache/yue2_outputs/suno12w_train`，下一輪不用再向 OBS 要。這台機器沒有 moxing，所以這裡只測了跳過和打包，沒有真的去讀 OBS。
+短試通過再拿掉 `--smoke`。新的 LoRA 寫在 `/cache/yue2_ckpts/llm-suno12w/llm-full-v100`，不會改合併目錄，也不會改原來的 YuE2-3B。hk-train-02 可以跑，五台正在推理的不要用。
 
 本次更新的文件：
-- `public/suno12w_train_data.py`
-- `public/h200_llm_train.py`
 - `public/run_yue2_train.sh`
-- `tests/retrain/test_suno_train_data.py`
 - `tests/retrain/test_train_launch.py`

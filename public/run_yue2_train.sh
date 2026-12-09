@@ -45,10 +45,12 @@ OVERWRITE=${OVERWRITE:-}
 DRY_RUN=0
 SONGBENCH=${SONGBENCH:-}
 SUNO_JSONL=${SUNO_JSONL:-}
+MODEL_DIR=${MODEL_DIR:-}
 
 for arg in "$@"; do
   case "$arg" in
     --weights_root=*)     WEIGHTS="${arg#*=}" ;;
+    --model=*)            MODEL_DIR="${arg#*=}" ;;
     --train_data=*)       TRAIN_DATA="${arg#*=}" ;;
     --suno_jsonl=*)       SUNO_JSONL="${arg#*=}" ;;
     --suno)               SUNO_JSONL=${SUNO_JSONL:-/cache/suno_12w/suno_12w.jsonl} ;;
@@ -89,6 +91,7 @@ refuse_obs_path "$TRAIN_DATA" train_data
 refuse_obs_path "$OUT_ROOT" train_output_dir
 refuse_obs_path "$SONGBENCH" songbench_files
 refuse_obs_path "$SUNO_JSONL" suno_jsonl
+refuse_obs_path "$MODEL_DIR" model
 
 IN_ROOT=${IN_ROOT:-/home/ma-user/modelarts/inputs}
 if [ -d "$IN_ROOT" ]; then
@@ -109,14 +112,18 @@ if [ -z "$OUT_ROOT" ] && [ -d /cache ]; then
   OUT_ROOT=/cache/yue2_ckpts/llm-full-v100
 fi
 
-if [ -z "$WEIGHTS" ] || [ -z "$OUT_ROOT" ] || { [ -z "$TRAIN_DATA" ] && [ -z "$SUNO_JSONL" ]; }; then
-  echo "[yue2] FATAL: need weights_root, train_output_dir, and train_data or --suno_jsonl" >&2
+if [ -z "$OUT_ROOT" ] || { [ -z "$WEIGHTS" ] && [ -z "$MODEL_DIR" ]; } || { [ -z "$TRAIN_DATA" ] && [ -z "$SUNO_JSONL" ]; }; then
+  echo "[yue2] FATAL: need a model, train_output_dir, and train_data or --suno_jsonl" >&2
   echo "[yue2]   V100 tree: --weights_root=/cache/yue2_files --train_data=/cache/yue2_retrain --train_output_dir=/cache/yue2_ckpts/llm-full-v100" >&2
-  echo "[yue2]   Suno 12w:  --weights_root=/cache/yue2_files --suno_jsonl=/cache/suno_12w/suno_12w.jsonl --train_output_dir=/cache/yue2_ckpts/llm-suno12w" >&2
+  echo "[yue2]   Suno 12w:  --model=/cache/yue2_ckpts/llm-v9code-l2-merged --suno_jsonl=/cache/suno_12w/suno_12w.jsonl --train_output_dir=/cache/yue2_ckpts/llm-suno12w" >&2
   exit 1
 fi
 
-MODEL="$WEIGHTS/YuE2-3B"
+if [ -n "$MODEL_DIR" ]; then
+  MODEL="$MODEL_DIR"
+else
+  MODEL="$WEIGHTS/YuE2-3B"
+fi
 CKPT="$OUT_ROOT/llm-full-v100"
 TB="$OUT_ROOT/tb"
 PROGRESS="$OUT_ROOT/progress.json"

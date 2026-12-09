@@ -69,6 +69,20 @@ def test_suno_jsonl_does_not_need_the_retrain_tree(tmp_path):
     assert "missing ABC is skipped" in result.stdout
 
 
+def test_model_flag_points_at_the_merged_checkpoint(tmp_path):
+    merged = tmp_path / "llm-v9code-l2-merged"
+    out = tmp_path / "out"
+    jsonl = tmp_path / "suno_12w.jsonl"
+    result = run([
+        "--dry-run",
+        f"--model={merged}",
+        f"--suno_jsonl={jsonl}",
+        f"--train_output_dir={out}",
+    ])
+    assert result.returncode == 0, result.stderr
+    assert f"model        = {merged}" in result.stdout
+
+
 def test_obs_form_path_is_rejected_on_the_command_line():
     result = run([
         "--dry-run",
