@@ -32,13 +32,30 @@ def cache_dir():
     return Path("/public/sun/yue2_outputs/suno12w_train")
 
 
-def list_suno_songs(jsonl_path):
-    """Every jsonl row that has style and lyrics. OBS is not touched here."""
+def missing_abc_ids(path):
+    """Ids whose OBS check line says the ABC is absent."""
+    found = set()
+    file = Path(path) if path else None
+    if file is None or not file.is_file():
+        return found
+    for line in file.read_text(encoding="utf-8").splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3 or parts[0] == "index":
+            continue
+        if "abc" in parts[2].split(","):
+            found.add(parts[1].strip())
+    return found
+
+
+def list_suno_songs(jsonl_path, drop_ids=None):
+    """Jsonl rows that have style, lyrics, and an ABC on OBS. OBS is not touched here."""
     path = Path(jsonl_path)
     if not path.is_file() or path.stat().st_size == 0:
         from suno12w_obs_check import copy_jsonl
         path = copy_jsonl(path)
+    dropped = drop_ids or set()
     songs = []
+    no_abc = 0
     with path.open(encoding="utf-8") as handle:
         for index, line in enumerate(handle):
             line = line.strip()
@@ -52,9 +69,13 @@ def list_suno_songs(jsonl_path):
                 style = style_text(song_id, row.get("style"))
             except (SystemExit, KeyError, TypeError, ValueError):
                 continue
+            ident = f"{song_id}_{track}"
+            if ident in dropped:
+                no_abc += 1
+                continue
             uris = track_uris(index, song_id, track)
             songs.append({
-                "id": f"{song_id}_{track}",
+                "id": ident,
                 "source": "suno_obs",
                 "style": style,
                 "lyrics": lyrics,
@@ -65,7 +86,7 @@ def list_suno_songs(jsonl_path):
                 "clen": 0,
             })
     songs.sort(key=lambda item: hashlib.sha256(item["id"].encode("utf-8")).hexdigest())
-    return songs
+    return songs, no_abc
 
 
 def obs_fetch(uri, dest):

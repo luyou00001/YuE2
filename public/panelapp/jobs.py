@@ -606,13 +606,12 @@ def start_train(mode, gpus, model, machine="", params=None):
     if not (model_path / "config.json").is_file():
         return 409, {"error": f"找不到基模 {model_path}"}
     jsonl = data_root() / "suno_12w" / "suno_12w.jsonl"
-    out_root = data_root() / "yue2_ckpts" / "llm-suno12w" / mode
+    out = data_root() / "yue2_ckpts" / "llm-suno12w" / mode
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "tb").mkdir(exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     started = []
-    for gpu in chosen:
-        out = out_root / f"gpu{gpu}"
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "tb").mkdir(exist_ok=True)
+    for index, gpu in enumerate(chosen):
         log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_suno_train_gpu{gpu}.log"
         log_path = LOG_DIR / log_name
         env = cuda_launch_env(os.environ.copy())
@@ -629,6 +628,9 @@ def start_train(mode, gpus, model, machine="", params=None):
             "YUE2_TB": str(out / "tb"),
             "YUE2_PROGRESS": str(out / "progress.json"),
             "YUE2_TRAIN_GPU": str(gpu),
+            "YUE2_RANK": str(index),
+            "YUE2_WORLD": str(len(chosen)),
+            "YUE2_MASTER_PORT": "29531",
         })
         if mode == "smoke":
             env["YUE2_SMOKE"] = "1"
@@ -643,7 +645,7 @@ def start_train(mode, gpus, model, machine="", params=None):
             cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT, start_new_session=True)
         threading.Thread(target=_wait_train, args=(proc, handle), daemon=True).start()
         started.append(gpu)
-        if gpu == chosen[0]:
+        if index == 0:
             with LOCK:
                 CURRENT["job"] = "suno_train"
                 CURRENT["log"] = log_name
@@ -653,7 +655,7 @@ def start_train(mode, gpus, model, machine="", params=None):
                 CURRENT["proc"] = proc
                 CURRENT["pid"] = proc.pid
     names = "、".join(f"GPU {gpu}" for gpu in started)
-    note = f"已在這台啟動{('短試' if mode == 'smoke' else '正式訓練')}：{names}。每張卡各寫一份權重。"
+    note = f"已在這台啟動{('短試' if mode == 'smoke' else '正式訓練')}：{names}。同一份訓練，每步把歌分給這些卡。"
     return 202, {"started": "suno_train", "gpus": started, "mode": mode, "note": note}
 
 

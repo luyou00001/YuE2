@@ -1,3 +1,9 @@
+### [2026-12-09 15:41] 多卡改為同一份訓練，只留一條 loss
+
+- **修改的文件**：h200_llm_train.py、suno12w_train_data.py、panelapp jobs/progress、panel.html/css/js、兩個測試、面板技能說明
+- **核心邏輯**：先用缺 ABC 清單數可用歌，再按累積步數分給勾選的卡，梯度加總。已完成的短試不顯示。任務區可捲動。只畫一幅 loss 圖。
+- **AI 備註**：正式訓練約 100339 首。在 hk-train-02 開，不要選正在推理的五台。
+
 ### [2026-12-09 15:24] 任務改成各自一塊，可以開始正式訓練
 
 - **修改的文件**：panel.html、panel.css、panel.js、machines.py、browser_check.py

@@ -22,14 +22,19 @@ def test_remote_machine_is_sent_the_parameters(monkeypatch):
 
 
 def test_train_progress_row(tmp_path, monkeypatch):
-    folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "smoke" / "gpu0"
+    folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "smoke"
     folder.mkdir(parents=True)
     (folder / "progress.json").write_text(json.dumps({
-        "metrics": {"step": 1, "total": 2, "loss": 3.5, "step_s": 3, "epoch": 1},
+        "metrics": {"step": 1, "total": 2, "loss": 3.5, "step_s": 3, "epoch": 1, "usable": 6, "batch": 8},
     }), encoding="utf-8")
+    finished = tmp_path / "yue2_ckpts" / "llm-suno12w" / "old"
+    finished.mkdir()
+    (finished / "progress.json").write_text(json.dumps({"metrics": {"step": 2, "total": 2, "done": True}}), encoding="utf-8")
     monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
-    row = progress.train_view()["rows"][0]
-    assert row["gpu"] == "0" and row["step"] == 1 and row["total"] == 2
+    rows = progress.train_view()["rows"]
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["step"] == 1 and row["total"] == 2 and row["usable"] == 6 and row["batch"] == 8
     assert row["loss"] == 3.5 and row["eta"]
     curve = folder / "tb" / "curve.jsonl"
     curve.parent.mkdir()
@@ -64,7 +69,7 @@ def test_start_train_one_process_per_gpu(tmp_path, monkeypatch):
             return 0
 
     def popen(cmd, **kwargs):
-        launched.append((kwargs["env"]["YUE2_TRAIN_GPU"], kwargs["env"].get("YUE2_SMOKE"), kwargs["start_new_session"]))
+        launched.append((kwargs["env"]["YUE2_TRAIN_GPU"], kwargs["env"]["YUE2_RANK"], kwargs["env"]["YUE2_WORLD"], kwargs["env"]["YUE2_CKPT"]))
         return Proc()
 
     monkeypatch.setattr(jobs.subprocess, "Popen", popen)
@@ -73,7 +78,9 @@ def test_start_train_one_process_per_gpu(tmp_path, monkeypatch):
         CURRENT["job"] = None
     code, payload = jobs.start_train("smoke", [4, 0], "merged")
     assert code == 202, payload
-    assert launched == [("0", "1", True), ("4", "1", True)]
+    assert [item[0] for item in launched] == ["0", "4"]
+    assert [item[1] for item in launched] == ["0", "1"]
+    assert launched[0][2] == "2" and launched[0][3] == launched[1][3]
     with LOCK:
         CURRENT["job"] = None
         CURRENT["proc"] = None

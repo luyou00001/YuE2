@@ -157,8 +157,9 @@ function paintTrain(data) {
   box.innerHTML = rows.map(row => {
     const pct = row.total ? Math.max(0, Math.min(100, row.step * 100 / row.total)) : 0;
     const loss = row.loss === null || row.loss === undefined ? "-" : Number(row.loss).toFixed(4);
-    const label = (row.mode === "smoke" ? "短試 " : "正式 ") + "GPU " + row.gpu + "  " + row.step + " / " + row.total
-      + "  loss " + loss + (row.eta ? "  " + row.eta : "") + (row.done ? "  完成" : "");
+    const usable = row.usable ? ("可用 " + row.usable + " 首，每步 " + row.batch + " 首  ") : "";
+    const label = (row.mode === "smoke" ? "短試  " : "正式  ") + usable + row.step + " / " + row.total
+      + "  loss " + loss + (row.eta ? "  " + row.eta : "");
     return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>";
   }).join("");
   paintTrainCurves(rows);
@@ -178,8 +179,7 @@ function paintTrainCurves(rows) {
     if (!points.length) return;
     const title = document.createElement("p");
     title.className = "meter";
-    title.textContent = (row.mode === "smoke" ? "短試 " : "正式 ") + "GPU " + row.gpu
-      + "  訓練 loss（綠）  留出 loss（橙）";
+    title.textContent = "訓練 loss（綠）  留出 loss（橙）";
     const canvas = document.createElement("canvas");
     canvas.className = "train-curve";
     canvas.width = 640;
@@ -813,7 +813,7 @@ if (trainStart) trainStart.onclick = async function () {
   const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
   if (!window.confirm(serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
       + "。輪數 " + choice.params.epochs + "，rank " + choice.params.rank + "，alpha " + choice.params.alpha
-      + "，LoRA 學習率 " + choice.params.lr_lora + "。每張卡各練一份。確定嗎？")) return;
+      + "，LoRA 學習率 " + choice.params.lr_lora + "，每步 " + choice.params.accum + " 首，同一份訓練。確定嗎？")) return;
   if (note) note.textContent = "正在啟動";
   const response = await fetch("/api/train", {
     method: "POST",

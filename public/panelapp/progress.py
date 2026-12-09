@@ -172,25 +172,28 @@ def train_view():
     root = data_root() / "yue2_ckpts" / "llm-suno12w"
     rows = []
     if root.is_dir():
-        for path in sorted(root.glob("*/gpu*/progress.json")):
+        for path in sorted(root.glob("*/progress.json")):
             try:
                 payload = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
             metrics = payload.get("metrics") or {}
-            gpu = path.parent.name.removeprefix("gpu")
+            if metrics.get("done"):
+                continue
             step = int(metrics.get("step") or 0)
             total = int(metrics.get("total") or 0)
             loss = metrics.get("loss")
             rows.append({
-                "mode": path.parent.parent.name,
-                "gpu": gpu,
+                "mode": path.parent.name,
+                "gpu": "",
                 "step": step,
                 "total": total,
                 "loss": None if loss is None else round(float(loss), 4),
                 "epoch": metrics.get("epoch"),
                 "done": bool(metrics.get("done")),
                 "eta": _span((total - step) * float(metrics["step_s"])) if metrics.get("step_s") and total > step else "",
+                "usable": metrics.get("usable"),
+                "batch": metrics.get("batch"),
                 "curves": _curve(path.parent / "tb" / "curve.jsonl"),
             })
     return {"running": False, "rows": rows}

@@ -61,6 +61,8 @@ HOLDOUT_N = env_int("YUE2_HOLDOUT", 100)
 HOLDOUT_FILE = os.environ.get("YUE2_HOLDOUT_FILE", "")
 TRAIN_LIMIT = int(os.environ.get("YUE2_TRAIN_LIMIT", "0"))
 ACCUM = env_int("YUE2_ACCUM", 8)
+WORLD = env_int("YUE2_WORLD", 1)
+RANK = env_int("YUE2_RANK", 0)
 EPOCHS = env_int("YUE2_EPOCHS", 2)
 # 0 keeps the original behaviour (init seed 0, epoch shuffle seed = epoch). Another value changes
 # the LoRA init and the song order but never the holdout split, so runs stay comparable.
@@ -92,6 +94,8 @@ USE_CKPT = True
 
 
 def step(text):
+    if int(os.environ.get("YUE2_RANK", "0") or "0") != 0:
+        return
     print(text, flush=True)
 
 
@@ -159,9 +163,10 @@ def list_songs():
     import numpy as np
     suno_jsonl = os.environ.get("YUE2_SUNO_JSONL", "").strip()
     if suno_jsonl:
-        from suno12w_train_data import list_suno_songs
-        songs = list_suno_songs(suno_jsonl)
-        step(f"suno_obs jsonl={suno_jsonl} songs={len(songs)} root={__import__('suno12w_obs_check').OBS}")
+        from suno12w_train_data import list_suno_songs, missing_abc_ids
+        missing_path = os.environ.get("YUE2_SUNO_MISSING", "").strip() or str(ROOT / "suno12w_obs_missing.tsv")
+        songs, no_abc = list_suno_songs(suno_jsonl, missing_abc_ids(missing_path))
+        step(f"suno_obs usable={len(songs)} no_abc={no_abc} batch={ACCUM} jsonl={suno_jsonl}")
         return songs
     songs = []
     audio = TREE / "audio"
@@ -226,13 +231,11 @@ def take_song(song, limit=None):
     from suno12w_train_data import SkipSong
     try:
         return build(song, limit)
-    except SkipSong as exc:
-        step(f"skip_song {exc}")
+    except SkipSong:
         return None
-    except ValueError as exc:
+    except ValueError:
         if song.get("source") != "suno_obs":
             raise
-        step(f"skip_song {song.get('id')} {exc}")
         return None
 
 
@@ -427,8 +430,58 @@ def lr_factor(index, total):
     return LR_FLOOR + (1 - LR_FLOOR) * 0.5 * (1 + math.cos(math.pi * min(1.0, progress)))
 
 
+def init_dist():
+    if WORLD <= 1:
+        return
+    import datetime as wall
+    import torch.distributed as dist
+    os.environ["MASTER_ADDR"] = os.environ.get("YUE2_MASTER", "127.0.0.1")
+    os.environ["MASTER_PORT"] = os.environ.get("YUE2_MASTER_PORT", "29531")
+    os.environ["RANK"] = str(RANK)
+    os.environ["WORLD_SIZE"] = str(WORLD)
+    dist.init_process_group(backend="nccl", rank=RANK, world_size=WORLD, timeout=wall.timedelta(hours=2))
+
+
+def sync_count(value):
+    if WORLD <= 1:
+        return int(value)
+    import torch.distributed as dist
+    tensor = torch.tensor([int(value)], device="cuda", dtype=torch.long)
+    dist.all_reduce(tensor, op=dist.ReduceOp.SUM)
+    return int(tensor.item())
+
+
+def sync_sum(value):
+    if WORLD <= 1:
+        return float(value)
+    import torch.distributed as dist
+    tensor = torch.tensor([float(value)], device="cuda")
+    dist.all_reduce(tensor, op=dist.ReduceOp.SUM)
+    return float(tensor.item())
+
+
+def sync_grads(trainable):
+    if WORLD <= 1:
+        return
+    import torch.distributed as dist
+    for param in trainable:
+        if param.grad is None:
+            param.grad = torch.zeros_like(param)
+        dist.all_reduce(param.grad, op=dist.ReduceOp.SUM)
+
+
+def sync_flag(flag):
+    if WORLD <= 1:
+        return bool(flag)
+    import torch.distributed as dist
+    tensor = torch.tensor([1 if flag else 0], device="cuda", dtype=torch.long)
+    dist.broadcast(tensor, src=0)
+    return bool(int(tensor.item()))
+
+
 def train():
     os.environ["CUDA_VISIBLE_DEVICES"] = str(GPU)
+    init_dist()
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     from yue2.modeling_yue2 import YuE2ForCausalLM
@@ -492,15 +545,22 @@ def train():
          {"params": trainable[len(lora_params):], "lr": LR_CODEC, "base": LR_CODEC}], weight_decay=0.0)
     scaler = torch.amp.GradScaler("cuda")
     model.eval()
-    if SMOKE:
+    if RANK == 0 and SMOKE:
         selfcheck(model, train_songs, weight, head, trainable, named)
-    baseline = evaluate(model, holdout, weight, head)
-    step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
-         + f" load_eval_s={time.perf_counter() - started:.1f}")
-    write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
-             {"holdout_baseline": baseline["all"]})
-    report_metrics(step=0, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA, skipped=0, step_s=0.0,
-                   elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False)
+    if RANK == 0:
+        baseline = evaluate(model, holdout, weight, head)
+        step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
+             + f" load_eval_s={time.perf_counter() - started:.1f}")
+        write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
+                 {"holdout_baseline": baseline["all"]})
+        report_metrics(step=0, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA, skipped=0, step_s=0.0,
+                       elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False,
+                       usable=len(songs), batch=ACCUM)
+    else:
+        baseline = {"all": 0.0}
+    if WORLD > 1:
+        import torch.distributed as dist
+        dist.barrier()
     step(f"peak_gb_before_training={torch.cuda.max_memory_allocated() / 2**30:.1f} "
          f"static_gb={torch.cuda.memory_allocated() / 2**30:.1f}")
     if EVAL_ONLY:
@@ -520,22 +580,27 @@ def train():
         random.Random(epoch if SEED == 0 else SEED * 1000 + epoch).shuffle(order)
         for start in range(0, len(order), ACCUM):
             group = [train_songs[index] for index in order[start:start + ACCUM]]
+            mine = [song for index, song in enumerate(group) if index % WORLD == RANK]
             factor = lr_factor(step_no, total_steps)
             for item in optimizer.param_groups:
                 item["lr"] = item["base"] * factor
-            built = [item for item in (take_song(song) for song in group) if item is not None]
-            if not built:
-                step("skip_step empty group")
+            built = [item for item in (take_song(song) for song in mine) if item is not None]
+            labelled = sync_count(sum(int(item[1].shape[0]) for item in built))
+            if labelled == 0:
                 continue
-            labelled = sum(int(item[1].shape[0]) for item in built)
             optimizer.zero_grad(set_to_none=True)
             running = 0.0
-            for ids, target, pos, count, ended in built:
-                h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
-                total_loss = loss_sum(h, target, weight, head)
-                scaler.scale(total_loss / labelled).backward()
-                running += float(total_loss.detach())
-                del h, total_loss
+            if built:
+                for ids, target, pos, count, ended in built:
+                    h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
+                    total_loss = loss_sum(h, target, weight, head)
+                    scaler.scale(total_loss / labelled).backward()
+                    running += float(total_loss.detach())
+                    del h, total_loss
+            else:
+                scaler.scale((trainable[0] * 0).sum()).backward()
+            sync_grads(trainable)
+            running = sync_sum(running)
             scaler.unscale_(optimizer)
             grad_norm = float(torch.nn.utils.clip_grad_norm_(trainable, CLIP))
             before = scaler.get_scale()
@@ -548,26 +613,25 @@ def train():
             elapsed = time.perf_counter() - train_started
             RECENT_LOSS.append(loss)
             del RECENT_LOSS[:-10]
-            if step_no == 1 or step_no % 5 == 0:
+            if RANK == 0 and (step_no == 1 or step_no % 5 == 0):
                 report_metrics(step=step_no, total=total_steps, epoch=epoch + 1, loss=sum(RECENT_LOSS) / len(RECENT_LOSS),
-                               lr=optimizer.param_groups[0]["lr"], skipped=skipped, step_s=elapsed / step_no,
-                               elapsed=elapsed)
-                tokens_s = step_no * labelled / max(elapsed, 1e-9)
+                               lr=optimizer.param_groups[0]["lr"], step_s=elapsed / step_no,
+                               elapsed=elapsed, usable=len(songs), batch=ACCUM)
                 step(f"step={step_no}/{total_steps} loss={loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
-                     f"gnorm={grad_norm:.2f} skipped={skipped} step_s={elapsed / step_no:.2f} "
+                     f"gnorm={grad_norm:.2f} step_s={elapsed / step_no:.2f} "
                      f"peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
                 write_tb(step_no, {"train/loss": loss, "train/lr": optimizer.param_groups[0]["lr"],
                                    "train/grad_norm": grad_norm, "train/seconds_per_step": elapsed / step_no,
-                                   "train/labelled_tokens": labelled, "train/skipped_steps": skipped},
+                                   "train/labelled_tokens": labelled},
                          {"loss": loss, "holdout_best": hold_best, "best_step": best_step})
                 patch_progress(
                     stage="驗證訓練",
-                    train_note=(f"GPU {GPU} 第 {step_no}/{total_steps} 步，損失 {loss:.4f}，"
-                                f"留出起點 {baseline['all']:.4f}，目前最佳 {hold_best:.4f}，每步 {elapsed / step_no:.2f} 秒"),
+                    train_note=(f"第 {step_no}/{total_steps} 步，損失 {loss:.4f}，可用 {len(songs)} 首，每步 {ACCUM} 首，"
+                                f"留出起點 {baseline['all']:.4f}，目前最佳 {hold_best:.4f}"),
                     latency=f"訓練已跑 {elapsed / 60:.1f} 分，每步 {elapsed / step_no:.2f} 秒。")
             last = step_no >= total_steps
             epoch_end = start + ACCUM >= len(order)
-            if step_no % EVAL_EVERY == 0 or last or (SAVE_EPOCHS and epoch_end):
+            if RANK == 0 and (step_no % EVAL_EVERY == 0 or last or (SAVE_EPOCHS and epoch_end)):
                 model.eval()
                 held = evaluate(model, holdout, weight, head)
                 model.train()
@@ -587,8 +651,9 @@ def train():
                     if bad_evals >= PATIENCE:
                         step(f"early_stop step={step_no} best={hold_best:.4f}@{best_step}")
                         stop = True
-                report_metrics(latest=held["all"], best=hold_best if best_step else None)
-            if SAVE_EPOCHS and epoch_end:
+                report_metrics(latest=held["all"], best=hold_best if best_step else None, usable=len(songs), batch=ACCUM)
+            stop = sync_flag(stop)
+            if RANK == 0 and SAVE_EPOCHS and epoch_end:
                 try:
                     save_atomic(CKPT / f"adapter_epoch{epoch + 1:02d}.pt", snapshot(named, codec_embed, codec_head, tied, {
                         "step": step_no, "epoch": epoch + 1, "holdout": held_last, "holdout_baseline": baseline}))
@@ -601,6 +666,8 @@ def train():
                 break
         if stop:
             break
+    if RANK != 0:
+        return
     if held_step == step_no:
         final = held_last
     else:

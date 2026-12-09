@@ -152,7 +152,8 @@
   .mid > details.block > summary, .right > details.block > summary { flex:none; }
   .mid > details.block::details-content, .right > details.block::details-content { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
   #task-board { flex:0 0 auto; min-height:0; overflow:visible; padding:2px 6px 8px 0; margin:0 0 8px; display:flex; flex-direction:column; gap:12px; }
-  .mid > details[data-fold="task"]::details-content { overflow:auto; }
+  .mid > details[data-fold="task"]::details-content { overflow:hidden; }
+  .task-scroll { flex:1 1 auto; min-height:0; overflow:auto; padding-bottom:28px; }
   .task-card { border:1px solid; border-radius:14px; padding:0; margin:0; display:block; }
   .task-card > summary { cursor:pointer; padding:12px 14px; }
   .task-card > p { margin:0; padding:0 14px 14px; color:var(--muted); }
