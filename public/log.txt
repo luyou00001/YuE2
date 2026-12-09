@@ -1,22 +1,30 @@
 job suno_train gpu=0 mode=full model=/cache/yue2_ckpts/llm-v9code-l2-merged
-train_start rank=8 world=8 gpu=0
-[E socket.cpp:957] [c10d] The client socket has timed out after 180s while trying to connect to (127.0.0.1, 29531).
-train_connect_failed rank=8 DistNetworkError: The client socket has timed out after 180s while trying to connect to (127.0.0.1, 29531).
-Traceback (most recent call last):
-  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 709, in <module>
-    train()
-  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 490, in train
-    init_dist()
-  File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 439, in init_dist
-    dist.init_process_group(
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/c10d_logger.py", line 75, in wrapper
-    return func(*args, **kwargs)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/c10d_logger.py", line 89, in wrapper
-    func_return = func(*args, **kwargs)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/distributed_c10d.py", line 1305, in init_process_group
-    store, rank, world_size = next(rendezvous_iterator)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/rendezvous.py", line 199, in _tcp_rendezvous_handler
-    store = _create_c10d_store(result.hostname, result.port, rank, world_size, timeout, use_libuv)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/rendezvous.py", line 174, in _create_c10d_store
-    return TCPStore(
-torch.distributed.DistNetworkError: The client socket has timed out after 180s while trying to connect to (127.0.0.1, 29531).
+train_start rank=0 world=8 gpu=0
+train_connected rank=0
+suno_obs usable=100339 no_abc=15783 songs_per_step=16 songs_per_forward=2 eval_every=1000 save_best=0 jsonl=/cache/suno_12w/suno_12w.jsonl
+code_source=v9 songs=100339 train=100239 holdout=100 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
+`torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.25it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  4.93it/s]
+baseline holdout=3.9212 c0_500=3.7864 c500_2k=3.8626 c2k_5k=3.9899 c5k_up=3.8710 end=3.3153 load_eval_s=96.1
+peak_gb_before_training=8.0 static_gb=7.4
+step=1/62650 loss=nan lr=5.00e-06 gnorm=nan step_s=20.54 avg_s=20.63 songs=16 tokens=89672 peak_gb=13.0
+step=2/62650 loss=nan lr=1.00e-05 gnorm=nan step_s=17.59 avg_s=19.11 songs=16 tokens=92527 peak_gb=13.0
+step=3/62650 loss=nan lr=1.50e-05 gnorm=nan step_s=19.75 avg_s=19.33 songs=16 tokens=92909 peak_gb=13.0
+step=4/62650 loss=nan lr=2.00e-05 gnorm=nan step_s=16.63 avg_s=18.65 songs=16 tokens=89682 peak_gb=14.0
+step=5/62650 loss=nan lr=2.50e-05 gnorm=nan step_s=14.29 avg_s=17.78 songs=16 tokens=87298 peak_gb=14.0
+step=6/62650 loss=nan lr=3.00e-05 gnorm=nan step_s=17.13 avg_s=17.67 songs=16 tokens=97018 peak_gb=14.0
+step=7/62650 loss=nan lr=3.50e-05 gnorm=nan step_s=14.44 avg_s=17.21 songs=16 tokens=94828 peak_gb=14.0
+step=8/62650 loss=nan lr=4.00e-05 gnorm=nan step_s=14.15 avg_s=16.83 songs=16 tokens=92912 peak_gb=14.0
+step=9/62650 loss=nan lr=4.50e-05 gnorm=nan step_s=19.96 avg_s=17.18 songs=16 tokens=87260 peak_gb=14.0
+step=10/62650 loss=nan lr=5.00e-05 gnorm=nan step_s=12.48 avg_s=16.71 songs=16 tokens=90036 peak_gb=14.0
+step=11/62650 loss=nan lr=5.50e-05 gnorm=nan step_s=14.55 avg_s=16.51 songs=16 tokens=98957 peak_gb=14.0
+step=12/62650 loss=nan lr=6.00e-05 gnorm=nan step_s=16.27 avg_s=16.49 songs=16 tokens=96735 peak_gb=14.0
+step=13/62650 loss=nan lr=6.50e-05 gnorm=nan step_s=13.93 avg_s=16.29 songs=16 tokens=87637 peak_gb=14.0
+step=14/62650 loss=nan lr=7.00e-05 gnorm=nan step_s=18.91 avg_s=16.48 songs=16 tokens=96924 peak_gb=14.0
+step=15/62650 loss=nan lr=7.50e-05 gnorm=nan step_s=16.16 avg_s=16.46 songs=16 tokens=96388 peak_gb=14.0
+step=16/62650 loss=nan lr=8.00e-05 gnorm=nan step_s=15.54 avg_s=16.40 songs=16 tokens=89570 peak_gb=14.0
+step=17/62650 loss=nan lr=8.50e-05 gnorm=nan step_s=15.64 avg_s=16.36 songs=16 tokens=92723 peak_gb=14.0
+step=18/62650 loss=nan lr=9.00e-05 gnorm=nan step_s=13.88 avg_s=16.22 songs=16 tokens=88989 peak_gb=14.0
