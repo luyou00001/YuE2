@@ -57,7 +57,9 @@ def run(shot=None):
         page.goto(url, wait_until="domcontentloaded")
         page.wait_for_timeout(4500)
         assert page.locator(".server-row").count() == 6, "expected six machines"
-        assert page.locator("details.task-card").count() == 1, "expected only the generation task card"
+        assert page.locator("#task-board details.task-card").count() == 1, "expected only the generation task card"
+        assert page.locator("#train-box").count() == 1
+        assert page.locator("#task-board #done-ids").count() == 1
         assert page.locator("button[data-upload]").count() == 1
         assert page.locator("#train-start").count() == 1
         assert page.locator("#train-gpus input").count() == 8

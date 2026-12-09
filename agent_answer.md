@@ -1,3 +1,9 @@
+### [2026-12-09 15:24] 任務改成各自一塊，可以開始正式訓練
+
+- **修改的文件**：panel.html、panel.css、panel.js、machines.py、browser_check.py
+- **核心邏輯**：去掉批量推理外層。收集 id 留在那塊淺藍色裡。訓練區塊改名 YuE2 訓練。
+- **AI 備註**：短試已通過。正式訓練在 hk-train-02 用一張卡、合併 L2、預設參數。五台推理不要停。
+
 ### [2026-12-09 15:14] 短試已完成；任務區拆開並加曲線
 
 - **修改的文件**：suno12w_train_data.py、h200_llm_train.py、panelapp/progress.py、panel.html、panel.css、panel.js、test_train_button.py

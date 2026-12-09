@@ -39,19 +39,15 @@
   </details>
   <details class="block" open data-fold="task">
     <summary>任務</summary>
-    <details class="subtask" open>
-      <summary>批量推理</summary>
-      <div id="task-board">__TASKS__</div>
-      <div id="done-ids-wrap">
-        <p id="done-ids-note" class="meter">收集到的 id 會出現在這裡。複製後貼進 public/retrain_done_ids.txt，一行一個。</p>
-        <textarea id="done-ids" readonly rows="4" spellcheck="false"></textarea>
-        <button id="copy-ids" class="ghost" type="button">複製 id</button>
-      </div>
-    </details>
-    <details class="subtask" open>
-      <summary>Suno 訓練</summary>
-    <div id="train-box">
-      <p class="meter">Suno 12 萬首。一張卡一個行程；多張卡各寫一份權重。</p>
+    <div id="task-board">__TASKS__</div>
+    <div id="done-ids-wrap">
+      <p id="done-ids-note" class="meter">收集到的 id 會出現在這裡。複製後貼進 public/retrain_done_ids.txt，一行一個。</p>
+      <textarea id="done-ids" readonly rows="4" spellcheck="false"></textarea>
+      <button id="copy-ids" class="ghost" type="button">複製 id</button>
+    </div>
+    <details id="train-box" class="task-card task-running" open>
+      <summary>YuE2 訓練</summary>
+      <p class="meter">目前讀 Suno 12 萬首。一張卡一個行程；多張卡各寫一份權重。</p>
       <div class="train-grid">
         <label>服務器<select id="train-server"></select></label>
         <label>模式<select id="train-mode">
@@ -82,7 +78,6 @@
       <p id="train-note" class="meter"></p>
       <div id="train-bars"></div>
       <div id="train-curves"></div>
-    </div>
     </details>
     <button id="copy-task-log" type="button" __COPYLOG__>複製目前日誌</button>
     <p id="note"></p>

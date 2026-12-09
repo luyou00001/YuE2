@@ -115,7 +115,7 @@ function jobPhrase(item, data) {
   const retrainPending = data && data.retrain_requests && data.retrain_requests[item.id];
   if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
   if (item.job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") return "批量推理中";
-  if (item.job === "suno_train") return "Suno 訓練中";
+  if (item.job === "suno_train") return "YuE2 訓練中";
   if (item.job === "尚未回報") return "尚未回報";
   if (!item.job || item.job === "idle") return "閒置中";
   return item.job_label || item.job;
@@ -432,6 +432,16 @@ function restoreRetrainPick() {
   if (!box) return;
   const chosen = new Set(retrainPick);
   box.querySelectorAll("input").forEach(input => { input.checked = chosen.has(input.value); });
+}
+function detachDoneIds() {
+  const box = document.getElementById("done-ids-wrap");
+  const board = document.getElementById("task-board");
+  if (box && board && board.contains(box)) board.parentElement.insertBefore(box, board.nextSibling);
+}
+function attachDoneIds() {
+  const card = document.querySelector("#task-board details.task-card");
+  const box = document.getElementById("done-ids-wrap");
+  if (card && box) card.appendChild(box);
 }
 let sawJob = false;
 const logState = {};
@@ -773,6 +783,7 @@ if (copyIds) copyIds.onclick = async function () {
   if (note) note.textContent = "已複製 " + text.split("\n").filter(Boolean).length + " 個 id";
 };
 const trainGpus = document.getElementById("train-gpus");
+attachDoneIds();
 if (trainGpus && !trainGpus.childElementCount) {
   for (let gpu = 0; gpu < 8; gpu++) {
     const label = document.createElement("label");
@@ -901,10 +912,12 @@ function applyStatus(data) {
   const pickedNow = retrainChecked();
   if (pickedNow) retrainPick = pickedNow;
   if (board && data.task_html && data.task_html !== taskSig) {
+    detachDoneIds();
     taskSig = data.task_html;
     board.innerHTML = data.task_html;
     restoreRetrainPick();
   }
+  attachDoneIds();
   document.querySelectorAll("button[data-job]").forEach(button => {
     const id = button.dataset.job;
     button.disabled = false;

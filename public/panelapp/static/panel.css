@@ -61,9 +61,8 @@
   #done-ids-wrap { padding:0 14px 12px; }
   #done-ids { width:100%; box-sizing:border-box; min-height:96px; margin:0 0 8px; font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box { display:none; }
-  .subtask { border:1px solid var(--line); border-radius:12px; margin:0 0 10px; background:#fffdf9; }
-  .subtask > summary { padding:8px 14px; font-weight:650; cursor:pointer; }
-  #train-box { padding:0 14px 12px; }
+  #train-box { margin-top:10px; }
+  #train-box > .meter, #train-box > .train-grid, #train-box > .train-row, #train-box > #train-bars, #train-box > #train-curves { padding-left:14px; padding-right:14px; }
   .train-curve { width:100%; height:150px; display:block; background:#1c1915; border-radius:10px; margin:0 0 8px; }
   .train-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin:0 0 8px; }
   .train-grid label, .train-grid label select { font-size:13px; }
