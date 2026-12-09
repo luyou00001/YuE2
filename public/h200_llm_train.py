@@ -319,12 +319,16 @@ def enable_checkpointing(model):
 
 
 def batch_attention_mask(lengths, width, device):
-    """True means that query may use that key. Padding cannot see or be seen, and keys stay causal."""
+    """True means that query may use that key. Padding cannot see the song, and keys stay causal.
+
+    A padding query still attends to itself. A row that can see nothing makes the attention output nan.
+    """
     index = torch.arange(width, device=device)
     lengths = torch.tensor(list(lengths), device=device)
     valid = index[None, :] < lengths[:, None]
     causal = index[None, :] <= index[:, None]
-    keep = causal[None, :, :] & valid[:, None, :] & valid[:, :, None]
+    same = index[None, :] == index[:, None]
+    keep = (causal[None, :, :] & valid[:, None, :] & valid[:, :, None]) | same[None, :, :]
     return keep[:, None]
 
 
@@ -683,6 +687,9 @@ def train():
                                 f"可用 {len(songs)} 首，每步 {ACCUM} 首、每次前向 {MICRO} 首，"
                                 f"留出起點 {baseline['all']:.4f}，目前最佳 {hold_best:.4f}"),
                     latency=f"訓練已跑 {elapsed / 60:.1f} 分，本步 {this_s:.1f} 秒，平均每步 {elapsed / step_no:.1f} 秒。")
+            if sync_flag(not math.isfinite(loss) or not math.isfinite(grad_norm)):
+                step(f"stop_not_finite step={step_no} loss={loss} gnorm={grad_norm}")
+                raise SystemExit(f"training loss is not finite at step {step_no}")
             last = step_no >= total_steps
             epoch_end = start + ACCUM >= len(order)
             due = (EVAL_EVERY > 0 and step_no % EVAL_EVERY == 0) or last or (SAVE_EPOCHS and epoch_end)

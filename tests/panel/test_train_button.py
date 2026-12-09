@@ -1,5 +1,6 @@
 """The V100 training button starts one process per selected GPU and reads progress files."""
 import json
+import os
 
 import pytest
 
@@ -32,6 +33,14 @@ def test_train_output_must_stay_inside_checkpoints(tmp_path, monkeypatch):
         jobs.resolve_train_out(str(base), "full")
 
 
+def test_train_banner_lists_the_launch():
+    text = jobs.train_banner({
+        "YUE2_ACCUM": "16", "YUE2_MICRO": "2", "YUE2_MODEL": "/cache/m", "CUDA_VISIBLE_DEVICES": "0",
+    }, [0, 3])
+    assert "YUE2_ACCUM=16" in text and "YUE2_MICRO=2" in text
+    assert "python public/h200_llm_train.py" in text and "# gpus 0 3" in text
+
+
 def test_cuda_env_drops_the_compat_library():
     env = jobs.cuda_launch_env({"LD_LIBRARY_PATH": "/usr/local/cuda/compat:/usr/local/cuda/lib64:/usr/lib64", "LD_PRELOAD": ""})
     assert "compat" not in env["LD_LIBRARY_PATH"]
@@ -54,6 +63,13 @@ def test_train_progress_row(tmp_path, monkeypatch):
     (folder / "progress.json").write_text(json.dumps({
         "metrics": {"step": 1, "total": 2, "loss": 3.5, "step_s": 3, "last_s": 12.5, "epoch": 1, "usable": 6, "batch": 8},
     }), encoding="utf-8")
+    older = tmp_path / "yue2_ckpts" / "llm-suno12w" / "earlier"
+    older.mkdir(parents=True)
+    (older / "progress.json").write_text(json.dumps({
+        "metrics": {"step": 4, "total": 9, "loss": 9.0, "step_s": 1},
+    }), encoding="utf-8")
+    os.utime(older / "progress.json", (1, 1))
+    os.utime(folder / "progress.json", (2, 2))
     finished = tmp_path / "yue2_ckpts" / "llm-suno12w" / "old"
     finished.mkdir()
     (finished / "progress.json").write_text(json.dumps({"metrics": {"step": 2, "total": 2, "done": True}}), encoding="utf-8")

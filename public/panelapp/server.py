@@ -69,7 +69,6 @@ def page_html():
         "__FILETREE__": tree_html,
         "__FILEMARK__": html.escape(tree_mark),
         "__FILECOUNT__": html.escape(tree_count),
-        "__COPYLOG__": "" if views.copy_log_visible() else "hidden",
         "__TASKS__": views.pipeline_view(),
         "__DIAG__": diag.diag_block(),
         "__PROGRESS__": "" if standalone_page else PROGRESS_BLOCK,

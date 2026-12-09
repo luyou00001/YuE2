@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 from . import fleet, h200, machines, progress
-from .config import COPY_COMMAND, CURRENT, JOBS, LOCK, standalone
+from .config import COPY_COMMAND, JOBS, standalone
 
 
 def task_card(state, label, title, detail, button=None, stoppable=True, extra=""):
@@ -118,10 +118,3 @@ def append_retrain(cards):
             detail,
             record, extra=retrain_controls(),
         ))
-
-
-def copy_log_visible():
-    with LOCK:
-        running = CURRENT["job"]
-        exit_code = CURRENT["exit"]
-    return running is not None or exit_code is not None

@@ -18,4 +18,6 @@ def test_two_songs_keep_their_own_causal_span():
     assert not bool(keep[0, 0, 1])
     assert bool(keep[1, 4, 4]) and not bool(keep[1, 0, 4])
     assert not bool(keep[0, 1, 4])
-    assert torch.equal(keep[:, :, :], keep[:, :, :].bool())
+    assert bool(keep[0, 3, 3]) and bool(keep[0, 4, 4])
+    assert not bool(keep[0, 3, 2])
+    assert keep.any(dim=-1).all()

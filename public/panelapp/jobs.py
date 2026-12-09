@@ -578,6 +578,25 @@ def train_env_updates(params):
     return updates
 
 
+BANNER_KEYS = (
+    "YUE2_MODEL", "YUE2_CKPT", "YUE2_SUNO_JSONL", "YUE2_DATA",
+    "YUE2_EPOCHS", "YUE2_LORA_RANK", "YUE2_ALPHA", "YUE2_LR_LORA", "YUE2_LR_CODEC",
+    "YUE2_MAX_LEN", "YUE2_ACCUM", "YUE2_MICRO", "YUE2_EVAL_EVERY", "YUE2_WARMUP",
+    "YUE2_SAVE_BEST", "YUE2_SMOKE", "YUE2_WORLD", "YUE2_DIST_RANK", "YUE2_TRAIN_GPU",
+    "YUE2_MASTER_PORT",
+)
+
+
+def train_banner(env, gpus):
+    """The exact launch, written at the top of the log so a pasted log shows the parameters."""
+    lines = ["# yue2 train", "# gpus " + " ".join(str(gpu) for gpu in gpus), "cd " + str(ROOT)]
+    parts = [f"{key}={env[key]}" for key in BANNER_KEYS if env.get(key) not in (None, "")]
+    parts.append("CUDA_VISIBLE_DEVICES=" + str(env.get("CUDA_VISIBLE_DEVICES", "")))
+    parts.append("python public/h200_llm_train.py")
+    lines.append(" \\\n".join(parts))
+    return "\n".join(lines) + "\n\n"
+
+
 def resolve_train_out(raw, mode):
     """Training writes only under data_root/yue2_ckpts, never into a base checkpoint."""
     root = (data_root() / "yue2_ckpts").resolve()
@@ -667,6 +686,7 @@ def start_train(mode, gpus, model, machine="", params=None):
         env["YUE2_TRAIN_GPU"] = str(gpu)
         env["CUDA_VISIBLE_DEVICES"] = str(gpu)
         handle = log_path.open("w", encoding="utf-8")
+        handle.write(train_banner(env, chosen))
         handle.write(f"job suno_train gpu={gpu} mode={mode} model={model_path}\n")
         handle.flush()
         proc = subprocess.Popen(

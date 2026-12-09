@@ -180,7 +180,7 @@ def _curve(path, limit=120):
 def train_view():
     """One small row per GPU from the progress file the trainer already writes."""
     root = data_root() / "yue2_ckpts"
-    rows = []
+    found = []
     if root.is_dir():
         for path in sorted(root.glob("**/progress.json")):
             if re.fullmatch(r"gpu\d+", path.parent.name):
@@ -195,7 +195,7 @@ def train_view():
             step = int(metrics.get("step") or 0)
             total = int(metrics.get("total") or 0)
             loss = metrics.get("loss")
-            rows.append({
+            found.append((path.stat().st_mtime, str(path), {
                 "mode": path.parent.name,
                 "gpu": "",
                 "step": step,
@@ -210,8 +210,9 @@ def train_view():
                 "note": payload.get("train_note") or "",
                 "out": str(path.parent),
                 "curves": _curve(path.parent / "tb" / "curve.jsonl"),
-            })
-    return {"running": False, "rows": rows}
+            }))
+    found.sort()
+    return {"running": False, "rows": [found[-1][2]] if found else []}
 
 
 

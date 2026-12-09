@@ -1,3 +1,9 @@
+### [2026-12-09 18:01] 訓練 loss 為 nan，只留最新進度
+
+- **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/status.py、public/panelapp/server.py、public/panelapp/views.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/retrain/test_batch_mask.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：兩首歌拼批時，空白位置不再讓注意力變成 nan。任務區去掉複製日誌，只顯示最新進度和曲線，日誌開頭寫完整啟動指令。
+- **AI 備註**：這次從第 1 步就是 nan，請停止後重開。已跑的步數不能留。
+
 ### [2026-12-09 17:28] 訓練輸出路徑加上時間
 
 - **修改的文件**：public/panelapp/static/panel.js、public/panelapp/jobs.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

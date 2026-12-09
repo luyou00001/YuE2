@@ -765,13 +765,6 @@ if (logClose) logClose.onclick = function () {
   const box = document.getElementById("log-notice");
   if (box) box.hidden = true;
 };
-const copyTaskLog = document.getElementById("copy-task-log");
-if (copyTaskLog) copyTaskLog.onclick = function () {
-  const kind = localLogKind();
-  const pane = paneRoot(kind);
-  const state = stateFor(kind);
-  copyFullLog(state ? state.selected : "", pane ? pane.querySelector(".log-note") : null);
-};
 let replyTimes = [];
 let replyIndex = -1;
 let replyStamp = (document.getElementById("reply") || { dataset: {} }).dataset.stamp || "";
@@ -1041,8 +1034,6 @@ function applyStatus(data) {
   if (syncHead && data.sync_head) syncHead.textContent = data.sync_head;
   const syncSteps = document.getElementById("sync-steps");
   if (syncSteps && data.sync_steps) syncSteps.innerHTML = data.sync_steps;
-  const copyTaskLogButton = document.getElementById("copy-task-log");
-  if (copyTaskLogButton) copyTaskLogButton.hidden = !data.show_copy_log;
   const tree = document.getElementById("code-tree");
   if (tree && data.tree_html) {
     tree.innerHTML = data.tree_html;

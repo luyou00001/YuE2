@@ -97,7 +97,6 @@ def status_payload(known=None):
             "finished_title": "" if running else titles.get(info["finished_id"], ""),
             "finished_exit": None if running else info["finished_exit"],
             "finished_log": info["finished_log"],
-            "show_copy_log": views.copy_log_visible(),
         }
         if known.get("tree") != tree_mark:
             payload["tree_html"] = tree_html
