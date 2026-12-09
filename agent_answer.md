@@ -1,3 +1,9 @@
+### [2026-12-09 11:10] 確認五台續跑與 hk-train-02 查 OBS
+
+- **修改的文件**：沒有
+- **核心邏輯**：done ids 已是 0ff1cb4 的 12163 首。五台先拉到這份再按任務卡執行，取消 hk-train-02。OBS 檢查在 hk-train-02 同時跑。
+- **AI 備註**：不要按每台標題旁的執行，不要 --fresh。一台同時只跑一件事。
+
 ### [2026-12-09 10:38] V100 面板：上傳 OBS、收集 id、勾選機器、指令框
 
 - **修改的文件**：public/panelapp/jobs.py, procs.py, views.py, machines.py, server.py, static/panel.html, panel.css, panel.js, tests/panel/test_jobs.py, tests/panel/browser_check.py, .cursor/skills/yue2-v100-panel/SKILL.md
