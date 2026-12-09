@@ -35,3 +35,14 @@ code_source=v9 songs=100339 train=99839 holdout=500 max_len=14336 cut_by_max_len
 Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
 Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.63it/s]
 Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.38it/s]
+baseline holdout=3.9311 c0_500=3.7861 c500_2k=3.8666 c2k_5k=4.0013 c5k_up=3.8939 end=3.1437 load_eval_s=451.8
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 771, in <module>
+[rank0]:     baseline=baseline["all"], final=final["all"])
+[rank0]:   File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 621, in train
+[rank0]:     elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False,
+[rank0]:   File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/c10d_logger.py", line 75, in wrapper
+[rank0]:     return func(*args, **kwargs)
+[rank0]:   File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/distributed_c10d.py", line 3690, in barrier
+[rank0]:     work.wait()
+[rank0]: RuntimeError: [../third_party/gloo/gloo/transport/tcp/pair.cc:534] Connection closed by peer [172.16.4.191]:41668
