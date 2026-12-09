@@ -2,7 +2,7 @@
 # gpus 0 1 2 3 4 5 6 7
 cd /home/ma-user/work/YuE2
 YUE2_MODEL=/cache/yue2_ckpts/llm-v9code-l2-merged \
-YUE2_CKPT=/cache/yue2_ckpts/llm-suno12w/full-20261209-181933 \
+YUE2_CKPT=/cache/yue2_ckpts/llm-suno12w/full-20261209-183358 \
 YUE2_SUNO_JSONL=/cache/suno_12w/suno_12w.jsonl \
 YUE2_DATA=/cache \
 YUE2_EPOCHS=10 \
@@ -13,7 +13,7 @@ YUE2_LR_CODEC=0.0005 \
 YUE2_MAX_LEN=14336 \
 YUE2_ACCUM=64 \
 YUE2_MICRO=4 \
-YUE2_HOLDOUT=500 \
+YUE2_HOLDOUT=320 \
 YUE2_EVAL_EVERY=500 \
 YUE2_SAVE_EVERY=500 \
 YUE2_WARMUP=20 \
@@ -28,21 +28,16 @@ python public/h200_llm_train.py
 job suno_train gpu=0 mode=full model=/cache/yue2_ckpts/llm-v9code-l2-merged
 train_start rank=0 world=8 gpu=0
 train_connected rank=0
-suno_obs usable=100339 no_abc=15783 songs_per_step=64 songs_per_forward=4 holdout=500 eval_every=500 save_every=500 save_best=0 jsonl=/cache/suno_12w/suno_12w.jsonl
-code_source=v9 songs=100339 train=99839 holdout=500 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
+suno_obs usable=100339 no_abc=15783 songs_per_step=64 songs_per_forward=4 holdout=320 eval_every=500 save_every=500 save_best=0 jsonl=/cache/suno_12w/suno_12w.jsonl
+code_source=v9 songs=100339 train=100019 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
 `torch_dtype` is deprecated! Use `dtype` instead!
 
 Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.63it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.38it/s]
-baseline holdout=3.9311 c0_500=3.7861 c500_2k=3.8666 c2k_5k=4.0013 c5k_up=3.8939 end=3.1437 load_eval_s=451.8
-[rank0]: Traceback (most recent call last):
-[rank0]:   File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 771, in <module>
-[rank0]:     baseline=baseline["all"], final=final["all"])
-[rank0]:   File "/home/ma-user/work/YuE2/public/h200_llm_train.py", line 621, in train
-[rank0]:     elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False,
-[rank0]:   File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/c10d_logger.py", line 75, in wrapper
-[rank0]:     return func(*args, **kwargs)
-[rank0]:   File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/distributed_c10d.py", line 3690, in barrier
-[rank0]:     work.wait()
-[rank0]: RuntimeError: [../third_party/gloo/gloo/transport/tcp/pair.cc:534] Connection closed by peer [172.16.4.191]:41668
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.20it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  4.87it/s]
+eval_begin rank=0 songs=320 mine=40
+eval_progress rank=0 1/40
+eval_progress rank=0 25/40
+eval_progress rank=0 40/40
+baseline holdout=3.9323 c0_500=3.7898 c500_2k=3.8631 c2k_5k=4.0018 c5k_up=3.9041 end=3.1153 load_eval_s=52.1
+peak_gb_before_training=8.0 static_gb=7.4
