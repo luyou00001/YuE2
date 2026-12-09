@@ -10,3 +10,316 @@ conda activate PyTorch-2.0.0
 bash trl_grpo/run_songbench_roma.sh \
   --max_steps=2000 \
   --num_generations=8
+
+
+############# 以下是 trl_grpo/run_songbench_roma.sh
+
+#!/bin/bash
+# ===========================================================================
+# SongBench GRPO on ROMA -- one self-contained script, paste as the start cmd.
+#
+#   4 nodes x 8 V100, role from VC_TASK_INDEX:
+#     node 0, 1  trainer  (torchrun, 16 ranks)
+#     node 2     decode   token -> wav (8 workers)
+#     node 3     reward   SongBench 8137-8140 + score watcher
+#
+# All paths are the LOCAL ones ROMA creates for the web-console parameters.
+# ROMA downloads each parameter to $IN_ROOT/<param_name>_0/ on every node, so
+# this script never touches /ttsingsh and never copies weights itself.
+#
+# Web console parameters expected:
+#   weights_root      -> jukebox_files  (model + dataset + web_servers)
+#   songbench_files   -> songbench_files (start_songbench.sh + python + ckpt)
+#   train_output_dir  -> checkpoints + logs (per-node local, uploaded to OBS)
+#
+# token/wav/scores are NOT in train_output_dir: that dir is per-node local, so
+# the decode and reward nodes could never see the trainer's files. They live on
+# the NFS mount ROMA provides (MA_NFS_MOUNT_VOLUMES, normally /ai-music).
+#
+# Everything can still be overridden with --key=value or an env var.
+# ===========================================================================
+set -u
+
+# ---------- job dir --------------------------------------------------------
+# ROMA copies the repo into user-job-dir/<job>/; auto-detect the single one so
+# this whole file can be pasted as the start command with no wrapper script.
+JOB_DIR=${JOB_DIR:-$(ls -d /home/ma-user/modelarts/user-job-dir/*/ 2>/dev/null | head -1)}
+if [ -n "$JOB_DIR" ]; then
+  cd "$JOB_DIR" || { echo "[mn] FATAL: cannot cd to $JOB_DIR" >&2; exit 1; }
+fi
+
+# ---------- paths (ROMA mount points) --------------------------------------
+# ROMA downloads each console parameter to $IN_ROOT/<name>_0/ on every node.
+IN_ROOT=${IN_ROOT:-/home/ma-user/modelarts/inputs}
+OUT_ROOT=${OUT_ROOT:-$(ls -d /home/ma-user/modelarts/outputs/train_output_dir* 2>/dev/null | head -1)}
+OUT_ROOT=${OUT_ROOT:-/home/ma-user/modelarts/outputs/train_output_dir_0}
+WEIGHTS=${WEIGHTS:-$(ls -d "$IN_ROOT"/weights_root* 2>/dev/null | head -1)}
+SONGBENCH=${SONGBENCH:-$(ls -d "$IN_ROOT"/songbench_files* 2>/dev/null | head -1)}
+
+MODEL=${MODEL:-$WEIGHTS/seqcap_hf_from_jukebox_1104}
+DATA=${DATA:-$WEIGHTS/chinese_english_data.jsonl}
+
+# train_output_dir is a normal directory that every node can see, and ROMA
+# mirrors it to OBS on its own. So token/wav/score are written with plain local
+# file IO under $OUT_ROOT/<run_tag>/ - no moxing, no manual OBS upload, no NFS.
+# (Calling moxing here was both slower and unnecessary: the platform already
+# syncs this path for us.)
+SYNC_BACKEND=${SYNC_BACKEND:-fs}
+
+
+# ---------- run knobs ------------------------------------------------------
+# The tag must be identical on all 4 nodes or decode/reward watch different
+# dirs. Derive it from the ROMA job id, not from each node's own clock.
+RUN_TAG=${RUN_TAG:-${MA_JOB_NAME:-$(date +%Y%m%d_%H%M%S)}}
+MAX_STEPS=${MAX_STEPS:-3004}
+NUM_GEN=${NUM_GEN:-16}
+GEN_BATCH=${GEN_BATCH:-}          # empty = derived below
+LR=${LR:-1e-5}
+GRAD_ACCUM=${GRAD_ACCUM:-2}
+MAX_COMPLETION=${MAX_COMPLETION:-} # empty = keep the config's value (8192)
+# songbench_fs = plain local files under the output dir (ROMA syncs it to OBS).
+REWARD_KIND=${REWARD_KIND:-songbench_fs}
+TRAIN_NODES=${TRAIN_NODES:-2}
+MASTER_PORT=${MASTER_PORT:-29520}
+CONFIG=${CONFIG:-trl_grpo/configs/songbench_fs.yaml}
+
+# ---------- --key=value overrides ------------------------------------------
+for a in "$@"; do
+  case "$a" in
+    --weights_root=*)        WEIGHTS="${a#*=}"; MODEL="$WEIGHTS/seqcap_hf_from_jukebox_1104"; DATA="$WEIGHTS/chinese_english_data.jsonl" ;;
+    --songbench_files=*)     SONGBENCH="${a#*=}" ;;
+    --train_output_dir=*)    OUT_ROOT="${a#*=}" ;;
+    --model=*)               MODEL="${a#*=}" ;;
+    --data=*)                DATA="${a#*=}" ;;
+    --run_tag=*)             RUN_TAG="${a#*=}" ;;
+    --max_steps=*)           MAX_STEPS="${a#*=}" ;;
+    --num_generations=*)     NUM_GEN="${a#*=}" ;;
+    --generation_batch_size=*) GEN_BATCH="${a#*=}" ;;
+    --learning_rate=*)       LR="${a#*=}" ;;
+    --max_completion_length=*) MAX_COMPLETION="${a#*=}" ;;
+    --train_nodes=*)         TRAIN_NODES="${a#*=}" ;;
+    --train_resume_from=*)   RESUME="${a#*=}" ;;
+    --*) echo "[mn] WARNING unknown parameter: $a" >&2 ;;
+  esac
+done
+RESUME=${RESUME:-}
+
+# ---------- derived --------------------------------------------------------
+# TRL needs generation_batch_size divisible by num_generations and by the
+# global batch (1 sample x 8 GPUs x TRAIN_NODES) -> use the lcm.
+if [ -z "$GEN_BATCH" ]; then
+  world=$((TRAIN_NODES * 8)); a=$NUM_GEN; b=$world
+  while [ "$b" -ne 0 ]; do t=$b; b=$((a % b)); a=$t; done
+  GEN_BATCH=$((NUM_GEN / a * world))
+fi
+
+if [ -z "$OUT_ROOT" ]; then
+  echo "[mn] FATAL: no output dir; add a train_output_dir parameter on the console" >&2
+  exit 1
+fi
+# token/wav/score live under the output dir itself: plain local IO, and ROMA
+# takes care of pushing it to OBS. Checkpoints/logs go to the same tree.
+RUN_DIR=$OUT_ROOT/$RUN_TAG
+LOGDIR=$OUT_ROOT/logs
+mkdir -p "$RUN_DIR" 2>/dev/null
+if ! mkdir -p "$LOGDIR" 2>/dev/null; then
+  echo "[mn] WARNING: cannot write to $OUT_ROOT; logs go to /tmp" >&2
+  LOGDIR=/tmp/mn_logs
+  mkdir -p "$LOGDIR"
+fi
+if ! touch "$RUN_DIR/.probe" 2>/dev/null; then
+  echo "[mn] FATAL: output dir not writable: $RUN_DIR" >&2
+  echo "[mn]   check the train_output_dir parameter on the console" >&2
+  exit 1
+fi
+rm -f "$RUN_DIR/.probe"
+
+# ---------- environment ----------------------------------------------------
+export USER=${USER:-ma-user}
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
+export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=3600
+
+# Shared-filesystem backend: token/wav/score are ordinary files under
+# $OUT_ROOT/<run_tag>/. ROMA mirrors that path to OBS itself, so nothing here
+# talks to moxing.
+export SYNC_BACKEND=fs
+export FS_ROOT="$OUT_ROOT"
+export OBS_RUN_TAG="$RUN_TAG"
+# muflow + mucodec live in the mounted weights dir (decode node).
+export JUKEBOX_ROOT="$WEIGHTS"
+
+PY=${PY:-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python}
+export PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin:$PATH
+
+# ---------- node identity --------------------------------------------------
+NNODES=${VC_WORKER_NUM:-4}
+NODE=${VC_TASK_INDEX:-0}
+if [ -n "${VC_WORKER_HOSTS:-}" ]; then
+  MASTER_ADDR=$(echo "${VC_WORKER_HOSTS}" | cut -d ',' -f 1 | cut -d ':' -f 1)
+else
+  MASTER_ADDR=${MASTER_ADDR:-127.0.0.1}
+fi
+
+echo "=============================================================="
+echo "[mn] node           = $NODE / $NNODES"
+echo "[mn] master         = $MASTER_ADDR:$MASTER_PORT"
+echo "[mn] train_nodes    = $TRAIN_NODES"
+echo "[mn] run_tag        = $RUN_TAG"
+echo "[mn] run dir        = $RUN_DIR"
+echo "[mn] model          = $MODEL"
+echo "[mn] dataset        = $DATA"
+echo "[mn] songbench      = $SONGBENCH"
+echo "[mn] backend        = local files (ROMA syncs $OUT_ROOT to OBS)"
+echo "[mn] reward         = $REWARD_KIND"
+echo "[mn] artifacts      = $RUN_DIR/{token,wav,songbench_reward}"
+echo "[mn] max_steps      = $MAX_STEPS"
+echo "[mn] num_generations= $NUM_GEN  (gen_batch $GEN_BATCH)"
+echo "[mn] learning_rate  = $LR"
+echo "=============================================================="
+
+if [ "$NNODES" -lt "$((TRAIN_NODES + 2))" ]; then
+  echo "[mn] FATAL: need $((TRAIN_NODES + 2)) nodes (2 trainers + decode + reward), got $NNODES" >&2
+  exit 1
+fi
+
+# =========================== node 0,1: trainer =============================
+if [ "$NODE" -lt "$TRAIN_NODES" ]; then
+  echo "[mn] role = TRAINER (node_rank=$NODE)"
+  for f in "$MODEL/config.json" "$DATA"; do
+    [ -e "$f" ] || { echo "[mn] FATAL: missing $f" >&2; exit 1; }
+  done
+  EXTRA=""
+  [ -n "$RESUME" ] && EXTRA="--resume_from_checkpoint $RESUME"
+  [ -n "$MAX_COMPLETION" ] && EXTRA="$EXTRA --max_completion_length $MAX_COMPLETION"
+  torchrun \
+    --nnodes "$TRAIN_NODES" --node_rank "$NODE" \
+    --master_addr "$MASTER_ADDR" --master_port "$MASTER_PORT" \
+    --nproc_per_node 8 \
+    trl_grpo/train_grpo.py \
+    --config "$CONFIG" \
+    --reward "$REWARD_KIND" \
+    --run_tag "$RUN_TAG" \
+    --obs_root "$OUT_ROOT" \
+    --vocal_out_root "$OUT_ROOT" \
+    --model_name_or_path "$MODEL" \
+    --dataset_path "$DATA" \
+    --num_generations "$NUM_GEN" \
+    --generation_batch_size "$GEN_BATCH" \
+    --learning_rate "$LR" \
+    --gradient_accumulation_steps "$GRAD_ACCUM" \
+    --max_steps "$MAX_STEPS" \
+    $EXTRA \
+    2>&1 | tee -a "$LOGDIR/${RUN_TAG}_train_node${NODE}.log"
+  exit 0
+fi
+
+# ============================== node 2: decode =============================
+if [ "$NODE" -eq "$TRAIN_NODES" ]; then
+  echo "[mn] role = DECODE (8 workers)"
+  mkdir -p /tmp/mn_decode
+  for i in 0 1 2 3 4 5 6 7; do
+    nohup env CUDA_VISIBLE_DEVICES=$i "$PY" trl_grpo/obs_decode.py --watch \
+      --gpu $i --world 8 --local-root /tmp/mn_decode --run-tag "$RUN_TAG" \
+      > "$LOGDIR/${RUN_TAG}_decode_g$i.log" 2>&1 &
+    echo "  decode gpu $i pid $!"
+  done
+  echo "[mn] decode up; tail -f $LOGDIR/${RUN_TAG}_decode_g0.log"
+  wait
+  exit 0
+fi
+
+# ============================== node 3: reward =============================
+if [ "$NODE" -eq "$((TRAIN_NODES + 1))" ]; then
+  echo "[mn] role = REWARD (SongBench + watcher)"
+  mkdir -p /tmp/mn_score
+
+  [ -f "$SONGBENCH/start_songbench.sh" ] || {
+    echo "[mn] FATAL: SongBench bundle not found: $SONGBENCH" >&2
+    echo "[mn]   pass --songbench_files=<dir with start_songbench.sh>" >&2
+    exit 1
+  }
+
+  # The bundle's server/server.py hardcodes SB=/home/ma-user/work/SongBench,
+  # a path that does not exist on ROMA, so every server dies right after
+  # startup and /health stays empty. Copy the tiny server dir to the shared
+  # run dir and re-point SB at the mounted bundle before launching.
+  SB_SERVER="$RUN_DIR/songbench_server"
+  rm -rf "$SB_SERVER"; mkdir -p "$SB_SERVER"
+  cp -r "$SONGBENCH/server/." "$SB_SERVER/" 2>/dev/null
+  rm -rf "$SB_SERVER/__pycache__"
+  [ -f "$SB_SERVER/server.py" ] || {
+    echo "[mn] FATAL: server.py not found under $SONGBENCH/server" >&2
+    ls -la "$SONGBENCH" "$SONGBENCH/server" >&2
+    exit 1
+  }
+  # Match any "SB = ..." assignment: the s3 bundle may differ in spacing or
+  # quotes from the /cache copy, so an exact sed pattern is not safe.
+  sed -i -E "s|^SB[[:space:]]*=.*$|SB = os.path.join(os.environ.get('SONGBENCH_BUNDLE', '/cache/songbench_files'), 'SongBench')|" \
+    "$SB_SERVER/server.py"
+  grep -q "SONGBENCH_BUNDLE" "$SB_SERVER/server.py" || {
+    echo "[mn] FATAL: failed to patch SB path in $SB_SERVER/server.py" >&2
+    sed -n '1,8p' "$SB_SERVER/server.py" | cat -A >&2
+    exit 1
+  }
+
+  # OBS download does not always preserve the exec bit on the bundled python.
+  SB_PY="$SONGBENCH/python/bin/python3.12"
+  [ -x "$SB_PY" ] || chmod +x "$SB_PY" 2>/dev/null
+  [ -x "$SB_PY" ] || {
+    echo "[mn] FATAL: bundled python not executable: $SB_PY" >&2
+    exit 1
+  }
+
+  if ! curl -s -m 3 "localhost:8137/health" >/dev/null 2>&1; then
+    echo "[mn] starting SongBench from $SONGBENCH (patched server dir $SB_SERVER)"
+    for i in 0 1 2 3; do
+      gpu=$((4 + i)); port=$((8137 + i))
+      log="$LOGDIR/songbench_server_${port}.log"
+      : > "$log"
+      setsid nohup env -u LD_LIBRARY_PATH \
+        CUDA_VISIBLE_DEVICES="$gpu" SONGBENCH_PORT="$port" \
+        SONGBENCH_BUNDLE="$SONGBENCH" SONGBENCH_OUT="$RUN_DIR/songbench_reward" \
+        HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
+        PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True OMP_NUM_THREADS=2 \
+        "$SONGBENCH/python/bin/python3.12" "$SB_SERVER/server_sun.py" \
+        >> "$log" 2>&1 < /dev/null &
+      echo "  songbench gpu=$gpu port=$port pid=$!"
+    done
+    for _ in $(seq 1 60); do
+      ok=1
+      for p in 8137 8138 8139 8140; do
+        curl -s -m 2 "localhost:$p/health" >/dev/null 2>&1 || ok=0
+      done
+      [ "$ok" = "1" ] && break
+      sleep 2
+    done
+  fi
+  bad=0
+  for p in 8137 8138 8139 8140; do
+    body=$(curl -s -m 3 "localhost:$p/health")
+    echo "  port $p: $(echo "$body" | head -c 70)"
+    [ -n "$body" ] || bad=$((bad + 1))
+  done
+  if [ "$bad" -gt 0 ]; then
+    echo "[mn] FATAL: $bad/4 SongBench servers did not answer /health" >&2
+    for f in "$LOGDIR"/songbench_server_*.log; do
+      [ -f "$f" ] || continue
+      echo "--- $(basename "$f") (last 25 lines) ---" >&2
+      tail -25 "$f" >&2
+    done
+    exit 1
+  fi
+
+  "$PY" trl_grpo/obs_score_songbench.py --watch \
+    --run-tag "$RUN_TAG" --ports 8137,8138,8139,8140 \
+    --local-root /tmp/mn_score \
+    2>&1 | tee -a "$LOGDIR/${RUN_TAG}_score.log"
+  exit 0
+fi
+
+echo "[mn] FATAL: unknown role for VC_TASK_INDEX=$NODE" >&2
+exit 1
