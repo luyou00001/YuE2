@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from datetime import datetime
+from pathlib import Path
 from . import fleet, logs, machines, procs
 from .config import COPY_ERROR, CURRENT, JOBS, LOCK, LOG_DIR, ROOT, data_root, panel_path, standalone
 
@@ -577,6 +578,22 @@ def train_env_updates(params):
     return updates
 
 
+def resolve_train_out(raw, mode):
+    """Training writes only under data_root/yue2_ckpts, never into a base checkpoint."""
+    root = (data_root() / "yue2_ckpts").resolve()
+    text = str(raw or "").strip()
+    if not text:
+        path = root / "llm-suno12w" / mode
+    else:
+        chosen = Path(text)
+        path = chosen.resolve() if chosen.is_absolute() else (root / chosen).resolve()
+    if path != root and root not in path.parents:
+        raise ValueError("輸出路徑要放在 yue2_ckpts 裡面")
+    if path == root or (path / "config.json").is_file():
+        raise ValueError("請換一個新的輸出路徑，不要指到基模目錄")
+    return path
+
+
 def start_train(mode, gpus, model, machine="", params=None):
     """One process per selected GPU. They share one checkpoint. YUE2_DIST_RANK is the process index."""
     if standalone():
@@ -610,7 +627,10 @@ def start_train(mode, gpus, model, machine="", params=None):
     if not (model_path / "config.json").is_file():
         return 409, {"error": f"找不到基模 {model_path}"}
     jsonl = data_root() / "suno_12w" / "suno_12w.jsonl"
-    out = data_root() / "yue2_ckpts" / "llm-suno12w" / mode
+    try:
+        out = resolve_train_out((params or {}).get("out") if isinstance(params, dict) else None, mode)
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
     out.mkdir(parents=True, exist_ok=True)
     (out / "tb").mkdir(exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)

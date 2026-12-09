@@ -146,6 +146,13 @@ def _span(seconds):
     return f"剩餘約 {minutes} 分"
 
 
+def _take(items, count):
+    if len(items) <= count:
+        return list(items)
+    span = (len(items) - 1) / (count - 1)
+    return [items[int(i * span)] for i in range(count)]
+
+
 def _curve(path, limit=120):
     if not path.is_file():
         return []
@@ -161,18 +168,23 @@ def _curve(path, limit=120):
             continue
         if isinstance(item, dict) and "step" in item:
             points.append(item)
-    if len(points) <= limit:
-        return points
-    span = (len(points) - 1) / (limit - 1)
-    return [points[int(i * span)] for i in range(limit)]
+    if not points:
+        return []
+    hold = [item for item in points if any(str(key).startswith("holdout/") for key in item)]
+    merged = {}
+    for item in _take(points, limit) + _take(hold, 40):
+        merged.setdefault(item.get("step"), {}).update(item)
+    return [merged[step] for step in sorted(merged, key=lambda step: (step is None, step))]
 
 
 def train_view():
     """One small row per GPU from the progress file the trainer already writes."""
-    root = data_root() / "yue2_ckpts" / "llm-suno12w"
+    root = data_root() / "yue2_ckpts"
     rows = []
     if root.is_dir():
-        for path in sorted(root.glob("*/progress.json")):
+        for path in sorted(root.glob("**/progress.json")):
+            if re.fullmatch(r"gpu\d+", path.parent.name):
+                continue
             try:
                 payload = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
@@ -196,6 +208,7 @@ def train_view():
                 "batch": metrics.get("batch"),
                 "last_s": None if metrics.get("last_s") is None else round(float(metrics["last_s"]), 2),
                 "note": payload.get("train_note") or "",
+                "out": str(path.parent),
                 "curves": _curve(path.parent / "tb" / "curve.jsonl"),
             })
     return {"running": False, "rows": rows}

@@ -112,15 +112,17 @@ def test_shell_output_lands_in_the_panel_log(monkeypatch):
     assert code == 202
     log = LOG_DIR / payload["log"]
     text = ""
+    cleared = False
     for _ in range(50):
         if log.is_file():
             text = log.read_text(encoding="utf-8")
-            if "panel-shell-ok" in text:
-                break
+        with LOCK:
+            cleared = CURRENT["job"] is None
+        if "panel-shell-ok" in text and cleared:
+            break
         time.sleep(0.05)
     assert "echo panel-shell-ok" in text and "panel-shell-ok" in text
-    with LOCK:
-        assert CURRENT["job"] is None
+    assert cleared
 
 
 def test_retrain_card_offers_upload_and_picks():

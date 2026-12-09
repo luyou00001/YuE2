@@ -1,6 +1,8 @@
 """The V100 training button starts one process per selected GPU and reads progress files."""
 import json
 
+import pytest
+
 from panelapp import jobs, progress
 from panelapp.config import CURRENT, LOCK
 
@@ -13,6 +15,18 @@ def test_train_form_keeps_lora_rank_apart_from_the_process_index():
     assert updates["YUE2_MICRO"] == "2" and updates["YUE2_EVAL_EVERY"] == "1000"
     assert updates["YUE2_LORA_RANK"] == "8" and updates["YUE2_SAVE_BEST"] == "0"
     assert "YUE2_RANK" not in updates and "YUE2_DIST_RANK" not in updates
+
+
+def test_train_output_must_stay_inside_checkpoints(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    assert jobs.resolve_train_out("runs/a", "full") == (tmp_path / "yue2_ckpts" / "runs" / "a").resolve()
+    with pytest.raises(ValueError):
+        jobs.resolve_train_out("/tmp/elsewhere", "full")
+    base = tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged"
+    base.mkdir(parents=True)
+    (base / "config.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError):
+        jobs.resolve_train_out(str(base), "full")
 
 
 def test_cuda_env_drops_the_compat_library():
@@ -46,11 +60,19 @@ def test_train_progress_row(tmp_path, monkeypatch):
     row = rows[0]
     assert row["step"] == 1 and row["total"] == 2 and row["usable"] == 6 and row["batch"] == 8
     assert row["loss"] == 3.5 and row["eta"] and row["last_s"] == 12.5
+    assert row["out"] == str(folder)
     curve = folder / "tb" / "curve.jsonl"
     curve.parent.mkdir()
     curve.write_text('{"step":1,"train/loss":3.7}\n{"step":2,"holdout/loss":4.1}\n', encoding="utf-8")
     curves = progress.train_view()["rows"][0]["curves"]
     assert curves[0]["train/loss"] == 3.7 and curves[1]["holdout/loss"] == 4.1
+    packed = folder / "tb" / "curve.jsonl"
+    lines = [json.dumps({"step": i, "train/loss": 3.0, "train/lr": 0.0001, "train/grad_norm": 1.2}) for i in range(300)]
+    lines.append(json.dumps({"step": 17, "holdout/loss": 4.1, "holdout/c0_500": 4.4}))
+    packed.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    kept = progress.train_view()["rows"][0]["curves"]
+    assert any(item.get("holdout/loss") == 4.1 for item in kept)
+    assert any(item.get("train/grad_norm") == 1.2 for item in kept)
 
 
 def test_start_train_needs_the_merged_files(tmp_path, monkeypatch):
@@ -88,11 +110,12 @@ def test_start_train_one_process_per_gpu(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs.threading, "Thread", lambda *args, **kwargs: type("T", (), {"start": lambda self: None})())
     with LOCK:
         CURRENT["job"] = None
-    code, payload = jobs.start_train("smoke", [4, 0], "merged", params={"rank": 32})
+    code, payload = jobs.start_train("smoke", [4, 0], "merged", params={"rank": 32, "out": "runs/a"})
     assert code == 202, payload
     assert [item[0] for item in launched] == ["0", "4"]
     assert [item[1] for item in launched] == ["0", "1"]
     assert launched[0][2] == "2" and launched[0][3] == launched[1][3]
+    assert str(launched[0][3]).endswith("runs/a")
     assert launched[0][4] == "32" and launched[0][5] is False
     with LOCK:
         CURRENT["job"] = None

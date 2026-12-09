@@ -68,6 +68,28 @@ def run(shot=None):
         assert page.locator("#train-micro").input_value() == "2"
         assert page.locator("#train-eval-every").input_value() == "1000"
         assert page.locator("#train-save-best").is_checked() is False
+        assert page.locator("#train-out").input_value() == "/cache/yue2_ckpts/llm-suno12w/full"
+        box = page.locator("#train-box").inner_text()
+        assert "micro-batch" in box and "songs / step" in box and "server" in box
+        ink = page.evaluate("""() => {
+          const host = document.getElementById("train-curves");
+          host.innerHTML = "";
+          const canvas = document.createElement("canvas");
+          canvas.className = "train-curve";
+          canvas.dataset.tall = "1";
+          host.appendChild(canvas);
+          drawChart(canvas, [
+            {step: 10, "train/loss": 4.2, "train/grad_norm": 1.1},
+            {step: 200, "train/loss": 3.6, "holdout/loss": 3.9},
+            {step: 400, "train/loss": 3.4}
+          ], [["train/loss", "#7dcea0", "train"], ["holdout/loss", "#e8a87c", "holdout"]]);
+          const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+          let count = 0;
+          for (let i = 0; i < data.length; i += 16) if (data[i] + data[i + 1] + data[i + 2] > 80) count++;
+          host.innerHTML = "";
+          return count;
+        }""")
+        assert ink > 30, ink
         assert page.locator("#train-gpus input").count() == 8
         assert page.locator("button[data-ids]").count() == 1
         assert page.locator(".cmd-box").count() == 6

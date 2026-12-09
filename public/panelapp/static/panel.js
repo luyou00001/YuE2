@@ -163,71 +163,151 @@ function paintTrain(data) {
       ? ((row.mode === "smoke" ? "短試  " : "正式  ") + usable + row.step + " / " + row.total
         + "  loss " + loss + last + (row.eta ? "  " + row.eta : ""))
       : (row.note || "正在準備");
-    return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>";
+    const where = row.out ? "<p class='meter'>輸出 output " + esc(row.out) + "</p>" : "";
+    return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>" + where;
   }).join("");
   paintTrainCurves(rows);
+}
+function formatTick(value) {
+  const number = Number(value);
+  const abs = Math.abs(number);
+  if (!Number.isFinite(abs)) return "";
+  if (abs !== 0 && (abs < 0.01 || abs >= 100000)) return number.toExponential(1);
+  if (abs >= 1000) return number.toFixed(0);
+  if (abs >= 10) return number.toFixed(1);
+  return number.toFixed(2);
+}
+function fitCanvas(canvas, cssHeight) {
+  const cssWidth = Math.max(240, canvas.clientWidth || 280);
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(cssWidth * ratio);
+  canvas.height = Math.floor(cssHeight * ratio);
+  canvas.style.height = cssHeight + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return {ctx, width: cssWidth, height: cssHeight};
+}
+function drawChart(canvas, points, series) {
+  const box = fitCanvas(canvas, canvas.dataset.tall === "1" ? 200 : 132);
+  const ctx = box.ctx;
+  const width = box.width;
+  const height = box.height;
+  ctx.clearRect(0, 0, width, height);
+  const present = series.filter(item => points.some(point => Number.isFinite(Number(point[item[0]]))));
+  if (!present.length) return false;
+  const values = [];
+  present.forEach(item => points.forEach(point => {
+    const value = Number(point[item[0]]);
+    if (Number.isFinite(value)) values.push(value);
+  }));
+  const steps = points.map(point => Number(point.step) || 0);
+  const yMin = Math.min.apply(null, values);
+  const yMax = Math.max.apply(null, values);
+  const yPad = (yMax - yMin) * 0.08 || Math.abs(yMax) * 0.05 || 0.01;
+  const low = yMin - yPad;
+  const high = yMax + yPad;
+  const span = high - low || 1;
+  const xMin = Math.min.apply(null, steps);
+  const xMax = Math.max.apply(null, steps);
+  const xSpan = xMax - xMin || 1;
+  const padL = 52;
+  const padR = 10;
+  const padT = 8;
+  const padB = 22;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  ctx.font = "11px sans-serif";
+  ctx.strokeStyle = "#3d3832";
+  ctx.fillStyle = "#c8bfb0";
+  ctx.lineWidth = 1;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i < 5; i++) {
+    const frac = i / 4;
+    const y = padT + plotH - frac * plotH;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(width - padR, y);
+    ctx.stroke();
+    ctx.fillText(formatTick(low + frac * span), padL - 4, y);
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (let i = 0; i < 4; i++) {
+    const frac = i / 3;
+    const x = padL + frac * plotW;
+    ctx.beginPath();
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+    ctx.fillText(String(Math.round(xMin + frac * xSpan)), x, padT + plotH + 4);
+  }
+  present.forEach(item => {
+    ctx.beginPath();
+    ctx.strokeStyle = item[1];
+    ctx.lineWidth = 2;
+    let moved = false;
+    let lastX = 0;
+    let lastY = 0;
+    points.forEach(point => {
+      const value = Number(point[item[0]]);
+      if (!Number.isFinite(value)) return;
+      const x = padL + ((Number(point.step) || 0) - xMin) / xSpan * plotW;
+      const y = padT + plotH - (value - low) / span * plotH;
+      if (!moved) { ctx.moveTo(x, y); moved = true; }
+      else ctx.lineTo(x, y);
+      lastX = x;
+      lastY = y;
+    });
+    ctx.stroke();
+    ctx.fillStyle = item[1];
+    ctx.beginPath();
+    ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  return true;
 }
 function paintTrainCurves(rows) {
   const host = document.getElementById("train-curves");
   if (!host) return;
-  const mark = rows.map(row => {
+  const mark = (host.clientWidth || 0) + "|" + rows.map(row => {
     const last = (row.curves || [])[(row.curves || []).length - 1] || {};
     return row.gpu + ":" + (row.curves || []).length + ":" + (last.step || 0);
   }).join("|");
   if (host.dataset.mark === mark) return;
   host.dataset.mark = mark;
   host.innerHTML = "";
+  const charts = [
+    {title: "損失 loss", tall: true, series: [["train/loss", "#7dcea0", "train"], ["holdout/loss", "#e8a87c", "holdout"]]},
+    {title: "留出分段 holdout by length", series: [["holdout/c0_500", "#8eb6e8", "0-500"], ["holdout/c500_2k", "#d4a5e0", "500-2k"], ["holdout/c2k_5k", "#e8d48e", "2k-5k"], ["holdout/c5k_up", "#9ad0c2", "5k+"], ["holdout/end", "#e8a87c", "end"]]},
+    {title: "梯度 grad norm", series: [["train/grad_norm", "#8eb6e8", "grad"]]},
+    {title: "學習率 learning rate", series: [["train/lr", "#d4a5e0", "lr"]]},
+    {title: "每步秒數 step time", series: [["train/seconds_per_step", "#e8d48e", "sec"]]},
+    {title: "每步 token 數 labelled tokens", series: [["train/labelled_tokens", "#9ad0c2", "tokens"]]},
+  ];
   rows.forEach(row => {
     const points = row.curves || [];
     if (!points.length) return;
-    const title = document.createElement("p");
-    title.className = "meter";
-    title.textContent = "訓練 loss（綠）  留出 loss（橙）";
-    const canvas = document.createElement("canvas");
-    canvas.className = "train-curve";
-    canvas.width = 640;
-    canvas.height = 150;
-    host.appendChild(title);
-    host.appendChild(canvas);
-    drawCurve(canvas, points);
-  });
-}
-function drawCurve(canvas, points) {
-  const ctx = canvas.getContext("2d");
-  const width = canvas.width;
-  const height = canvas.height;
-  ctx.clearRect(0, 0, width, height);
-  const series = [
-    ["train/loss", "#7dcea0"],
-    ["holdout/loss", "#e8a87c"],
-  ];
-  const values = [];
-  series.forEach(item => points.forEach(point => {
-    const value = Number(point[item[0]]);
-    if (Number.isFinite(value)) values.push(value);
-  }));
-  if (!values.length) return;
-  const low = Math.min.apply(null, values);
-  const high = Math.max.apply(null, values);
-  const span = high - low || 1;
-  const steps = points.map(point => Number(point.step) || 0);
-  const left = Math.min.apply(null, steps);
-  const right = Math.max.apply(null, steps);
-  const stepSpan = right - left || 1;
-  series.forEach(item => {
-    ctx.beginPath();
-    ctx.strokeStyle = item[1];
-    ctx.lineWidth = 2;
-    let moved = false;
-    points.forEach(point => {
-      const value = Number(point[item[0]]);
-      if (!Number.isFinite(value)) return;
-      const x = 8 + ((Number(point.step) || 0) - left) / stepSpan * (width - 16);
-      const y = height - 8 - (value - low) / span * (height - 16);
-      if (!moved) { ctx.moveTo(x, y); moved = true; }
-      else ctx.lineTo(x, y);
+    charts.forEach(spec => {
+      const latest = spec.series.map(item => {
+        let value = null;
+        points.forEach(point => {
+          const next = Number(point[item[0]]);
+          if (Number.isFinite(next)) value = next;
+        });
+        return value === null ? "" : item[2] + " " + formatTick(value);
+      }).filter(Boolean);
+      if (!latest.length) return;
+      const title = document.createElement("p");
+      title.className = "meter";
+      title.textContent = spec.title + "  " + latest.join("  ");
+      const canvas = document.createElement("canvas");
+      canvas.className = "train-curve";
+      if (spec.tall) canvas.dataset.tall = "1";
+      host.appendChild(title);
+      host.appendChild(canvas);
+      if (!drawChart(canvas, points, spec.series)) canvas.remove();
     });
-    ctx.stroke();
   });
 }
 function selectedTrain() {
@@ -247,6 +327,7 @@ function selectedTrain() {
     eval_every: document.getElementById("train-eval-every").value,
     warmup: document.getElementById("train-warmup").value,
     save_best: Boolean((document.getElementById("train-save-best") || {}).checked),
+    out: (document.getElementById("train-out") || {}).value || "",
   };
   return {mode, model, machine, gpus, params};
 }
@@ -803,8 +884,17 @@ if (trainAll) trainAll.onclick = function () {
   const boxes = [...document.querySelectorAll("#train-gpus input")];
   const allOn = boxes.every(input => input.checked);
   boxes.forEach(input => { input.checked = !allOn; });
-  trainAll.textContent = allOn ? "全選 GPU" : "取消全選";
+  trainAll.textContent = allOn ? "全選 GPU select all" : "取消全選 clear";
 };
+const trainOut = document.getElementById("train-out");
+const trainMode = document.getElementById("train-mode");
+if (trainOut && trainMode) {
+  trainMode.addEventListener("change", function () {
+    if (trainOut.dataset.touched) return;
+    trainOut.value = "/cache/yue2_ckpts/llm-suno12w/" + (trainMode.value === "smoke" ? "smoke" : "full");
+  });
+  trainOut.addEventListener("input", function () { trainOut.dataset.touched = "1"; });
+}
 const trainStart = document.getElementById("train-start");
 if (trainStart) trainStart.onclick = async function () {
   const choice = selectedTrain();
@@ -819,9 +909,9 @@ if (trainStart) trainStart.onclick = async function () {
   const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
   if (!window.confirm(serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
       + "。輪數 " + choice.params.epochs + "，rank " + choice.params.rank + "，alpha " + choice.params.alpha
-      + "，LoRA 學習率 " + choice.params.lr_lora + "，每步 " + choice.params.accum + " 首，每次前向 "
-      + choice.params.micro + " 首，每隔 " + choice.params.eval_every + " 步算留出"
-      + (choice.params.save_best ? "，留出變好才存檔" : "，不存 save_best") + "。確定嗎？")) return;
+      + "，LoRA lr " + choice.params.lr_lora + "，songs/step " + choice.params.accum + "，micro-batch "
+      + choice.params.micro + "，eval every " + choice.params.eval_every
+      + (choice.params.save_best ? "，save best" : "") + "。輸出 " + choice.params.out + "。確定嗎？")) return;
   if (note) note.textContent = "正在啟動";
   const response = await fetch("/api/train", {
     method: "POST",

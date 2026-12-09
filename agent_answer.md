@@ -1,3 +1,9 @@
+### [2026-12-09 16:51] 訓練曲線加刻度，欄位附英文
+
+- **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、public/panelapp/progress.py、public/panelapp/jobs.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、tests/panel/test_jobs.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：曲線加上數值、網格和 step，並分開畫梯度、學習率、每步秒數、token 數和留出分段。輸出路徑可改，欄位中英對照。
+- **AI 備註**：songs/step 是每步加總的歌數，micro-batch 是一次前向的歌數。正在跑的訓練不用停。
+
 ### [2026-12-09 16:34] 正式訓練預設 10 輪，每步多讀歌
 
 - **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、tests/retrain/test_batch_mask.py、.cursor/skills/yue2-v100-panel/SKILL.md
