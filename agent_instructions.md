@@ -1,27 +1,21 @@
-兩次都沒有查到 OBS。日誌只有這一句：
+第二條指令正在把全部 116122 首逐首問 OBS 檔在不在，沒有把檔案下載下來。每首查三個位址：音訊、ABC、v9。每 1000 首印一行。現在 `checked=6000`，大約 5%。
+
+抽查已經跑完，那一行是結論的預覽，因為它每隔 500 首取一筆、蓋過整份清單：
+
+- 音訊 233/233
+- v9 233/233
+- ABC 200/233，缺 33 首，大約 14%
+
+正在跑的全量檢查只掃到前面 6000 首：音訊 6000、v9 6000、ABC 5814（缺 186 首，大約 3%）。前面這一段 ABC 缺得比較少。抽查蓋過整份清單，所以全部跑完時，ABC 缺的比例會靠近 14%（大約 1.6 萬首），不會停在現在的 3%。路徑是對的：路徑錯的話 ABC 會接近 0，不會有 97%。
+
+音訊和 v9 在抽查和前 6000 首裡都沒有缺。要等最後一行才能說完全沒有遺漏。結束時日誌會多這一行：
 
 ```
-suno_12w.jsonl not found; pass --jsonl
+jsonl=/cache/suno_12w/suno_12w.jsonl sample=1 checked=116122 audio=... abc=... v9=... missing_file=suno12w_obs_missing.tsv
 ```
 
-腳本先在本機找清單，只看 `/cache/suno_12w/suno_12w.jsonl` 和 `/public/sun/suno_12w/suno_12w.jsonl`。hk-train-02 上這兩個都不在，所以 `--sample 500` 和後面的全量檢查都在連 OBS 之前就退出了。
+看到 `checked=116122` 就是查完了。缺的名單在 hk-train-02 的 `/home/ma-user/work/YuE2/suno12w_obs_missing.tsv`。全量檢查一開始會把這個檔清掉重寫，所以現在裡面只有已經掃過的那些，要等最後一行出現才是完整名單。
 
-截圖的最外層和預期一致。`s3://bucket-1857/z60109380/sun_data_processing/suno_12w/` 底下是：
+這份日誌沒有時間戳。進度大約每 1000 首一行，後面還有約 110 行。看畫面上兩行隔多久，乘 110，就是剩下的時間。這台在跑的時候不要再下別的指令。
 
-- `suno_wav`、`suno_abc`、`suno_sem`、`suno_lat` 四個資料夾
-- `suno_12w.jsonl`，258.79 MB，2026-11-30 16:58
-
-清單就在這四個資料夾旁邊。`suno_lat` 是 latent，這次檢查不開它。這張圖沒有點進資料夾，所以還看不出 abc 和 sem 裡面是不是 `suno_wav/batch_XXXXX/batch_YYYYY/`。那要等抽查跑起來才知道。
-
-腳本已改成：本機沒有清單時，從 OBS 的 `suno_12w/suno_12w.jsonl` 拷到 `/cache/suno_12w/suno_12w.jsonl`（約 259 MB），再開始對檔。hk-train-02 拉到這次提交後，指令框還是貼原來兩行：
-
-```
-python public/suno12w_obs_check.py --sample 500
-python public/suno12w_obs_check.py
-```
-
-日誌會先出現 `jsonl_copy_start` 和 `jsonl_bytes`，然後才是 `checked=`。抽查大約 230 條。這台還在跑的時候不要按上傳或推理。
-
-本次更新的文件：
-- `public/suno12w_obs_check.py`
-- `tests/retrain/test_obs_check.py`
+本次沒有更新任何文件。
