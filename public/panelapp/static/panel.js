@@ -161,6 +161,71 @@ function paintTrain(data) {
       + "  loss " + loss + (row.eta ? "  " + row.eta : "") + (row.done ? "  完成" : "");
     return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>";
   }).join("");
+  paintTrainCurves(rows);
+}
+function paintTrainCurves(rows) {
+  const host = document.getElementById("train-curves");
+  if (!host) return;
+  const mark = rows.map(row => {
+    const last = (row.curves || [])[(row.curves || []).length - 1] || {};
+    return row.gpu + ":" + (row.curves || []).length + ":" + (last.step || 0);
+  }).join("|");
+  if (host.dataset.mark === mark) return;
+  host.dataset.mark = mark;
+  host.innerHTML = "";
+  rows.forEach(row => {
+    const points = row.curves || [];
+    if (!points.length) return;
+    const title = document.createElement("p");
+    title.className = "meter";
+    title.textContent = (row.mode === "smoke" ? "短試 " : "正式 ") + "GPU " + row.gpu
+      + "  訓練 loss（綠）  留出 loss（橙）";
+    const canvas = document.createElement("canvas");
+    canvas.className = "train-curve";
+    canvas.width = 640;
+    canvas.height = 150;
+    host.appendChild(title);
+    host.appendChild(canvas);
+    drawCurve(canvas, points);
+  });
+}
+function drawCurve(canvas, points) {
+  const ctx = canvas.getContext("2d");
+  const width = canvas.width;
+  const height = canvas.height;
+  ctx.clearRect(0, 0, width, height);
+  const series = [
+    ["train/loss", "#7dcea0"],
+    ["holdout/loss", "#e8a87c"],
+  ];
+  const values = [];
+  series.forEach(item => points.forEach(point => {
+    const value = Number(point[item[0]]);
+    if (Number.isFinite(value)) values.push(value);
+  }));
+  if (!values.length) return;
+  const low = Math.min.apply(null, values);
+  const high = Math.max.apply(null, values);
+  const span = high - low || 1;
+  const steps = points.map(point => Number(point.step) || 0);
+  const left = Math.min.apply(null, steps);
+  const right = Math.max.apply(null, steps);
+  const stepSpan = right - left || 1;
+  series.forEach(item => {
+    ctx.beginPath();
+    ctx.strokeStyle = item[1];
+    ctx.lineWidth = 2;
+    let moved = false;
+    points.forEach(point => {
+      const value = Number(point[item[0]]);
+      if (!Number.isFinite(value)) return;
+      const x = 8 + ((Number(point.step) || 0) - left) / stepSpan * (width - 16);
+      const y = height - 8 - (value - low) / span * (height - 16);
+      if (!moved) { ctx.moveTo(x, y); moved = true; }
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
 }
 function selectedTrain() {
   const mode = (document.getElementById("train-mode") || {}).value || "smoke";

@@ -99,6 +99,13 @@ def write_tb(step_no, scalars, latest):
     TB_DIR.mkdir(parents=True, exist_ok=True)
     (TB_DIR / "tb_latest.json").write_text(
         json.dumps({"step": step_no, **latest}, ensure_ascii=False, indent=2), encoding="utf-8")
+    point = {"step": step_no}
+    for key, value in scalars.items():
+        if isinstance(value, (int, float)) and math.isfinite(value):
+            point[key] = round(float(value), 5)
+    if len(point) > 1:
+        with (TB_DIR / "curve.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(point) + "\n")
     try:
         from torch.utils.tensorboard import SummaryWriter
         writer = getattr(write_tb, "writer", None)

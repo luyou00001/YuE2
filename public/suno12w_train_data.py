@@ -69,17 +69,25 @@ def list_suno_songs(jsonl_path):
 
 
 def obs_fetch(uri, dest):
-    """Copy one small object. A missing object is a skip, not a crash."""
+    """Copy one small object. A missing object is a skip, not an error log."""
+    import logging
     import moxing as mox
+    from suno12w_obs_check import obs_exists
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.is_file() and dest.stat().st_size > 0:
         return dest
+    logging.disable(logging.ERROR)
     try:
-        mox.file.copy(uri, str(dest))
-    except Exception:
-        if dest.is_file():
-            dest.unlink()
-        return None
+        if obs_exists(mox, uri) is False:
+            return None
+        try:
+            mox.file.copy(uri, str(dest))
+        except Exception:
+            if dest.is_file():
+                dest.unlink()
+            return None
+    finally:
+        logging.disable(logging.NOTSET)
     if not dest.is_file() or dest.stat().st_size == 0:
         return None
     return dest

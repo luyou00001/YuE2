@@ -31,6 +31,11 @@ def test_train_progress_row(tmp_path, monkeypatch):
     row = progress.train_view()["rows"][0]
     assert row["gpu"] == "0" and row["step"] == 1 and row["total"] == 2
     assert row["loss"] == 3.5 and row["eta"]
+    curve = folder / "tb" / "curve.jsonl"
+    curve.parent.mkdir()
+    curve.write_text('{"step":1,"train/loss":3.7}\n{"step":2,"holdout/loss":4.1}\n', encoding="utf-8")
+    curves = progress.train_view()["rows"][0]["curves"]
+    assert curves[0]["train/loss"] == 3.7 and curves[1]["holdout/loss"] == 4.1
 
 
 def test_start_train_needs_the_merged_files(tmp_path, monkeypatch):

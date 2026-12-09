@@ -146,6 +146,27 @@ def _span(seconds):
     return f"剩餘約 {minutes} 分"
 
 
+def _curve(path, limit=120):
+    if not path.is_file():
+        return []
+    points = []
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict) and "step" in item:
+            points.append(item)
+    if len(points) <= limit:
+        return points
+    span = (len(points) - 1) / (limit - 1)
+    return [points[int(i * span)] for i in range(limit)]
+
+
 def train_view():
     """One small row per GPU from the progress file the trainer already writes."""
     root = data_root() / "yue2_ckpts" / "llm-suno12w"
@@ -170,6 +191,7 @@ def train_view():
                 "epoch": metrics.get("epoch"),
                 "done": bool(metrics.get("done")),
                 "eta": _span((total - step) * float(metrics["step_s"])) if metrics.get("step_s") and total > step else "",
+                "curves": _curve(path.parent / "tb" / "curve.jsonl"),
             })
     return {"running": False, "rows": rows}
 

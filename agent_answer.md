@@ -1,3 +1,9 @@
+### [2026-12-09 15:14] 短試已完成；任務區拆開並加曲線
+
+- **修改的文件**：suno12w_train_data.py、h200_llm_train.py、panelapp/progress.py、panel.html、panel.css、panel.js、test_train_button.py
+- **核心邏輯**：缺 ABC 先檢查再跳過，不再讓 moxing 刷 404。收集 id 留在批量推理裡，訓練單獨一塊，進度下畫訓練 loss 和留出 loss。
+- **AI 備註**：這次 smoke 已完成，峰值 11.4GB。曲線要等下一輪才有點。
+
 ### [2026-12-09 15:03] 訓練改用真驅動，面板可調參數和服務器
 
 - **修改的文件**：panelapp jobs/fleet/machines/server、panel.html/css/js、run_yue2_train.sh、test_train_button.py、面板技能說明
