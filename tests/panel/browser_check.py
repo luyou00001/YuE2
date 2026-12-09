@@ -68,9 +68,12 @@ def run(shot=None):
         assert page.locator("#copy-task-log").count() == 0
         assert page.locator("#train-mode").input_value() == "full"
         assert page.locator("#train-epochs").input_value() == "10"
-        assert page.locator("#train-accum").input_value() == "16"
-        assert page.locator("#train-micro").input_value() == "2"
-        assert page.locator("#train-eval-every").input_value() == "1000"
+        assert page.locator("#train-accum").input_value() == "64"
+        assert page.locator("#train-micro").input_value() == "4"
+        assert page.locator("#train-holdout").input_value() == "500"
+        assert page.locator("#train-eval-every").input_value() == "500"
+        assert page.locator("#train-save-every").input_value() == "500"
+        assert page.locator("#train-gpus input:checked").count() == 8
         assert page.locator("#train-save-best").is_checked() is False
         assert re.fullmatch(r"/cache/yue2_ckpts/llm-suno12w/full-\d{8}-\d{6}", page.locator("#train-out").input_value())
         page.locator("#train-mode").select_option("smoke")

@@ -11,10 +11,12 @@ from panelapp.config import CURRENT, LOCK
 def test_train_form_keeps_lora_rank_apart_from_the_process_index():
     updates = jobs.train_env_updates({
         "epochs": 10, "accum": 16, "micro": 2, "eval_every": 1000, "rank": 8, "save_best": False,
+        "holdout": 500, "save_every": 500,
     })
     assert updates["YUE2_EPOCHS"] == "10" and updates["YUE2_ACCUM"] == "16"
     assert updates["YUE2_MICRO"] == "2" and updates["YUE2_EVAL_EVERY"] == "1000"
     assert updates["YUE2_LORA_RANK"] == "8" and updates["YUE2_SAVE_BEST"] == "0"
+    assert updates["YUE2_HOLDOUT"] == "500" and updates["YUE2_SAVE_EVERY"] == "500"
     assert "YUE2_RANK" not in updates and "YUE2_DIST_RANK" not in updates
 
 

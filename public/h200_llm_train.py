@@ -57,19 +57,20 @@ def env_float(name, default):
 
 GPU = env_int("YUE2_TRAIN_GPU", 0)
 MAX_LEN = env_int("YUE2_MAX_LEN", 14336)
-HOLDOUT_N = env_int("YUE2_HOLDOUT", 100)
+HOLDOUT_N = env_int("YUE2_HOLDOUT", 500)
 # Optional fixed holdout (one id per line) and an optional cap on the training songs, taken in sha256 order.
 HOLDOUT_FILE = os.environ.get("YUE2_HOLDOUT_FILE", "")
 TRAIN_LIMIT = int(os.environ.get("YUE2_TRAIN_LIMIT", "0"))
-ACCUM = env_int("YUE2_ACCUM", 16)
-MICRO = env_int("YUE2_MICRO", 2)
+ACCUM = env_int("YUE2_ACCUM", 64)
+MICRO = env_int("YUE2_MICRO", 4)
 WORLD = env_int("YUE2_WORLD", 1)
 DIST_RANK = env_int("YUE2_DIST_RANK", 0)
 EPOCHS = env_int("YUE2_EPOCHS", 10)
 # 0 keeps the original behaviour (init seed 0, epoch shuffle seed = epoch). Another value changes
 # the LoRA init and the song order but never the holdout split, so runs stay comparable.
 SEED = env_int("YUE2_SEED", 0)
-EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 1000)
+EVAL_EVERY = env_int("YUE2_EVAL_EVERY", 500)
+SAVE_EVERY = env_int("YUE2_SAVE_EVERY", 500)
 SAVE_BEST = os.environ.get("YUE2_SAVE_BEST", "1") == "1"
 # 1: at the end of every epoch also run the holdout eval and keep CKPT/adapter_epochNN.pt (about 550 MB each).
 SAVE_EPOCHS = env_int("YUE2_SAVE_EPOCHS", 0)
@@ -170,7 +171,8 @@ def list_songs():
         missing_path = os.environ.get("YUE2_SUNO_MISSING", "").strip() or str(ROOT / "suno12w_obs_missing.tsv")
         songs, no_abc = list_suno_songs(suno_jsonl, missing_abc_ids(missing_path))
         step(f"suno_obs usable={len(songs)} no_abc={no_abc} songs_per_step={ACCUM} "
-             f"songs_per_forward={MICRO} eval_every={EVAL_EVERY} save_best={int(SAVE_BEST)} jsonl={suno_jsonl}")
+             f"songs_per_forward={MICRO} holdout={HOLDOUT_N} eval_every={EVAL_EVERY} "
+             f"save_every={SAVE_EVERY} save_best={int(SAVE_BEST)} jsonl={suno_jsonl}")
         return songs
     songs = []
     audio = TREE / "audio"
@@ -718,6 +720,13 @@ def train():
                         stop = True
                 report_metrics(latest=held["all"], best=hold_best if best_step else None, usable=len(songs), batch=ACCUM)
             stop = sync_flag(stop)
+            if DIST_RANK == 0 and SAVE_EVERY > 0 and step_no % SAVE_EVERY == 0:
+                try:
+                    save_atomic(CKPT / f"adapter_step{step_no:06d}.pt", snapshot(named, codec_embed, codec_head, tied, {
+                        "step": step_no, "holdout": held_last, "holdout_baseline": baseline}))
+                    step(f"saved_step step={step_no} path=adapter_step{step_no:06d}.pt")
+                except Exception as exc:
+                    step(f"step_save_failed step={step_no} {type(exc).__name__}: {exc}")
             if DIST_RANK == 0 and SAVE_EPOCHS and epoch_end:
                 try:
                     save_atomic(CKPT / f"adapter_epoch{epoch + 1:02d}.pt", snapshot(named, codec_embed, codec_head, tied, {

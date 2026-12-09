@@ -324,7 +324,9 @@ function selectedTrain() {
     max_len: document.getElementById("train-max-len").value,
     accum: document.getElementById("train-accum").value,
     micro: document.getElementById("train-micro").value,
+    holdout: document.getElementById("train-holdout").value,
     eval_every: document.getElementById("train-eval-every").value,
+    save_every: document.getElementById("train-save-every").value,
     warmup: document.getElementById("train-warmup").value,
     save_best: Boolean((document.getElementById("train-save-best") || {}).checked),
     out: (document.getElementById("train-out") || {}).value || "",
@@ -868,7 +870,7 @@ if (trainGpus && !trainGpus.childElementCount) {
   for (let gpu = 0; gpu < 8; gpu++) {
     const label = document.createElement("label");
     label.className = "pick";
-    label.innerHTML = `<input type="checkbox" value="${gpu}"${gpu === 0 ? " checked" : ""}> GPU ${gpu}`;
+    label.innerHTML = `<input type="checkbox" value="${gpu}" checked> GPU ${gpu}`;
     trainGpus.appendChild(label);
   }
 }
@@ -916,7 +918,8 @@ if (trainStart) trainStart.onclick = async function () {
   if (!window.confirm(serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
       + "。輪數 " + choice.params.epochs + "，rank " + choice.params.rank + "，alpha " + choice.params.alpha
       + "，LoRA lr " + choice.params.lr_lora + "，songs/step " + choice.params.accum + "，micro-batch "
-      + choice.params.micro + "，eval every " + choice.params.eval_every
+      + choice.params.micro + "，holdout " + choice.params.holdout + "，eval every " + choice.params.eval_every
+      + "，save every " + choice.params.save_every
       + (choice.params.save_best ? "，save best" : "") + "。輸出 " + choice.params.out + "。確定嗎？")) return;
   if (note) note.textContent = "正在啟動";
   const response = await fetch("/api/train", {

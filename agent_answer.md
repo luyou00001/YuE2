@@ -1,3 +1,9 @@
+### [2026-12-09 18:18] 每步 64 首，留出和存檔改為 500
+
+- **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：songs/step 固定 64。8 卡每卡 8 首、micro-batch 4；64 卡時每卡 1 首。留出、評估、存檔都是 500，預設全選 GPU。
+- **AI 備註**：現在 18GB 是因為每卡只算 2 首。micro-batch 4 大約會到 30GB，不夠就改回 2。
+
 ### [2026-12-09 18:06] 狀態不再因 nan loss 變成無效資料
 
 - **修改的文件**：public/panelapp/server.py、public/panelapp/progress.py、public/panelapp/static/panel.js、tests/panel/test_status_and_page.py、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
