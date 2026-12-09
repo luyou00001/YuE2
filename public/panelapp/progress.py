@@ -194,6 +194,7 @@ def train_view():
                 "eta": _span((total - step) * float(metrics["step_s"])) if metrics.get("step_s") and total > step else "",
                 "usable": metrics.get("usable"),
                 "batch": metrics.get("batch"),
+                "note": payload.get("train_note") or "",
                 "curves": _curve(path.parent / "tb" / "curve.jsonl"),
             })
     return {"running": False, "rows": rows}

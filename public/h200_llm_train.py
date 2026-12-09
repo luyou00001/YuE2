@@ -435,18 +435,17 @@ def init_dist():
         return
     import datetime as wall
     import torch.distributed as dist
-    os.environ["MASTER_ADDR"] = os.environ.get("YUE2_MASTER", "127.0.0.1")
-    os.environ["MASTER_PORT"] = os.environ.get("YUE2_MASTER_PORT", "29531")
-    os.environ["RANK"] = str(RANK)
-    os.environ["WORLD_SIZE"] = str(WORLD)
-    dist.init_process_group(backend="nccl", rank=RANK, world_size=WORLD, timeout=wall.timedelta(hours=2))
+    port = os.environ.get("YUE2_MASTER_PORT", "29531")
+    dist.init_process_group(
+        backend="gloo", init_method=f"tcp://127.0.0.1:{port}",
+        rank=RANK, world_size=WORLD, timeout=wall.timedelta(minutes=3))
 
 
 def sync_count(value):
     if WORLD <= 1:
         return int(value)
     import torch.distributed as dist
-    tensor = torch.tensor([int(value)], device="cuda", dtype=torch.long)
+    tensor = torch.tensor([int(value)], dtype=torch.long)
     dist.all_reduce(tensor, op=dist.ReduceOp.SUM)
     return int(tensor.item())
 
@@ -455,7 +454,7 @@ def sync_sum(value):
     if WORLD <= 1:
         return float(value)
     import torch.distributed as dist
-    tensor = torch.tensor([float(value)], device="cuda")
+    tensor = torch.tensor([float(value)])
     dist.all_reduce(tensor, op=dist.ReduceOp.SUM)
     return float(tensor.item())
 
@@ -467,21 +466,32 @@ def sync_grads(trainable):
     for param in trainable:
         if param.grad is None:
             param.grad = torch.zeros_like(param)
-        dist.all_reduce(param.grad, op=dist.ReduceOp.SUM)
+        flat = param.grad.detach().float().cpu()
+        dist.all_reduce(flat, op=dist.ReduceOp.SUM)
+        param.grad.copy_(flat.to(device=param.grad.device, dtype=param.grad.dtype))
 
 
 def sync_flag(flag):
     if WORLD <= 1:
         return bool(flag)
     import torch.distributed as dist
-    tensor = torch.tensor([1 if flag else 0], device="cuda", dtype=torch.long)
+    tensor = torch.tensor([1 if flag else 0], dtype=torch.long)
     dist.broadcast(tensor, src=0)
     return bool(int(tensor.item()))
 
 
 def train():
     os.environ["CUDA_VISIBLE_DEVICES"] = str(GPU)
-    init_dist()
+    print(f"train_start rank={RANK} world={WORLD} gpu={GPU}", flush=True)
+    if RANK == 0:
+        report_metrics(step=0, total=0, loss=None, batch=ACCUM, done=False)
+        patch_progress(stage="準備", train_note=f"正在連接 {WORLD} 張卡", latency="尚未開始訓練。")
+    try:
+        init_dist()
+    except Exception as exc:
+        print(f"train_connect_failed rank={RANK} {type(exc).__name__}: {exc}", flush=True)
+        raise
+    print(f"train_connected rank={RANK}", flush=True)
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     from yue2.modeling_yue2 import YuE2ForCausalLM
@@ -498,6 +508,8 @@ def train():
         torch.cuda.set_per_process_memory_fraction(min(1.0, MEM_CAP_GIB * 2**30 / total))
         step(f"mem_cap_gib={MEM_CAP_GIB}")
 
+    if RANK == 0:
+        patch_progress(stage="統計歌曲", train_note="正在統計有 ABC 的歌", latency="尚未開始訓練。")
     songs = list_songs()
     train_songs, holdout = split_songs(songs)
     if len(train_songs) < 4 or not holdout:

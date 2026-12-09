@@ -158,8 +158,10 @@ function paintTrain(data) {
     const pct = row.total ? Math.max(0, Math.min(100, row.step * 100 / row.total)) : 0;
     const loss = row.loss === null || row.loss === undefined ? "-" : Number(row.loss).toFixed(4);
     const usable = row.usable ? ("可用 " + row.usable + " 首，每步 " + row.batch + " 首  ") : "";
-    const label = (row.mode === "smoke" ? "短試  " : "正式  ") + usable + row.step + " / " + row.total
-      + "  loss " + loss + (row.eta ? "  " + row.eta : "");
+    const label = row.total
+      ? ((row.mode === "smoke" ? "短試  " : "正式  ") + usable + row.step + " / " + row.total
+        + "  loss " + loss + (row.eta ? "  " + row.eta : ""))
+      : (row.note || "正在準備");
     return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>";
   }).join("");
   paintTrainCurves(rows);

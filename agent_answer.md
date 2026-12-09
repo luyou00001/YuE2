@@ -1,3 +1,9 @@
+### [2026-12-09 15:59] 多卡訓練不再空等 NCCL
+
+- **修改的文件**：public/h200_llm_train.py、public/panelapp/progress.py、public/panelapp/static/panel.js
+- **核心邏輯**：多卡改用本機 gloo，啟動後立刻寫進度和 train_start。連不上三分鐘就報錯。
+- **AI 備註**：先按停止訓練，再拉代碼重開。
+
 ### [2026-12-09 15:41] 多卡改為同一份訓練，只留一條 loss
 
 - **修改的文件**：h200_llm_train.py、suno12w_train_data.py、panelapp jobs/progress、panel.html/css/js、兩個測試、面板技能說明
