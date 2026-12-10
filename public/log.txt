@@ -20,19 +20,114 @@ cp: cannot create regular file '/home/ma-user/modelarts/lib/': Not a directory
 [yue2] warmup       = 20
 ==============================================================
 [yue2] modelarts lib = /home/ma-user/modelarts/lib
-[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac port=29520
+[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f port=29520
 [yue2] web ranks on this node: 0,1,2,3,4,5,6,7
 [yue2] web ld_library_path = /usr/local/openmpi/lib:/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
-[yue2] web torchrun nnodes=8 node_rank=0 nproc_per_node=8
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
-E1210 17:20:53.319175 140132376385216 torch/distributed/elastic/multiprocessing/api.py:826] failed (exitcode: 2) local_rank: 0 (pid: 650) of binary: /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python
+[yue2] web torchrun --nnodes=8 --node_rank=0 --master_addr=modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f --master_port=29520 --nproc_per_node=8 --no_python bash /home/ma-user/modelarts/user-job-dir/20261210_v3/public/run_yue2_train_web_rank.sh
+train_start rank=2 world=64 gpu=2train_start rank=5 world=64 gpu=5train_start rank=1 world=64 gpu=1train_start rank=6 world=64 gpu=6
+
+
+
+train_start rank=0 world=64 gpu=0
+train_start rank=7 world=64 gpu=7
+train_start rank=3 world=64 gpu=3
+train_start rank=4 world=64 gpu=4
+train_connected rank=2
+train_connected rank=1
+train_connected rank=3
+train_connected rank=4
+train_connected rank=0
+train_connected rank=5
+train_connected rank=7
+train_connected rank=6
+suno_obs usable=9692 no_abc=308 songs_per_step=64 songs_per_forward=1 holdout=320 eval_every=500 save_every=500 save_best=1 jsonl=/home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
+code_source=v9 songs=9692 train=9372 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.07it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.63it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.09it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.08it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.32it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.52it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.00it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.65it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.97it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.00it/s]
+
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.52it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.05it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.06it/s]
+
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.64it/s]
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.32it/s]
+
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.49it/s]
+eval_begin rank=2 songs=320 mine=5
+eval_begin rank=1 songs=320 mine=5
+eval_begin rank=5 songs=320 mine=5
+eval_begin rank=0 songs=320 mine=5
+eval_progress rank=0 1/5
+eval_begin rank=4 songs=320 mine=5
+eval_begin rank=6 songs=320 mine=5
+eval_begin rank=3 songs=320 mine=5
+eval_begin rank=7 songs=320 mine=5
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+eval_skip rank=0 id=suno_cn_004803_1
+eval_skip rank=0 id=suno_cn_000020_0
+eval_skip rank=0 id=suno_cn_004940_1
+eval_progress rank=0 5/5
+no usable songs in this eval set; skipped=320 of 320
+no usable songs in this eval set; skipped=320 of 320
+no usable songs in this eval set; skipped=320 of 320
+no usable songs in this eval set; skipped=320 of 320
+no usable songs in this eval set; skipped=320 of 320
+no usable songs in this eval set; skipped=320 of 320
+no usable songs in this eval set; skipped=320 of 320
+no usable songs in this eval set; skipped=320 of 320
+E1210 17:58:46.686043 140025403623104 torch/distributed/elastic/multiprocessing/api.py:826] failed (exitcode: 1) local_rank: 0 (pid: 658) of binary: bash
 Traceback (most recent call last):
   File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/torchrun", line 8, in <module>
     sys.exit(main())
@@ -52,61 +147,61 @@ bash FAILED
 ------------------------------------------------------------
 Failures:
 [1]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 1 (local_rank: 1)
-  exitcode  : 2 (pid: 651)
+  exitcode  : 1 (pid: 659)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 [2]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 2 (local_rank: 2)
-  exitcode  : 2 (pid: 652)
+  exitcode  : 1 (pid: 660)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 [3]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 3 (local_rank: 3)
-  exitcode  : 2 (pid: 653)
+  exitcode  : 1 (pid: 661)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 [4]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 4 (local_rank: 4)
-  exitcode  : 2 (pid: 654)
+  exitcode  : 1 (pid: 662)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 [5]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 5 (local_rank: 5)
-  exitcode  : 2 (pid: 655)
+  exitcode  : 1 (pid: 663)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 [6]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 6 (local_rank: 6)
-  exitcode  : 2 (pid: 656)
+  exitcode  : 1 (pid: 664)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 [7]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 7 (local_rank: 7)
-  exitcode  : 2 (pid: 657)
+  exitcode  : 1 (pid: 665)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 ------------------------------------------------------------
 Root Cause (first observed failure):
 [0]:
-  time      : 2026-12-10_17:20:53
-  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  time      : 2026-12-10_17:58:46
+  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
   rank      : 0 (local_rank: 0)
-  exitcode  : 2 (pid: 650)
+  exitcode  : 1 (pid: 658)
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 ============================================================
