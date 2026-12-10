@@ -188,6 +188,17 @@ def _curve(path, limit=120):
     return [merged[step] for step in sorted(merged, key=lambda step: (step is None, step))]
 
 
+def _step_files(folder):
+    found = []
+    if not folder.is_dir():
+        return found
+    for path in sorted(folder.glob("adapter_step*.pt")):
+        digits = path.stem.replace("adapter_step", "")
+        if digits.isdigit():
+            found.append({"step": int(digits), "file": path.name})
+    return found
+
+
 def _adapters(folder, curves):
     hold = {}
     for point in curves:
@@ -229,7 +240,9 @@ def train_view():
             loss = metrics.get("loss")
             catalog.append({"name": path.parent.name, "out": str(path.parent),
                             "step": step, "total": total, "loss": _finite(loss, 4),
-                            "done": bool(metrics.get("done")), "mtime": path.stat().st_mtime})
+                            "done": bool(metrics.get("done")), "mtime": path.stat().st_mtime,
+                            "ckpts": _step_files(path.parent),
+                            "config": _recipe(path.parent / "tb" / "train_config.json")})
             if metrics.get("done"):
                 continue
             curves = _curve(path.parent / "tb" / "curve.jsonl")

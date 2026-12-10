@@ -65,7 +65,8 @@ def run(shot=None):
         assert page.locator("#task-board #done-ids").count() == 1
         assert page.locator("button[data-upload]").count() == 1
         assert page.locator("#train-start").count() == 1
-        assert page.locator("#train-resume").count() == 1
+        assert page.locator("#train-resume").count() == 0
+        assert page.locator("#train-start").inner_text() == "開始訓練 start"
         assert page.locator("#train-infer-one").count() == 1
         assert page.locator("#train-infer-all").count() == 1
         assert page.locator("#train-run").count() == 1

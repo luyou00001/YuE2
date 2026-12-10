@@ -1,3 +1,9 @@
+### [2026-12-10 13:25] 基模選單可以直接選 step 續訓
+
+- **修改的文件**：public/panelapp/progress.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：基模選單加上每次訓練存下的 step。選中後填入並鎖住那次的參數，開始按鈕改成從該 step 續訓。
+- **AI 備註**：單獨的續訓按鈕已拿掉。拉代碼並重開面板後，基模裡會出現 step 1000。正在跑的訓練要先停掉才能續。
+
 ### [2026-12-10 13:11] 訓練可切換檢視，並能從 step 續訓
 
 - **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/status.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/retrain/test_batch_mask.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

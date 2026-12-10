@@ -8,6 +8,18 @@ from panelapp import jobs, progress
 from panelapp.config import CURRENT, LOCK
 
 
+def test_run_catalog_lists_saved_steps(tmp_path, monkeypatch):
+    folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "full-20261209-183358"
+    (folder / "tb").mkdir(parents=True)
+    (folder / "adapter_step001000.pt").write_bytes(b"")
+    (folder / "progress.json").write_text("{}", encoding="utf-8")
+    (folder / "tb" / "train_config.json").write_text(json.dumps({"EPOCHS": 10, "RANK": 8}), encoding="utf-8")
+    monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
+    run = progress.train_view()["runs"][0]
+    assert run["ckpts"] == [{"step": 1000, "file": "adapter_step001000.pt"}]
+    assert run["config"]["EPOCHS"] == 10 and run["config"]["RANK"] == 8
+
+
 def test_train_form_keeps_lora_rank_apart_from_the_process_index():
     updates = jobs.train_env_updates({
         "epochs": 10, "accum": 16, "micro": 2, "eval_every": 1000, "rank": 8, "save_best": False,
