@@ -69,7 +69,28 @@ def run(shot=None):
         assert page.locator("#train-infer-all").count() == 1
         assert page.locator("#train-run").count() == 1
         assert page.locator("#train-infer-gpus input").count() == 8
-        assert page.locator("#train-listen-frame").count() == 1
+        assert page.locator("#train-listen-frame").count() == 0
+        assert page.locator("#train-listen-link").count() == 1
+        assert page.locator("#task-grow").count() == 1
+        geom = page.evaluate("""() => {
+          const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+          const slot = box(".task-slot");
+          const left = box(".col.left");
+          const mid = box(".col.mid");
+          const reply = box("[data-fold=reply]");
+          return {sw: slot.width, sh: slot.height, lw: left.width, mw: mid.width, rh: reply.height};
+        }""")
+        assert abs(geom["sw"] - (geom["lw"] + geom["mw"] + 12)) < 4
+        assert abs(geom["sh"] - geom["rh"]) < 8
+        page.locator("#task-grow").click()
+        tall = page.evaluate("""() => {
+          const slot = document.querySelector(".task-slot").getBoundingClientRect();
+          const layout = document.querySelector(".layout").getBoundingClientRect();
+          return {sh: slot.height, lh: layout.height, open: document.querySelector("[data-fold=task]").open};
+        }""")
+        assert tall["open"] is True
+        assert abs(tall["sh"] - tall["lh"]) < 8
+        page.locator("#task-grow").click()
         assert page.locator("#copy-task-log").count() == 0
         assert page.locator("#train-mode").input_value() == "full"
         assert page.locator("#train-epochs").input_value() == "10"

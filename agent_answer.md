@@ -1,3 +1,9 @@
+### [2026-12-10 11:59] 任務欄移到左上
+
+- **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：對聽改回獨立頁。任務欄改到左上，寬度是重訓對照加本輪回答，高度先跟本輪回答一樣，按鈕可拉到這兩欄的整頁高。
+- **AI 備註**：這次只改頁面。拉代碼後重整瀏覽器即可，不用停訓練。
+
 ### [2026-12-10 11:48] 訓練可切換，多卡分推並對聽
 
 - **修改的文件**：public/train_step_listen.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

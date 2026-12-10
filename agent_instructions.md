@@ -1,22 +1,16 @@
-等第 1000 步出現 `saved_step step=1000` 再停。這次正在跑的程式是在 500 的倍數存檔，所以會有 `adapter_step000500.pt` 和 `adapter_step001000.pt`。
+對聽改回獨立頁面，不再嵌在任務欄裡。推理按鈕旁邊的「對聽頁」會開 `/train-listen`，並帶上目前選的那次訓練。
 
-停掉之後拉代碼，讓面板重開（訓練還在跑時面板不會自己重開）。然後：
+任務欄改到頁面左上：
 
-- 「檢視訓練 run」用時間目錄切換，例如 `full-20261209-183358`，曲線和權重跟著換。
-- 推理 GPU 可以多選。批量時各個 step 平分到這些卡，第一張卡另外推合併 L2 基模。
-- 「幾首」填要推幾首。prompts 填歌的 id，逗號分隔。空著就從 `/cache/yue2_retrain` 的留出裡自動挑。
-- 按「批量推理全部 step + 基模」。完成後，曲線下面的對聽頁會並排播放基模和每個 step。
+- 寬度等於重訓對照加上本輪 Agent 回答，也就是左邊和中間兩欄加起來。右邊服務器維持原位、維持整頁高。
+- 高度先等於目前的本輪 Agent 回答。重訓對照、Git、進度在它下面的左欄；本輪回答在它下面的中欄。
+- 標題上的「放大高度」把任務欄拉到這兩欄的整頁高，方便看完整訓練曲線和其他任務。再按一次「收回高度」回到原來的一半。右邊服務器不會被蓋住。
 
-訓練還佔著卡時按鈕會拒絕。
+正在跑的訓練不用停。這次只改頁面，拉代碼後重整瀏覽器就會看到。
 
 本次更新的文件：
-- `public/train_step_listen.py`
-- `public/panelapp/jobs.py`
-- `public/panelapp/progress.py`
-- `public/panelapp/server.py`
 - `public/panelapp/static/panel.html`
-- `public/panelapp/static/panel.js`
 - `public/panelapp/static/panel.css`
-- `tests/panel/test_train_button.py`
+- `public/panelapp/static/panel.js`
 - `tests/panel/browser_check.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

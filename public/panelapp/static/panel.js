@@ -165,11 +165,8 @@ function paintTrainRuns(data) {
     else if (pick.options.length) pick.value = pick.options[pick.options.length - 1].value;
     trainRunPick = pick.value;
   }
-  const frame = document.getElementById("train-listen-frame");
-  if (frame && pick.value) {
-    const next = "/train-listen?run=" + encodeURIComponent(pick.value);
-    if (frame.getAttribute("src") !== next) frame.setAttribute("src", next);
-  }
+  const link = document.getElementById("train-listen-link");
+  if (link && pick.value) link.href = "/train-listen?run=" + encodeURIComponent(pick.value);
 }
 function paintTrain(data) {
   paintTrainRuns(data);
@@ -1122,9 +1119,16 @@ if (inferAllGpus) inferAllGpus.onclick = function () {
 const trainRun = document.getElementById("train-run");
 if (trainRun) trainRun.onchange = function () {
   trainRunPick = trainRun.value;
-  const frame = document.getElementById("train-listen-frame");
-  if (frame) frame.setAttribute("src", "/train-listen?run=" + encodeURIComponent(trainRun.value));
+  const link = document.getElementById("train-listen-link");
+  if (link) link.href = "/train-listen?run=" + encodeURIComponent(trainRun.value);
   loadTrainRun(trainRun.value);
+};
+const taskGrow = document.getElementById("task-grow");
+if (taskGrow) taskGrow.onclick = function (event) {
+  event.preventDefault();
+  event.stopPropagation();
+  document.body.classList.toggle("task-tall");
+  taskGrow.textContent = document.body.classList.contains("task-tall") ? "收回高度" : "放大高度";
 };
 let gitPhase = "";
 function paintGitNotice(data) {
