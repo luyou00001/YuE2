@@ -1,14 +1,138 @@
-cp: cannot create regular file '/home/ma-user/modelarts/lib/': Not a directory
-[GCC 10.3.1]
-[GCC 10.3.1]
-[GCC 10.3.1]
+time="2026-12-10T19:07:42+08:00" level=info msg="not hyper job, skip reset env" file="bootstrap.go:415" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:42+08:00" level=info msg="init logger successfully" file="run_train.go:165" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:42+08:00" level=info msg="heartbeat update routine started" file="heartbeat.go:157" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:42+08:00" level=info msg="the core file size limit is unlimited\n" file="core_file_collect.go:34" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:42+08:00" level=info msg="create core file symbolic link to /home/ma-user/modelarts/log successful" file="core_file_collect.go:68" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:42+08:00" level=info msg="Waiting for SCC server start." file="run_train.go:773" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="SCC server has been init, training continue." file="run_train.go:792" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="current user name: ma-user" file="image_check.go:156" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="current uid: 1000" file="image_check.go:157" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="current gid: 100" file="image_check.go:158" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="image check passed" file="image_check.go:90" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="hbm leak pre-check is not enabled" file="run_train.go:237" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="pre train command: mkdir -p ~/.pip && echo -e \"[global]\\ntrusted-host = repo.myhuaweicloud.com\\nindex-url = http://repo.myhuaweicloud.com/repository/pypi/simple/\\ntimeout = 120\" > ~/.pip/pip.conf;" file="run_train.go:1166" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="starting MAOS agent metrics exporter" file="metrics_exporter.go:396" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="initializing debug mode runtime environment" file="run_train.go:1567" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="initializing sshd, user home path: /home/ma-user" file="ssh.go:23" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="initializing user ssh dir /home/ma-user/.ssh" file="ssh.go:42" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=warning msg="path /home/ma-user/.ssh already exist, changing mod to 700" file="ssh.go:46" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="successfully initialized user ssh dir /home/ma-user/.ssh " file="ssh.go:56" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="initializing ssh environment file /home/ma-user/.ssh/environment" file="ssh.go:64" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="successfully initialized ssh environment file /home/ma-user/.ssh/environment " file="ssh.go:73" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="successfully init sshd" file="ssh.go:35" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="successfully initialized debug mode runtime environment" file="run_train.go:1575" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="the pre-training script(ma-pre-start.sh or ma-pre-start.py) not found on env, bootfile dir, or code dir, skipping execution" file="run_train.go:1244" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="pre runtime info collection started" file="run_train.go:1438" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="found default conda env PyTorch-2.0.0 configured in DEFAULT_CONDA_ENV_NAME, will add /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin to PATH" file="run_train.go:1154" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="run command: export USER=ma-user;\nexport LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/\nexport LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH;\nexport PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True;\n\ncd /home/ma-user/modelarts/user-job-dir/20261210_v4;\nsource ~/anaconda3/etc/profile.d/conda.sh\nconda activate PyTorch-2.0.0\n\nbash public/run_yue2_train_web.sh \\\n  --suno \\\n  --epochs=10 \\\n  --accum=64 \\\n  --micro=1 \\\n  --holdout=320 \\\n  --eval_every=500 \\\n  --save_every=500 \\\n  --warmup=20 \\\n  --rank=8 \\\n  --alpha=16 \\\n  --lr_lora=0.0001 \\\n  --lr_codec=0.0005 \\\n  --max_len=14336 '--weights_root=/home/ma-user/modelarts/inputs/weights_root_0/' '--train_data=/home/ma-user/modelarts/inputs/train_data_1/' '--train_output_dir=/home/ma-user/modelarts/outputs/train_output_dir_0/' " file="run_train.go:669" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting pfc_enabled, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ranktable, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting npu_info, reason: not a NPU job" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+I1210 19:07:45.797434       1 ib.go:131] skip add RoCE QoS environment, rdma type: Infiniband
+time="2026-12-10T19:07:45+08:00" level=info msg="found env DEFAULT_CONDA_ENV_NAME, will add /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin into PATH"
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ethernet_qos, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting Tor, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting udp_status, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting hccn_tool, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="found env DEFAULT_CONDA_ENV_NAME, will add /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin into PATH"
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting npu_driver_version, reason: not a NPU job" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting npu_ecc_info, reason: not a NPU job" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ib_dev_to_net_dev, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ascend_dmi, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="auto set NCCL_SOCKET_IFNAME env: NCCL_SOCKET_IFNAME=eth0" file="run_train.go:531" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="auto set GLOO_SOCKET_IFNAME env: GLOO_SOCKET_IFNAME=eth0" file="run_train.go:542" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="failed to read user policy config: env MA_RECOVER_POLICY not exists or empty, will get recover policy from envs" file="policy.go:801" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="runtime policy to be applied: {\"api_version\":\"0.0.1\",\"actions\":{\"ascend_log_diag_when_fail\":{\"max_num\":32767},\"exit\":{\"max_num\":32767}},\"exception_handle\":[{\"exception\":{\"type\":\"npu_fault_code_caused_repeatedly_by_user\"},\"handle_action\":\"job_reschedule\",\"priority\":-48},{\"exception\":{\"type\":\"npu_fault_code_caused_repeatedly\"},\"handle_action\":\"job_reschedule_with_taint\",\"priority\":-49},{\"exception\":{\"type\":\"npu_fault_code\"},\"handle_action\":\"npu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"gpu_reset_configmap\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"custom_pattern\",\"value\":\"CUDA_ERROR_ECC_UNCORRECTABLE\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"custom_pattern\",\"value\":\"uncorrectable ECC error\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"gpu_smi\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"exit_code\",\"value\":\"137\"},\"handle_action\":\"pod_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"ascend_diag_result\"},\"handle_action\":\"pod_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"instruct_start_fail\"},\"handle_action\":\"job_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"check_in_timeout\"},\"handle_action\":\"job_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"check_in_timeout_exit\"},\"handle_action\":\"exit\",\"priority\":-51},{\"exception\":{\"type\":\"any_fail_term_for_ascend_log_diag\"},\"handle_action\":\"ascend_log_diag_when_fail\",\"priority\":-110}]}" file="policy.go:815" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: listenAndServe) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: checkIn) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=warning msg="[gpu driver version validator]skip collecting environment information, reason: GPUDriverVersion is empty, maybe it's not a GPU job" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=warning msg="[npu driver version validator]skip collecting environment information, reason: NPUDriverVersion is empty, maybe it's not a NPU job" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=warning msg="[firmware version validator]skip collecting environment information, reason: firmware version is empty" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=warning msg="[ofed version validator]skip collecting environment information, reason: ofed version is empty" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: checkIn) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="http server listening at 172.16.4.162:14806" file="server.go:62" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="event(name: CheckedInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=warning msg="read file runningCount failed, err: open /home/ma-user/modelarts/log/runningCount: no such file or directory" file="handler.go:248" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="received check-in from task worker-0" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="done handling event(name: CheckedInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: watchCheckInTimeout) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-7" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-3" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-2" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-4" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:46+08:00" level=info msg="skip collecting cudnn_version, reason: cudnn version not found in cudnn.h or libcudnn.so.*, cudnn may not be available" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:47+08:00" level=info msg="pre runtime info collection finished" file="run_train.go:1454" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="received check-in from task worker-6" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="received check-in from task worker-5" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:49+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="received check-in from task worker-1" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="[consistency-validate] start to validate the consistency of the distributed training environment." file="processor.go:100" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=error msg="Consistency validate of nv_peer_mem module validator failed, details: false: worker-4,worker-6,worker-5,worker-3;true: worker-1,worker-0,worker-7,worker-2;." file="processor.go:262" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="all task worker checked-in, will start training" file="handler.go:688" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="report event ConsistencyValidationError success" file="event.go:144" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPURecoverStatus) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPURecoverStatus) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: SystemAuxiliaryRoutines) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchSwitchNICConfig) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchStackCollecting) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="start to watch switch_nic_config listener" file="listener.go:1613" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: startAndWait) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchUserProcessHangStatus) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchDynamicProfiling) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchCoreDump) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: StartMindRecoverServer) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="mind_recover server start listen..." file="grpc_init.go:57" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: instructAllFollowersStart) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: [startAndWait instructAllFollowersStart SystemAuxiliaryRoutines watchNPURecoverStatus watchNPUResetConfig watchGPUResetConfig watchUserProcessHangStatus watchAgentFaultCode watchDynamicProfiling StartMindRecoverServer watchGraceExit watchCoreDump watchSwitchNICConfig watchStackCollecting]" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPUResetConfig) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPUResetConfig) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskHangedDetect) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="add path /home/ma-user/modelarts/broadcast-command-config to dynamic profiling config file watcher sucessful" file="watcher.go:61" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskCoreDump) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="dynamic profiling config watcher is running, metric file path: /home/ma-user/modelarts/broadcast-command-config" file="watcher.go:70" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchAgentFaultCode) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGPUResetConfig) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="start watch routine [gpu-watch-routine]" file="watch_routine.go:41" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=warning msg="gpu hot reset config file watcher is empty, skip the watch step" file="listener.go:904" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGPUResetConfig) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="set env MA_INSTRUCT_TRAINING_PROC_START_TIME = 2026-12-10-19-07-53 successfully." file="utils.go:963" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskDynoMonitor) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskDynoMonitor) exited" file="listener.go:1334" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGraceExit) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGraceExit) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: SwitchNICWatcher) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="switch_nic_config file watcher is running, file path: /modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d/maos-node-agent/ascend/switch_nic_config" file="switch_nic_config_watcher.go:113" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="cmd env: [NVIDIA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 KUBERNETES_SERVICE_PORT_HTTPS=443 NCCL_IB_TC=128 MA_JOB_NAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d MA_TASK_NAME=worker MA_MOUNT_PATH=/home/ma-user/modelarts romaCsbAppid=com.app.voice.TTSING KUBERNETES_SERVICE_PORT=443 JUPYTERLAB_DISABLE_EXTENSION= MA_JOB_DIR=/home/ma-user/modelarts/user-job-dir MA_VJ_NAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d MA_NUM_GPUS=8 CREDENTIAL_PROFILES_FILE=/run/secrets/modelarts/user/config ENVOY_ENABLED= BASE_URL= DEDICATED_RESOURCE= ENV_NAME=PyTorch-2.0.0 MA_DEFAULT_DUMP_CORE_FILE_TO_OBS=true MA_RUNTIME_RECOVER_SYS_PORT=14806 NOTEBOOK_ENVOY_PROXY= HOSTNAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0 PIP_VERSION=20.3.3 S3_USE_HTTPS=1 VK_TASK_INDEX=0 MA_RESOURCE_PROVISIONER=modelarts_os NVIDIA_REQUIRE_CUDA=cuda>=11.7 JUPYTER_VERSION= brand=tesla PUBLISH_AGREEMENT= MA_TERMINATION_GRACE_PERIOD_SECONDS=0 NCCL_NET_PLUGIN=none MA_TRAINING_CONTAINER_HEARTBEAT_WATCH_PERIOD_SECONDS=60 MA_RESOURCE_KIND=Job MA_ENGINE_VERSION= ENDPOINT_URL= MA_S3_ENDPOINT=https://obs.cn-east-3.my******cloud.com MEM_LIMIT= NOTEBOOK_SAMPLE_PKG= NCCL_VERSION=2.13.4-1 PIP_TIMEOUT= MA_CURRENT_INSTANCE_NAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0 JPY_AUTH_TOKEN= IS_ROMA= MA_INPUTS={\"inputs\":[{\"name\":\"weights_root\",\"description\":\"数据来源\",\"local_dir\":\"/home/ma-user/modelarts/inputs/weights_root_0\",\"access_method\":\"parameter\",\"remote\":{\"obs\":{\"obs_url\":\"s3://ttsingsh/sun_data_processing/yue2_ckpts/llm-v9code-l2-merged/\",\"config\":{}}}},{\"name\":\"train_data\",\"local_dir\":\"/home/ma-user/modelarts/inputs/train_data_1\",\"access_method\":\"parameter\",\"remote\":{\"obs\":{\"obs_url\":\"s3://ttsingsh/sun_data_processing/suno_12w_picked/\",\"config\":{}}}}]}  PWD=/home/ma-user CES_ENDPOINT=https://ces.cn-east-3.my******cloud.com MA_NAMESPACE=os-pool-train-v100-media-sh22 IAM_ENDPOINT= S3_ENDPOINT=https://obs.cn-east-3.my******cloud.com PAAS_POD_ID=68b432e9-a9ee-4808-9275-82addf88fcd8 REGION_NAME=cn-north-1 NVIDIA_DRIVER_CAPABILITIES=compute,utility MA_PYTHON_VERSION=2 STORAGE_CATEGORY= MAIN_MOUNT_PATH=/home/ma-user/work/ MA_ENGINE_TYPE= NCCL_DEBUG=INFO VC_WORKER_HOSTS=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-1.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-2.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-3.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-4.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-5.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-6.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-7.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d CUDA_PKG_VERSION=11-7=11.7.99-1 ENABLE_HTTPS= OBS_ENDPOINT= VC_TASK_INDEX=0 GALLERY_ENDPOINT= HOOK_EXECUTION_MAX_MINUTE= MA_NFS_MOUNT_VOLUMES=[{\"nfs_server_path\":\"10.155.196.22:/\",\"local_path\":\"/ai-music\",\"read_only\":false,\"share_info\":{\"id\":\"\",\"name\":\"\",\"export_location\":\"\"},\"names\":{\"SecretName\":\"\",\"PvName\":\"\",\"PvcName\":\"\"}}] MODELARTS_ENDPOINT= HOME=/home/ma-user MA_SCC_PYTHON_ADAPTER=/home/ma-user/modelarts/scc LANG=C.UTF-8 KUBERNETES_PORT_443_TCP=tcp://10.247.0.1:443 NCCL_IB_GID_INDEX=3 MA_CONTAINER_NAME=modelarts-training MA_PIP_HOST=repo.my******cloud.com CONN_LIMIT= GALLERY_SERVICE_AGREEMENT= ANACONDA_DIR=/home/ma-user/anaconda3 ACCESS_PUBLIC_NETWORK=SHARED IS_NEW_IMAGE_FRAMEWORK=true IMAGE_REPO_URL= MA_CONSISTENCY_VALIDATE=true MA_HOME=/home/ma-user CUDA_VERSION=11.7.1 romaCsbUid=c541fcc1-45b0-408b-b0ea-c07e24110971 MA_TRAINING_MOUNT_PATH=/modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d PIP_TRUSTED_HOST=repo.my******cloud.com MA_CURRENT_IP=172.16.4.162 MA_HANG_DETECT=1 MA_CURRENT_INSTANCE_ID=68b432e9-a9ee-4808-9275-82addf88fcd8 SFS_ENDPOINT=https://sfs-turbo.cn-east-3.my******cloud.com MA_TERMINATION_MESSAGE_PATH=/home/ma-user/modelarts/log/termination-log JUPYTER_DEV= DEFAULT_CONDA_ENV_NAME=PyTorch-2.0.0 MODELARTS_CONSOLE_ENDPOINT= MA_CUSTOM_METRICS_EXPORTER_MAOS_AGENT_ON=true NFS_ENDPOINT=https://sfs-turbo.cn-east-3.my******cloud.com LOCAL_CACHE_SIZE_LIMIT=3Ti FLAVOR= VC_WORKER_NUM=8 MODELARTS_LEASE_ENABLE= MA_MAX_BACKOFF=0 SITE_PACKAGES_PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.7/site-packages MA_TRAINING_CONTAINER_HEARTBEAT_WATCH_IS_ON=1 MODELARTS_SCC_SERVICE_PORT=28946 MA_LOG_DIR=/home/ma-user/modelarts/log PYTHONPATH=/usr/local/seccomponent/lib:/home/ma-user/infer/model/1 PROJECT_ID=ed5f388bb2154558b6012f18362558e8 REMOTE_DEV= MA_OUTPUTS={\"outputs\":[{\"name\":\"train_output_dir\",\"description\":\"数据输出\",\"local_dir\":\"/home/ma-user/modelarts/outputs/train_output_dir_0\",\"access_method\":\"parameter\",\"remote\":{\"obs\":{\"obs_url\":\"s3://ttsingsh/sun_data_processing/yue2_train_outputs/20261210_v4/\"}},\"mode\":\"upload_periodically\",\"period\":30,\"prefetch_to_local\":false}]}  LIBRARY_PATH=/usr/local/cuda/lib64/stubs: MA_IAM_PROJECT_ID=05ee7417d58010e02fb6c001f7ce7afa MA_NUM_HOSTS=8 MA_IAM_USER_ID=05fd2acbee0010e81f71c00185edf8e7 PIP_INDEX_URL=http://repo.my******cloud.com/repository/pypi/simple/ MA_USER_LOG_DIR_OBS=/ttsingsh/sun_data_processing/yue2_train_outputs/log/ MA_ENABLE_ASCEND_DEVICE_LOG_EXPORT=false NCCL_IB_TIMEOUT=18 MODELARTS_MODEL_PATH=/home/ma-user/infer/model/1 CODE_AGENT_ENABLE= MA_JOB_CONTINUOUS_HANG_RETRY_NUM=0 SHLVL=0 NETWORK_TYPE=extranet MA_CUSTOM_COMMAND=1 GALLERY_URL= KUBERNETES_PORT_443_TCP_PROTO=tcp MODELARTS_BATCH_PREDICT_URL=http://127.0.0.1:8080 MODELARTS_SDK_PKG= CUDNN_VERSION=8.5.0.96 MA_SCRIPT_INTERPRETER= MA_RUNTIME_INFO_COLLECTION=true MRS_ENDPOINT= MA_JOB_CONTINUOUS_UNCONDITIONAL_RETRY_NUM=0 KUBERNETES_PORT_443_TCP_ADDR=10.247.0.1 DATAARTS_DLF_ENDPOINT= MA_PROCESSES_EXIT_GRACE_PERIOD_SECONDS=0 MA_CODE_DIR=/home/ma-user/modelarts/user-job-dir/20261210_v4 AOM_ENDPOINT=https://aom.cn-east-3.my******cloud.com ROMA_CSB_APPID=com.app.voice.TTSING LD_LIBRARY_PATH=/usr/local/cuda-11.4/compat:/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/ MA_CURRENT_HOST_IP=192.168.47.104 GPU_NUMBER= SWR_ENDPOINT= MA_APIGW_ENDPOINT=https://modelarts.cn-east-3.my******cloud.com LAUNCH_COMPONENT= IMAGE_ID= HCCL_IF_BASE_PORT=64000 MA_CUSTOM_METRICS_EXPORTER_ON=false notebook_resource_idle_stop_enabled= MA_DETECT_ITEM={\"cuda_check\":1,\"disk_size_check\":1,\"dns_check\":1,\"gpu_check\":1,\"ib_check\":1,\"nccl_check\":1,\"net_check\":1,\"ulimit_check\":1} CPU_LIMIT= MA_PIP_URL=http://repo.my******cloud.com/repository/pypi/simple/ KUBERNETES_SERVICE_HOST=10.247.0.1 MA_CUSTOM_IMAGE=1 MA_DEDICATED_POOL=1 KUBERNETES_PORT=tcp://10.247.0.1:443 KUBERNETES_PORT_443_TCP_PORT=443 POOL_TYPE= CUDA_HOME=/usr/local/cuda SCC_CONFIG_PATH=/home/ma-user/modelarts/scc/conf_10x/scc.conf ROMA_CSB_UID=ad83124b-6b03-457c-ba8e-a11f9c5ee0b0 PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin:/usr/local/openmpi/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin CURRENT_IMAGE_NAME=swr.cn-north-1.my******cloud.com/modelarts-roma/hk-jukebox-qwen:0.0.1 INSTANCE_ID= NCCL_IB_RETRY_CNT=15 MA_RESOURCE_API_VERSION=batch.volcano.sh/v1alpha1 MA_SYS_PTRACE_ACTIVATED=true DOMAIN_ID= DATAARTS_DLF_CONSOLE= DLI_ENDPOINT= HOST_IP=172.16.3.59 S3_VERIFY_SSL=0 DATAARTS_ENDPOINT= SHARE_MAX_FILE_SIZE= _=/home/ma-user/modelarts/ma-training-toolkit MA_JOB_START_TIME=1796900865 MA_NPU_SAMPLE_ROUTINE_DISABLED=true NCCL_SOCKET_IFNAME=eth0 GLOO_SOCKET_IFNAME=eth0 MA_RUNNING_CNT=1 MA_INSTRUCT_TRAINING_PROC_START_TIME=2026-12-10-19-07-53 ASCEND_PROCESS_LOG_PATH= ASCEND_WORK_PATH= TORCH_HCCL_DEBUG_INFO_TEMP_FILE= MA_PROC_START_CNT=1 MA_SCHEDULE_CNT=1]" file="process.go:183" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="start command successfully, pid: 198, command: [bash -c export PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin:$PATH;bash /modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d/MA-CUSTOM-COMMAND.sh 2>&1]" file="process.go:188" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="zombie process cleaner is start running, childPid=198" file="cleaner_unix.go:31" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: instructAllFollowersStart) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:07:53+08:00" level=info msg="report event TrainingStart success" file="event.go:144" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
 [yue2] modelarts lib = /home/ma-user/modelarts/lib
 ==============================================================
 [yue2] weights_root = /home/ma-user/modelarts/inputs/weights_root_0/
 [yue2] model        = /home/ma-user/modelarts/inputs/weights_root_0/
 [yue2] train_data   = /home/ma-user/modelarts/inputs/train_data_1/
 [yue2] suno_jsonl   = /home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
-[yue2] suno_obs     = abc + sem.npy per song, missing ABC is skipped
+[yue2] suno_read    = local /home/ma-user/modelarts/inputs/train_data_1 ; no mox and no cache copy
 [yue2] output       = /home/ma-user/modelarts/outputs/train_output_dir_0//llm-full-v100
 [yue2] codes        = v9
 [yue2] gpu          = one process per local GPU
@@ -20,27 +144,27 @@ cp: cannot create regular file '/home/ma-user/modelarts/lib/': Not a directory
 [yue2] warmup       = 20
 ==============================================================
 [yue2] modelarts lib = /home/ma-user/modelarts/lib
-[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f port=29520
+[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d port=29520
 [yue2] web ranks on this node: 0,1,2,3,4,5,6,7
 [yue2] web ld_library_path = /usr/local/openmpi/lib:/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
-[yue2] web torchrun --nnodes=8 --node_rank=0 --master_addr=modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f --master_port=29520 --nproc_per_node=8 --no_python bash /home/ma-user/modelarts/user-job-dir/20261210_v3/public/run_yue2_train_web_rank.sh
-train_start rank=2 world=64 gpu=2train_start rank=5 world=64 gpu=5train_start rank=1 world=64 gpu=1train_start rank=6 world=64 gpu=6
+[yue2] web torchrun --nnodes=8 --node_rank=0 --master_addr=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d --master_port=29520 --nproc_per_node=8 --no_python bash /home/ma-user/modelarts/user-job-dir/20261210_v4/public/run_yue2_train_web_rank.sh
+train_start rank=2 world=64 gpu=2train_start rank=0 world=64 gpu=0train_start rank=5 world=64 gpu=5
 
 
+train_start rank=1 world=64 gpu=1train_start rank=7 world=64 gpu=7
 
-train_start rank=0 world=64 gpu=0
-train_start rank=7 world=64 gpu=7
 train_start rank=3 world=64 gpu=3
 train_start rank=4 world=64 gpu=4
+train_start rank=6 world=64 gpu=6
+train_connected rank=4
 train_connected rank=2
 train_connected rank=1
-train_connected rank=3
-train_connected rank=4
-train_connected rank=0
 train_connected rank=5
 train_connected rank=7
 train_connected rank=6
-suno_obs usable=9692 no_abc=308 songs_per_step=64 songs_per_forward=1 holdout=320 eval_every=500 save_every=500 save_best=1 jsonl=/home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
+train_connected rank=3
+train_connected rank=0
+suno_local usable=9692 no_abc=308 songs_per_step=64 songs_per_forward=1 holdout=320 eval_every=500 save_every=500 save_best=1 jsonl=/home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl root=/home/ma-user/modelarts/inputs/train_data_1
 code_source=v9 songs=9692 train=9372 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
 `torch_dtype` is deprecated! Use `dtype` instead!
 `torch_dtype` is deprecated! Use `dtype` instead!
@@ -59,151 +183,96 @@ Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
 Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
 Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
 Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.07it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.63it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.09it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.08it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.32it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.52it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.00it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.65it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.97it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.00it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.01it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.58it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.47it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.46it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.52it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.25it/s]
 
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.92it/s]
 
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.52it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.05it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.06it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.73it/s]
 
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.84it/s]
 
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.64it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 12.00it/s]
 
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.32it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  5.73it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  9.54it/s]
 
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.20it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.16it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.45it/s]
 
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.49it/s]
-eval_begin rank=2 songs=320 mine=5
-eval_begin rank=1 songs=320 mine=5
-eval_begin rank=5 songs=320 mine=5
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  9.99it/s]
 eval_begin rank=0 songs=320 mine=5
 eval_progress rank=0 1/5
-eval_begin rank=4 songs=320 mine=5
 eval_begin rank=6 songs=320 mine=5
+eval_begin rank=1 songs=320 mine=5
+eval_begin rank=5 songs=320 mine=5
+eval_begin rank=4 songs=320 mine=5
+eval_begin rank=2 songs=320 mine=5
 eval_begin rank=3 songs=320 mine=5
 eval_begin rank=7 songs=320 mine=5
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-eval_skip rank=0 id=suno_cn_004803_1
-eval_skip rank=0 id=suno_cn_000020_0
-eval_skip rank=0 id=suno_cn_004940_1
 eval_progress rank=0 5/5
-no usable songs in this eval set; skipped=320 of 320
-no usable songs in this eval set; skipped=320 of 320
-no usable songs in this eval set; skipped=320 of 320
-no usable songs in this eval set; skipped=320 of 320
-no usable songs in this eval set; skipped=320 of 320
-no usable songs in this eval set; skipped=320 of 320
-no usable songs in this eval set; skipped=320 of 320
-no usable songs in this eval set; skipped=320 of 320
-E1210 17:58:46.686043 140025403623104 torch/distributed/elastic/multiprocessing/api.py:826] failed (exitcode: 1) local_rank: 0 (pid: 658) of binary: bash
-Traceback (most recent call last):
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/torchrun", line 8, in <module>
-    sys.exit(main())
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 347, in wrapper
-    return f(*args, **kwargs)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/run.py", line 879, in main
-    run(args)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/run.py", line 870, in run
-    elastic_launch(
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/launcher/api.py", line 132, in __call__
-    return launch_agent(self._config, self._entrypoint, list(args))
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/launcher/api.py", line 263, in launch_agent
-    raise ChildFailedError(
-torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
-============================================================
-bash FAILED
-------------------------------------------------------------
-Failures:
-[1]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 1 (local_rank: 1)
-  exitcode  : 1 (pid: 659)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-[2]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 2 (local_rank: 2)
-  exitcode  : 1 (pid: 660)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-[3]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 3 (local_rank: 3)
-  exitcode  : 1 (pid: 661)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-[4]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 4 (local_rank: 4)
-  exitcode  : 1 (pid: 662)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-[5]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 5 (local_rank: 5)
-  exitcode  : 1 (pid: 663)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-[6]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 6 (local_rank: 6)
-  exitcode  : 1 (pid: 664)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-[7]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 7 (local_rank: 7)
-  exitcode  : 1 (pid: 665)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-------------------------------------------------------------
-Root Cause (first observed failure):
-[0]:
-  time      : 2026-12-10_17:58:46
-  host      : modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f-worker-0.modelarts-job-594da54e-d88d-4045-a5aa-58135ae8368f.os-pool-train-v100-media-sh22.svc.cluster.local
-  rank      : 0 (local_rank: 0)
-  exitcode  : 1 (pid: 658)
-  error_file: <N/A>
-  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
-============================================================
-
-共计7个失败节点, 当前节点错误：Torch和Cuda版本不匹配 | 推荐解决方案： 建议镜像重新下载Torch或Cuda，否则包版本不匹配可能引起错误
+time="2026-12-10T19:08:15+08:00" level=info msg="all workers checked in or no longer waiting for check-in, watch check-in timeout listener exits" file="listener.go:168" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:08:15+08:00" level=info msg="event listener(name: watchCheckInTimeout) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+baseline holdout=4.0039 c0_500=3.8189 c500_2k=3.9410 c2k_5k=4.0603 c5k_up=4.0474 end=3.1694 load_eval_s=11.8
+peak_gb_before_training=7.9 static_gb=7.4
+step=1/1470 loss=3.9863 lr=5.00e-06 gnorm=0.13 step_s=12.76 avg_s=12.77 songs=64 tokens=344106 peak_gb=10.1
+[2026-12-10 19:08:29] throughput per GPU (TFLOP/s/GPU): 37.24
+saved_step step=1 path=adapter_step000001.pt
+step=2/1470 loss=3.9945 lr=1.00e-05 gnorm=0.13 step_s=12.57 avg_s=13.11 songs=64 tokens=346020 peak_gb=10.6
+[2026-12-10 19:08:42] throughput per GPU (TFLOP/s/GPU): 38.07
+step=3/1470 loss=3.9590 lr=1.50e-05 gnorm=0.13 step_s=12.99 avg_s=13.07 songs=64 tokens=355102 peak_gb=11.0
+[2026-12-10 19:08:55] throughput per GPU (TFLOP/s/GPU): 37.74
+step=4/1470 loss=4.0297 lr=2.00e-05 gnorm=0.13 step_s=12.23 avg_s=12.86 songs=64 tokens=343033 peak_gb=11.0
+[2026-12-10 19:09:07] throughput per GPU (TFLOP/s/GPU): 38.41
+step=5/1470 loss=3.9510 lr=2.50e-05 gnorm=0.12 step_s=13.33 avg_s=12.96 songs=64 tokens=347698 peak_gb=11.0
+[2026-12-10 19:09:21] throughput per GPU (TFLOP/s/GPU): 37.79
+step=6/1470 loss=4.0642 lr=3.00e-05 gnorm=0.15 step_s=13.72 avg_s=13.09 songs=64 tokens=352524 peak_gb=11.0
+[2026-12-10 19:09:34] throughput per GPU (TFLOP/s/GPU): 37.63
+step=7/1470 loss=3.9580 lr=3.50e-05 gnorm=0.12 step_s=12.63 avg_s=13.02 songs=64 tokens=333767 peak_gb=11.0
+[2026-12-10 19:09:47] throughput per GPU (TFLOP/s/GPU): 37.92
+step=8/1470 loss=3.9574 lr=4.00e-05 gnorm=0.11 step_s=12.74 avg_s=12.99 songs=64 tokens=350683 peak_gb=11.0
+[2026-12-10 19:10:00] throughput per GPU (TFLOP/s/GPU): 37.96
+step=9/1470 loss=3.9680 lr=4.50e-05 gnorm=0.12 step_s=13.45 avg_s=13.04 songs=64 tokens=344730 peak_gb=11.0
+[2026-12-10 19:10:13] throughput per GPU (TFLOP/s/GPU): 37.76
+step=10/1470 loss=3.9654 lr=5.00e-05 gnorm=0.12 step_s=12.65 avg_s=13.00 songs=64 tokens=353111 peak_gb=11.0
+[2026-12-10 19:10:26] throughput per GPU (TFLOP/s/GPU): 37.95
+step=11/1470 loss=3.9406 lr=5.50e-05 gnorm=0.11 step_s=12.35 avg_s=12.94 songs=64 tokens=342641 peak_gb=11.0
+[2026-12-10 19:10:38] throughput per GPU (TFLOP/s/GPU): 37.85
+step=12/1470 loss=3.9204 lr=6.00e-05 gnorm=0.12 step_s=12.51 avg_s=12.91 songs=64 tokens=345340 peak_gb=11.0
+[2026-12-10 19:10:51] throughput per GPU (TFLOP/s/GPU): 37.60
+step=13/1470 loss=3.9335 lr=6.50e-05 gnorm=0.12 step_s=11.94 avg_s=12.83 songs=64 tokens=334399 peak_gb=11.0
+[2026-12-10 19:11:03] throughput per GPU (TFLOP/s/GPU): 37.74
+step=14/1470 loss=3.9252 lr=7.00e-05 gnorm=0.12 step_s=12.96 avg_s=12.84 songs=64 tokens=352802 peak_gb=11.0
+[2026-12-10 19:11:16] throughput per GPU (TFLOP/s/GPU): 37.67
+step=15/1470 loss=3.8928 lr=7.50e-05 gnorm=0.12 step_s=12.64 avg_s=12.83 songs=64 tokens=340191 peak_gb=11.0
+[2026-12-10 19:11:28] throughput per GPU (TFLOP/s/GPU): 37.77
+step=16/1470 loss=3.8892 lr=8.00e-05 gnorm=0.12 step_s=12.63 avg_s=12.82 songs=64 tokens=358008 peak_gb=11.0
+[2026-12-10 19:11:41] throughput per GPU (TFLOP/s/GPU): 37.71
+step=17/1470 loss=3.9251 lr=8.50e-05 gnorm=0.13 step_s=12.31 avg_s=12.79 songs=64 tokens=334836 peak_gb=11.0
+[2026-12-10 19:11:53] throughput per GPU (TFLOP/s/GPU): 37.89
+step=18/1470 loss=3.8906 lr=9.00e-05 gnorm=0.12 step_s=12.53 avg_s=12.77 songs=64 tokens=348051 peak_gb=11.0
+[2026-12-10 19:12:06] throughput per GPU (TFLOP/s/GPU): 37.23
+step=19/1470 loss=3.8676 lr=9.50e-05 gnorm=0.12 step_s=11.79 avg_s=12.72 songs=64 tokens=337340 peak_gb=11.0
+[2026-12-10 19:12:18] throughput per GPU (TFLOP/s/GPU): 37.43
+step=20/1470 loss=3.8378 lr=1.00e-04 gnorm=0.12 step_s=12.69 avg_s=12.72 songs=64 tokens=338598 peak_gb=11.0
+[2026-12-10 19:12:30] throughput per GPU (TFLOP/s/GPU): 37.75
+step=21/1470 loss=3.8420 lr=1.00e-04 gnorm=0.12 step_s=12.67 avg_s=12.72 songs=64 tokens=348930 peak_gb=11.0
+[2026-12-10 19:12:43] throughput per GPU (TFLOP/s/GPU): 37.93
+time="2026-12-10T19:12:53+08:00" level=info msg="startup catched, taking 300 seconds" file="watch_routine.go:53" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:12:53+08:00" level=info msg="event(name: UserXPUProcessStartEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:12:53+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:12:53+08:00" level=info msg="done handling event(name: UserXPUProcessStartEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+time="2026-12-10T19:12:53+08:00" level=info msg="report event GPUProcStarted success" file="event.go:144" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
+step=22/1470 loss=3.8662 lr=1.00e-04 gnorm=0.12 step_s=12.63 avg_s=12.71 songs=64 tokens=352991 peak_gb=11.0
+[2026-12-10 19:12:56] throughput per GPU (TFLOP/s/GPU): 37.96
+step=23/1470 loss=3.8453 lr=1.00e-04 gnorm=0.11 step_s=12.68 avg_s=12.71 songs=64 tokens=350637 peak_gb=11.0
+[2026-12-10 19:13:08] throughput per GPU (TFLOP/s/GPU): 37.88
+step=24/1470 loss=3.8342 lr=1.00e-04 gnorm=0.11 step_s=12.50 avg_s=12.70 songs=64 tokens=341185 peak_gb=11.0
+[2026-12-10 19:13:21] throughput per GPU (TFLOP/s/GPU): 37.44
+step=25/1470 loss=3.8234 lr=1.00e-04 gnorm=0.10 step_s=13.36 avg_s=12.73 songs=64 tokens=344357 peak_gb=11.0
+[2026-12-10 19:13:34] throughput per GPU (TFLOP/s/GPU): 37.84
