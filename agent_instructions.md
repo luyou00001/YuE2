@@ -1,39 +1,13 @@
-留出可以改，320 就是這次 V100 在用的數字。命令列加 `--holdout=320`。腳本現在也接受 `--micro`、`--eval_every`、`--save_every`、`--warmup`。
+這次 Suno 訓練不再讀 `/cache/yue2_files`。分詞表 `qwen.tiktoken` 已經在合併 L2 目錄裡。VAE、原版 YuE2-3B、`bin` 都不參加這次 LM 訓練。網頁端不要再加一個 `yue2_files` 欄位。
 
-你現在的命令改成：
+表單只留這三個，名字不要改：
 
-```bash
-export USER=ma-user;
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
-export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH;
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True;
+- `weights_root`：OBS 上含有 `llm-v9code-l2-merged/config.json` 和 `qwen.tiktoken` 的那一層。腳本會用這個子目錄，不會用裡面的 `YuE2-3B`。
+- `train_data`：裡面要有 `suno_12w.jsonl`，或 `suno_12w/suno_12w.jsonl`。mp3、abc、v9 不放這裡，訓練時用 moxing 從 `s3://bucket-1857/z60109380/sun_data_processing/suno_12w` 逐首讀。
+- `train_output_dir`：新的輸出路徑。不要指到合併 L2 那個目錄。
 
-cd /home/ma-user/modelarts/user-job-dir/20261210_v1;
-source ~/anaconda3/etc/profile.d/conda.sh
-conda activate PyTorch-2.0.0
+`songbench_files` 可以刪掉。這次不讀。
 
-bash public/run_yue2_train.sh \
-  --suno \
-  --epochs=10 \
-  --accum=64 \
-  --micro=1 \
-  --holdout=320 \
-  --eval_every=500 \
-  --save_every=500 \
-  --warmup=20 \
-  --rank=8 \
-  --alpha=16 \
-  --lr_lora=0.0001 \
-  --lr_codec=0.0005 \
-  --max_len=14336
-```
+命令行維持上一則，並帶著 `--holdout=320 --micro=1`。路徑不要寫進命令。
 
-64 卡用 `--micro=1`。8 卡那種一次前向 4 首不要帶到 64 卡上。`--suno` 會先找表單掛上來的 train_data 裡的 `suno_12w.jsonl`，沒有才用 `/cache/suno_12w/suno_12w.jsonl`。權重如果掛上來的目錄裡有 `llm-v9code-l2-merged/config.json`，就用那份合併 L2，不用再寫 `--model`。
-
-表單參數名請保持 `weights_root`、`train_data`、`train_output_dir`。腳本是認掛載後的目錄名 `weights_root*`、`train_data*`、`train_output_dir*`。可以加欄位，這三個名字不要改。`songbench_files` 可以留著，訓練不讀。路徑仍只填在表單，命令裡不要寫 `/ttsingsh`。
-
-這支腳本還是只在 node 0 起一個行程。64 張卡的任務交上去仍只有一張卡在算。
-
-本次更新的文件：
-- `public/run_yue2_train.sh`
-- `tests/retrain/test_train_launch.py`
+本次沒有更新任何文件。

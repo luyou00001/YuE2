@@ -1,3 +1,9 @@
+### [2026-12-10 11:22] 網頁表單不需要 yue2_files
+
+- **修改的文件**：無
+- **核心邏輯**：Suno LM 訓練只掛 weights_root（合併 L2）、train_data（jsonl）、train_output_dir。yue2_files 裡的 VAE 和原版 3B 這次不讀。
+- **AI 備註**：abc 和 v9 由任務用 moxing 從 suno_12w 的 OBS 逐首讀，不用再掛一個目錄。
+
 ### [2026-12-10 11:16] 命令列加上 holdout=320
 
 - **修改的文件**：public/run_yue2_train.sh、tests/retrain/test_train_launch.py
