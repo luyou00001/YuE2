@@ -1,3 +1,9 @@
+### [2026-12-10 11:16] 命令列加上 holdout=320
+
+- **修改的文件**：public/run_yue2_train.sh、tests/retrain/test_train_launch.py
+- **核心邏輯**：啟動腳本接受 --holdout、--micro、--eval_every、--save_every、--warmup。--suno 會先用表單掛上的 jsonl。合併 L2 若在 weights 裡會自動用。
+- **AI 備註**：64 卡命令加 --micro=1 --holdout=320。表單欄位名維持 weights_root、train_data、train_output_dir。腳本仍只起一張卡。
+
 ### [2026-12-10 11:03] 64 卡網頁任務的參數和命令
 
 - **修改的文件**：無

@@ -83,6 +83,28 @@ def test_model_flag_points_at_the_merged_checkpoint(tmp_path):
     assert f"model        = {merged}" in result.stdout
 
 
+def test_holdout_and_the_step_knobs_are_command_flags(tmp_path):
+    merged = tmp_path / "llm-v9code-l2-merged"
+    out = tmp_path / "out"
+    jsonl = tmp_path / "suno_12w.jsonl"
+    result = run([
+        "--dry-run",
+        f"--model={merged}",
+        f"--suno_jsonl={jsonl}",
+        f"--train_output_dir={out}",
+        "--holdout=320",
+        "--micro=1",
+        "--eval_every=500",
+        "--save_every=500",
+        "--warmup=20",
+    ])
+    assert result.returncode == 0, result.stderr
+    assert "holdout      = 320" in result.stdout
+    assert "micro        = 1" in result.stdout
+    assert "eval_every   = 500" in result.stdout
+    assert "save_every   = 500" in result.stdout
+
+
 def test_obs_form_path_is_rejected_on_the_command_line():
     result = run([
         "--dry-run",

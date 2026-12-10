@@ -1,20 +1,39 @@
-64 卡時一次更新仍是 64 首歌，每張卡 1 首，所以學習率不要加大。micro-batch 設 1。其餘和現在這次一樣：10 輪、留出 500、eval every 500、save every 500（實際存在第 1、501、1001 步）、LoRA rank 8、alpha 16、lr 0.0001 / 0.0005、max length 14336、warmup 20。基模用合併 L2，資料用 Suno 12 萬的 jsonl。
+留出可以改，320 就是這次 V100 在用的數字。命令列加 `--holdout=320`。腳本現在也接受 `--micro`、`--eval_every`、`--save_every`、`--warmup`。
 
-網頁表單填 OBS 路徑，不要寫進命令。`/ttsingsh` 只出現在表單：
-
-- weights_root：合併 L2 的上一層，目錄名要是 `llm-v9code-l2-merged`，或表單允許時在命令加 `--model`
-- train_data：含 `suno_12w.jsonl` 的目錄
-- train_output_dir：新的輸出路徑，不要蓋到基模
-- songbench_files：留空或舊值都行，這個訓練不讀
-
-執行命令用：
+你現在的命令改成：
 
 ```bash
-bash public/run_yue2_train.sh --suno --epochs=10 --accum=64 --rank=8 --alpha=16 --lr_lora=0.0001 --lr_codec=0.0005 --max_len=14336
+export USER=ma-user;
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
+export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH;
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True;
+
+cd /home/ma-user/modelarts/user-job-dir/20261210_v1;
+source ~/anaconda3/etc/profile.d/conda.sh
+conda activate PyTorch-2.0.0
+
+bash public/run_yue2_train.sh \
+  --suno \
+  --epochs=10 \
+  --accum=64 \
+  --micro=1 \
+  --holdout=320 \
+  --eval_every=500 \
+  --save_every=500 \
+  --warmup=20 \
+  --rank=8 \
+  --alpha=16 \
+  --lr_lora=0.0001 \
+  --lr_codec=0.0005 \
+  --max_len=14336
 ```
 
-不要在這行裡寫 `/ttsingsh` 或 `/cache`。
+64 卡用 `--micro=1`。8 卡那種一次前向 4 首不要帶到 64 卡上。`--suno` 會先找表單掛上來的 train_data 裡的 `suno_12w.jsonl`，沒有才用 `/cache/suno_12w/suno_12w.jsonl`。權重如果掛上來的目錄裡有 `llm-v9code-l2-merged/config.json`，就用那份合併 L2，不用再寫 `--model`。
 
-現在這個腳本只在 node 0 起一個行程，不會把 64 張卡編成同一次訓練。64 卡任務直接交上去，只有 1 張卡在算，其餘空著。要先把啟動腳本改成每張卡一個行程、rank 0 到 63，才能交。V100 上正在跑的 8 卡不用停。
+表單參數名請保持 `weights_root`、`train_data`、`train_output_dir`。腳本是認掛載後的目錄名 `weights_root*`、`train_data*`、`train_output_dir*`。可以加欄位，這三個名字不要改。`songbench_files` 可以留著，訓練不讀。路徑仍只填在表單，命令裡不要寫 `/ttsingsh`。
 
-本次沒有更新任何文件。
+這支腳本還是只在 node 0 起一個行程。64 張卡的任務交上去仍只有一張卡在算。
+
+本次更新的文件：
+- `public/run_yue2_train.sh`
+- `tests/retrain/test_train_launch.py`

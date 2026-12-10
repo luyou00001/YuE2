@@ -36,6 +36,11 @@ LR_LORA=${LR_LORA:-}
 LR_CODEC=${LR_CODEC:-}
 MAX_LEN=${MAX_LEN:-}
 ACCUM=${ACCUM:-}
+MICRO=${MICRO:-}
+HOLDOUT_N=${HOLDOUT_N:-}
+EVAL_EVERY=${EVAL_EVERY:-}
+SAVE_EVERY=${SAVE_EVERY:-}
+WARMUP=${WARMUP:-}
 HOLDOUT_FILE=${HOLDOUT_FILE:-}
 TRAIN_LIMIT=${TRAIN_LIMIT:-}
 MEM_CAP=${MEM_CAP:-}
@@ -45,6 +50,7 @@ OVERWRITE=${OVERWRITE:-}
 DRY_RUN=0
 SONGBENCH=${SONGBENCH:-}
 SUNO_JSONL=${SUNO_JSONL:-}
+SUNO=${SUNO:-}
 MODEL_DIR=${MODEL_DIR:-}
 
 for arg in "$@"; do
@@ -53,7 +59,7 @@ for arg in "$@"; do
     --model=*)            MODEL_DIR="${arg#*=}" ;;
     --train_data=*)       TRAIN_DATA="${arg#*=}" ;;
     --suno_jsonl=*)       SUNO_JSONL="${arg#*=}" ;;
-    --suno)               SUNO_JSONL=${SUNO_JSONL:-/cache/suno_12w/suno_12w.jsonl} ;;
+    --suno)               SUNO=1 ;;
     --train_output_dir=*) OUT_ROOT="${arg#*=}" ;;
     --songbench_files=*)  SONGBENCH="${arg#*=}" ;;
     --gpu=*)              GPU="${arg#*=}" ;;
@@ -65,6 +71,11 @@ for arg in "$@"; do
     --lr_codec=*)         LR_CODEC="${arg#*=}" ;;
     --max_len=*)          MAX_LEN="${arg#*=}" ;;
     --accum=*)            ACCUM="${arg#*=}" ;;
+    --micro=*)            MICRO="${arg#*=}" ;;
+    --holdout=*)          HOLDOUT_N="${arg#*=}" ;;
+    --eval_every=*)       EVAL_EVERY="${arg#*=}" ;;
+    --save_every=*)       SAVE_EVERY="${arg#*=}" ;;
+    --warmup=*)           WARMUP="${arg#*=}" ;;
     --holdout_file=*)     HOLDOUT_FILE="${arg#*=}" ;;
     --train_limit=*)      TRAIN_LIMIT="${arg#*=}" ;;
     --mem_cap_gib=*)      MEM_CAP="${arg#*=}" ;;
@@ -121,8 +132,24 @@ fi
 
 if [ -n "$MODEL_DIR" ]; then
   MODEL="$MODEL_DIR"
+elif [ -n "$WEIGHTS" ] && [ -f "$WEIGHTS/llm-v9code-l2-merged/config.json" ]; then
+  MODEL="$WEIGHTS/llm-v9code-l2-merged"
+elif [ -n "$WEIGHTS" ] && [ -f "$WEIGHTS/config.json" ]; then
+  MODEL="$WEIGHTS"
 else
   MODEL="$WEIGHTS/YuE2-3B"
+fi
+if [ "$SUNO" = "1" ] && [ -z "$SUNO_JSONL" ]; then
+  if [ -n "${TRAIN_DATA:-}" ] && [ -f "$TRAIN_DATA/suno_12w.jsonl" ]; then
+    SUNO_JSONL="$TRAIN_DATA/suno_12w.jsonl"
+  elif [ -n "${TRAIN_DATA:-}" ] && [ -f "$TRAIN_DATA/suno_12w/suno_12w.jsonl" ]; then
+    SUNO_JSONL="$TRAIN_DATA/suno_12w/suno_12w.jsonl"
+  elif [ -f /cache/suno_12w/suno_12w.jsonl ]; then
+    SUNO_JSONL=/cache/suno_12w/suno_12w.jsonl
+  else
+    echo "[yue2] FATAL: --suno 但找不到 suno_12w.jsonl。請把 jsonl 放在 train_data 裡。" >&2
+    exit 1
+  fi
 fi
 CKPT="$OUT_ROOT/llm-full-v100"
 TB="$OUT_ROOT/tb"
@@ -160,6 +187,12 @@ fi
 echo "[yue2] output       = $CKPT"
 echo "[yue2] codes        = $CODES"
 echo "[yue2] gpu          = $GPU"
+echo "[yue2] accum        = ${ACCUM:-<trainer default>}"
+echo "[yue2] micro        = ${MICRO:-<trainer default>}"
+echo "[yue2] holdout      = ${HOLDOUT_N:-<trainer default>}"
+echo "[yue2] eval_every   = ${EVAL_EVERY:-<trainer default>}"
+echo "[yue2] save_every   = ${SAVE_EVERY:-<trainer default>}"
+echo "[yue2] warmup       = ${WARMUP:-<trainer default>}"
 if [ -n "$SONGBENCH" ]; then
   echo "[yue2] songbench    = $SONGBENCH (not used by this LM run)"
 fi
@@ -225,6 +258,11 @@ export YUE2_CODES="$CODES"
 [ -n "$LR_CODEC" ] && export YUE2_LR_CODEC="$LR_CODEC"
 [ -n "$MAX_LEN" ] && export YUE2_MAX_LEN="$MAX_LEN"
 [ -n "$ACCUM" ] && export YUE2_ACCUM="$ACCUM"
+[ -n "$MICRO" ] && export YUE2_MICRO="$MICRO"
+[ -n "$HOLDOUT_N" ] && export YUE2_HOLDOUT="$HOLDOUT_N"
+[ -n "$EVAL_EVERY" ] && export YUE2_EVAL_EVERY="$EVAL_EVERY"
+[ -n "$SAVE_EVERY" ] && export YUE2_SAVE_EVERY="$SAVE_EVERY"
+[ -n "$WARMUP" ] && export YUE2_WARMUP="$WARMUP"
 [ -n "$HOLDOUT_FILE" ] && export YUE2_HOLDOUT_FILE="$HOLDOUT_FILE"
 [ -n "$TRAIN_LIMIT" ] && export YUE2_TRAIN_LIMIT="$TRAIN_LIMIT"
 [ -n "$MEM_CAP" ] && export YUE2_MEM_CAP_GIB="$MEM_CAP"
