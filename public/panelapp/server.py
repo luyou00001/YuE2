@@ -304,6 +304,19 @@ class Handler(BaseHTTPRequestHandler):
             folder, _, name = path[len("/suno-check/file/"):].partition("/")
             self.send_audio(listen.resolve_file(folder, name, listen.suno_check_dir()))
             return
+        if path == "/train-listen":
+            body = listen.page_html(listen.train_steps_dir(), "/train-listen/file", "訓練權重對聽").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path.startswith("/train-listen/file/"):
+            folder, _, name = path[len("/train-listen/file/"):].partition("/")
+            self.send_audio(listen.resolve_file(folder, name, listen.train_steps_dir()))
+            return
         if path == "/listen":
             body = listen.page_html().encode("utf-8")
             self.send_response(200)
@@ -404,6 +417,25 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/stop":
             code, payload = procs.stop_job()
+            self.send_json(code, payload)
+            return
+        if path == "/api/train-listen":
+            body = self.raw_text()
+            if body is None:
+                self.send_json(400, {"error": "內容太長"})
+                return
+            try:
+                data = json.loads(body) if body else {}
+            except json.JSONDecodeError:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
+            code, payload = jobs.start_train_listen(
+                data.get("out"), data.get("step"), data.get("gpu"), data.get("machine") or "")
+            self.send_json(code, payload)
+            return
+        if path == "/api/stop/train_listen":
+            code, payload = jobs.stop_train_listen()
             self.send_json(code, payload)
             return
         if path == "/api/train":

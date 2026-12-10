@@ -167,6 +167,37 @@ function paintTrain(data) {
     return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>" + where;
   }).join("");
   paintTrainCurves(rows);
+  paintTrainCkpts(rows);
+}
+function paintTrainCkpts(rows) {
+  const pick = document.getElementById("train-ckpt");
+  if (!pick) return;
+  const ckpts = (rows[0] && rows[0].ckpts) || [];
+  const current = pick.value;
+  const mark = ckpts.map(item => item.file + ":" + item.holdout + ":" + (item.best ? 1 : 0)).join("|");
+  if (pick.dataset.mark === mark) return;
+  pick.dataset.mark = mark;
+  pick.innerHTML = "";
+  if (!ckpts.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "還沒有 step 權重";
+    pick.appendChild(option);
+    return;
+  }
+  ckpts.forEach(item => {
+    const option = document.createElement("option");
+    option.value = item.file;
+    const loss = item.holdout == null ? "" : "  holdout " + Number(item.holdout).toFixed(4);
+    option.textContent = "step " + item.step + loss + (item.best ? "  最佳 best" : "");
+    pick.appendChild(option);
+  });
+  if ([...pick.options].some(option => option.value === current)) pick.value = current;
+  else {
+    const best = ckpts.find(item => item.best) || ckpts[ckpts.length - 1];
+    pick.value = best.file;
+  }
+  pick.dataset.out = (rows[0] && rows[0].out) || "";
 }
 function formatTick(value) {
   const number = Number(value);
@@ -997,6 +1028,32 @@ if (trainStart) trainStart.onclick = async function () {
 };
 const trainStop = document.getElementById("train-stop");
 if (trainStop) trainStop.onclick = function () { controlJob("/api/stop/suno_train", "正在停止訓練"); };
+async function startTrainListen(all) {
+  const note = document.getElementById("train-infer-note");
+  const pick = document.getElementById("train-ckpt");
+  const gpu = document.getElementById("train-infer-gpu");
+  const out = (pick && pick.dataset.out) || (document.getElementById("train-out") || {}).value || "";
+  const step = all ? "all" : ((pick || {}).value || "");
+  if (!out || (!all && !step)) {
+    if (note) note.textContent = "還沒有可推理的權重";
+    return;
+  }
+  if (!window.confirm((all ? "每個已存 step 都推 2 首" : "用 " + step + " 推 2 首") + "，GPU " + (gpu ? gpu.value : "0") + "。訓練還在跑就不要開始。確定嗎？")) return;
+  if (note) note.textContent = "正在啟動推理";
+  const response = await fetch("/api/train-listen", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({out, step, gpu: gpu ? Number(gpu.value) : 0, machine: (document.getElementById("train-server") || {}).value || ""}),
+  });
+  let data = {};
+  try { data = await response.json(); } catch (error) { data = {}; }
+  if (note) note.textContent = response.ok ? (data.note || "已開始，完成後打開對聽頁") : (data.error || "無法啟動");
+  refresh();
+}
+const inferOne = document.getElementById("train-infer-one");
+const inferAll = document.getElementById("train-infer-all");
+if (inferOne) inferOne.onclick = function () { startTrainListen(false); };
+if (inferAll) inferAll.onclick = function () { startTrainListen(true); };
 let gitPhase = "";
 function paintGitNotice(data) {
   const box = document.getElementById("git-notice");

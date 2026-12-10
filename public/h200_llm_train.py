@@ -393,6 +393,12 @@ def token_losses(h, target, weight, head):
     return torch.cat(parts)
 
 
+def flop_log_line(rate):
+    """Same line the old web job prints, including the doubled strftime time."""
+    time_now = time.strftime(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()))
+    return f"[{time_now}] throughput per GPU (TFLOP/s/GPU): {rate:.2f}"
+
+
 def train_flops(model, rows):
     """Forward plus backward FLOPs of the AR path. The web job reads the printed rate."""
     cfg = model.config
@@ -705,7 +711,7 @@ def train():
                 end_event.synchronize()
                 compute_ms = start_event.elapsed_time(end_event)
             flops = train_flops(model, built) if built else 0.0
-            rate = (flops / 1e12) / (compute_ms / 1000.0) if compute_ms else 0.0
+            rate = (flops / 1e12) / compute_ms * 1000 if compute_ms else 0.0
             elapsed = time.perf_counter() - train_started
             RECENT_LOSS.append(loss)
             del RECENT_LOSS[:-10]
@@ -716,7 +722,7 @@ def train():
                 step(f"step={step_no}/{total_steps} loss={loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
                      f"gnorm={grad_norm:.2f} step_s={this_s:.2f} avg_s={elapsed / step_no:.2f} "
                      f"songs={ACCUM} tokens={labelled} peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
-                step(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] throughput per GPU (TFLOP/s/GPU): {rate:.2f}")
+                step(flop_log_line(rate))
                 write_tb(step_no, {"train/loss": loss, "train/lr": optimizer.param_groups[0]["lr"],
                                    "train/grad_norm": grad_norm, "train/seconds_per_step": this_s,
                                    "train/labelled_tokens": labelled},

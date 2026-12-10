@@ -139,7 +139,11 @@ def render_track(song, track, file_prefix="/listen/file"):
     return f'<div class="row"><div class="label">{head}<small>{note}</small></div>{player}</div>'
 
 
-def page_html(root=None, file_prefix="/listen/file"):
+def train_steps_dir():
+    return data_root() / "yue2_listen" / "train_steps"
+
+
+def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
     data = collect(root)
     if data is None:
         if file_prefix.startswith("/suno-check"):
@@ -153,9 +157,9 @@ def page_html(root=None, file_prefix="/listen/file"):
         for song in data["songs"]:
             rows = "".join(render_track(song, track, file_prefix) for track in song["tracks"])
             ready = sum(1 for track in song["tracks"] if track["ready"])
-            title = f'{song["order"]}. {html.escape(song["id"])}'
+            heading = f'{song["order"]}. {html.escape(song["id"])}'
             cards.append(
-                f'<section class="song"><h2>{title}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
+                f'<section class="song"><h2>{heading}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
                 f'<p class="style">{html.escape(song.get("style", ""))}</p>{rows}</section>')
         songs_html = "".join(cards)
         ready_total = sum(1 for song in data["songs"] for track in song["tracks"] if track["ready"])
@@ -173,7 +177,8 @@ def page_html(root=None, file_prefix="/listen/file"):
             note += (f'<p class="meter">Suno 原曲的 v9 碼，{int(loss["songs"])} 首，這些歌不在 L1–L4 的訓練裡。'
                      f'原版基模 loss {float(loss["base"]):.3f}，L2 {float(loss["l2"]):.3f}。'
                      "只算語意碼，不含歌曲結束符號。</p>")
-    return PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp).replace("__NOTE__", note)
+    return (PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp).replace("__NOTE__", note)
+            .replace("YuE2 聽感對照", html.escape(title)))
 
 
 def resolve_file(folder, name, root=None):

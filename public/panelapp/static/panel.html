@@ -85,6 +85,19 @@
       <p id="train-note" class="meter"></p>
       <div id="train-bars"></div>
       <div id="train-curves"></div>
+      <div id="train-infer">
+        <p class="meter">用已存的 step 權重推幾首來聽。留出最低的標成最佳。訓練還在跑時不要開，會搶同一張卡。</p>
+        <div class="train-grid">
+          <label>權重 checkpoint<select id="train-ckpt"></select></label>
+          <label>推理 GPU<input id="train-infer-gpu" type="number" min="0" max="7" value="0"></label>
+        </div>
+        <div class="train-row">
+          <button id="train-infer-one" type="button">推理這個 step</button>
+          <button id="train-infer-all" class="ghost" type="button">批量推理全部 step</button>
+          <a href="/train-listen">對聽頁</a>
+        </div>
+        <p id="train-infer-note" class="meter"></p>
+      </div>
     </details>
     </div>
     <p id="note"></p>

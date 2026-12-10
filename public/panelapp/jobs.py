@@ -476,6 +476,13 @@ def apply_remote_command():
         start_upload_local(int(payload.get("shard") or 0))
     elif job == "retrain_ids" and action == "ids":
         publish_done_ids()
+    elif job == "train_listen":
+        if action == "stop":
+            stop_train_listen()
+        elif action == "start":
+            start_train_listen(payload.get("out"), payload.get("step"), payload.get("gpu"))
+        else:
+            return
     elif job == "suno_train":
         if action == "stop":
             stop_train()
@@ -748,3 +755,107 @@ def stop_train():
             CURRENT["pid"] = None
             CURRENT["finished_id"] = "suno_train"
     return 200, {"stopped": "suno_train", "pids": pids}
+
+
+def start_train_listen(out, step, gpu, machine=""):
+    """One GPU generates a few songs with one saved step, or with every saved step."""
+    if standalone():
+        return 409, {"error": "推理按鈕只在 V100 面板上用"}
+    target = str(machine or "")
+    if target and target != machines.machine_id():
+        return fleet.send_remote_command("start", "train_listen", target, {
+            "out": out, "step": step, "gpu": gpu,
+        })
+    try:
+        gpu_id = int(gpu)
+    except (TypeError, ValueError):
+        return 400, {"error": "GPU 編號不對"}
+    if gpu_id < 0 or gpu_id > 7:
+        return 400, {"error": "請選擇 GPU 0 到 7"}
+    try:
+        folder = resolve_train_out(out, "full")
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+    which = str(step or "all")
+    if which != "all":
+        name = Path(which).name
+        if not name.startswith("adapter_step") or not name.endswith(".pt") or not (folder / name).is_file():
+            return 404, {"error": "找不到這個 step 的權重"}
+    elif not any(folder.glob("adapter_step*.pt")):
+        return 404, {"error": "這個目錄還沒有 step 權重"}
+    with LOCK:
+        if CURRENT["job"] not in (None,):
+            return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
+    if procs.train_pids() or procs.listen_pids():
+        return 409, {"error": "訓練或推理還在跑，先停掉再聽"}
+    listen_out = data_root() / "yue2_listen" / "train_steps"
+    listen_out.mkdir(parents=True, exist_ok=True)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_train_listen.log"
+    env = cuda_launch_env(os.environ.copy())
+    env.update({
+        "PYTHONPATH": "src",
+        "PYTHONUNBUFFERED": "1",
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "CUDA_VISIBLE_DEVICES": str(gpu_id),
+        "YUE2_DATA": str(data_root()),
+        "YUE2_MODEL": str(data_root() / "yue2_ckpts" / "llm-v9code-l2-merged"),
+        "YUE2_CKPT": str(folder),
+        "YUE2_STEPS": which,
+        "YUE2_LISTEN_OUT": str(listen_out),
+        "YUE2_LISTEN_N": "2",
+        "YUE2_PAIR_GPU": str(gpu_id),
+    })
+    handle = (LOG_DIR / log_name).open("w", encoding="utf-8")
+    handle.write(f"job train_listen gpu={gpu_id} steps={which} ckpt={folder}\n")
+    handle.flush()
+    proc = subprocess.Popen(
+        [sys.executable, str(ROOT / "public" / "train_step_listen.py")],
+        cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT, start_new_session=True)
+    threading.Thread(target=_wait_listen, args=(proc, handle), daemon=True).start()
+    with LOCK:
+        CURRENT["job"] = "train_listen"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+        CURRENT["finished_id"] = None
+        CURRENT["proc"] = proc
+        CURRENT["pid"] = proc.pid
+    return 202, {"started": "train_listen", "note": f"已用 GPU {gpu_id} 開始推理。完成後打開對聽頁。"}
+
+
+def _wait_listen(proc, handle):
+    try:
+        proc.wait()
+    finally:
+        handle.close()
+    with LOCK:
+        if CURRENT.get("pid") == proc.pid:
+            CURRENT["exit"] = proc.returncode
+            CURRENT["finished_id"] = "train_listen"
+            CURRENT["proc"] = None
+            CURRENT["pid"] = None
+            CURRENT["job"] = None
+
+
+def stop_train_listen():
+    pids = procs.listen_pids()
+    with LOCK:
+        pid = CURRENT.get("pid") if CURRENT.get("job") == "train_listen" else None
+    if pid and pid not in pids:
+        pids.append(pid)
+    for pid in pids:
+        try:
+            os.killpg(pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+    with LOCK:
+        if CURRENT.get("job") == "train_listen":
+            CURRENT["job"] = None
+            CURRENT["proc"] = None
+            CURRENT["pid"] = None
+    return 200, {"stopped": "train_listen", "pids": pids}

@@ -76,6 +76,10 @@ def train_pids():
     return named_pids(r"h200_llm_train\.py")
 
 
+def listen_pids():
+    return named_pids(r"train_step_listen\.py")
+
+
 def observed_job():
     with LOCK:
         job = CURRENT["job"]
@@ -95,7 +99,7 @@ def watch_git():
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or copy_pids() or retrain_pids() or train_pids() or not STATE["head"]:
+        if busy or copy_pids() or retrain_pids() or train_pids() or listen_pids() or not STATE["head"]:
             continue
         head = system.git_text(["rev-parse", "HEAD"])
         if head and head != STATE["head"]:

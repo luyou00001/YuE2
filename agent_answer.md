@@ -1,3 +1,9 @@
+### [2026-12-10 10:16] FLOPs 行對齊舊任務，面板可選 step 對聽
+
+- **修改的文件**：public/h200_llm_train.py、public/h200_listen_pairs.py、public/train_step_listen.py、public/panelapp/jobs.py、public/panelapp/listen.py、public/panelapp/machines.py、public/panelapp/procs.py、public/panelapp/progress.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/test_train_button.py、tests/panel/browser_check.py、tests/retrain/test_batch_mask.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：FLOPs 行的時間和文字與舊任務相同，數字按這一步的 token 計算。面板可選 step 或全部推理，留出最低標成最佳，對聽頁在 /train-listen。
+- **AI 備註**：訓練佔著 8 張卡時不要按推理。這次訓練不用停。
+
 ### [2026-12-10 10:01] 訓練正常，補上 FLOPs 並列出推理用法
 
 - **修改的文件**：public/h200_llm_train.py、public/h200_listen_pairs.py

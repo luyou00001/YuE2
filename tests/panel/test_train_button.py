@@ -45,6 +45,52 @@ def test_nan_train_loss_becomes_null(tmp_path, monkeypatch):
     assert row["loss"] is None and row["last_s"] is None and row["step"] == 3
 
 
+def test_saved_step_with_the_lowest_holdout_is_best(tmp_path, monkeypatch):
+    folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "full-run"
+    (folder / "tb").mkdir(parents=True)
+    (folder / "adapter_step000500.pt").write_bytes(b"")
+    (folder / "adapter_step000501.pt").write_bytes(b"")
+    (folder / "progress.json").write_text(json.dumps({"metrics": {"step": 2, "total": 4, "loss": 1}}), encoding="utf-8")
+    (folder / "tb" / "curve.jsonl").write_text(
+        '{"step":500,"holdout/loss":3.2}\n{"step":1000,"holdout/loss":3.5}\n', encoding="utf-8")
+    monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
+    ckpts = progress.train_view()["rows"][0]["ckpts"]
+    by_step = {item["step"]: item for item in ckpts}
+    assert by_step[500]["best"] is True and by_step[501]["best"] is False
+    assert by_step[501]["holdout"] == 3.2
+
+
+def test_train_listen_uses_one_gpu(tmp_path, monkeypatch):
+    folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "full-run"
+    folder.mkdir(parents=True)
+    (folder / "adapter_step000500.pt").write_bytes(b"")
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    monkeypatch.setattr(jobs, "standalone", lambda: False)
+    monkeypatch.setattr(jobs.procs, "train_pids", lambda: [])
+    monkeypatch.setattr(jobs.procs, "listen_pids", lambda: [])
+    launched = []
+
+    class Proc:
+        pid = 5151
+        returncode = 0
+
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(jobs.subprocess, "Popen", lambda cmd, **kwargs: launched.append(kwargs["env"]) or Proc())
+    monkeypatch.setattr(jobs.threading, "Thread", lambda *args, **kwargs: type("T", (), {"start": lambda self: None})())
+    with LOCK:
+        CURRENT["job"] = None
+    code, payload = jobs.start_train_listen(str(folder), "adapter_step000500.pt", 0)
+    assert code == 202, payload
+    assert launched[0]["YUE2_STEPS"] == "adapter_step000500.pt"
+    assert launched[0]["CUDA_VISIBLE_DEVICES"] == "0"
+    with LOCK:
+        CURRENT["job"] = None
+        CURRENT["proc"] = None
+        CURRENT["pid"] = None
+
+
 def test_train_banner_lists_the_launch():
     text = jobs.train_banner({
         "YUE2_ACCUM": "16", "YUE2_MICRO": "2", "YUE2_MODEL": "/cache/m", "CUDA_VISIBLE_DEVICES": "0",

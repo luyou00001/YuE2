@@ -10,6 +10,12 @@ train = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(train)
 
 
+def test_flop_line_matches_the_old_job_format():
+    import re
+    line = train.flop_log_line(12.5)
+    assert re.fullmatch(r"\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] throughput per GPU \(TFLOP/s/GPU\): 12\.50", line)
+
+
 def test_two_songs_keep_their_own_causal_span():
     mask = train.batch_attention_mask([3, 5], 5, "cpu")
     keep = mask[:, 0]

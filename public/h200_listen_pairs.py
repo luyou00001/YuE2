@@ -121,17 +121,19 @@ class Adapter:
 
     def __init__(self, model, path):
         import torch
+        from yue2.protocol import CODEC_OFFSET, CODEC_SIZE
         payload = torch.load(path, map_location="cpu", weights_only=False)
-        for key in ("codec_embed", "codec_head"):
-            rows = payload.get(key)
-            if rows is not None and float(rows.abs().max()) != 0.0:
-                raise ValueError(f"{path} trains {key}; this script applies LoRA only")
         self.model = model
         self.scaling = float(payload["alpha"]) / float(payload["rank"])
         self.lora = {key: value.cuda() for key, value in payload["lora"].items()}
         self.step = payload.get("step")
         self.holdout = payload.get("holdout")
-        self.wrapped = []
+        self.lo, self.size = CODEC_OFFSET, CODEC_SIZE
+        embed = payload.get("codec_embed")
+        head = payload.get("codec_head")
+        self.embed = embed.cuda().float() if embed is not None and float(embed.abs().max()) != 0.0 else None
+        self.head = self.embed if head is None or float(head.abs().max()) == 0.0 else head.cuda().float()
+        self.wrapped, self.handles = [], []
 
     def on(self):
         LoRALinear = lora_type()
@@ -142,11 +144,32 @@ class Adapter:
                                     self.scaling)
                 setattr(layer.self_attn, name, module)
                 self.wrapped.append((layer.self_attn, name, base))
+        if self.embed is None:
+            return
+        lo, hi, size = self.lo, self.lo + self.size, self.size
+        embed, head = self.embed, self.head
+
+        def embed_hook(module, inputs, output):
+            ids = inputs[0]
+            mask = ((ids >= lo) & (ids < hi)).unsqueeze(-1)
+            return output + embed[(ids - lo).clamp(0, size - 1)].to(output.dtype) * mask
+
+        def head_hook(module, inputs, output):
+            delta = inputs[0].float() @ head.T
+            fixed = output.clone()
+            fixed[..., lo:hi] = (output[..., lo:hi].float() + delta).to(output.dtype)
+            return fixed
+
+        self.handles = [self.model.model.embed_tokens.register_forward_hook(embed_hook),
+                        self.model.lm_head.register_forward_hook(head_hook)]
 
     def off(self):
         for owner, name, base in self.wrapped:
             setattr(owner, name, base)
         self.wrapped = []
+        for handle in self.handles:
+            handle.remove()
+        self.handles = []
 
 
 def make_pipe():

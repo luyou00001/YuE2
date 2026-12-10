@@ -188,6 +188,29 @@ def _curve(path, limit=120):
     return [merged[step] for step in sorted(merged, key=lambda step: (step is None, step))]
 
 
+def _adapters(folder, curves):
+    hold = {}
+    for point in curves:
+        if "holdout/loss" in point:
+            hold[int(point["step"])] = point["holdout/loss"]
+    found = []
+    if not folder.is_dir():
+        return found
+    for path in sorted(folder.glob("adapter_step*.pt")):
+        digits = path.stem.replace("adapter_step", "")
+        if not digits.isdigit():
+            continue
+        step = int(digits)
+        earlier = [item for item in hold if item <= step]
+        value = hold[max(earlier)] if earlier else None
+        found.append({"step": step, "file": path.name, "holdout": value})
+    scored = [item for item in found if item["holdout"] is not None]
+    best = min(scored, key=lambda item: item["holdout"])["step"] if scored else None
+    for item in found:
+        item["best"] = item["step"] == best
+    return found
+
+
 def train_view():
     """One small row per GPU from the progress file the trainer already writes."""
     root = data_root() / "yue2_ckpts"
@@ -206,6 +229,7 @@ def train_view():
             step = int(metrics.get("step") or 0)
             total = int(metrics.get("total") or 0)
             loss = metrics.get("loss")
+            curves = _curve(path.parent / "tb" / "curve.jsonl")
             found.append((path.stat().st_mtime, str(path), {
                 "mode": path.parent.name,
                 "gpu": "",
@@ -220,7 +244,8 @@ def train_view():
                 "last_s": _finite(metrics.get("last_s"), 2),
                 "note": payload.get("train_note") or "",
                 "out": str(path.parent),
-                "curves": _curve(path.parent / "tb" / "curve.jsonl"),
+                "curves": curves,
+                "ckpts": _adapters(path.parent, curves),
             }))
     found.sort()
     return {"running": False, "rows": [found[-1][2]] if found else []}
