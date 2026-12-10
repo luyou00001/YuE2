@@ -1,3 +1,9 @@
+### [2026-12-10 18:36] 最終改法：就地讀 train_data，不寫 /cache
+
+- **修改的文件**：沒有改代碼
+- **核心邏輯**：Suno 訓練直接開 train_data 裡的 abc 和 sem.npy，保留中間的 suno_wav。不再 mox，也不再拷到 /cache 或輸出目錄的 suno_cache。沒有 --suno 的 V100 生成樹訓練不動。
+- **AI 備註**：等這版確認後才改。train_data 的 OBS 目錄要同時有 jsonl、suno_abc、suno_sem。
+
 ### [2026-12-10 18:34] 多出來的 suno_wav 和訓練路徑一致
 
 - **修改的文件**：沒有改代碼
