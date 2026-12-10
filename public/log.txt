@@ -1,18 +1,50 @@
-export USER=ma-user;
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
-export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH;
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True;
+cp: cannot create regular file '/home/ma-user/modelarts/lib/': Not a directory
+[GCC 10.3.1]
+[GCC 10.3.1]
+[GCC 10.3.1]
+==============================================================
+[yue2] weights_root = /home/ma-user/modelarts/inputs/weights_root_0/
+[yue2] model        = /home/ma-user/modelarts/inputs/weights_root_0/
+[yue2] train_data   = /home/ma-user/modelarts/inputs/train_data_1/
+[yue2] suno_jsonl   = /home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
+[yue2] suno_obs     = abc + sem.npy per song, missing ABC is skipped
+[yue2] output       = /home/ma-user/modelarts/outputs/train_output_dir_0//llm-full-v100
+[yue2] codes        = v9
+[yue2] gpu          = 0
+[yue2] accum        = 64
+[yue2] micro        = 1
+[yue2] holdout      = 320
+[yue2] eval_every   = 500
+[yue2] save_every   = 500
+[yue2] warmup       = 20
+==============================================================
+train_start rank=0 world=1 gpu=0
+train_connected rank=0
+suno_obs usable=100339 no_abc=15783 songs_per_step=64 songs_per_forward=1 holdout=320 eval_every=500 save_every=500 save_best=1 jsonl=/home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
+code_source=v9 songs=100339 train=100019 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
+`torch_dtype` is deprecated! Use `dtype` instead!
 
-cd /home/ma-user/modelarts/user-job-dir/20261210_v1;
-source ~/anaconda3/etc/profile.d/conda.sh
-conda activate PyTorch-2.0.0
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.25it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.61it/s]
+eval_begin rank=0 songs=320 mine=320
+eval_progress rank=0 1/320
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+eval_progress rank=0 25/320
+eval_progress rank=0 50/320
+eval_progress rank=0 75/320
+eval_progress rank=0 100/320
+eval_progress rank=0 125/320
+eval_progress rank=0 150/320
+eval_progress rank=0 175/320
+eval_progress rank=0 200/320
+eval_progress rank=0 225/320
+eval_progress rank=0 250/320
+eval_progress rank=0 275/320
+eval_progress rank=0 300/320
+eval_progress rank=0 320/320
+no usable songs in this eval set
 
-bash public/run_yue2_train.sh \
-  --suno \
-  --epochs=10 \
-  --accum=64 \
-  --rank=8 \
-  --alpha=16 \
-  --lr_lora=0.0001 \
-  --lr_codec=0.0005 \
-  --max_len=14336
+共计1个失败节点, 当前节点错误：Torch和Cuda版本不匹配 | 推荐解决方案： 建议镜像重新下载Torch或Cuda，否则包版本不匹配可能引起错误
