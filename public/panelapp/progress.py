@@ -214,7 +214,7 @@ def _adapters(folder, curves):
 def train_view():
     """One small row per GPU from the progress file the trainer already writes."""
     root = data_root() / "yue2_ckpts"
-    found = []
+    found, catalog = [], []
     if root.is_dir():
         for path in sorted(root.glob("**/progress.json")):
             if re.fullmatch(r"gpu\d+", path.parent.name):
@@ -224,11 +224,14 @@ def train_view():
             except (OSError, json.JSONDecodeError):
                 continue
             metrics = payload.get("metrics") or {}
-            if metrics.get("done"):
-                continue
             step = int(metrics.get("step") or 0)
             total = int(metrics.get("total") or 0)
             loss = metrics.get("loss")
+            catalog.append({"name": path.parent.name, "out": str(path.parent),
+                            "step": step, "total": total, "loss": _finite(loss, 4),
+                            "done": bool(metrics.get("done")), "mtime": path.stat().st_mtime})
+            if metrics.get("done"):
+                continue
             curves = _curve(path.parent / "tb" / "curve.jsonl")
             found.append((path.stat().st_mtime, str(path), {
                 "mode": path.parent.name,
@@ -248,7 +251,44 @@ def train_view():
                 "ckpts": _adapters(path.parent, curves),
             }))
     found.sort()
-    return {"running": False, "rows": [found[-1][2]] if found else []}
+    catalog.sort(key=lambda item: item["mtime"])
+    return {"running": False, "rows": [found[-1][2]] if found else [], "runs": catalog}
+
+
+def train_detail(name):
+    """Curves and checkpoints for one timestamp folder. The name is the folder, not a path."""
+    folder_name = str(name or "")
+    if not folder_name or "/" in folder_name or "\\" in folder_name or folder_name in (".", ".."):
+        return None
+    root = data_root() / "yue2_ckpts"
+    if not root.is_dir():
+        return None
+    for path in root.glob("**/progress.json"):
+        if path.parent.name != folder_name or re.fullmatch(r"gpu\d+", path.parent.name):
+            continue
+        curves = _curve(path.parent / "tb" / "curve.jsonl")
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        metrics = payload.get("metrics") or {}
+        return {
+            "name": folder_name,
+            "out": str(path.parent),
+            "mode": folder_name,
+            "step": int(metrics.get("step") or 0),
+            "total": int(metrics.get("total") or 0),
+            "loss": _finite(metrics.get("loss"), 4),
+            "epoch": metrics.get("epoch"),
+            "done": bool(metrics.get("done")),
+            "usable": metrics.get("usable"),
+            "batch": metrics.get("batch"),
+            "last_s": _finite(metrics.get("last_s"), 2),
+            "note": payload.get("train_note") or "",
+            "curves": curves,
+            "ckpts": _adapters(path.parent, curves),
+        }
+    return None
 
 
 

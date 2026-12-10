@@ -60,6 +60,12 @@ def test_saved_step_with_the_lowest_holdout_is_best(tmp_path, monkeypatch):
     assert by_step[501]["holdout"] == 3.2
 
 
+def test_checkpoints_are_spread_across_gpus():
+    assigned = jobs.assign_checkpoints(["adapter_step000500.pt", "adapter_step001000.pt"], [0, 1])
+    assert assigned[0] == ["adapter_step000500.pt"]
+    assert assigned[1] == ["adapter_step001000.pt"]
+
+
 def test_train_listen_uses_one_gpu(tmp_path, monkeypatch):
     folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "full-run"
     folder.mkdir(parents=True)

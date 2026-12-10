@@ -82,22 +82,26 @@
         <button id="train-start" type="button">開始訓練 start</button>
         <button id="train-stop" class="ghost" type="button">停止訓練 stop</button>
       </div>
+      <label>檢視訓練 run<select id="train-run"></select></label>
       <p id="train-note" class="meter"></p>
       <div id="train-bars"></div>
       <div id="train-curves"></div>
       <div id="train-infer">
-        <p class="meter">用已存的 step 權重推幾首來聽。留出最低的標成最佳。訓練還在跑時不要開，會搶同一張卡。</p>
-        <div class="train-grid">
-          <label>權重 checkpoint<select id="train-ckpt"></select></label>
-          <label>推理 GPU<input id="train-infer-gpu" type="number" min="0" max="7" value="0"></label>
+        <p class="meter">批量推理會加上合併 L2 基模。勾選的卡自動平分各個 step。留出最低的標成最佳。訓練還在跑時不要開。</p>
+        <label>權重 checkpoint<select id="train-ckpt"></select></label>
+        <label>幾首 songs<input id="train-listen-n" type="number" min="1" max="12" value="2"></label>
+        <label>prompts，逗號分隔，空著就自動挑<textarea id="train-prompts" rows="2" spellcheck="false" placeholder="suno_en_000001_0, suno_cn_000002_0"></textarea></label>
+        <div class="train-row">
+          <button id="train-infer-gpus-all" class="ghost" type="button">全選推理 GPU</button>
+          <span id="train-infer-gpus"></span>
         </div>
         <div class="train-row">
           <button id="train-infer-one" type="button">推理這個 step</button>
-          <button id="train-infer-all" class="ghost" type="button">批量推理全部 step</button>
-          <a href="/train-listen">對聽頁</a>
+          <button id="train-infer-all" class="ghost" type="button">批量推理全部 step + 基模</button>
         </div>
         <p id="train-infer-note" class="meter"></p>
       </div>
+      <iframe id="train-listen-frame" class="train-listen-frame" title="對聽" src="/train-listen"></iframe>
     </details>
     </div>
     <p id="note"></p>

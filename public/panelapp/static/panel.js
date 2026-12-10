@@ -143,12 +143,45 @@ function paintTrainServers(machines) {
     if (local) pick.value = local.id;
   }
 }
+let trainRunCache = {};
+let trainRunPick = "";
+function paintTrainRuns(data) {
+  const pick = document.getElementById("train-run");
+  if (!pick) return;
+  const runs = (data && data.train && data.train.runs) || [];
+  const mark = runs.map(item => item.name + ":" + item.step + ":" + item.loss).join("|");
+  if (pick.dataset.mark !== mark) {
+    const current = trainRunPick || pick.value;
+    pick.dataset.mark = mark;
+    pick.innerHTML = "";
+    runs.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.name;
+      const loss = item.loss == null ? "" : "  loss " + Number(item.loss).toFixed(3);
+      option.textContent = item.name + "  " + item.step + "/" + item.total + loss + (item.done ? "  完成" : "");
+      pick.appendChild(option);
+    });
+    if ([...pick.options].some(option => option.value === current)) pick.value = current;
+    else if (pick.options.length) pick.value = pick.options[pick.options.length - 1].value;
+    trainRunPick = pick.value;
+  }
+  const frame = document.getElementById("train-listen-frame");
+  if (frame && pick.value) {
+    const next = "/train-listen?run=" + encodeURIComponent(pick.value);
+    if (frame.getAttribute("src") !== next) frame.setAttribute("src", next);
+  }
+}
 function paintTrain(data) {
+  paintTrainRuns(data);
   const box = document.getElementById("train-bars");
   if (!box) return;
+  const runPick = document.getElementById("train-run");
+  const runName = trainRunPick || (runPick && runPick.value) || "";
+  const cached = runName && trainRunCache[runName];
   const pick = document.getElementById("train-server");
   const chosen = (data && data.machines || []).find(item => pick && item.id === pick.value);
-  const rows = (chosen && chosen.train_rows) || (data && data.train && data.train.rows) || [];
+  const latest = (chosen && chosen.train_rows) || (data && data.train && data.train.rows) || [];
+  const rows = cached ? [cached] : latest;
   const running = chosen ? chosen.job === "suno_train" : Boolean(data && data.train && data.train.running);
   if (!rows.length) {
     box.innerHTML = running ? "<p class='meter'>正在啟動</p>" : "";
@@ -168,6 +201,8 @@ function paintTrain(data) {
   }).join("");
   paintTrainCurves(rows);
   paintTrainCkpts(rows);
+  const meta = ((data && data.train && data.train.runs) || []).find(item => item.name === runName);
+  if (runName && meta && (!trainRunCache[runName] || trainRunCache[runName].step !== meta.step)) loadTrainRun(runName);
 }
 function paintTrainCkpts(rows) {
   const pick = document.getElementById("train-ckpt");
@@ -1028,22 +1063,37 @@ if (trainStart) trainStart.onclick = async function () {
 };
 const trainStop = document.getElementById("train-stop");
 if (trainStop) trainStop.onclick = function () { controlJob("/api/stop/suno_train", "正在停止訓練"); };
+async function loadTrainRun(name) {
+  if (!name) return;
+  const response = await fetch("/api/train-run?name=" + encodeURIComponent(name));
+  if (!response.ok) return;
+  const data = await response.json();
+  if (!data.row) return;
+  trainRunCache[name] = data.row;
+  if (lastStatus) paintTrain(lastStatus);
+}
 async function startTrainListen(all) {
   const note = document.getElementById("train-infer-note");
   const pick = document.getElementById("train-ckpt");
-  const gpu = document.getElementById("train-infer-gpu");
+  const gpus = [...document.querySelectorAll("#train-infer-gpus input:checked")].map(input => Number(input.value));
+  const songs = Number((document.getElementById("train-listen-n") || {}).value || 2);
+  const prompts = (document.getElementById("train-prompts") || {}).value || "";
   const out = (pick && pick.dataset.out) || (document.getElementById("train-out") || {}).value || "";
   const step = all ? "all" : ((pick || {}).value || "");
+  if (!gpus.length) {
+    if (note) note.textContent = "請至少選一張推理卡";
+    return;
+  }
   if (!out || (!all && !step)) {
     if (note) note.textContent = "還沒有可推理的權重";
     return;
   }
-  if (!window.confirm((all ? "每個已存 step 都推 2 首" : "用 " + step + " 推 2 首") + "，GPU " + (gpu ? gpu.value : "0") + "。訓練還在跑就不要開始。確定嗎？")) return;
+  if (!window.confirm((all ? "全部 step 加基模" : step + " 加基模") + "，" + songs + " 首，GPU " + gpus.join("、") + "。不同 step 會分到這些卡上。確定嗎？")) return;
   if (note) note.textContent = "正在啟動推理";
   const response = await fetch("/api/train-listen", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({out, step, gpu: gpu ? Number(gpu.value) : 0, machine: (document.getElementById("train-server") || {}).value || ""}),
+    body: JSON.stringify({out, step, gpus, songs, prompts, machine: (document.getElementById("train-server") || {}).value || ""}),
   });
   let data = {};
   try { data = await response.json(); } catch (error) { data = {}; }
@@ -1054,6 +1104,28 @@ const inferOne = document.getElementById("train-infer-one");
 const inferAll = document.getElementById("train-infer-all");
 if (inferOne) inferOne.onclick = function () { startTrainListen(false); };
 if (inferAll) inferAll.onclick = function () { startTrainListen(true); };
+const inferGpus = document.getElementById("train-infer-gpus");
+if (inferGpus && !inferGpus.childElementCount) {
+  for (let gpu = 0; gpu < 8; gpu++) {
+    const label = document.createElement("label");
+    label.className = "pick";
+    label.innerHTML = `<input type="checkbox" value="${gpu}"${gpu === 0 ? " checked" : ""}> GPU ${gpu}`;
+    inferGpus.appendChild(label);
+  }
+}
+const inferAllGpus = document.getElementById("train-infer-gpus-all");
+if (inferAllGpus) inferAllGpus.onclick = function () {
+  const boxes = [...document.querySelectorAll("#train-infer-gpus input")];
+  const allOn = boxes.every(input => input.checked);
+  boxes.forEach(input => { input.checked = !allOn; });
+};
+const trainRun = document.getElementById("train-run");
+if (trainRun) trainRun.onchange = function () {
+  trainRunPick = trainRun.value;
+  const frame = document.getElementById("train-listen-frame");
+  if (frame) frame.setAttribute("src", "/train-listen?run=" + encodeURIComponent(trainRun.value));
+  loadTrainRun(trainRun.value);
+};
 let gitPhase = "";
 function paintGitNotice(data) {
   const box = document.getElementById("git-notice");

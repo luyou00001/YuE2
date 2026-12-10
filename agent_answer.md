@@ -1,3 +1,9 @@
+### [2026-12-10 11:48] 訓練可切換，多卡分推並對聽
+
+- **修改的文件**：public/train_step_listen.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：按時間目錄切換每次訓練。批量推理把 step 分到勾選的卡，並加上基模。對聽頁嵌在曲線下面。
+- **AI 備註**：等 step 1000 存檔再停。停掉後面板要重開，新按鈕才會生效。
+
 ### [2026-12-10 11:22] 網頁表單不需要 yue2_files
 
 - **修改的文件**：無

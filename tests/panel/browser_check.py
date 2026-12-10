@@ -67,7 +67,9 @@ def run(shot=None):
         assert page.locator("#train-start").count() == 1
         assert page.locator("#train-infer-one").count() == 1
         assert page.locator("#train-infer-all").count() == 1
-        assert page.locator("a[href='/train-listen']").count() == 1
+        assert page.locator("#train-run").count() == 1
+        assert page.locator("#train-infer-gpus input").count() == 8
+        assert page.locator("#train-listen-frame").count() == 1
         assert page.locator("#copy-task-log").count() == 0
         assert page.locator("#train-mode").input_value() == "full"
         assert page.locator("#train-epochs").input_value() == "10"

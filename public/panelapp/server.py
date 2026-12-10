@@ -304,8 +304,24 @@ class Handler(BaseHTTPRequestHandler):
             folder, _, name = path[len("/suno-check/file/"):].partition("/")
             self.send_audio(listen.resolve_file(folder, name, listen.suno_check_dir()))
             return
+        if path == "/api/train-run":
+            name = (parse_qs(urlparse(self.path).query).get("name") or [""])[0]
+            row = progress.train_detail(name)
+            if row is None:
+                self.send_json(404, {"error": "找不到這個訓練"})
+                return
+            self.send_json(200, {"row": row})
+            return
         if path == "/train-listen":
-            body = listen.page_html(listen.train_steps_dir(), "/train-listen/file", "訓練權重對聽").encode("utf-8")
+            query = parse_qs(urlparse(self.path).query)
+            name = (query.get("run") or [""])[0]
+            root = listen.train_steps_dir()
+            if name and "/" not in name and "\\" not in name and name not in (".", ".."):
+                nested = root / name
+                if nested.is_dir():
+                    root = nested
+            prefix = "/train-listen/file" + (("/" + name) if root != listen.train_steps_dir() else "")
+            body = listen.page_html(root, prefix, "訓練權重對聽").encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
@@ -314,8 +330,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         if path.startswith("/train-listen/file/"):
-            folder, _, name = path[len("/train-listen/file/"):].partition("/")
-            self.send_audio(listen.resolve_file(folder, name, listen.train_steps_dir()))
+            parts = path[len("/train-listen/file/"):].split("/")
+            if len(parts) == 3:
+                self.send_audio(listen.resolve_file(parts[1], parts[2], listen.train_steps_dir() / parts[0]))
+            elif len(parts) == 2:
+                self.send_audio(listen.resolve_file(parts[0], parts[1], listen.train_steps_dir()))
+            else:
+                self.send_json(404, {"error": "not found"})
             return
         if path == "/listen":
             body = listen.page_html().encode("utf-8")
@@ -431,7 +452,8 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 data = {}
             code, payload = jobs.start_train_listen(
-                data.get("out"), data.get("step"), data.get("gpu"), data.get("machine") or "")
+                data.get("out"), data.get("step"), data.get("gpus") or data.get("gpu") or 0,
+                data.get("machine") or "", data.get("songs") or 2, data.get("prompts") or "")
             self.send_json(code, payload)
             return
         if path == "/api/stop/train_listen":

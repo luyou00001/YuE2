@@ -45,9 +45,28 @@ def holdout_number(adapter):
 
 
 def write_manifest(out, songs, models):
-    payload = {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "epoch": 0,
-               "models": models, "tracks": [item["key"] for item in models], "songs": songs}
-    (out / "manifest.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    import fcntl
+    path = out / "manifest.json"
+    with path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.seek(0)
+        raw = handle.read()
+        current = json.loads(raw) if raw.strip() else {}
+        by_key = {item["key"]: item for item in current.get("models") or []}
+        for item in models:
+            by_key[item["key"]] = item
+        by_id = {item["id"]: item for item in current.get("songs") or []}
+        for item in songs:
+            by_id[item["id"]] = item
+        ordered = sorted(by_key.values(), key=lambda item: (item["key"] != "base", item["key"]))
+        payload = {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "epoch": 0,
+                   "models": ordered, "tracks": [item["key"] for item in ordered],
+                   "songs": sorted(by_id.values(), key=lambda item: item.get("order") or 0)}
+        handle.seek(0)
+        handle.truncate()
+        handle.write(json.dumps(payload, ensure_ascii=False, indent=2))
+        handle.flush()
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def one_track(pipe, model, adapter, plan, folder, key):
@@ -82,16 +101,20 @@ def main():
     files = chosen_files(folder)
     out = Path(os.environ.get("YUE2_LISTEN_OUT", str(pairs.DATA / "yue2_listen" / "train_steps")))
     out.mkdir(parents=True, exist_ok=True)
-    jobs = pairs.select()
-    limit = int(os.environ.get("YUE2_LISTEN_N", "2"))
-    jobs = jobs[:max(1, limit)]
+    limit = max(1, int(os.environ.get("YUE2_LISTEN_N", "2")))
+    raw_prompts = [part.strip() for part in os.environ.get("YUE2_PROMPTS", "").replace("\n", ",").split(",") if part.strip()]
+    if raw_prompts:
+        jobs = [{"order": index + 1, "id": ident} for index, ident in enumerate(raw_prompts[:limit])]
+    else:
+        jobs = pairs.select()[:limit]
     if not jobs:
-        raise SystemExit("重訓資料裡沒有可聽的歌。需要 /cache/yue2_retrain 的 prompt、abc 和 prefix。")
+        raise SystemExit("沒有可聽的歌。請填 prompt id，或準備 /cache/yue2_retrain 的 prompt、abc 和 prefix。")
     songs = [{"order": job["order"], "id": job["id"], "style": ""} for job in jobs]
     pipe = pairs.make_pipe()
     model = pipe._load_model()
-    adapters = [("base", None)]
-    models = [{"key": "base", "name": "合併 L2", "note": "沒有這次的 LoRA"}]
+    include_base = os.environ.get("YUE2_BASE", "1") != "0"
+    adapters = [("base", None)] if include_base else []
+    models = [{"key": "base", "name": "合併 L2 基模", "note": "沒有這次的 LoRA"}] if include_base else []
     best_hold, best_key = None, None
     loaded = []
     for path in files:
