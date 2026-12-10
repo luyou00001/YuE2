@@ -12,3 +12,6 @@ Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
 Loading checkpoint shards:  50%|█████     | 1/2 [00:01<00:01,  1.31s/it]
 Loading checkpoint shards: 100%|██████████| 2/2 [00:01<00:00,  1.37it/s]
 Loading checkpoint shards: 100%|██████████| 2/2 [00:01<00:00,  1.23it/s]
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/nn/utils/weight_norm.py:28: UserWarning: torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.
+  warnings.warn("torch.nn.utils.weight_norm is deprecated in favor of torch.nn.utils.parametrizations.weight_norm.")
+12:45:40 wrote /cache/yue2_listen/train_steps/full-20261209-183358/01_suno_cn_001406_0/base.mp3
