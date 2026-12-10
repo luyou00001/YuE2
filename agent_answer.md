@@ -1,3 +1,9 @@
+### [2026-12-10 18:34] 多出來的 suno_wav 和訓練路徑一致
+
+- **修改的文件**：沒有改代碼
+- **核心邏輯**：wav 在 suno_wav/batch/batch。sem 和 abc 上傳時把這條相對路徑再放進 suno_sem、suno_abc，所以多一層 suno_wav。訓練程式找的就是這一層。320 首跳過不是因為少找了這層，那次也沒讀 suno_12w_picked。
+- **AI 備註**：H200 自己寫的是 suno_v9/batch、沒有這層、副檔名是 .npy。picked 裡的 .sem.npy 才是訓練要的形狀。
+
 ### [2026-12-10 18:27] 確認只從 train_data 本機讀
 
 - **修改的文件**：沒有改代碼
