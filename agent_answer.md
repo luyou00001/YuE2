@@ -1,3 +1,9 @@
+### [2026-12-10 15:03] 雲道啟動改成舊 ROMA 的庫路徑和 torchrun
+
+- **修改的文件**：public/run_yue2_train_web.sh、public/run_yue2_train_web_launch.sh、public/run_yue2_train_web_rank.sh、tests/retrain/test_train_launch.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：雲道任務改用 train_0831 那份 LD_LIBRARY_PATH，再用 torchrun 按節點和每台卡數拉起。不進 muse，也不裝 NAR 的套件。
+- **AI 備註**：本機 V100 腳本沒改。執行命令仍是 bash public/run_yue2_train_web.sh，前面不要加 cp。
+
 ### [2026-12-10 14:15] 雲道啟動時把 modelarts/lib 改回目錄
 
 - **修改的文件**：public/run_yue2_train.sh、public/run_yue2_train_web.sh、public/run_yue2_train_web_launch.sh、tests/retrain/test_train_launch.py、.cursor/skills/yue2-v100-panel/SKILL.md

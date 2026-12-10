@@ -23,6 +23,14 @@ prepare_modelarts_lib() {
   echo "[yue2] modelarts lib = $lib"
 }
 
+roma_library_path() {
+  # Same library list as public/old_scripts/train_0831_v2_4b_roma.sh.
+  # The image torch looks here. Do not drop /usr/local/cuda/lib64 and do not preload another libcuda.
+  export LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
+  export LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH
+  unset LD_PRELOAD
+}
+
 web_launch() {
   prepare_modelarts_lib
   local node nodes hosts master gpus world g rank first last py logs log fail pid tail_pid
@@ -35,6 +43,7 @@ web_launch() {
   fi
   hosts=${VC_WORKER_HOSTS:-}
   master=${YUE2_MASTER_ADDR:-${hosts%%,*}}
+  master=${master%%:*}
   if [ -z "$master" ]; then
     if [ "$nodes" = "1" ]; then
       master=127.0.0.1
@@ -55,53 +64,35 @@ web_launch() {
   world=$((nodes * gpus))
   first=$((node * gpus))
   last=$((first + gpus - 1))
-  echo "[yue2] web node=$node/$nodes local_gpus=$gpus world=$world master=$master port=${YUE2_MASTER_PORT:-29531}"
+  port=${MASTER_PORT:-${YUE2_MASTER_PORT:-29520}}
+  roma_library_path
+  echo "[yue2] web node=$node/$nodes local_gpus=$gpus world=$world master=$master port=$port"
   echo "[yue2] web ranks on this node: $(seq -s, "$first" "$last")"
-  echo "[yue2] web does not change LD_LIBRARY_PATH, LD_PRELOAD, or conda"
+  echo "[yue2] web ld_library_path = $LD_LIBRARY_PATH"
+  echo "[yue2] web torchrun nnodes=$nodes node_rank=$node nproc_per_node=$gpus"
   if [ "$DRY_RUN" = "1" ]; then
     return 0
   fi
-  if ! command -v setsid >/dev/null 2>&1; then
-    echo "[yue2] FATAL: setsid is missing; each GPU needs its own process group." >&2
-    exit 1
-  fi
   py=${PY:-$(command -v python || command -v python3)}
-  logs="$CKPT/logs"
-  mkdir -p "$logs" "$CKPT/suno_cache"
+  mkdir -p "$CKPT/suno_cache"
+  export USER=${USER:-ma-user}
+  export PY="$py"
   export YUE2_WORLD="$world"
   export YUE2_MASTER_ADDR="$master"
-  export YUE2_MASTER_PORT="${YUE2_MASTER_PORT:-29531}"
+  export YUE2_MASTER_PORT="$port"
   export YUE2_DIST_TIMEOUT_MIN="${YUE2_DIST_TIMEOUT_MIN:-15}"
   export YUE2_SUNO_CACHE="$CKPT/suno_cache"
   cd "$ROOT"
-  tail_pid=""
-  if [ "$node" = "0" ]; then
-    : > "$logs/rank0000.log"
-    tail -n +1 -F "$logs/rank0000.log" &
-    tail_pid=$!
+  if ! command -v torchrun >/dev/null 2>&1; then
+    echo "[yue2] FATAL: torchrun is not on PATH. The ROMA job starts with torchrun, like train_0831_v2_4b_roma.sh." >&2
+    exit 1
   fi
-  local -a pids=()
-  for ((g=0; g<gpus; g++)); do
-    rank=$((first + g))
-    log=$(printf '%s/rank%04d.log' "$logs" "$rank")
-    setsid env \
-      CUDA_VISIBLE_DEVICES="$g" \
-      YUE2_DIST_RANK="$rank" \
-      YUE2_TRAIN_GPU="$g" \
-      "$py" public/h200_llm_train.py \
-      >"$log" 2>&1 &
-    pids+=($!)
-  done
-  fail=0
-  for pid in "${pids[@]}"; do
-    if ! wait "$pid"; then
-      fail=1
-    fi
-  done
-  if [ -n "$tail_pid" ]; then
-    sleep 1
-    kill "$tail_pid" 2>/dev/null || true
-    wait "$tail_pid" 2>/dev/null || true
-  fi
-  exit "$fail"
+  torchrun \
+    --nnodes "$nodes" \
+    --node_rank "$node" \
+    --master_addr "$master" \
+    --master_port "$port" \
+    --nproc_per_node "$gpus" \
+    bash "$ROOT/public/run_yue2_train_web_rank.sh"
+  exit $?
 }

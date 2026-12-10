@@ -1,6 +1,7 @@
 #!/bin/bash
-# 雲道多機多卡。不改 LD_LIBRARY_PATH，不 LD_PRELOAD，不啟動本機的 PyTorch-2.0.0。
-# 命令只留 bash 這一行和訓練參數。不要在它前面再加 cp，也不要加本機 V100 的 conda / CUDA 路徑。
+# 雲道多機多卡。動態庫路徑和 torchrun 跟 public/old_scripts/train_0831_v2_4b_roma.sh 一樣。
+# 不啟動 muse，也不裝那份 NAR 的 pip 套件。不進本機的 PyTorch-2.0.0。
+# 命令只留 bash 這一行和訓練參數。不要在它前面再加 cp。
 #
 #   bash public/run_yue2_train_web.sh --suno \
 #     --epochs=10 --accum=64 --micro=1 --holdout=320 \

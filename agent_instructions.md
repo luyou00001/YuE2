@@ -1,8 +1,8 @@
-`public/old_scripts/train_fsdp.py` 沒有對 `/home/ma-user/modelarts/lib` 做 cp。舊任務用的是鏡像裡的 torch，以及平台設好的 RANK 和 WORLD_SIZE。`cp ... modelarts/lib/: Not a directory` 是有人把一個 .so 抄到了名叫 `lib` 的檔案上，下一行又當成目錄來抄，所以失敗。這一行在我們的 banner 前面，是執行命令裡 bash 之前的內容，或平台自己先跑的那段。
+舊的 `train_0831_v2_4b_roma.sh` 沒有去抄 `modelarts/lib`。它做兩件事：把 `LD_LIBRARY_PATH` 設成 `/usr/local/cuda/lib64`、`/usr/local/nvidia/lib64` 和系統庫，再用 `torchrun` 按 `VC_WORKER_NUM`、`VC_TASK_INDEX`、`VC_WORKER_HOSTS` 拉起，每台 `--nproc_per_node 8`。
 
-雲道腳本現在在啟動 Python 之前處理這件事：若 `lib` 或它的上一層是檔案，就刪掉，再 `mkdir -p` 建成目錄。本機 V100 那套拿掉 compat、預載 libcuda 的做法沒有加回去。
+雲道腳本現在跟這兩件事對齊。本機 V100 那支仍舊拿掉 compat，沒有套用這份路徑。沒有 `conda activate muse`，也沒有安裝 av、pypinyin、encodec 那些 NAR 套件，那些不屬於這次的 YuE2 訓練。
 
-請把網頁執行命令收成只有這一行和參數，bash 前面不要再留 `cp`：
+執行命令還是：
 
 ```bash
 bash public/run_yue2_train_web.sh --suno \
@@ -11,11 +11,11 @@ bash public/run_yue2_train_web.sh --suno \
   --rank=8 --alpha=16 --lr_lora=0.0001 --lr_codec=0.0005 --max_len=14336
 ```
 
-這次 64 卡已經連上，模型也載入了。行程是因為 320 首留出全部沒讀到 ABC 或 v9 才退出。平台把 8 個節點都標成 Torch 和 Cuda 不匹配，那是非零退出後的標籤。lib 改回目錄之後，OBS 的函式庫才有機會載入。若下一輪仍是 `skipped=320 of 320`，那就是資料路徑，不是顯卡。
+bash 前面不要再加 `cp`。作業包換成這次的代碼再提交。
 
 本次更新的文件：
-- `public/run_yue2_train.sh`
 - `public/run_yue2_train_web.sh`
 - `public/run_yue2_train_web_launch.sh`
+- `public/run_yue2_train_web_rank.sh`
 - `tests/retrain/test_train_launch.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`
