@@ -131,4 +131,6 @@ def test_retrain_card_offers_upload_and_picks():
     assert html.count("上傳到 OBS") == 1
     assert html.count("收集已完成 id") == 1
     assert html.count('id="retrain-pick"') == 1
+    assert html.count('id="retrain-bar"') == 1
+    assert "生成進度" in html
     assert html.count('type="checkbox"') >= 1

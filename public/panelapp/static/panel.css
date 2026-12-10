@@ -75,6 +75,10 @@
   body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box { display:none; }
   #train-box { margin-top:10px; }
   #train-box > .meter, #train-box > .train-grid, #train-box > .train-row, #train-box > #train-bars, #train-box > #train-curves, #train-box > #train-infer { padding-left:14px; padding-right:14px; }
+  #train-box > label { display:flex; flex-direction:column; gap:2px; margin:0 0 8px; padding:0 14px; font-size:13px; min-width:0; }
+  #train-box > label select { width:100%; box-sizing:border-box; }
+  .gen-progress { padding:0 14px 12px; }
+  .gen-progress .meter { margin:0 0 4px; }
   .train-curve { width:100%; height:132px; display:block; background:#1c1915; border-radius:10px; margin:0; }
   .train-plot { position:relative; margin:0 0 8px; }
   .train-tip { position:absolute; z-index:2; display:none; pointer-events:none; white-space:pre; background:#2a2622; color:#f4efe6; border:1px solid #5c564c; border-radius:6px; padding:4px 6px; font:12px/1.35 sans-serif; }

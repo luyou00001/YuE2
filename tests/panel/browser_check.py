@@ -72,6 +72,14 @@ def run(shot=None):
         assert page.locator("#train-listen-frame").count() == 0
         assert page.locator("#train-listen-link").count() == 1
         assert page.locator("#task-grow").count() == 1
+        assert page.locator("[data-fold=progress]").count() == 0
+        assert page.locator("#task-board #retrain-bar").count() == 1
+        inset = page.evaluate("""() => {
+          const pick = document.getElementById("train-run");
+          const card = document.getElementById("train-box");
+          return pick.getBoundingClientRect().left - card.getBoundingClientRect().left;
+        }""")
+        assert inset >= 12
         geom = page.evaluate("""() => {
           const box = (sel) => document.querySelector(sel).getBoundingClientRect();
           const slot = box(".task-slot");

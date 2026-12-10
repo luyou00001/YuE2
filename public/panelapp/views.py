@@ -7,7 +7,7 @@ from . import fleet, h200, machines, progress
 from .config import COPY_COMMAND, JOBS, standalone
 
 
-def task_card(state, label, title, detail, button=None, stoppable=True, extra=""):
+def task_card(state, label, title, detail, button=None, stoppable=True, extra="", foot=""):
     actions = []
     if button and state != "running":
         actions.append(f'<button data-job="{html.escape(button["id"])}" type="button">執行</button>')
@@ -22,7 +22,7 @@ def task_card(state, label, title, detail, button=None, stoppable=True, extra=""
     return (
         f'<details class="task-card task-{state}"{open_attr}>'
         f'<summary><span class="task-label">{html.escape(label)}</span> {html.escape(title)}</summary>'
-        f'<p>{html.escape(detail)}</p>{action}</details>'
+        f'<p>{html.escape(detail)}</p>{action}{foot}</details>'
     )
 
 
@@ -86,6 +86,15 @@ def retrain_controls():
     )
 
 
+GEN_PROGRESS = (
+    '<div class="gen-progress">'
+    '<p class="meter">生成進度</p>'
+    '<p id="run-live" class="run-live"></p>'
+    '<div id="retrain-bar" hidden></div>'
+    '</div>'
+)
+
+
 def append_retrain(cards):
     title = "六台批量推理 5 萬首"
     detail = JOBS["retrain_50k"]["detail"]
@@ -102,19 +111,19 @@ def append_retrain(cards):
             text += "正在跑：" + "、".join(active) + "。"
         if pending:
             text += "已送到 " + "、".join(pending) + "。"
-        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record, extra=retrain_controls()))
+        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record, extra=retrain_controls(), foot=GEN_PROGRESS))
     elif int(view.get("done") or 0) >= 50000 and int(view.get("uploaded") or 0) >= 50000:
-        cards.append(task_card("done", "已完成", title, "5 萬首已生成並上傳到 yue2_retrain。", extra=retrain_controls()))
+        cards.append(task_card("done", "已完成", title, "5 萬首已生成並上傳到 yue2_retrain。", extra=retrain_controls(), foot=GEN_PROGRESS))
     elif int(view.get("done") or 0) >= 50000:
         left = 50000 - int(view.get("uploaded") or 0)
         cards.append(task_card(
             "ready", "可以開始", title,
             f"5 萬首已生成，OBS 還差 {left} 首沒上傳。按「上傳到 OBS」，只傳還沒傳的，不會重新生成。",
-            record, extra=retrain_controls(),
+            record, extra=retrain_controls(), foot=GEN_PROGRESS,
         ))
     else:
         cards.append(task_card(
             "ready", "可以開始", title,
             detail,
-            record, extra=retrain_controls(),
+            record, extra=retrain_controls(), foot=GEN_PROGRESS,
         ))

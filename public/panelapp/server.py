@@ -30,12 +30,6 @@ COPY_ALL_BUTTON = (
     '<button class="ghost" type="button" data-copy-all="1">全部複製 yue2_files</button>'
     '<span class="copy-all-note" id="copy-all-note"></span>'
 )
-PROGRESS_BLOCK = (
-    '<details class="block" open data-fold="progress"><summary>進度</summary>'
-    '<p id="run-live" class="run-live"></p>'
-    '<div id="retrain-bar" hidden></div>'
-    "</details>"
-)
 STATIC_FILES = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8"}
 
 
@@ -72,7 +66,6 @@ def page_html():
         "__FILECOUNT__": html.escape(tree_count),
         "__TASKS__": views.pipeline_view(),
         "__DIAG__": diag.diag_block(),
-        "__PROGRESS__": "" if standalone_page else PROGRESS_BLOCK,
         "__H200__": h200.render_h200_monitor() if standalone_page else h200.render_h200_card(),
         "__REVIEW__": review.render_card(),
         "__COPYALL__": "" if standalone_page else COPY_ALL_BUTTON,

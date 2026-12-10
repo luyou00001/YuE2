@@ -124,7 +124,17 @@ function activeLogName(item) {
   if (!item.log) return "";
   return item.local ? item.log : "remote:" + item.id + ":" + item.log;
 }
+function ensureGenProgress() {
+  if (document.getElementById("retrain-bar")) return;
+  const card = document.querySelector("#task-board details.task-card");
+  if (!card) return;
+  const box = document.createElement("div");
+  box.className = "gen-progress";
+  box.innerHTML = '<p class="meter">生成進度</p><p id="run-live" class="run-live"></p><div id="retrain-bar" hidden></div>';
+  card.appendChild(box);
+}
 function paintRetrain(info) {
+  ensureGenProgress();
   paintMeter("retrain-bar", info, "推理");
 }
 function paintTrainServers(machines) {
@@ -1203,9 +1213,6 @@ function applyStatus(data) {
     if (doneBox) doneBox.hidden = false;
   }
   if (note) note.textContent = data.copy_note || "";
-  const live = document.getElementById("run-live");
-  if (live) live.textContent = data.run_detail || "";
-  paintRetrain(data.retrain);
   paintTrainServers(data.machines || []);
   paintTrain(data);
   paintH200(data.h200_run);
@@ -1221,6 +1228,9 @@ function applyStatus(data) {
     board.innerHTML = data.task_html;
     restoreRetrainPick();
   }
+  const live = document.getElementById("run-live");
+  if (live) live.textContent = data.run_detail || "";
+  paintRetrain(data.retrain);
   attachDoneIds();
   document.querySelectorAll("button[data-job]").forEach(button => {
     const id = button.dataset.job;

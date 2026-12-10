@@ -1,3 +1,9 @@
+### [2026-12-10 12:20] 推理進度條移進生成任務
+
+- **修改的文件**：public/panelapp/views.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/test_jobs.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：檢視訓練 run 補上和其他欄位一樣的內距。左邊的進度區塊刪掉，推理進度條改放在生成任務卡的「生成進度」下面。
+- **AI 備註**：拉代碼後重整瀏覽器即可。訓練不用停，面板也不用重開。
+
 ### [2026-12-10 11:59] 任務欄移到左上
 
 - **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
