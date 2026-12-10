@@ -1,3 +1,9 @@
+### [2026-12-10 18:20] 64 卡在留出評測全部跳過
+
+- **修改的文件**：public/suno12w_train_data.py、public/h200_llm_train.py、tests/retrain/test_suno_train_data.py
+- **核心邏輯**：torchrun 和 64 卡都通了。死在第 0 步評測，320 首留出歌的 ABC 或 v9 都沒讀到。exists 回報沒有檔時仍嘗試拷貝，並把 URI 和錯誤印出來。
+- **AI 備註**：最後一行 Torch/Cuda 不匹配是平台在非零退出後加的標籤。命令框裡的 cp 這次沒有讓作業停。作業目錄要換成這版才看得到真正的讀檔錯誤。
+
 ### [2026-12-10 18:13] b 改成自己抽碼
 
 - **修改的文件**：public/h200_abc_listen.py、public/panelapp/listen.py、public/panelapp/h200.py

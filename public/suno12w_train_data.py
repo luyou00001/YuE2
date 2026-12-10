@@ -89,8 +89,23 @@ def list_suno_songs(jsonl_path, drop_ids=None):
     return songs, no_abc
 
 
+def copy_or_skip(dest, exists_result, copy):
+    """exists() on this image can say False for an object that copy can read.
+    A missing object still comes back as None, with the reason for the log."""
+    error = ""
+    try:
+        copy()
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        if dest.is_file():
+            dest.unlink()
+    if dest.is_file() and dest.stat().st_size > 0:
+        return dest, ""
+    return None, f"exists={exists_result} {error}".strip()
+
+
 def obs_fetch(uri, dest):
-    """Copy one small object. A missing object is a skip, not an error log."""
+    """Copy one small object. A missing object is a skip; the reason is kept for the log."""
     import logging
     import moxing as mox
     from suno12w_obs_check import obs_exists
@@ -99,19 +114,16 @@ def obs_fetch(uri, dest):
         return dest
     logging.disable(logging.ERROR)
     try:
-        if obs_exists(mox, uri) is False:
-            return None
-        try:
-            mox.file.copy(uri, str(dest))
-        except Exception:
-            if dest.is_file():
-                dest.unlink()
-            return None
+        found = obs_exists(mox, uri)
+        got, reason = copy_or_skip(dest, found, lambda: mox.file.copy(uri, str(dest)))
     finally:
         logging.disable(logging.NOTSET)
-    if not dest.is_file() or dest.stat().st_size == 0:
-        return None
-    return dest
+    if got is None:
+        obs_fetch.last = f"{uri} {reason}"
+    return got
+
+
+obs_fetch.last = ""
 
 
 def load_suno_arrays(song, tokenizer, fetch=obs_fetch, cache=None):
@@ -120,17 +132,21 @@ def load_suno_arrays(song, tokenizer, fetch=obs_fetch, cache=None):
     stem = song["id"]
     abc_path = fetch(song["abc_uri"], folder / f"{stem}.abc")
     if abc_path is None:
+        song["skip"] = getattr(fetch, "last", "") or f"abc missing {song['abc_uri']}"
         return None
     sem_path = fetch(song["sem_uri"], folder / f"{stem}.sem.npy")
     if sem_path is None:
+        song["skip"] = getattr(fetch, "last", "") or f"sem missing {song['sem_uri']}"
         return None
     abc = Path(abc_path).read_text(encoding="utf-8")
     if not abc.strip():
+        song["skip"] = f"empty abc {song['abc_uri']}"
         return None
     request = make_request(
         style=song["style"], lyrics=song["lyrics"], cot="full", abc=abc, id=song["id"])
     prefix = np.asarray(token_prefixes(request, tokenizer), dtype=np.int64)
     codes = np.load(sem_path, allow_pickle=False).astype(np.int64).reshape(-1)
     if codes.size < 32 or int(codes.min()) < 0 or int(codes.max()) >= CODEC_SIZE:
+        song["skip"] = f"bad codes n={codes.size} {song['sem_uri']}"
         return None
     return prefix, codes

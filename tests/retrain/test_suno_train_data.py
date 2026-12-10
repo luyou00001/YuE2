@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "public"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from suno12w_train_data import list_suno_songs, load_suno_arrays, missing_abc_ids
+from suno12w_train_data import copy_or_skip, list_suno_songs, load_suno_arrays, missing_abc_ids
 from yue2.protocol import ABC_END, EOD, MUSIC_START
 
 
@@ -44,6 +44,27 @@ def test_missing_abc_file_drops_those_songs(tmp_path):
     missing.write_text("index\tsong\tmissing\n1\tsuno_en_021693_1\tabc\n", encoding="utf-8")
     songs, no_abc = list_suno_songs(listing, missing_abc_ids(missing))
     assert no_abc == 1 and [item["id"] for item in songs] == ["suno_cn_000001_0"]
+
+
+def test_exists_false_still_keeps_a_successful_copy(tmp_path):
+    dest = tmp_path / "song.abc"
+
+    def copy():
+        dest.write_text("X:1\n", encoding="utf-8")
+
+    got, reason = copy_or_skip(dest, False, copy)
+    assert got == dest and reason == ""
+
+
+def test_copy_error_is_reported(tmp_path):
+    dest = tmp_path / "song.abc"
+
+    def copy():
+        raise FileNotFoundError("no such key")
+
+    got, reason = copy_or_skip(dest, False, copy)
+    assert got is None
+    assert "exists=False" in reason and "FileNotFoundError" in reason and "no such key" in reason
 
 
 def test_missing_abc_is_skipped(tmp_path):

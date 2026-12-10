@@ -1,12 +1,16 @@
-v9 decoder 不是 YuE2 官方的，也不是這次 L2 訓出來的。它是開源倉庫 Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4 裡的 `nar_lora_joint_v9.safetensors`，本機在 `/public/sun/yue2_files/yue2-mothersuperior-realaudio-tokenizer-v4/`。這份是 rank-32 LoRA，加在官方 YuE2-3B 的 NAR 上，改 28 層的 attention 和 MLP，並整層換掉 `vae2llm`、`llm2vae`。配套的 `tokenizer_head_joint_v9` 把音頻編成 25 Hz、32768 類的 v9 碼。官方 tokenizer 沒有公開，所以用這套開源替代；v9 碼要配這份 LoRA 才解得回去。a 用的是基模自己的 NAR。
+這次啟動是過的。`--no_python` 生效了，node 0 的 8 張卡都印了 `train_start` 和 `train_connected`，world=64。模型兩個 shard 也載入了。
 
-上一版把 b 做成「只換 decoder」：a 抽一串碼，b 拿同一串去解。這樣 b 和 a 是同一首，只能聽解碼器的差別，不能拿來驗證「b 不像 a、c 接近 a」。c 本來就是 L2 自己抽的，沒有共用 a 的碼。
+死在訓練開始前的留出評測，不是 CUDA。清單是 1 萬行的 jsonl：可用 9692 首，308 首沒有 ABC，留出 320，訓練 9372。64 張卡把這 320 首拆開之後，每一首都被跳過，然後退出：
 
-你的聽法是對的：a 是 baseline（官方碼加官方 decoder）。b 是官方模型抽的碼，卻用為 v9 碼訓練的 decoder 去解。這兩套碼在訓練歌上逐幀相同的比例大約兩成，所以 b 不該像 a。c 是 L2 學著出 v9 碼，再用配對的 v9 decoder，應該比 b 更接近一首正常的 baseline。70% 和 90% 是要靠耳朵判斷的目標，程式沒有算過相似度。
+`no usable songs in this eval set; skipped=320 of 320`
 
-b 已經重做。同一個 prompt，seed 加 1，開源模型另抽一串，再用 v9 decoder。兩首和 a 的逐幀重疊都約 0.1%，不是同一串碼。a 和 c 沒有重抽。`/abc` 上現在可以聽。
+跳過的意思是這首歌的 `.abc` 或 `.sem.npy` 沒有從 OBS 拷下來。程式之前把原因吃掉，log 裡只剩歌名，所以看不出是 `exists` 回了 False，還是拷貝拋了錯。12 月 9 日在 V100 上用同一套路徑抽查時，音訊和 v9 是在的，前 6000 首 ABC 只缺大約 3%。320 首全部失敗，不像是剛好都缺檔。
+
+最後一行「Torch和Cuda版本不匹配」是平台看到退出碼 1 之後加的標籤。真正的退出是上面那句 no usable songs。log 第一行的 `cp ... modelarts/lib` 仍在命令框裡，這次沒有讓作業停。`save_best=1` 也不是這次退出的原因。`code_tokens_per_epoch=0` 是因為 OBS 的歌要等檔案拷下來才知道長度，這一步還沒拷到。
+
+已經改了讀檔：`exists` 即使回報沒有這個物件，也會再試一次 `mox.file.copy`。前幾首失敗會印出完整 URI 和錯誤，例如 `eval_skip rank=0 id=suno_cn_004803_1 s3://... exists=False FileNotFoundError: ...`。作業目錄 `20261210_v3` 要換成這一版再重跑，否則還是舊的靜默跳過。命令本身不用改。
 
 本次更新的文件：
-- `public/h200_abc_listen.py`
-- `public/panelapp/listen.py`
-- `public/panelapp/h200.py`
+- `public/suno12w_train_data.py`
+- `public/h200_llm_train.py`
+- `tests/retrain/test_suno_train_data.py`

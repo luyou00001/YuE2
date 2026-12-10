@@ -277,11 +277,13 @@ def take_song(song, limit=None):
     from suno12w_train_data import SkipSong
     try:
         return build(song, limit)
-    except SkipSong:
+    except SkipSong as exc:
+        song["skip"] = str(exc) or song.get("skip") or song.get("id", "")
         return None
-    except ValueError:
+    except ValueError as exc:
         if song.get("source") != "suno_obs":
             raise
+        song["skip"] = str(exc)
         return None
 
 
@@ -292,7 +294,7 @@ def build(song, limit=None):
     if song.get("source") == "suno_obs":
         loaded = load_suno_arrays(song, suno_tokenizer())
         if loaded is None:
-            raise SkipSong(song["id"])
+            raise SkipSong(song.get("skip") or song["id"])
         prefix, codes = loaded
     else:
         prefix = np.load(song["prefix"], allow_pickle=False).astype(np.int64)
@@ -471,7 +473,7 @@ def evaluate(model, songs, weight, head):
             if built is None:
                 skipped += 1
                 if skipped <= 3:
-                    step(f"eval_skip rank={DIST_RANK} id={song.get('id')}")
+                    step(f"eval_skip rank={DIST_RANK} id={song.get('id')} {song.get('skip', '')}")
                 continue
             ids, target, pos, count, ended = built
             h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
