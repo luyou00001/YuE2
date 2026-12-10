@@ -1,18 +1,16 @@
-a、b、c 沒有放在同一批歌上比過。
+a、b、c 的對照頁在 H200 面板的 `/abc`，H200 區塊裡也有連結。每首歌三條：
 
-圖上三條（init 0 不算）：
+- a：開源 YuE2 出碼，再用 YuE2 自己的 decoder。
+- b：和 a 同一串碼，改用開源 v9 decoder。
+- c：1 萬首自蒸餾的 L2 另出一串碼，再用同一個 v9 decoder。
 
-- a：開源 YuE2 出自己的碼，再用 YuE2 自己的 decoder。
-- b：開源 YuE2 出自己的碼，再用開源 v9 decoder。
-- c：H200 上約 1 萬首自蒸餾的 L2 出碼，再用開源 v9 decoder。
+prompt 從 `/public/sun/yue2_llm_valid` 裡挑，並且不在那 1 萬首重訓樹裡。這批驗證資料幾乎都是中文，沒有可用的英文，所以這次是兩首：`suno_cn_001106_0`、`suno_cn_004887_0`。
 
-H200 的 Suno 驗證頁每首 4 條，順序是 `suno`、`suno_v9`、`base_v9`、`l2_v9`。
+正在 GPU 7 上生成。一首要先出開源碼再出 L2 碼，完成前頁面上會顯示還沒生成。面板已經重開過，連結看得到。
 
-- 第一條是 Suno 原曲，對。
-- 第二條不是 a、b、c。它把這首 Suno 原曲已經蒸好的 v9 碼，再用 v9 decoder 解回來，LM 沒有參與。
-- 第三條 `base_v9` 是 b：開源模型重抽語意碼，v9 decoder 出 wav。
-- 第四條 `l2_v9` 是 c：L2（`llm-v9code-l2` 的 adapter）重抽語意碼，同一個 v9 decoder。
-
-a 不在這一頁。開源碼加開源 decoder 在另一份聽音集的 `base` 軌，那是當初生成時存下來的音頻，歌也不是 Suno 驗證這 6 首。所以 b 和 c 比過，a 沒有跟它們用同一首歌比過。
-
-本次沒有更新任何文件。
+本次更新的文件：
+- `public/h200_abc_listen.py`
+- `public/panelapp/listen.py`
+- `public/panelapp/server.py`
+- `public/panelapp/h200.py`
+- `tests/retrain/test_abc_pick.py`

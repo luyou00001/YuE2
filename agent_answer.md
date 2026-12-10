@@ -1,3 +1,9 @@
+### [2026-12-10 17:38] H200 GPU 7 開始生成 a b c
+
+- **修改的文件**：public/h200_abc_listen.py、public/panelapp/listen.py、public/panelapp/server.py、public/panelapp/h200.py、tests/retrain/test_abc_pick.py
+- **核心邏輯**：用訓練集以外的 prompt，開源模型出一串碼，分別用開源 decoder 和 v9 decoder 解成 a、b，L2 另出一串碼用 v9 解成 c。頁面在 /abc。
+- **AI 備註**：驗證集裡沒有英文。正在 GPU 7 上生成 suno_cn_001106_0 和 suno_cn_004887_0。面板已重開，H200 區塊有連結。
+
 ### [2026-12-10 17:32] Suno 驗證頁不是 a、b、c 三條
 
 - **修改的文件**：無
