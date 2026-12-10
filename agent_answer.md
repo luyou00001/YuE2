@@ -1,3 +1,9 @@
+### [2026-12-10 14:15] 雲道啟動時把 modelarts/lib 改回目錄
+
+- **修改的文件**：public/run_yue2_train.sh、public/run_yue2_train_web.sh、public/run_yue2_train_web_launch.sh、tests/retrain/test_train_launch.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：old_scripts 沒有把 .so 抄到 modelarts/lib 這個名字上。雲道腳本若發現它是檔案就刪掉，再 mkdir 成目錄，然後才啟動 Python。
+- **AI 備註**：執行命令裡 bash 那行前面不要再留 cp。這次行程仍是 320 首沒讀到 ABC 或 v9 才退出。
+
 ### [2026-12-10 14:03] 切出 1 萬行 jsonl，對聽可打包下載
 
 - **修改的文件**：public/suno12w_pick_jsonl.py、public/panelapp/listen.py、public/panelapp/server.py、tests/retrain/test_pick_jsonl.py、tests/panel/test_listen_pack.py、.cursor/skills/yue2-v100-panel/SKILL.md

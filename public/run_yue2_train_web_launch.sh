@@ -1,7 +1,30 @@
 # Sourced by run_yue2_train.sh when YUE2_LAUNCH_MODE=web.
 # One process per local GPU, its own process group. Rank is node_index * gpus + local gpu.
 
+prepare_modelarts_lib() {
+  # A copy onto this path turns it into a file. The next copy then says
+  # "Not a directory", and the OBS SDK cannot load. Old jobs mkdir the directory
+  # and do not copy a .so onto the name "lib".
+  local lib=${YUE2_MODELARTS_LIB:-/home/ma-user/modelarts/lib}
+  local root
+  root=$(dirname "$lib")
+  if [ "$lib" = "/home/ma-user/modelarts/lib" ] && [ ! -d /home/ma-user ] && [ ! -e "$lib" ]; then
+    return 0
+  fi
+  if [ -e "$root" ] && [ ! -d "$root" ]; then
+    rm -f "$root"
+    echo "[yue2] removed file $root"
+  fi
+  if [ -e "$lib" ] && [ ! -d "$lib" ]; then
+    rm -f "$lib"
+    echo "[yue2] removed file $lib"
+  fi
+  mkdir -p "$lib"
+  echo "[yue2] modelarts lib = $lib"
+}
+
 web_launch() {
+  prepare_modelarts_lib
   local node nodes hosts master gpus world g rank first last py logs log fail pid tail_pid
   node=${VC_TASK_INDEX:-0}
   nodes=${VC_WORKER_NUM:-${MA_NUM_HOSTS:-}}

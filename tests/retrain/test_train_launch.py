@@ -105,6 +105,21 @@ def test_holdout_and_the_step_knobs_are_command_flags(tmp_path):
     assert "save_every   = 500" in result.stdout
 
 
+def test_modelarts_lib_file_becomes_a_directory(tmp_path):
+    lib = tmp_path / "lib"
+    lib.write_text("not a directory", encoding="utf-8")
+    script = ROOT / "public" / "run_yue2_train_web_launch.sh"
+    env = os.environ.copy()
+    env["YUE2_MODELARTS_LIB"] = str(lib)
+    result = subprocess.run(
+        ["bash", "-c", f'source "{script}"; prepare_modelarts_lib'],
+        env=env, text=True, capture_output=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert lib.is_dir()
+    assert "removed file" in result.stdout
+
+
 def test_local_other_nodes_still_leave(tmp_path):
     merged = tmp_path / "llm-v9code-l2-merged"
     out = tmp_path / "out"

@@ -19,6 +19,12 @@
 # 預設讀 token/*.v9.npy。5 萬首生成樹目前只有 semantic.npy，要練那批時加 --codes=sampled。
 set -u
 
+if [ "${YUE2_LAUNCH_MODE:-}" = "web" ]; then
+  # shellcheck source=public/run_yue2_train_web_launch.sh
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/run_yue2_train_web_launch.sh"
+  prepare_modelarts_lib
+fi
+
 first_dir() {
   local found
   found=$(ls -d $1 2>/dev/null | head -1 || true)
