@@ -156,7 +156,8 @@ def test_web_launch_uses_every_node_and_gpu(tmp_path):
     assert "local_gpus=8" in text
     assert "ranks on this node: 24,25,26,27,28,29,30,31" in text
     assert "master=h0" in text
-    assert "torchrun nnodes=8 node_rank=3 nproc_per_node=8" in text
+    assert "--nnodes=8 --node_rank=3 --master_addr=h0" in text
+    assert "--nproc_per_node=8 --no_python bash" in text
     assert "/usr/local/cuda/lib64" in text
     assert "/usr/local/nvidia/lib64" in text
     assert "node 3 exits" not in result.stderr

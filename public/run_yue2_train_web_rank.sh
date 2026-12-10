@@ -1,5 +1,8 @@
 #!/bin/bash
-# One rank started by torchrun. Maps the platform variables onto this trainer.
+# One rank started by torchrun --no_python. torchrun would otherwise try to
+# open this file with python. Maps the platform variables onto this trainer.
+# RANK here is the process index. The LoRA rank stays in YUE2_RANK, which the
+# parent shell exported before torchrun replaced RANK.
 set -u
 export YUE2_DIST_RANK="${RANK}"
 export YUE2_WORLD="${WORLD_SIZE}"

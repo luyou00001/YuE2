@@ -1,3 +1,9 @@
+### [2026-12-10 17:45] 雲道 torchrun 把 bash 當成 Python 檔
+
+- **修改的文件**：public/run_yue2_train_web_launch.sh、public/run_yue2_train_web_rank.sh、tests/retrain/test_train_launch.py
+- **核心邏輯**：torchrun 預設用 python 開啟下一個參數。rank 腳本是 bash，所以 8 個進程都去找名為 bash 的檔案。加上 --no_python 才會真的執行那個 shell。
+- **AI 備註**：log 第一行的 cp 仍在命令框裡，這次沒有讓作業退出。命令不用改，作業目錄要換成這版腳本。
+
 ### [2026-12-10 17:38] H200 GPU 7 開始生成 a b c
 
 - **修改的文件**：public/h200_abc_listen.py、public/panelapp/listen.py、public/panelapp/server.py、public/panelapp/h200.py、tests/retrain/test_abc_pick.py

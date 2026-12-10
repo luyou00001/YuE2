@@ -69,7 +69,9 @@ web_launch() {
   echo "[yue2] web node=$node/$nodes local_gpus=$gpus world=$world master=$master port=$port"
   echo "[yue2] web ranks on this node: $(seq -s, "$first" "$last")"
   echo "[yue2] web ld_library_path = $LD_LIBRARY_PATH"
-  echo "[yue2] web torchrun nnodes=$nodes node_rank=$node nproc_per_node=$gpus"
+  # torchrun always runs its next argument with python, unless --no_python is set.
+  # The rank script is bash, so without this flag python looks for a file named bash.
+  echo "[yue2] web torchrun --nnodes=$nodes --node_rank=$node --master_addr=$master --master_port=$port --nproc_per_node=$gpus --no_python bash $ROOT/public/run_yue2_train_web_rank.sh"
   if [ "$DRY_RUN" = "1" ]; then
     return 0
   fi
@@ -93,6 +95,7 @@ web_launch() {
     --master_addr "$master" \
     --master_port "$port" \
     --nproc_per_node "$gpus" \
+    --no_python \
     bash "$ROOT/public/run_yue2_train_web_rank.sh"
   exit $?
 }
