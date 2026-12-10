@@ -1,3 +1,9 @@
+### [2026-12-10 19:40] 訓練不讀 mp3
+
+- **修改的文件**：沒有改代碼
+- **核心邏輯**：雲道和 V100 的 Suno 訓練都只讀 jsonl、abc、sem.npy。根目錄的 suno_wav/batch 裡的 mp3 可以移走。
+- **AI 備註**：suno_abc/suno_wav 和 suno_sem/suno_wav 這兩層要留，裡面是 abc 和 sem.npy，不是 mp3。
+
 ### [2026-12-10 19:38] save_best=0 的意思
 
 - **修改的文件**：沒有改代碼
