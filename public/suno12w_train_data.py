@@ -47,10 +47,23 @@ def missing_abc_ids(path):
     return found
 
 
-def list_suno_songs(jsonl_path, drop_ids=None):
-    """Jsonl rows that have style, lyrics, and an ABC on OBS. OBS is not touched here."""
+def local_song_paths(data_root, index, song_id, track):
+    """Files already on disk beside the jsonl. The extra suno_wav layer is how the upload stored them."""
+    from suno12w_obs_check import batch_of
+    top, sub = batch_of(index)
+    stem = f"{song_id}_{track}"
+    nested = Path("suno_wav") / top / sub / stem
+    root = Path(data_root)
+    return root / "suno_abc" / f"{nested}.abc", root / "suno_sem" / f"{nested}.sem.npy"
+
+
+def list_suno_songs(jsonl_path, drop_ids=None, local_root=None):
+    """Jsonl rows that have style and lyrics. OBS is not touched here.
+    local_root set: paths under that directory. local_root empty: S3 URIs for the V100 mox fetch."""
     path = Path(jsonl_path)
     if not path.is_file() or path.stat().st_size == 0:
+        if local_root:
+            raise SystemExit(f"suno jsonl is not in the mounted train_data: {path}")
         from suno12w_obs_check import copy_jsonl
         path = copy_jsonl(path)
     dropped = drop_ids or set()
@@ -73,18 +86,21 @@ def list_suno_songs(jsonl_path, drop_ids=None):
             if ident in dropped:
                 no_abc += 1
                 continue
-            uris = track_uris(index, song_id, track)
-            songs.append({
+            record = {
                 "id": ident,
-                "source": "suno_obs",
                 "style": style,
                 "lyrics": lyrics,
-                "abc_uri": uris["abc"],
-                "sem_uri": uris["v9"],
                 "truncated": False,
                 "plen": 0,
                 "clen": 0,
-            })
+            }
+            if local_root:
+                abc_path, sem_path = local_song_paths(local_root, index, song_id, track)
+                record.update(source="suno_local", abc_path=str(abc_path), sem_path=str(sem_path))
+            else:
+                uris = track_uris(index, song_id, track)
+                record.update(source="suno_obs", abc_uri=uris["abc"], sem_uri=uris["v9"])
+            songs.append(record)
     songs.sort(key=lambda item: hashlib.sha256(item["id"].encode("utf-8")).hexdigest())
     return songs, no_abc
 
@@ -124,6 +140,30 @@ def obs_fetch(uri, dest):
 
 
 obs_fetch.last = ""
+
+
+def load_local_arrays(song, tokenizer):
+    """Read the mounted abc and sem.npy. Does not copy and does not call mox."""
+    abc_path = Path(song["abc_path"])
+    sem_path = Path(song["sem_path"])
+    if not abc_path.is_file() or abc_path.stat().st_size == 0:
+        song["skip"] = f"abc missing {abc_path}"
+        return None
+    if not sem_path.is_file() or sem_path.stat().st_size == 0:
+        song["skip"] = f"sem missing {sem_path}"
+        return None
+    abc = abc_path.read_text(encoding="utf-8")
+    if not abc.strip():
+        song["skip"] = f"empty abc {abc_path}"
+        return None
+    request = make_request(
+        style=song["style"], lyrics=song["lyrics"], cot="full", abc=abc, id=song["id"])
+    prefix = np.asarray(token_prefixes(request, tokenizer), dtype=np.int64)
+    codes = np.load(sem_path, allow_pickle=False).astype(np.int64).reshape(-1)
+    if codes.size < 32 or int(codes.min()) < 0 or int(codes.max()) >= CODEC_SIZE:
+        song["skip"] = f"bad codes n={codes.size} {sem_path}"
+        return None
+    return prefix, codes
 
 
 def load_suno_arrays(song, tokenizer, fetch=obs_fetch, cache=None):

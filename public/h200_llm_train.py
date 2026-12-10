@@ -209,10 +209,16 @@ def list_songs():
     if suno_jsonl:
         from suno12w_train_data import list_suno_songs, missing_abc_ids
         missing_path = os.environ.get("YUE2_SUNO_MISSING", "").strip() or str(ROOT / "suno12w_obs_missing.tsv")
-        songs, no_abc = list_suno_songs(suno_jsonl, missing_abc_ids(missing_path))
-        step(f"suno_obs usable={len(songs)} no_abc={no_abc} songs_per_step={ACCUM} "
+        local_root = os.environ.get("YUE2_SUNO_LOCAL", "").strip()
+        if os.environ.get("YUE2_LAUNCH_MODE") == "web" and not local_root:
+            raise SystemExit("web suno training needs YUE2_SUNO_LOCAL, the mounted train_data directory")
+        songs, no_abc = list_suno_songs(
+            suno_jsonl, missing_abc_ids(missing_path), local_root=local_root or None)
+        kind = "suno_local" if local_root else "suno_obs"
+        step(f"{kind} usable={len(songs)} no_abc={no_abc} songs_per_step={ACCUM} "
              f"songs_per_forward={MICRO} holdout={HOLDOUT_N} eval_every={EVAL_EVERY} "
-             f"save_every={SAVE_EVERY} save_best={int(SAVE_BEST)} jsonl={suno_jsonl}")
+             f"save_every={SAVE_EVERY} save_best={int(SAVE_BEST)} jsonl={suno_jsonl}"
+             + (f" root={local_root}" if local_root else ""))
         return songs
     songs = []
     audio = TREE / "audio"
@@ -281,7 +287,7 @@ def take_song(song, limit=None):
         song["skip"] = str(exc) or song.get("skip") or song.get("id", "")
         return None
     except ValueError as exc:
-        if song.get("source") != "suno_obs":
+        if song.get("source") not in ("suno_obs", "suno_local"):
             raise
         song["skip"] = str(exc)
         return None
@@ -290,9 +296,14 @@ def take_song(song, limit=None):
 def build(song, limit=None):
     import numpy as np
     from yue2.protocol import ABC_END, CODEC_OFFSET, CODEC_SIZE, EOD, MUSIC_START
-    from suno12w_train_data import SkipSong, load_suno_arrays
-    if song.get("source") == "suno_obs":
+    from suno12w_train_data import SkipSong, load_local_arrays, load_suno_arrays
+    if song.get("source") == "suno_local":
+        loaded = load_local_arrays(song, suno_tokenizer())
+    elif song.get("source") == "suno_obs":
         loaded = load_suno_arrays(song, suno_tokenizer())
+    else:
+        loaded = None
+    if song.get("source") in ("suno_local", "suno_obs"):
         if loaded is None:
             raise SkipSong(song.get("skip") or song["id"])
         prefix, codes = loaded

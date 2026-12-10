@@ -1,3 +1,9 @@
+### [2026-12-10 18:40] 雲道就地讀 train_data，V100 仍用 mox
+
+- **修改的文件**：public/suno12w_train_data.py、public/h200_llm_train.py、public/run_yue2_train.sh、public/run_yue2_train_web_launch.sh、tests/retrain/test_suno_train_data.py、tests/retrain/test_train_launch.py
+- **核心邏輯**：雲道設 YUE2_SUNO_LOCAL，直接開 suno_abc/suno_wav 和 suno_sem/suno_wav，不 mox、不寫 /cache、不寫 suno_cache。本機 --suno 仍走 mox。沒有 --suno 的生成樹訓練不進這段。
+- **AI 備註**：train_data 要同時有 jsonl、suno_abc、suno_sem。作業目錄要換成這版。
+
 ### [2026-12-10 18:36] 最終改法：就地讀 train_data，不寫 /cache
 
 - **修改的文件**：沒有改代碼

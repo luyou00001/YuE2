@@ -161,6 +161,24 @@ def test_web_launch_uses_every_node_and_gpu(tmp_path):
     assert "/usr/local/cuda/lib64" in text
     assert "/usr/local/nvidia/lib64" in text
     assert "node 3 exits" not in result.stderr
+    assert "suno_read" in text and "no mox" in text
+    assert str(tmp_path) in text
+    assert "suno_obs" not in text
+
+
+def test_local_suno_still_names_the_obs_fetch(tmp_path):
+    merged = tmp_path / "llm-v9code-l2-merged"
+    out = tmp_path / "out"
+    jsonl = tmp_path / "suno_12w.jsonl"
+    result = run([
+        "--dry-run", "--suno",
+        f"--model={merged}",
+        f"--suno_jsonl={jsonl}",
+        f"--train_output_dir={out}",
+    ])
+    assert result.returncode == 0, result.stderr
+    assert "suno_obs" in result.stdout
+    assert "suno_read" not in result.stdout
 
 
 def test_web_refuses_a_silent_single_process(tmp_path):

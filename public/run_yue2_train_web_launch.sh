@@ -76,14 +76,13 @@ web_launch() {
     return 0
   fi
   py=${PY:-$(command -v python || command -v python3)}
-  mkdir -p "$CKPT/suno_cache"
   export USER=${USER:-ma-user}
   export PY="$py"
   export YUE2_WORLD="$world"
   export YUE2_MASTER_ADDR="$master"
   export YUE2_MASTER_PORT="$port"
   export YUE2_DIST_TIMEOUT_MIN="${YUE2_DIST_TIMEOUT_MIN:-15}"
-  export YUE2_SUNO_CACHE="$CKPT/suno_cache"
+  unset YUE2_SUNO_CACHE
   cd "$ROOT"
   if ! command -v torchrun >/dev/null 2>&1; then
     echo "[yue2] FATAL: torchrun is not on PATH. The ROMA job starts with torchrun, like train_0831_v2_4b_roma.sh." >&2
