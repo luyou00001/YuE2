@@ -1,0 +1,81 @@
+# LaDA-Band-style Vocal-to-Accompaniment NAR model on the Muse qwen3-0.6B-music backbone.
+# Hyper-parameters follow arXiv:2604.11052 Sec. 5.2 (Stage-1 short-form training),
+# adapted from the 1B LLaMA backbone to the 0.6B Qwen3 backbone.
+
+model:
+  # Path to the Muse base model (download: huggingface-cli download bolshyC/qwen3-0.6B-music).
+  # Set to null to train the backbone from scratch.
+  #pretrained_backbone: /disk_1/projects/jzhao/Muse/runs/finetune_vocal_0605_V5/v0-20260605-175641/checkpoint-6332
+  # pretrained_backbone: /disk_1/projects/jzhao/nar_muse/runs/0714_v1/checkpoint-4000
+  # pretrained_backbone: /disk_1/projects/jzhao/Muse/Muse-1.7b-extended
+  pretrained_backbone: muse/muse-4b
+  # Backbone dims (used only when pretrained_backbone is null; otherwise read from the checkpoint).
+  hidden_size: 2560
+  num_hidden_layers: 36
+  num_attention_heads: 32
+  num_key_value_heads: 8
+  head_dim: 128
+  intermediate_size: 9728
+  rms_norm_eps: 1.0e-6
+  rope_theta: 1000000.0
+  max_position_embeddings: 40960
+
+  track_embed_dim: 2560            # == hidden_size enables warm-start from <AUDIO_*>
+  warm_start_audio_embeddings: true
+  audio_token_template: "<AUDIO_{}>"
+  attn_implementation: sdpa
+
+  use_rtd: true                    # auxiliary replaced-token detection (Eq. 4)
+  rtd_weight: 0.2                  # lambda in Eq. (5)
+
+  use_condition_prefix: true      # vocal-only zero-shot V2A (no text/ref-audio condition)
+  cond_dim: 512
+  cond_dropout_prob: 0.5
+
+data:
+  # format: messages                 # "messages" (chat JSONL) | "pt" (paired .pt manifest)
+  format: online_data              # for roma
+  # === 核心音檔路徑 (從 Bash 提取) ===
+  audio_config_dir: /cache/l00956912/datasets/acctask-180w-acc-caption-cfgs
+  audio_subset_name: pt_all_v1.txt
+  suffix: .mp3
+  train_manifest: /cache/build_train_test_v2/train_32w_shanghai_v2.jsonl
+  #/disk_1/projects/jzhao/sun_data/train_v5_Pro_v2.jsonl # your Muse-style jsonl: user=[VOCAL_SOA]..[VOCAL_EOA], assistant=[SOA]..[EOA]
+  val_manifest: /cache/build_train_test_v2/test_32w_shanghai_v2.jsonl
+  max_frames: 4096                 # 25 Hz * 40.96 s  (Stage 1). Use 4096 for Stage-2 long-form.
+  min_frames: 16
+  max_len_mismatch: 4
+  num_workers: 8
+#TRAIN_JSONL="${TRAIN_JSONL:-/disk_1/sun_test/jsonl_prepare_for_train/train_shiruxin_0629.jsonl}"
+#VAL_JSONL="${VAL_JSONL:-/disk_1/sun_test/jsonl_prepare_for_train/test_shiruxin_0629.jsonl}"
+#PROBE_JSONL="${PROBE_JSONL:-/disk_1/sun_test/jsonl_prepare_for_train/test_shiruxin_0629.jsonl}"
+train:
+  # output_dir: runs/0831_v2_4b
+  per_device_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 6.0e-6
+  # per_device_batch_size: 16
+  # gradient_accumulation_steps: 1
+  # learning_rate: 1.2e-5
+  weight_decay: 0.01
+  adam_epsilon: 1.0e-8
+  max_grad_norm: 1.0
+  warmup_steps: 3000
+  # max_steps: 200000
+  max_epochs: 7
+  lr_scheduler: cosine
+  min_lr_ratio: 0.1
+  bf16: true
+  fp16: false
+  activation_checkpointing: false
+  seed: 42
+  log_every: 1
+  save_every: 2000
+  eval_every: 2000
+  save_total_limit: 100
+  resume_from: null
+  mucodec_ckpt_path: /cache/muse_ckpt/infer/ckpt/mucodec.pt
+  audio_ldm_path: /cache/muse_ckpt/infer/audioldm_48k.pth
+  muencoder_ckpt_path: /cache/muse_ckpt/infer/muq.pt
+  extract_style_online: true
+  restore_muq_mulan: /cache/muq_mulan
