@@ -2,6 +2,7 @@ cp: cannot create regular file '/home/ma-user/modelarts/lib/': Not a directory
 [GCC 10.3.1]
 [GCC 10.3.1]
 [GCC 10.3.1]
+[yue2] modelarts lib = /home/ma-user/modelarts/lib
 ==============================================================
 [yue2] weights_root = /home/ma-user/modelarts/inputs/weights_root_0/
 [yue2] model        = /home/ma-user/modelarts/inputs/weights_root_0/
@@ -18,27 +19,94 @@ cp: cannot create regular file '/home/ma-user/modelarts/lib/': Not a directory
 [yue2] save_every   = 500
 [yue2] warmup       = 20
 ==============================================================
-[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-3f018bb7-168f-442f-b343-a4b43429367c-worker-0.modelarts-job-3f018bb7-168f-442f-b343-a4b43429367c port=29531
+[yue2] modelarts lib = /home/ma-user/modelarts/lib
+[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac port=29520
 [yue2] web ranks on this node: 0,1,2,3,4,5,6,7
-[yue2] web does not change LD_LIBRARY_PATH, LD_PRELOAD, or conda
-train_start rank=0 world=64 gpu=0
-train_connected rank=0
-suno_obs usable=100339 no_abc=15783 songs_per_step=64 songs_per_forward=1 holdout=320 eval_every=500 save_every=500 save_best=1 jsonl=/home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
-code_source=v9 songs=100339 train=100019 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
-`torch_dtype` is deprecated! Use `dtype` instead!
-
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.93it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  7.13it/s]
-eval_begin rank=0 songs=320 mine=5
-eval_progress rank=0 1/5
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-eval_skip rank=0 id=suno_en_027615_1
-eval_skip rank=0 id=suno_en_005479_1
-eval_skip rank=0 id=suno_cn_008259_0
-eval_progress rank=0 5/5
-no usable songs in this eval set; skipped=320 of 320
-
- 共计8个失败节点, 当前节点错误：Torch和Cuda版本不匹配 | 推荐解决方案： 建议镜像重新下载Torch或Cuda，否则包版本不匹配可能引起错误
+[yue2] web ld_library_path = /usr/local/openmpi/lib:/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
+[yue2] web torchrun nnodes=8 node_rank=0 nproc_per_node=8
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python: can't open file '/home/ma-user/modelarts/user-job-dir/20261210_v3/bash': [Errno 2] No such file or directory
+E1210 17:20:53.319175 140132376385216 torch/distributed/elastic/multiprocessing/api.py:826] failed (exitcode: 2) local_rank: 0 (pid: 650) of binary: /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/python
+Traceback (most recent call last):
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/torchrun", line 8, in <module>
+    sys.exit(main())
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 347, in wrapper
+    return f(*args, **kwargs)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/run.py", line 879, in main
+    run(args)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/run.py", line 870, in run
+    elastic_launch(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/launcher/api.py", line 132, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/launcher/api.py", line 263, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+bash FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 1 (local_rank: 1)
+  exitcode  : 2 (pid: 651)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[2]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 2 (local_rank: 2)
+  exitcode  : 2 (pid: 652)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[3]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 3 (local_rank: 3)
+  exitcode  : 2 (pid: 653)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[4]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 4 (local_rank: 4)
+  exitcode  : 2 (pid: 654)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[5]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 5 (local_rank: 5)
+  exitcode  : 2 (pid: 655)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[6]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 6 (local_rank: 6)
+  exitcode  : 2 (pid: 656)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[7]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 7 (local_rank: 7)
+  exitcode  : 2 (pid: 657)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-10_17:20:53
+  host      : modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac-worker-0.modelarts-job-b91a3e11-8892-4805-bc2d-3f6b51d4aeac.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 0 (local_rank: 0)
+  exitcode  : 2 (pid: 650)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================
