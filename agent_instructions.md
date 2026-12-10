@@ -1,14 +1,13 @@
-1 萬首這條已經跑起來了。本機讀檔成功，沒有再全部跳過。留出 320 首的 baseline 是 4.0039，第 1 步已寫出 `adapter_step000001.pt`。log 停在 step 25/1470，loss 從 3.99 降到 3.82，每步約 13 秒，顯存約 11GB。10 個 epoch 還沒跑完。1470 步等於 10 輪乘每輪 147 步（9372 首訓練、每步 64 首）。
+這份 log 是 V100 的 8 卡續訓，不是剛才那次 1 萬首雲道。`save_best` 和雲道預設不一致，加上 `YUE2_SAVE_BEST=0` 再開始。
 
-和 V100 那次相同的是：10 epoch、LoRA rank 8、alpha 16、LoRA 學習率 1e-4、碼表學習率 5e-4、最長 14336、每步 64 首、eval/save 都是 500、warmup 20、v9 碼。
+V100 這次寫明的是：`YUE2_SAVE_BEST=0`、holdout 320、eval/save 都是 500、warmup 20、每步 64 首、10 epoch、rank 8、alpha 16、學習率 1e-4 和 5e-4、最長 14336。可用 100339 首，訓練 100019 首，總步數 15630。它從 step 1000 續上，第 1001 步存了 `adapter_step001001.pt`，那是 `step % 500 == 1` 的定期存檔，不是 save best。
 
-64 卡和 8 卡的差別只在 micro-batch。這次 `--micro=1`，每張卡每步 1 首。V100 8 卡是每張卡 8 首、一次前向 4 首（micro 4）。兩次每步加總都是 64 首。
+雲道那條命令沒有這個開關。訓練程式没收到 `YUE2_SAVE_BEST` 時預設是 1，所以 1 萬首那次 log 印的是 `save_best=1`。其餘和這份 V100 一樣。`--micro=1` 是 64 卡每卡 1 首；V100 的 `--micro=4` 是 8 卡每卡 8 首。每步加總都是 64 首。
 
-有兩項和 V100 面板上那次不一樣：
+開始前把這一行放在 bash 前面：
 
-- 留出這次是 320。V100 面板預設是 500，12 月 9 日那次實際也是拿 500 首算出 baseline 3.9311。
-- `save_best=1`。命令沒寫這個開關，程式預設是開。面板的勾選框預設沒勾，V100 那次若沒勾就是關的。要關掉可在命令前加 `YUE2_SAVE_BEST=0`。
+`YUE2_SAVE_BEST=0 bash public/run_yue2_train_web.sh --suno --epochs=10 --accum=64 --micro=1 --holdout=320 --eval_every=500 --save_every=500 --warmup=20 --rank=8 --alpha=16 --lr_lora=0.0001 --lr_codec=0.0005 --max_len=14336`
 
-改 12 萬首時，`train_data` 換成同時有完整 `suno_12w.jsonl`、`suno_abc`、`suno_sem` 的目錄。jsonl 要用原始 116122 行，行號才對得上 batch。輸出目錄換一個新的，不要和這次 1 萬首的曲線、權重混在一起。
+`train_data` 用完整 jsonl 加上 `suno_abc`、`suno_sem`。輸出目錄用新的。定期存檔仍會在第 1、501、1001 步寫下。
 
 本次沒有更新任何文件。
