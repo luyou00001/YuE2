@@ -1,3 +1,9 @@
+### [2026-12-10 19:16] 1 萬首已跑起來，和第 25 步
+
+- **修改的文件**：沒有改代碼
+- **核心邏輯**：本機讀檔成功，留出 4.0039，step 25/1470，loss 約 3.82。和 V100 同一套的是每步 64 首、10 epoch、rank 8、alpha 16、兩檔學習率、max_len、eval/save 500、warmup 20。micro=1 是 64 卡每卡 1 首。holdout 這次是 320，V100 那次實際是 500。save_best 這次開著。
+- **AI 備註**：這份 log 停在第 25 步，10 輪還沒跑完。改 12 萬首時 jsonl 用完整原檔，輸出換新目錄。
+
 ### [2026-12-10 18:40] 雲道就地讀 train_data，V100 仍用 mox
 
 - **修改的文件**：public/suno12w_train_data.py、public/h200_llm_train.py、public/run_yue2_train.sh、public/run_yue2_train_web_launch.sh、tests/retrain/test_suno_train_data.py、tests/retrain/test_train_launch.py
