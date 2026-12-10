@@ -62,6 +62,7 @@ def run(shot=None):
         assert page.locator(".server-row").count() == 6, "expected six machines"
         assert page.locator("#task-board details.task-card").count() == 1, "expected only the generation task card"
         assert page.locator("#train-box").count() == 1
+        assert page.locator(".topbar .sync-label").inner_text() == "同步："
         assert page.locator(".topbar #sync-steps").count() == 1
         assert page.locator("[data-fold=sync] > summary").inner_text() == "代碼樹"
         assert page.evaluate("""() => {

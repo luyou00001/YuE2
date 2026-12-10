@@ -1,3 +1,9 @@
+### [2026-12-10 13:55] 同步方塊上色，並說明 1 萬首 jsonl
+
+- **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：標題欄 8 個步驟改成不同底色，左邊寫「同步：」。調適資料仍用 suno_12w.jsonl 的格式，只留原檔前 10000 行。
+- **AI 備註**：訓練不讀 mp3。batch_00000 就是原 jsonl 的第 0 到 9999 行，不能用完整 11 萬行配這個小目錄。
+
 ### [2026-12-10 13:46] 訓練卡置頂，同步方塊移到標題欄
 
 - **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
