@@ -1,5 +1,6 @@
 #!/bin/bash
-# YuE2 整首 LM 訓練。這一個檔同時給 V100 和雲道網頁端用。
+# YuE2 整首 LM 訓練，給本機 V100。
+# 雲道多機多卡用 public/run_yue2_train_web.sh。那個檔不改 LD_LIBRARY_PATH，也不會只留 node 0。
 #
 # 網頁端：把本檔全文貼進「執行命令」。不要在命令裡寫 /ttsingsh。
 # 表單的輸入參數填 OBS 路徑，平台會下載到本機再讓這個腳本讀：
@@ -171,7 +172,7 @@ elif [ ! -f "$ROOT/public/h200_llm_train.py" ]; then
 fi
 
 NODE=${VC_TASK_INDEX:-0}
-if [ "$NODE" != "0" ]; then
+if [ "${YUE2_LAUNCH_MODE:-local}" != "web" ] && [ "$NODE" != "0" ]; then
   echo "[yue2] node $NODE exits; this trainer is one process on node 0" >&2
   exit 0
 fi
@@ -186,7 +187,11 @@ if [ -n "$SUNO_JSONL" ]; then
 fi
 echo "[yue2] output       = $CKPT"
 echo "[yue2] codes        = $CODES"
-echo "[yue2] gpu          = $GPU"
+if [ "${YUE2_LAUNCH_MODE:-local}" = "web" ]; then
+  echo "[yue2] gpu          = one process per local GPU"
+else
+  echo "[yue2] gpu          = $GPU"
+fi
 echo "[yue2] accum        = ${ACCUM:-<trainer default>}"
 echo "[yue2] micro        = ${MICRO:-<trainer default>}"
 echo "[yue2] holdout      = ${HOLDOUT_N:-<trainer default>}"
@@ -203,6 +208,11 @@ if [ "$DRY_RUN" = "1" ]; then
     echo "[yue2] dry-run: model config not found at $MODEL/config.json"
   fi
   echo "[yue2] dry-run: cd $ROOT && python public/h200_llm_train.py"
+  if [ "${YUE2_LAUNCH_MODE:-local}" = "web" ]; then
+    # shellcheck source=public/run_yue2_train_web_launch.sh
+    source "$ROOT/public/run_yue2_train_web_launch.sh"
+    web_launch
+  fi
   exit 0
 fi
 
@@ -213,7 +223,8 @@ fi
 mkdir -p "$CKPT" "$TB"
 
 export USER=${USER:-ma-user}
-# /usr/local/cuda/compat 會把驅動報成 11.4，torch 2.3 就拒絕啟動。改用系統上的 libcuda。
+if [ "${YUE2_LAUNCH_MODE:-local}" != "web" ]; then
+# /usr/local/cuda/compat 會把驅動報成 11.4，torch 2.3 就拒絕啟動。改用系統上的 libcuda。只在本機做。
 CLEAN_LIB=""
 IFS=':' read -r -a _libparts <<< "${LD_LIBRARY_PATH:-}"
 for _part in "${_libparts[@]}"; do
@@ -233,6 +244,7 @@ done
 unset _cuda
 export LD_LIBRARY_PATH="$CLEAN_LIB"
 unset CLEAN_LIB
+fi
 export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
@@ -269,6 +281,12 @@ export YUE2_CODES="$CODES"
 [ "$SMOKE" = "1" ] && export YUE2_SMOKE=1
 [ "$EVAL_ONLY" = "1" ] && export YUE2_EVAL_ONLY=1
 [ "$OVERWRITE" = "1" ] && export YUE2_OVERWRITE=1
+
+if [ "${YUE2_LAUNCH_MODE:-local}" = "web" ]; then
+  # shellcheck source=public/run_yue2_train_web_launch.sh
+  source "$ROOT/public/run_yue2_train_web_launch.sh"
+  web_launch
+fi
 
 if [ -z "${PY:-}" ]; then
   if [ -f "$HOME/anaconda3/etc/profile.d/conda.sh" ] && [ -x "$HOME/anaconda3/envs/PyTorch-2.0.0/bin/python" ]; then

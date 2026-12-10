@@ -105,6 +105,60 @@ def test_holdout_and_the_step_knobs_are_command_flags(tmp_path):
     assert "save_every   = 500" in result.stdout
 
 
+def test_local_other_nodes_still_leave(tmp_path):
+    merged = tmp_path / "llm-v9code-l2-merged"
+    out = tmp_path / "out"
+    jsonl = tmp_path / "suno_12w.jsonl"
+    result = run([
+        "--dry-run",
+        f"--model={merged}",
+        f"--suno_jsonl={jsonl}",
+        f"--train_output_dir={out}",
+    ], VC_TASK_INDEX="1")
+    assert result.returncode == 0, result.stderr
+    assert "node 1 exits" in result.stderr
+    assert "world=" not in result.stdout
+
+
+def test_web_launch_uses_every_node_and_gpu(tmp_path):
+    merged = tmp_path / "llm-v9code-l2-merged"
+    out = tmp_path / "out"
+    jsonl = tmp_path / "suno_12w.jsonl"
+    hosts = ",".join(f"h{i}" for i in range(8))
+    result = run([
+        "--dry-run",
+        f"--model={merged}",
+        f"--suno_jsonl={jsonl}",
+        f"--train_output_dir={out}",
+        "--holdout=320",
+        "--micro=1",
+    ], YUE2_LAUNCH_MODE="web", VC_TASK_INDEX="3", VC_WORKER_NUM="8",
+       VC_WORKER_HOSTS=hosts, YUE2_WEB_GPUS="8")
+    assert result.returncode == 0, result.stderr
+    text = result.stdout
+    assert "world=64" in text
+    assert "node=3/8" in text
+    assert "local_gpus=8" in text
+    assert "ranks on this node: 24,25,26,27,28,29,30,31" in text
+    assert "master=h0" in text
+    assert "does not change LD_LIBRARY_PATH" in text
+    assert "node 3 exits" not in result.stderr
+
+
+def test_web_refuses_a_silent_single_process(tmp_path):
+    merged = tmp_path / "llm-v9code-l2-merged"
+    out = tmp_path / "out"
+    jsonl = tmp_path / "suno_12w.jsonl"
+    result = run([
+        "--dry-run",
+        f"--model={merged}",
+        f"--suno_jsonl={jsonl}",
+        f"--train_output_dir={out}",
+    ], YUE2_LAUNCH_MODE="web", VC_WORKER_NUM="", MA_NUM_HOSTS="", VC_WORKER_HOSTS="", YUE2_WEB_GPUS="8")
+    assert result.returncode != 0
+    assert "VC_WORKER_NUM" in result.stderr
+
+
 def test_obs_form_path_is_rejected_on_the_command_line():
     result = run([
         "--dry-run",

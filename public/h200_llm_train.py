@@ -422,12 +422,16 @@ def evaluate(model, songs, weight, head):
     mine = [song for index, song in enumerate(songs) if index % WORLD == DIST_RANK]
     sums, counts = defaultdict(float), defaultdict(int)
     print(f"eval_begin rank={DIST_RANK} songs={len(songs)} mine={len(mine)}", flush=True)
+    skipped = 0
     with torch.no_grad():
         for index, song in enumerate(mine, 1):
             if index == 1 or index % 25 == 0 or index == len(mine):
                 step(f"eval_progress rank={DIST_RANK} {index}/{len(mine)}")
             built = take_song(song)
             if built is None:
+                skipped += 1
+                if skipped <= 3:
+                    step(f"eval_skip rank={DIST_RANK} id={song.get('id')}")
                 continue
             ids, target, pos, count, ended = built
             h = run_backbone(model, ids)[0, pos:pos + target.shape[0]]
@@ -447,7 +451,8 @@ def evaluate(model, songs, weight, head):
     merged_sums = {name: sync_sum(sums.get(name, 0.0)) for name in names}
     merged_counts = {name: sync_count(counts.get(name, 0)) for name in names}
     if not merged_counts["all"]:
-        raise SystemExit("no usable songs in this eval set")
+        raise SystemExit(
+            f"no usable songs in this eval set; skipped={sync_count(skipped)} of {len(songs)}")
     return {name: merged_sums[name] / merged_counts[name] for name in names if merged_counts[name]}
 
 
@@ -514,9 +519,12 @@ def init_dist():
     import datetime as wall
     import torch.distributed as dist
     port = os.environ.get("YUE2_MASTER_PORT", "29531")
+    # Local multi-GPU stays on this machine. The web launcher sets the real master host.
+    master = os.environ.get("YUE2_MASTER_ADDR", "127.0.0.1")
+    minutes = int(os.environ.get("YUE2_DIST_TIMEOUT_MIN", "3"))
     dist.init_process_group(
-        backend="gloo", init_method=f"tcp://127.0.0.1:{port}",
-        rank=DIST_RANK, world_size=WORLD, timeout=wall.timedelta(minutes=3))
+        backend="gloo", init_method=f"tcp://{master}:{port}",
+        rank=DIST_RANK, world_size=WORLD, timeout=wall.timedelta(minutes=minutes))
 
 
 def sync_count(value):

@@ -1,3 +1,9 @@
+### [2026-12-10 12:31] 雲道訓練改用獨立啟動腳本
+
+- **修改的文件**：public/h200_llm_train.py、public/run_yue2_train.sh、public/run_yue2_train_web.sh、public/run_yue2_train_web_launch.sh、tests/retrain/test_train_launch.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：這次 world=1 是因為本機腳本只在 node 0 起一個行程。雲道改走新腳本，每張卡一個行程，world 是節點數乘卡數，留出按這個 world 平分。新腳本不改 CUDA 路徑。
+- **AI 備註**：命令不要再加本機的 conda 和 LD_LIBRARY_PATH。320 首這次全部沒讀到 ABC 或 v9，所以留出直接退出。
+
 ### [2026-12-10 12:20] 推理進度條移進生成任務
 
 - **修改的文件**：public/panelapp/views.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/test_jobs.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
