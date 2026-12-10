@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
 TREE = DATA / "yue2_retrain"
-MODEL = DATA / "yue2_files" / "YuE2-3B"
+MODEL = Path(os.environ.get("YUE2_MODEL", str(DATA / "yue2_files" / "YuE2-3B")))
 VAE = DATA / "yue2_files" / "YuE2-Vae"
 OUT = Path(os.environ.get("YUE2_LISTEN_OUT", str(DATA / "yue2_listen" / "pairs")))
 ADAPTER = Path(os.environ.get("YUE2_ADAPTER", str(DATA / "yue2_ckpts" / "llm-full-f" / "adapter_best.pt")))

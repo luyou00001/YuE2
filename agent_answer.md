@@ -1,3 +1,9 @@
+### [2026-12-10 10:01] 訓練正常，補上 FLOPs 並列出推理用法
+
+- **修改的文件**：public/h200_llm_train.py、public/h200_listen_pairs.py
+- **核心邏輯**：850 步的 loss 和留出都在下降。存檔改到 step % 500 == 1。每步印 throughput per GPU。step500 權重用 listen pairs 套在合併 L2 上聽。
+- **AI 備註**：正在跑的這次不用停。新的存檔點和 FLOPs 行從下一輪開始。
+
 ### [2026-12-09 18:43] 訓練日誌正常，曲線可懸停看數值
 
 - **修改的文件**：public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

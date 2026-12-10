@@ -393,6 +393,24 @@ def token_losses(h, target, weight, head):
     return torch.cat(parts)
 
 
+def train_flops(model, rows):
+    """Forward plus backward FLOPs of the AR path. The web job reads the printed rate."""
+    cfg = model.config
+    hidden = cfg.hidden_size
+    layers = cfg.num_hidden_layers
+    query = cfg.num_attention_heads * cfg.head_dim
+    key = cfg.num_key_value_heads * cfg.head_dim
+    per_token = (2 * hidden * (query + 2 * key + query) + 6 * hidden * cfg.intermediate_size) * layers
+    attn = 4 * layers * cfg.num_attention_heads * cfg.head_dim
+    head = 2 * hidden * 32769
+    total = 0.0
+    for ids, target, *_rest in rows:
+        length = int(ids.shape[1])
+        labelled = int(target.shape[0])
+        total += length * per_token + attn * length * length + labelled * head
+    return total * 3
+
+
 def evaluate(model, songs, weight, head):
     """Every rank scores its own share, then the sums are added. Idle ranks were dropped while rank 0 worked alone."""
     mine = [song for index, song in enumerate(songs) if index % WORLD == DIST_RANK]
@@ -658,12 +676,17 @@ def train():
                 continue
             optimizer.zero_grad(set_to_none=True)
             running = 0.0
+            compute_ms = 0.0
             if built:
+                start_event = torch.cuda.Event(enable_timing=True)
+                end_event = torch.cuda.Event(enable_timing=True)
+                start_event.record()
                 for offset in range(0, len(built), MICRO):
                     total_loss = rows_loss(model, built[offset:offset + MICRO], weight, head)
                     scaler.scale(total_loss / labelled).backward()
                     running += float(total_loss.detach())
                     del total_loss
+                end_event.record()
             else:
                 scaler.scale((trainable[0] * 0).sum()).backward()
             sync_grads(trainable)
@@ -678,6 +701,11 @@ def train():
             step_no += 1
             loss = running / labelled
             this_s = time.perf_counter() - step_t0
+            if built:
+                end_event.synchronize()
+                compute_ms = start_event.elapsed_time(end_event)
+            flops = train_flops(model, built) if built else 0.0
+            rate = (flops / 1e12) / (compute_ms / 1000.0) if compute_ms else 0.0
             elapsed = time.perf_counter() - train_started
             RECENT_LOSS.append(loss)
             del RECENT_LOSS[:-10]
@@ -688,6 +716,7 @@ def train():
                 step(f"step={step_no}/{total_steps} loss={loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
                      f"gnorm={grad_norm:.2f} step_s={this_s:.2f} avg_s={elapsed / step_no:.2f} "
                      f"songs={ACCUM} tokens={labelled} peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f}")
+                step(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] throughput per GPU (TFLOP/s/GPU): {rate:.2f}")
                 write_tb(step_no, {"train/loss": loss, "train/lr": optimizer.param_groups[0]["lr"],
                                    "train/grad_norm": grad_norm, "train/seconds_per_step": this_s,
                                    "train/labelled_tokens": labelled},
@@ -730,7 +759,7 @@ def train():
                         stop = True
                 report_metrics(latest=held["all"], best=hold_best if best_step else None, usable=len(songs), batch=ACCUM)
             stop = sync_flag(stop)
-            if DIST_RANK == 0 and SAVE_EVERY > 0 and step_no % SAVE_EVERY == 0:
+            if DIST_RANK == 0 and SAVE_EVERY > 0 and step_no % SAVE_EVERY == 1:
                 try:
                     save_atomic(CKPT / f"adapter_step{step_no:06d}.pt", snapshot(named, codec_embed, codec_head, tied, {
                         "step": step_no, "holdout": held_last, "holdout_baseline": baseline}))
