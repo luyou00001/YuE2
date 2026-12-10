@@ -494,8 +494,9 @@ function selectedTrain() {
     save_every: document.getElementById("train-save-every").value,
     warmup: document.getElementById("train-warmup").value,
     save_best: Boolean((document.getElementById("train-save-best") || {}).checked),
-    out: resumeState ? resumeState.out : ((document.getElementById("train-out") || {}).value || ""),
+    out: (document.getElementById("train-out") || {}).value || "",
     resume: resumeState ? resumeState.file : "",
+    resume_from: resumeState && ((document.getElementById("train-out") || {}).value || "") !== resumeState.home ? resumeState.home : "",
   };
   return {mode, model, machine, gpus, params};
 }
@@ -1169,7 +1170,7 @@ if (trainRun) trainRun.onchange = function () {
   loadTrainRun(trainRun.value);
   refresh();
 };
-const RESUME_LOCKS = ["train-mode", "train-out", "train-epochs", "train-rank", "train-alpha", "train-lr-lora", "train-lr-codec", "train-max-len", "train-accum", "train-micro", "train-holdout", "train-eval-every", "train-save-every", "train-warmup", "train-save-best"];
+const RESUME_LOCKS = ["train-mode", "train-epochs", "train-rank", "train-alpha", "train-lr-lora", "train-lr-codec", "train-max-len", "train-accum", "train-micro", "train-holdout", "train-eval-every", "train-save-every", "train-warmup", "train-save-best"];
 let resumeState = null;
 let baseRuns = [];
 function setLocked(on) {
@@ -1184,6 +1185,28 @@ function syncStartButton() {
   const button = document.getElementById("train-start");
   if (!button) return;
   button.textContent = resumeState ? ("從 step " + resumeState.step + " 續訓") : "開始訓練 start";
+  const keep = document.getElementById("train-out-keep");
+  if (keep) keep.hidden = !resumeState;
+}
+function refreshResumeHint() {
+  const hint = document.getElementById("train-resume-hint");
+  if (!hint) return;
+  if (!resumeState) {
+    hint.hidden = true;
+    hint.textContent = "";
+    return;
+  }
+  const out = ((document.getElementById("train-out") || {}).value || "").replace(/\/+$/, "");
+  const home = (resumeState.home || "").replace(/\/+$/, "");
+  const same = out === home;
+  let text = "這是續訓工作，使用當前鎖定的參數。";
+  if (same && resumeState.higher > resumeState.step) {
+    text += " 這個目錄還有更高的 step " + resumeState.higher + "。用同一條輸出路徑續訓，會刪掉曲線裡比 " + resumeState.step + " 大的點，之後存檔也可能蓋掉更高 step 的權重。";
+  } else if (!same) {
+    text += " 新路徑只接著往後記，不會改舊目錄裡的曲線和權重。";
+  }
+  hint.hidden = false;
+  hint.textContent = text;
 }
 function fillResume(run, file) {
   const note = document.getElementById("train-note");
@@ -1193,6 +1216,7 @@ function fillResume(run, file) {
     resumeState = null;
     setLocked(false);
     syncStartButton();
+    refreshResumeHint();
     if (note) note.textContent = "這個 step 沒有當時的訓練參數，不能續訓";
     return;
   }
@@ -1218,15 +1242,17 @@ function fillResume(run, file) {
   if (saveBest && "SAVE_BEST" in cfg) saveBest.checked = Boolean(cfg.SAVE_BEST);
   const modelPath = String(cfg.model || "");
   const base = modelPath.includes("YuE2-3B") && !modelPath.includes("merged") ? "base" : "merged";
+  const higher = (run.ckpts || []).reduce((best, item) => Math.max(best, item.step || 0), 0);
   const out = document.getElementById("train-out");
   if (out) { out.value = run.out; out.dataset.touched = "1"; }
-  resumeState = {file, out: run.out, run: run.name, step, base};
+  resumeState = {file, home: run.out, run: run.name, step, base, higher};
   setLocked(true);
   syncStartButton();
+  refreshResumeHint();
   trainRunPick = run.name;
   const view = document.getElementById("train-run");
   if (view && [...view.options].some(option => option.value === run.name)) view.value = run.name;
-  if (note) note.textContent = "續訓 " + run.name + " 的 step " + step + "。參數已鎖定。啟動後刪掉比這個 step 大的曲線。Adam 動量會重新累積。";
+  if (note) note.textContent = "";
   refresh();
 }
 function leaveResume() {
@@ -1234,11 +1260,26 @@ function leaveResume() {
   resumeState = null;
   setLocked(false);
   syncStartButton();
+  refreshResumeHint();
   const out = document.getElementById("train-out");
   if (was && out) {
     delete out.dataset.touched;
     if (trainMode) out.value = trainOutPath(trainMode.value);
   }
+}
+function useFreshOutput() {
+  const out = document.getElementById("train-out");
+  if (!out || !trainMode) return;
+  out.value = trainOutPath(trainMode.value);
+  out.dataset.touched = "1";
+  refreshResumeHint();
+}
+function useOldOutput() {
+  const out = document.getElementById("train-out");
+  if (!out || !resumeState) return;
+  out.value = resumeState.home;
+  out.dataset.touched = "1";
+  refreshResumeHint();
 }
 function paintBaseModels(data) {
   const pick = document.getElementById("train-model");
@@ -1279,6 +1320,12 @@ function chooseBaseModel() {
 }
 const trainModel = document.getElementById("train-model");
 if (trainModel) trainModel.addEventListener("change", chooseBaseModel);
+const trainOutNow = document.getElementById("train-out-now");
+if (trainOutNow) trainOutNow.onclick = function (event) { event.preventDefault(); useFreshOutput(); };
+const trainOutKeep = document.getElementById("train-out-keep");
+if (trainOutKeep) trainOutKeep.onclick = function (event) { event.preventDefault(); useOldOutput(); };
+const trainOutField = document.getElementById("train-out");
+if (trainOutField) trainOutField.addEventListener("input", refreshResumeHint);
 const taskGrow = document.getElementById("task-grow");
 if (taskGrow) taskGrow.onclick = function (event) {
   event.preventDefault();

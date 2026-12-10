@@ -36,7 +36,14 @@
           <option value="merged">合併 L2 merged　/cache/yue2_ckpts/llm-v9code-l2-merged</option>
           <option value="base">原版 base　/cache/yue2_files/YuE2-3B</option>
         </select></label>
-        <label class="train-wide">輸出路徑 output<input id="train-out" type="text" spellcheck="false" value="/cache/yue2_ckpts/llm-suno12w/full"></label>
+        <label class="train-wide">輸出路徑 output
+          <span class="train-out-line">
+            <input id="train-out" type="text" spellcheck="false" value="/cache/yue2_ckpts/llm-suno12w/full">
+            <button id="train-out-now" class="ghost" type="button">最新時間</button>
+            <button id="train-out-keep" class="ghost" type="button" hidden>沿用舊路徑</button>
+          </span>
+        </label>
+        <p id="train-resume-hint" class="meter train-wide" hidden></p>
         <label>輪數 epochs<input id="train-epochs" type="number" min="1" max="100" value="10"></label>
         <label>LoRA rank<input id="train-rank" type="number" min="1" max="128" value="8"></label>
         <label>LoRA alpha<input id="train-alpha" type="number" min="1" max="256" value="16"></label>

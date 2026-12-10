@@ -89,6 +89,9 @@
   #train-prompts { width:100%; box-sizing:border-box; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; }
   .train-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin:0 0 8px; }
   .train-grid .train-wide { grid-column:1 / -1; }
+  .train-out-line { display:flex; gap:8px; align-items:center; }
+  .train-out-line input { flex:1; min-width:0; }
+  .train-out-line button { height:32px; padding:0 12px; font-size:13px; white-space:nowrap; }
   .train-grid label, .train-grid label select { font-size:13px; }
   .train-grid label { display:flex; flex-direction:column; gap:2px; min-width:0; }
   .train-grid input, .train-grid select { width:100%; box-sizing:border-box; }

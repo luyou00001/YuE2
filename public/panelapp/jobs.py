@@ -592,7 +592,7 @@ BANNER_KEYS = (
     "YUE2_MODEL", "YUE2_CKPT", "YUE2_SUNO_JSONL", "YUE2_DATA",
     "YUE2_EPOCHS", "YUE2_LORA_RANK", "YUE2_ALPHA", "YUE2_LR_LORA", "YUE2_LR_CODEC",
     "YUE2_MAX_LEN", "YUE2_ACCUM", "YUE2_MICRO", "YUE2_HOLDOUT", "YUE2_EVAL_EVERY", "YUE2_SAVE_EVERY", "YUE2_WARMUP",
-    "YUE2_SAVE_BEST", "YUE2_RESUME", "YUE2_SMOKE", "YUE2_WORLD", "YUE2_DIST_RANK", "YUE2_TRAIN_GPU",
+    "YUE2_SAVE_BEST", "YUE2_RESUME", "YUE2_RESUME_FROM", "YUE2_SMOKE", "YUE2_WORLD", "YUE2_DIST_RANK", "YUE2_TRAIN_GPU",
     "YUE2_MASTER_PORT",
 )
 
@@ -694,12 +694,21 @@ def start_train(mode, gpus, model, machine="", params=None):
         env["YUE2_DIST_RANK"] = str(index)
         env["YUE2_WORLD"] = str(len(chosen))
         resume = str((params or {}).get("resume") or "").strip()
+        resume_from = str((params or {}).get("resume_from") or "").strip()
         if resume:
             if Path(resume).name != resume or not resume.startswith("adapter_step") or not resume.endswith(".pt"):
                 return 400, {"error": "續訓權重不對"}
-            if not (out / resume).is_file():
+            source = out
+            if resume_from:
+                try:
+                    source = resolve_train_out(resume_from, mode)
+                except ValueError as exc:
+                    return 400, {"error": str(exc)}
+            if not (source / resume).is_file():
                 return 400, {"error": "找不到續訓權重"}
             env["YUE2_RESUME"] = resume
+            if source != out:
+                env["YUE2_RESUME_FROM"] = str(source)
         env["YUE2_TRAIN_GPU"] = str(gpu)
         env["CUDA_VISIBLE_DEVICES"] = str(gpu)
         handle = log_path.open("w", encoding="utf-8")

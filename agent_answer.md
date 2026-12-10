@@ -1,3 +1,9 @@
+### [2026-12-10 13:37] 續訓提示和輸出路徑兩個按鈕
+
+- **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：續訓時標明這是續訓工作、參數已鎖定。輸出路徑可改成最新時間，或沿用舊目錄。選了較低 step 又沿用舊目錄時，提示可能蓋掉更高 step。
+- **AI 備註**：新路徑只從那個 step 接著記，不改舊目錄。拉代碼並重開面板後才生效。
+
 ### [2026-12-10 13:25] 基模選單可以直接選 step 續訓
 
 - **修改的文件**：public/panelapp/progress.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

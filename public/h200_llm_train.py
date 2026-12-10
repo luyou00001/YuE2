@@ -686,7 +686,8 @@ def train():
     scaler = torch.amp.GradScaler("cuda")
     resume_step = 0
     if resume_name:
-        resume_path = CKPT / Path(resume_name).name
+        resume_from = os.environ.get("YUE2_RESUME_FROM", "").strip()
+        resume_path = (Path(resume_from) if resume_from else CKPT) / Path(resume_name).name
         if resume_path.name != resume_name or not resume_path.is_file():
             raise SystemExit(f"resume file missing: {resume_name}")
         payload = torch.load(resume_path, map_location="cpu")
