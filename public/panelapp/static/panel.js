@@ -184,15 +184,25 @@ function paintTrain(data) {
   if (!box) return;
   const runPick = document.getElementById("train-run");
   const runName = trainRunPick || (runPick && runPick.value) || "";
-  const cached = runName && trainRunCache[runName];
   const pick = document.getElementById("train-server");
   const chosen = (data && data.machines || []).find(item => pick && item.id === pick.value);
   const latest = (chosen && chosen.train_rows) || (data && data.train && data.train.rows) || [];
-  const rows = cached ? [cached] : latest;
+  const focus = data && data.train && data.train.focus;
+  const liveName = (latest[0] && (latest[0].name || latest[0].mode)) || "";
+  let rows = latest;
+  let waiting = false;
+  if (runName && runName !== liveName) {
+    if (focus && focus.name === runName) rows = [focus];
+    else if (trainRunCache[runName]) rows = [trainRunCache[runName]];
+    else { rows = []; waiting = true; }
+  }
+  if (focus && focus.name === runName) trainRunCache[runName] = focus;
   const running = chosen ? chosen.job === "suno_train" : Boolean(data && data.train && data.train.running);
   paintListenProgress(data && data.train && data.train.listen);
   if (!rows.length) {
-    box.innerHTML = running ? "<p class='meter'>正在啟動</p>" : "";
+    box.innerHTML = waiting ? "<p class='meter'>正在讀這個訓練</p>" : (running ? "<p class='meter'>正在啟動</p>" : "");
+    const curves = document.getElementById("train-curves");
+    if (curves) { curves.innerHTML = ""; curves.dataset.mark = ""; }
     return;
   }
   box.innerHTML = rows.map(row => {
@@ -416,7 +426,7 @@ function paintTrainCurves(rows) {
   if (!host) return;
   const mark = (host.clientWidth || 0) + "|" + rows.map(row => {
     const last = (row.curves || [])[(row.curves || []).length - 1] || {};
-    return row.gpu + ":" + (row.curves || []).length + ":" + (last.step || 0);
+    return (row.name || row.mode || "") + ":" + row.gpu + ":" + (row.curves || []).length + ":" + (last.step || 0);
   }).join("|");
   if (host.dataset.mark === mark) return;
   host.dataset.mark = mark;
@@ -482,7 +492,8 @@ function selectedTrain() {
     save_every: document.getElementById("train-save-every").value,
     warmup: document.getElementById("train-warmup").value,
     save_best: Boolean((document.getElementById("train-save-best") || {}).checked),
-    out: (document.getElementById("train-out") || {}).value || "",
+    out: resumeState ? resumeState.out : ((document.getElementById("train-out") || {}).value || ""),
+    resume: resumeState ? resumeState.file : "",
   };
   return {mode, model, machine, gpus, params};
 }
@@ -1068,7 +1079,8 @@ if (trainStart) trainStart.onclick = async function () {
   const serverName = server && server[0] ? server[0].textContent : "這台";
   const modeName = choice.mode === "smoke" ? "短試" : "正式訓練";
   const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
-  if (!window.confirm(serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
+  const resumeText = resumeState ? ("從 " + resumeState.file + " 續訓，輸出 " + resumeState.out + "。") : "";
+  if (!window.confirm(resumeText + serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
       + "。輪數 " + choice.params.epochs + "，rank " + choice.params.rank + "，alpha " + choice.params.alpha
       + "，LoRA lr " + choice.params.lr_lora + "，songs/step " + choice.params.accum + "，micro-batch "
       + choice.params.micro + "，holdout " + choice.params.holdout + "，eval every " + choice.params.eval_every
@@ -1146,9 +1158,79 @@ if (inferAllGpus) inferAllGpus.onclick = function () {
 const trainRun = document.getElementById("train-run");
 if (trainRun) trainRun.onchange = function () {
   trainRunPick = trainRun.value;
+  clearResume();
   const link = document.getElementById("train-listen-link");
   if (link) link.href = "/train-listen?run=" + encodeURIComponent(trainRun.value);
   loadTrainRun(trainRun.value);
+  refresh();
+};
+const RESUME_LOCKS = ["train-mode", "train-model", "train-out", "train-epochs", "train-rank", "train-alpha", "train-lr-lora", "train-lr-codec", "train-max-len", "train-accum", "train-micro", "train-holdout", "train-eval-every", "train-save-every", "train-warmup", "train-save-best"];
+let resumeState = null;
+function setLocked(on) {
+  RESUME_LOCKS.forEach(id => {
+    const node = document.getElementById(id);
+    if (!node) return;
+    node.disabled = on;
+    node.classList.toggle("is-locked", on);
+  });
+  const clear = document.getElementById("train-resume-clear");
+  if (clear) clear.hidden = !on;
+}
+function clearResume() {
+  resumeState = null;
+  setLocked(false);
+}
+function applyResume() {
+  const note = document.getElementById("train-note");
+  const runName = (document.getElementById("train-run") || {}).value || "";
+  const detail = trainRunCache[runName];
+  const file = (document.getElementById("train-ckpt") || {}).value || "";
+  const cfg = detail && detail.config;
+  if (!detail || !file) {
+    if (note) note.textContent = "先選一次訓練和一個 step";
+    return;
+  }
+  if (!cfg || cfg.EPOCHS == null || cfg.RANK == null) {
+    if (note) note.textContent = "這個目錄沒有當時的訓練參數，不能續訓";
+    return;
+  }
+  const set = (id, value) => {
+    if (value == null || value === "") return;
+    const node = document.getElementById(id);
+    if (node) node.value = value;
+  };
+  set("train-epochs", cfg.EPOCHS);
+  set("train-rank", cfg.RANK);
+  set("train-alpha", cfg.ALPHA);
+  set("train-lr-lora", cfg.LR_LORA);
+  set("train-lr-codec", cfg.LR_CODEC);
+  set("train-max-len", cfg.MAX_LEN);
+  set("train-accum", cfg.ACCUM);
+  set("train-micro", cfg.MICRO);
+  set("train-holdout", cfg.HOLDOUT_N);
+  set("train-eval-every", cfg.EVAL_EVERY);
+  set("train-save-every", cfg.SAVE_EVERY);
+  set("train-warmup", cfg.WARMUP);
+  set("train-mode", cfg.SMOKE ? "smoke" : "full");
+  const model = document.getElementById("train-model");
+  const modelPath = String(cfg.model || cfg.MODEL || "");
+  if (model) model.value = modelPath.includes("YuE2-3B") && !modelPath.includes("merged") ? "base" : "merged";
+  const saveBest = document.getElementById("train-save-best");
+  if (saveBest) saveBest.checked = Boolean(cfg.SAVE_BEST);
+  const out = document.getElementById("train-out");
+  if (out) { out.value = detail.out; out.dataset.touched = "1"; }
+  resumeState = {file, out: detail.out, run: runName};
+  setLocked(true);
+  const step = (file.match(/adapter_step(\d+)/) || [])[1] || file;
+  if (note) note.textContent = "續訓 " + runName + " 的 step " + Number(step) + "。warmup 也鎖定：這一步已經過了暖身，改它會把後面的學習率算歪。啟動後會刪掉比這個 step 大的曲線。Adam 的動量沒有存在權重裡，會重新累積。";
+}
+const trainResume = document.getElementById("train-resume");
+if (trainResume) trainResume.onclick = applyResume;
+const trainResumeClear = document.getElementById("train-resume-clear");
+if (trainResumeClear) trainResumeClear.onclick = function () {
+  clearResume();
+  const note = document.getElementById("train-note");
+  if (note) note.textContent = "";
 };
 const taskGrow = document.getElementById("task-grow");
 if (taskGrow) taskGrow.onclick = function (event) {
@@ -1184,7 +1266,8 @@ function paintGitNotice(data) {
 async function refresh() {
   let response;
   try {
-    response = await fetch("/api/status?tree=" + encodeURIComponent(treeMark) + "&wl=" + encodeURIComponent(workerMark));
+    const runQuery = trainRunPick ? "&run=" + encodeURIComponent(trainRunPick) : "";
+    response = await fetch("/api/status?tree=" + encodeURIComponent(treeMark) + "&wl=" + encodeURIComponent(workerMark) + runQuery);
   } catch (error) {
     document.getElementById("revision").textContent = "連不上控制台，請確認這個程序還在跑";
     return;

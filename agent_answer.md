@@ -1,3 +1,9 @@
+### [2026-12-10 13:11] 訓練可切換檢視，並能從 step 續訓
+
+- **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/progress.py、public/panelapp/status.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/retrain/test_batch_mask.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：選哪一次訓練，進度、曲線和權重就換哪一次。續訓載入該 step 的 LoRA，沿用同一目錄和當時的參數，並刪掉曲線裡比該 step 大的點。
+- **AI 備註**：warmup 也要鎖。Adam 動量沒有存進權重，續訓後重新累積。現在跑到 1016 的行程要先停掉，拉代碼並重開面板，再從 step 1000 續訓。
+
 ### [2026-12-10 12:52] 對聽按段分卡，曲線一行兩張
 
 - **修改的文件**：public/train_step_listen.py、public/h200_listen_pairs.py、public/panelapp/jobs.py、public/panelapp/listen.py、public/panelapp/progress.py、public/panelapp/status.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

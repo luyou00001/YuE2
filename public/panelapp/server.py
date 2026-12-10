@@ -253,7 +253,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/status":
             query = parse_qs(urlparse(self.path).query)
-            known = {"tree": (query.get("tree") or [""])[0], "wl": (query.get("wl") or [""])[0]}
+            known = {"tree": (query.get("tree") or [""])[0], "wl": (query.get("wl") or [""])[0],
+                     "run": (query.get("run") or [""])[0]}
             self.send_json(200, status.status_payload(known))
             return
         if path == "/api/replies":

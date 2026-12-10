@@ -1,23 +1,22 @@
-對聽頁每首歌改成基模在最上面，下面按 step 由小到大。step 1000 會排在 step 500 下面。以前用文字排序，`s1000` 會排到 `s500` 前面。
+切換「檢視訓練 run」之前，曲線和進度一直停在最新那一次。狀態輪詢沒有把選中的那次傳回去，所以畫面被最新的 1016 步蓋住。現在選單會帶上那次的名字，進度、曲線、權重清單和下面的說明都換成那一次。
 
-訓練曲線改成一行兩張，左右各一半，每張高度都是 160px。
+之前不能續訓。再按開始會重新抽 LoRA，並從第 0 步寫一條新曲線。現在可以。在權重選單選 `adapter_step001000.pt`，按「從這個 step 續訓」。輸出路徑會固定成 `full-20261209-183358` 那個目錄，當時的參數全部填回並鎖住，然後按開始訓練。它載入第 1000 步的 LoRA 和碼表，歌曲順序先空跳 1000 步，下一筆更新記成第 1001 步。曲線裡比 1000 大的點（現在的 1001 到 1016）在啟動時刪掉，第 1000 步那個點留著。
 
-這次只動到兩張卡，是因為工作是按權重檔分的。日誌裡 GPU 0 拿了基模加 `adapter_step000500.pt`，另一張卡拿另一個 step。其餘勾選的卡沒有權重檔可推，所以空著。一首約 8 分鐘，兩首歌再乘上基模和 step，就全部堆在這兩張卡上。
+warmup 也要鎖，不能留著改。暖身只有前 20 步。第 1000 步早過了。後面的學習率是用 warmup、總步數和兩個學習率一起算出來的餘弦，改 warmup 會把 1000 步之後的學習率整段算歪。
 
-現在改成一段是「一首歌 × 一個權重」。兩首歌、基模加兩個 step，一共 6 段，會分到 6 張卡同時推，每張卡一個行程組。段數少於勾選的卡時，多出來的卡仍然空著，因為一段不能再拆給兩張卡。推理按鈕下面會顯示每張卡做到哪一段，以及總進度。
+Adam 的動量沒有寫進 step 權重，續訓後要重新累積。權重和學習率位置是接上的，頭幾個更新的步長會和當時那一下不完全一樣。
 
-正在跑的這次還是舊程式，不會自己改分卡。請先停掉對聽，拉代碼，重開面板，再按一次批量推理。
+現在跑到 1016 的那個行程要先停掉。拉代碼、重開面板後，再按續訓。不要在它還跑的時候開第二次。
 
 本次更新的文件：
-- `public/train_step_listen.py`
-- `public/h200_listen_pairs.py`
+- `public/h200_llm_train.py`
 - `public/panelapp/jobs.py`
-- `public/panelapp/listen.py`
 - `public/panelapp/progress.py`
 - `public/panelapp/status.py`
+- `public/panelapp/server.py`
 - `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
 - `public/panelapp/static/panel.js`
-- `tests/panel/test_train_button.py`
+- `tests/retrain/test_batch_mask.py`
 - `tests/panel/browser_check.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

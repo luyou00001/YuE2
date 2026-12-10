@@ -64,6 +64,15 @@ def worker_logs_mark(rows):
     return hashlib.md5(text.encode("utf-8")).hexdigest()[:12]
 
 
+def _train_payload(run_name):
+    payload = {**progress.train_view(), "running": bool(procs.train_pids()), "listen": progress.listen_progress()}
+    if run_name:
+        focus = progress.train_detail(run_name)
+        if focus:
+            payload["focus"] = focus
+    return payload
+
+
 def status_payload(known=None):
     """known: marks the page already holds, {"tree": ..., "wl": ...}."""
     known = known or {}
@@ -89,7 +98,7 @@ def status_payload(known=None):
             "run_detail": run_detail(),
             "reply_stamp": content.reply_stamp(),
             "retrain": progress.retrain_view(),
-            "train": {**progress.train_view(), "running": bool(procs.train_pids()), "listen": progress.listen_progress()},
+            "train": _train_payload(known.get("run") or ""),
             "retrain_requests": fleet.retrain_request_view(),
             "h200_run": h200.h200_run_view() if standalone() else None,
             "copy_requests": views.copy_request_view(),

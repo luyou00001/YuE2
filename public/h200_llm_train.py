@@ -103,6 +103,46 @@ def step(text):
     print(text, flush=True)
 
 
+def trim_curve(path, keep_step):
+    """Drop curve points after the resume checkpoint. The kept step stays."""
+    file = Path(path)
+    if not file.is_file():
+        return 0
+    kept, dropped = [], 0
+    for line in file.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if int(item.get("step") or 0) <= int(keep_step):
+            kept.append(json.dumps(item, ensure_ascii=False))
+        else:
+            dropped += 1
+    file.write_text(("\n".join(kept) + "\n") if kept else "", encoding="utf-8")
+    return dropped
+
+
+def best_holdout(path, keep_step, fallback):
+    """Lowest holdout at or before keep_step. fallback is used when the curve has none."""
+    best, at = float(fallback), 0
+    file = Path(path)
+    if not file.is_file():
+        return best, at
+    for line in file.read_text(encoding="utf-8").splitlines():
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if "holdout/loss" not in item or int(item.get("step") or 0) > int(keep_step):
+            continue
+        value = float(item["holdout/loss"])
+        if at == 0 or value < best:
+            best, at = value, int(item.get("step") or 0)
+    return best, at
+
+
 def write_tb(step_no, scalars, latest):
     TB_DIR.mkdir(parents=True, exist_ok=True)
     (TB_DIR / "tb_latest.json").write_text(
@@ -569,8 +609,10 @@ def sync_flag(flag):
 def train():
     os.environ["CUDA_VISIBLE_DEVICES"] = str(GPU)
     print(f"train_start rank={DIST_RANK} world={WORLD} gpu={GPU}", flush=True)
+    resume_name = os.environ.get("YUE2_RESUME", "").strip()
     if DIST_RANK == 0:
-        report_metrics(step=0, total=0, loss=None, batch=ACCUM, done=False)
+        if not resume_name:
+            report_metrics(step=0, total=0, loss=None, batch=ACCUM, done=False)
         patch_progress(stage="準備", train_note=f"正在連接 {WORLD} 張卡", latency="尚未開始訓練。")
     try:
         init_dist()
@@ -584,7 +626,7 @@ def train():
     from yue2.protocol import CODEC_OFFSET, CODEC_SIZE, MUSIC_END
     if CKPT == MODEL or MODEL in CKPT.parents:
         raise SystemExit("refusing to write inside the base checkpoint")
-    if (CKPT / "adapter.pt").exists() and not OVERWRITE:
+    if (CKPT / "adapter.pt").exists() and not OVERWRITE and not resume_name:
         raise SystemExit(f"{CKPT}/adapter.pt exists; pick a new YUE2_CKPT or set YUE2_OVERWRITE=1")
     torch.set_num_threads(1)
     random.seed(SEED)
@@ -609,7 +651,7 @@ def train():
     config = {key: value for key, value in globals().items()
               if key.isupper() and isinstance(value, (int, float, str, bool))}
     config.update(train_songs=len(train_songs), holdout_songs=len(holdout), total_steps=total_steps,
-                  steps_per_epoch=steps_per_epoch, code_tokens_per_epoch=code_tokens)
+                  steps_per_epoch=steps_per_epoch, code_tokens_per_epoch=code_tokens, model=str(MODEL))
     TB_DIR.mkdir(parents=True, exist_ok=True)
     (TB_DIR / "train_config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
     patch_progress(stage="驗證訓練", train_seconds=0,
@@ -642,21 +684,65 @@ def train():
         [{"params": lora_params, "lr": LR_LORA, "base": LR_LORA},
          {"params": trainable[len(lora_params):], "lr": LR_CODEC, "base": LR_CODEC}], weight_decay=0.0)
     scaler = torch.amp.GradScaler("cuda")
+    resume_step = 0
+    if resume_name:
+        resume_path = CKPT / Path(resume_name).name
+        if resume_path.name != resume_name or not resume_path.is_file():
+            raise SystemExit(f"resume file missing: {resume_name}")
+        payload = torch.load(resume_path, map_location="cpu")
+        if int(payload.get("rank", RANK)) != RANK or int(payload.get("alpha", ALPHA)) != ALPHA or int(payload.get("max_len", MAX_LEN)) != MAX_LEN:
+            raise SystemExit(
+                f"resume checkpoint rank={payload.get('rank')} alpha={payload.get('alpha')} "
+                f"max_len={payload.get('max_len')} does not match this launch")
+        missing = [key for key in named if key not in payload.get("lora", {})]
+        if missing:
+            raise SystemExit(f"resume checkpoint is missing LoRA weights, e.g. {missing[:3]}")
+        with torch.no_grad():
+            for key, param in named.items():
+                param.copy_(payload["lora"][key].to(device=param.device, dtype=param.dtype))
+            codec_embed.copy_(payload["codec_embed"].to(device=codec_embed.device, dtype=codec_embed.dtype))
+            if codec_head is not None and payload.get("codec_head") is not None:
+                codec_head.copy_(payload["codec_head"].to(device=codec_head.device, dtype=codec_head.dtype))
+        resume_step = int(payload.get("step") or 0)
+        if resume_step <= 0 or resume_step >= total_steps:
+            raise SystemExit(f"resume step {resume_step} is outside 1..{total_steps - 1}")
+        step(f"resume file={resume_path.name} step={resume_step} next={resume_step + 1}")
     model.eval()
-    if DIST_RANK == 0 and SMOKE:
+    if DIST_RANK == 0 and SMOKE and not resume_step:
         selfcheck(model, train_songs, weight, head, trainable, named)
-    if DIST_RANK == 0:
-        patch_progress(stage="留出評估", train_note=f"正在算留出 {len(holdout)} 首，{WORLD} 張卡一起算。",
-                       latency="留出評估進行中。")
-    baseline = evaluate(model, holdout, weight, head)
-    if DIST_RANK == 0:
-        step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
-             + f" load_eval_s={time.perf_counter() - started:.1f}")
-        write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
-                 {"holdout_baseline": baseline["all"]})
-        report_metrics(step=0, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA, skipped=0, step_s=0.0,
-                       elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False,
-                       usable=len(songs), batch=ACCUM)
+    if resume_step:
+        baseline_value = payload.get("holdout_baseline")
+        if isinstance(baseline_value, dict):
+            baseline_value = baseline_value.get("all")
+        if baseline_value is None and isinstance(payload.get("holdout"), dict):
+            baseline_value = payload["holdout"].get("all")
+        baseline = {"all": float(baseline_value or 0.0)}
+        if DIST_RANK == 0:
+            dropped = trim_curve(TB_DIR / "curve.jsonl", resume_step)
+            hold_best, best_step = best_holdout(TB_DIR / "curve.jsonl", resume_step, baseline["all"])
+            step(f"resume trimmed {dropped} curve points after step {resume_step}")
+            report_metrics(step=resume_step, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA,
+                           skipped=0, step_s=0.0, elapsed=0.0, base=baseline["all"], latest=baseline["all"],
+                           best=hold_best if best_step else None, done=False, usable=len(songs), batch=ACCUM)
+            patch_progress(stage="驗證訓練",
+                           train_note=f"從第 {resume_step} 步續訓，下一更新是第 {resume_step + 1} 步。",
+                           latency="權重已載入，接著原先的歌曲順序。")
+        else:
+            hold_best, best_step = baseline["all"], 0
+    else:
+        if DIST_RANK == 0:
+            patch_progress(stage="留出評估", train_note=f"正在算留出 {len(holdout)} 首，{WORLD} 張卡一起算。",
+                           latency="留出評估進行中。")
+        baseline = evaluate(model, holdout, weight, head)
+        if DIST_RANK == 0:
+            step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
+                 + f" load_eval_s={time.perf_counter() - started:.1f}")
+            write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
+                     {"holdout_baseline": baseline["all"]})
+            report_metrics(step=0, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA, skipped=0, step_s=0.0,
+                           elapsed=0.0, base=baseline["all"], latest=baseline["all"], best=None, done=False,
+                           usable=len(songs), batch=ACCUM)
+        hold_best, best_step = baseline["all"], 0
     if WORLD > 1:
         import torch.distributed as dist
         dist.barrier()
@@ -666,9 +752,11 @@ def train():
         step("eval_only done")
         return
     torch.cuda.reset_peak_memory_stats()
-    hold_best, best_step, bad_evals = baseline["all"], 0, 0
+    bad_evals = 0
     history = [(0, baseline["all"])]
     held_last, held_step = baseline, 0
+    if resume_step and isinstance(payload.get("holdout"), dict):
+        held_last, held_step = payload["holdout"], resume_step
     train_started = time.perf_counter()
     step_no = 0
     skipped = 0
@@ -678,6 +766,9 @@ def train():
         order = list(range(len(train_songs)))
         random.Random(epoch if SEED == 0 else SEED * 1000 + epoch).shuffle(order)
         for start in range(0, len(order), ACCUM):
+            if step_no < resume_step:
+                step_no += 1
+                continue
             step_t0 = time.perf_counter()
             group = [train_songs[index] for index in order[start:start + ACCUM]]
             mine = [song for index, song in enumerate(group) if index % WORLD == DIST_RANK]

@@ -10,6 +10,20 @@ train = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(train)
 
 
+def test_trim_curve_drops_steps_after_the_checkpoint(tmp_path):
+    path = tmp_path / "curve.jsonl"
+    path.write_text(
+        '{"step": 500, "holdout/loss": 3.5}\n'
+        '{"step": 1000, "train/loss": 3.4}\n'
+        '{"step": 1016, "train/loss": 3.3}\n',
+        encoding="utf-8")
+    assert train.trim_curve(path, 1000) == 1
+    text = path.read_text(encoding="utf-8")
+    assert "1016" not in text and "1000" in text
+    best, at = train.best_holdout(path, 1000, 9)
+    assert best == 3.5 and at == 500
+
+
 def test_flop_line_matches_the_old_job_format():
     import re
     line = train.flop_log_line(12.5)

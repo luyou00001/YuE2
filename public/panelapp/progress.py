@@ -234,6 +234,7 @@ def train_view():
                 continue
             curves = _curve(path.parent / "tb" / "curve.jsonl")
             found.append((path.stat().st_mtime, str(path), {
+                "name": path.parent.name,
                 "mode": path.parent.name,
                 "gpu": "",
                 "step": step,
@@ -287,8 +288,28 @@ def train_detail(name):
             "note": payload.get("train_note") or "",
             "curves": curves,
             "ckpts": _adapters(path.parent, curves),
+            "config": _recipe(path.parent / "tb" / "train_config.json"),
         }
     return None
+
+
+RECIPE_KEYS = (
+    "EPOCHS", "RANK", "ALPHA", "LR_LORA", "LR_CODEC", "MAX_LEN", "ACCUM", "MICRO",
+    "HOLDOUT_N", "EVAL_EVERY", "SAVE_EVERY", "WARMUP", "SAVE_BEST", "SMOKE",
+)
+
+
+def _recipe(path):
+    if not path.is_file():
+        return {}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    kept = {key: payload.get(key) for key in RECIPE_KEYS if key in payload}
+    if "model" in payload:
+        kept["model"] = payload["model"]
+    return kept
 
 
 def listen_progress():

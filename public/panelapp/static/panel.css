@@ -77,6 +77,7 @@
   #train-box > .meter, #train-box > .train-grid, #train-box > .train-row, #train-box > #train-bars, #train-box > #train-curves, #train-box > #train-infer { padding-left:14px; padding-right:14px; }
   #train-box > label { display:flex; flex-direction:column; gap:2px; margin:0 0 8px; padding:0 14px; font-size:13px; min-width:0; }
   #train-box > label select { width:100%; box-sizing:border-box; }
+  #train-box .is-locked { opacity:0.55; }
   .gen-progress { padding:0 14px 12px; }
   .gen-progress .meter { margin:0 0 4px; }
   #train-curves { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
