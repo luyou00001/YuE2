@@ -1,278 +1,684 @@
-time="2026-12-10T19:07:42+08:00" level=info msg="not hyper job, skip reset env" file="bootstrap.go:415" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:42+08:00" level=info msg="init logger successfully" file="run_train.go:165" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:42+08:00" level=info msg="heartbeat update routine started" file="heartbeat.go:157" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:42+08:00" level=info msg="the core file size limit is unlimited\n" file="core_file_collect.go:34" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:42+08:00" level=info msg="create core file symbolic link to /home/ma-user/modelarts/log successful" file="core_file_collect.go:68" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:42+08:00" level=info msg="Waiting for SCC server start." file="run_train.go:773" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="SCC server has been init, training continue." file="run_train.go:792" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="current user name: ma-user" file="image_check.go:156" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="current uid: 1000" file="image_check.go:157" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="current gid: 100" file="image_check.go:158" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="image check passed" file="image_check.go:90" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="hbm leak pre-check is not enabled" file="run_train.go:237" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="pre train command: mkdir -p ~/.pip && echo -e \"[global]\\ntrusted-host = repo.myhuaweicloud.com\\nindex-url = http://repo.myhuaweicloud.com/repository/pypi/simple/\\ntimeout = 120\" > ~/.pip/pip.conf;" file="run_train.go:1166" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="starting MAOS agent metrics exporter" file="metrics_exporter.go:396" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="initializing debug mode runtime environment" file="run_train.go:1567" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="initializing sshd, user home path: /home/ma-user" file="ssh.go:23" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="initializing user ssh dir /home/ma-user/.ssh" file="ssh.go:42" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=warning msg="path /home/ma-user/.ssh already exist, changing mod to 700" file="ssh.go:46" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="successfully initialized user ssh dir /home/ma-user/.ssh " file="ssh.go:56" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="initializing ssh environment file /home/ma-user/.ssh/environment" file="ssh.go:64" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="successfully initialized ssh environment file /home/ma-user/.ssh/environment " file="ssh.go:73" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="successfully init sshd" file="ssh.go:35" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="successfully initialized debug mode runtime environment" file="run_train.go:1575" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="the pre-training script(ma-pre-start.sh or ma-pre-start.py) not found on env, bootfile dir, or code dir, skipping execution" file="run_train.go:1244" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="pre runtime info collection started" file="run_train.go:1438" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="found default conda env PyTorch-2.0.0 configured in DEFAULT_CONDA_ENV_NAME, will add /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin to PATH" file="run_train.go:1154" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="run command: export USER=ma-user;\nexport LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/\nexport LD_LIBRARY_PATH=/usr/local/openmpi/lib:$LD_LIBRARY_PATH;\nexport PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True;\n\ncd /home/ma-user/modelarts/user-job-dir/20261210_v4;\nsource ~/anaconda3/etc/profile.d/conda.sh\nconda activate PyTorch-2.0.0\n\nbash public/run_yue2_train_web.sh \\\n  --suno \\\n  --epochs=10 \\\n  --accum=64 \\\n  --micro=1 \\\n  --holdout=320 \\\n  --eval_every=500 \\\n  --save_every=500 \\\n  --warmup=20 \\\n  --rank=8 \\\n  --alpha=16 \\\n  --lr_lora=0.0001 \\\n  --lr_codec=0.0005 \\\n  --max_len=14336 '--weights_root=/home/ma-user/modelarts/inputs/weights_root_0/' '--train_data=/home/ma-user/modelarts/inputs/train_data_1/' '--train_output_dir=/home/ma-user/modelarts/outputs/train_output_dir_0/' " file="run_train.go:669" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting pfc_enabled, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ranktable, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting npu_info, reason: not a NPU job" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-I1210 19:07:45.797434       1 ib.go:131] skip add RoCE QoS environment, rdma type: Infiniband
-time="2026-12-10T19:07:45+08:00" level=info msg="found env DEFAULT_CONDA_ENV_NAME, will add /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin into PATH"
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ethernet_qos, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting Tor, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting udp_status, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting hccn_tool, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="found env DEFAULT_CONDA_ENV_NAME, will add /home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin into PATH"
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting npu_driver_version, reason: not a NPU job" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting npu_ecc_info, reason: not a NPU job" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ib_dev_to_net_dev, reason: empty results" file="collector.go:198" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="skip collecting ascend_dmi, reason: not an ascend job, no need to collect" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="auto set NCCL_SOCKET_IFNAME env: NCCL_SOCKET_IFNAME=eth0" file="run_train.go:531" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="auto set GLOO_SOCKET_IFNAME env: GLOO_SOCKET_IFNAME=eth0" file="run_train.go:542" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="failed to read user policy config: env MA_RECOVER_POLICY not exists or empty, will get recover policy from envs" file="policy.go:801" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="runtime policy to be applied: {\"api_version\":\"0.0.1\",\"actions\":{\"ascend_log_diag_when_fail\":{\"max_num\":32767},\"exit\":{\"max_num\":32767}},\"exception_handle\":[{\"exception\":{\"type\":\"npu_fault_code_caused_repeatedly_by_user\"},\"handle_action\":\"job_reschedule\",\"priority\":-48},{\"exception\":{\"type\":\"npu_fault_code_caused_repeatedly\"},\"handle_action\":\"job_reschedule_with_taint\",\"priority\":-49},{\"exception\":{\"type\":\"npu_fault_code\"},\"handle_action\":\"npu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"gpu_reset_configmap\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"custom_pattern\",\"value\":\"CUDA_ERROR_ECC_UNCORRECTABLE\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"custom_pattern\",\"value\":\"uncorrectable ECC error\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"gpu_smi\"},\"handle_action\":\"gpu_proc_restart\",\"priority\":-50},{\"exception\":{\"type\":\"exit_code\",\"value\":\"137\"},\"handle_action\":\"pod_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"ascend_diag_result\"},\"handle_action\":\"pod_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"instruct_start_fail\"},\"handle_action\":\"job_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"check_in_timeout\"},\"handle_action\":\"job_reschedule\",\"priority\":-50},{\"exception\":{\"type\":\"check_in_timeout_exit\"},\"handle_action\":\"exit\",\"priority\":-51},{\"exception\":{\"type\":\"any_fail_term_for_ascend_log_diag\"},\"handle_action\":\"ascend_log_diag_when_fail\",\"priority\":-110}]}" file="policy.go:815" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: listenAndServe) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: checkIn) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=warning msg="[gpu driver version validator]skip collecting environment information, reason: GPUDriverVersion is empty, maybe it's not a GPU job" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=warning msg="[npu driver version validator]skip collecting environment information, reason: NPUDriverVersion is empty, maybe it's not a NPU job" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=warning msg="[firmware version validator]skip collecting environment information, reason: firmware version is empty" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=warning msg="[ofed version validator]skip collecting environment information, reason: ofed version is empty" file="processor.go:81" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: checkIn) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="http server listening at 172.16.4.162:14806" file="server.go:62" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="event(name: CheckedInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=warning msg="read file runningCount failed, err: open /home/ma-user/modelarts/log/runningCount: no such file or directory" file="handler.go:248" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="received check-in from task worker-0" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="done handling event(name: CheckedInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:45+08:00" level=info msg="event listener(name: watchCheckInTimeout) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-7" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-3" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-2" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="received check-in from task worker-4" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:46+08:00" level=info msg="skip collecting cudnn_version, reason: cudnn version not found in cudnn.h or libcudnn.so.*, cudnn may not be available" file="collector.go:194" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:47+08:00" level=info msg="pre runtime info collection finished" file="run_train.go:1454" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="received check-in from task worker-6" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="received check-in from task worker-5" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:49+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event(name: ReceivedCheckInEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="received check-in from task worker-1" file="handler.go:259" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="[consistency-validate] start to validate the consistency of the distributed training environment." file="processor.go:100" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=error msg="Consistency validate of nv_peer_mem module validator failed, details: false: worker-4,worker-6,worker-5,worker-3;true: worker-1,worker-0,worker-7,worker-2;." file="processor.go:262" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="all task worker checked-in, will start training" file="handler.go:688" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="report event ConsistencyValidationError success" file="event.go:144" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPURecoverStatus) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPURecoverStatus) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: SystemAuxiliaryRoutines) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchSwitchNICConfig) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchStackCollecting) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="start to watch switch_nic_config listener" file="listener.go:1613" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: startAndWait) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchUserProcessHangStatus) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchDynamicProfiling) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchCoreDump) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: StartMindRecoverServer) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="mind_recover server start listen..." file="grpc_init.go:57" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: instructAllFollowersStart) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="done handling event(name: ReceivedCheckInEvent, msg: ), started listeners: [startAndWait instructAllFollowersStart SystemAuxiliaryRoutines watchNPURecoverStatus watchNPUResetConfig watchGPUResetConfig watchUserProcessHangStatus watchAgentFaultCode watchDynamicProfiling StartMindRecoverServer watchGraceExit watchCoreDump watchSwitchNICConfig watchStackCollecting]" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPUResetConfig) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchNPUResetConfig) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskHangedDetect) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="add path /home/ma-user/modelarts/broadcast-command-config to dynamic profiling config file watcher sucessful" file="watcher.go:61" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskCoreDump) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="dynamic profiling config watcher is running, metric file path: /home/ma-user/modelarts/broadcast-command-config" file="watcher.go:70" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchAgentFaultCode) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGPUResetConfig) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="start watch routine [gpu-watch-routine]" file="watch_routine.go:41" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=warning msg="gpu hot reset config file watcher is empty, skip the watch step" file="listener.go:904" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGPUResetConfig) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="set env MA_INSTRUCT_TRAINING_PROC_START_TIME = 2026-12-10-19-07-53 successfully." file="utils.go:963" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskDynoMonitor) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: TaskDynoMonitor) exited" file="listener.go:1334" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGraceExit) sync=false started" file="controller.go:177" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: watchGraceExit) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="auxiliary routine(name: SwitchNICWatcher) started" file="listener.go:1331" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="switch_nic_config file watcher is running, file path: /modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d/maos-node-agent/ascend/switch_nic_config" file="switch_nic_config_watcher.go:113" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="cmd env: [NVIDIA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 KUBERNETES_SERVICE_PORT_HTTPS=443 NCCL_IB_TC=128 MA_JOB_NAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d MA_TASK_NAME=worker MA_MOUNT_PATH=/home/ma-user/modelarts romaCsbAppid=com.app.voice.TTSING KUBERNETES_SERVICE_PORT=443 JUPYTERLAB_DISABLE_EXTENSION= MA_JOB_DIR=/home/ma-user/modelarts/user-job-dir MA_VJ_NAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d MA_NUM_GPUS=8 CREDENTIAL_PROFILES_FILE=/run/secrets/modelarts/user/config ENVOY_ENABLED= BASE_URL= DEDICATED_RESOURCE= ENV_NAME=PyTorch-2.0.0 MA_DEFAULT_DUMP_CORE_FILE_TO_OBS=true MA_RUNTIME_RECOVER_SYS_PORT=14806 NOTEBOOK_ENVOY_PROXY= HOSTNAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0 PIP_VERSION=20.3.3 S3_USE_HTTPS=1 VK_TASK_INDEX=0 MA_RESOURCE_PROVISIONER=modelarts_os NVIDIA_REQUIRE_CUDA=cuda>=11.7 JUPYTER_VERSION= brand=tesla PUBLISH_AGREEMENT= MA_TERMINATION_GRACE_PERIOD_SECONDS=0 NCCL_NET_PLUGIN=none MA_TRAINING_CONTAINER_HEARTBEAT_WATCH_PERIOD_SECONDS=60 MA_RESOURCE_KIND=Job MA_ENGINE_VERSION= ENDPOINT_URL= MA_S3_ENDPOINT=https://obs.cn-east-3.my******cloud.com MEM_LIMIT= NOTEBOOK_SAMPLE_PKG= NCCL_VERSION=2.13.4-1 PIP_TIMEOUT= MA_CURRENT_INSTANCE_NAME=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0 JPY_AUTH_TOKEN= IS_ROMA= MA_INPUTS={\"inputs\":[{\"name\":\"weights_root\",\"description\":\"数据来源\",\"local_dir\":\"/home/ma-user/modelarts/inputs/weights_root_0\",\"access_method\":\"parameter\",\"remote\":{\"obs\":{\"obs_url\":\"s3://ttsingsh/sun_data_processing/yue2_ckpts/llm-v9code-l2-merged/\",\"config\":{}}}},{\"name\":\"train_data\",\"local_dir\":\"/home/ma-user/modelarts/inputs/train_data_1\",\"access_method\":\"parameter\",\"remote\":{\"obs\":{\"obs_url\":\"s3://ttsingsh/sun_data_processing/suno_12w_picked/\",\"config\":{}}}}]}  PWD=/home/ma-user CES_ENDPOINT=https://ces.cn-east-3.my******cloud.com MA_NAMESPACE=os-pool-train-v100-media-sh22 IAM_ENDPOINT= S3_ENDPOINT=https://obs.cn-east-3.my******cloud.com PAAS_POD_ID=68b432e9-a9ee-4808-9275-82addf88fcd8 REGION_NAME=cn-north-1 NVIDIA_DRIVER_CAPABILITIES=compute,utility MA_PYTHON_VERSION=2 STORAGE_CATEGORY= MAIN_MOUNT_PATH=/home/ma-user/work/ MA_ENGINE_TYPE= NCCL_DEBUG=INFO VC_WORKER_HOSTS=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-1.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-2.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-3.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-4.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-5.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-6.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d,modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-7.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d CUDA_PKG_VERSION=11-7=11.7.99-1 ENABLE_HTTPS= OBS_ENDPOINT= VC_TASK_INDEX=0 GALLERY_ENDPOINT= HOOK_EXECUTION_MAX_MINUTE= MA_NFS_MOUNT_VOLUMES=[{\"nfs_server_path\":\"10.155.196.22:/\",\"local_path\":\"/ai-music\",\"read_only\":false,\"share_info\":{\"id\":\"\",\"name\":\"\",\"export_location\":\"\"},\"names\":{\"SecretName\":\"\",\"PvName\":\"\",\"PvcName\":\"\"}}] MODELARTS_ENDPOINT= HOME=/home/ma-user MA_SCC_PYTHON_ADAPTER=/home/ma-user/modelarts/scc LANG=C.UTF-8 KUBERNETES_PORT_443_TCP=tcp://10.247.0.1:443 NCCL_IB_GID_INDEX=3 MA_CONTAINER_NAME=modelarts-training MA_PIP_HOST=repo.my******cloud.com CONN_LIMIT= GALLERY_SERVICE_AGREEMENT= ANACONDA_DIR=/home/ma-user/anaconda3 ACCESS_PUBLIC_NETWORK=SHARED IS_NEW_IMAGE_FRAMEWORK=true IMAGE_REPO_URL= MA_CONSISTENCY_VALIDATE=true MA_HOME=/home/ma-user CUDA_VERSION=11.7.1 romaCsbUid=c541fcc1-45b0-408b-b0ea-c07e24110971 MA_TRAINING_MOUNT_PATH=/modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d PIP_TRUSTED_HOST=repo.my******cloud.com MA_CURRENT_IP=172.16.4.162 MA_HANG_DETECT=1 MA_CURRENT_INSTANCE_ID=68b432e9-a9ee-4808-9275-82addf88fcd8 SFS_ENDPOINT=https://sfs-turbo.cn-east-3.my******cloud.com MA_TERMINATION_MESSAGE_PATH=/home/ma-user/modelarts/log/termination-log JUPYTER_DEV= DEFAULT_CONDA_ENV_NAME=PyTorch-2.0.0 MODELARTS_CONSOLE_ENDPOINT= MA_CUSTOM_METRICS_EXPORTER_MAOS_AGENT_ON=true NFS_ENDPOINT=https://sfs-turbo.cn-east-3.my******cloud.com LOCAL_CACHE_SIZE_LIMIT=3Ti FLAVOR= VC_WORKER_NUM=8 MODELARTS_LEASE_ENABLE= MA_MAX_BACKOFF=0 SITE_PACKAGES_PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.7/site-packages MA_TRAINING_CONTAINER_HEARTBEAT_WATCH_IS_ON=1 MODELARTS_SCC_SERVICE_PORT=28946 MA_LOG_DIR=/home/ma-user/modelarts/log PYTHONPATH=/usr/local/seccomponent/lib:/home/ma-user/infer/model/1 PROJECT_ID=ed5f388bb2154558b6012f18362558e8 REMOTE_DEV= MA_OUTPUTS={\"outputs\":[{\"name\":\"train_output_dir\",\"description\":\"数据输出\",\"local_dir\":\"/home/ma-user/modelarts/outputs/train_output_dir_0\",\"access_method\":\"parameter\",\"remote\":{\"obs\":{\"obs_url\":\"s3://ttsingsh/sun_data_processing/yue2_train_outputs/20261210_v4/\"}},\"mode\":\"upload_periodically\",\"period\":30,\"prefetch_to_local\":false}]}  LIBRARY_PATH=/usr/local/cuda/lib64/stubs: MA_IAM_PROJECT_ID=05ee7417d58010e02fb6c001f7ce7afa MA_NUM_HOSTS=8 MA_IAM_USER_ID=05fd2acbee0010e81f71c00185edf8e7 PIP_INDEX_URL=http://repo.my******cloud.com/repository/pypi/simple/ MA_USER_LOG_DIR_OBS=/ttsingsh/sun_data_processing/yue2_train_outputs/log/ MA_ENABLE_ASCEND_DEVICE_LOG_EXPORT=false NCCL_IB_TIMEOUT=18 MODELARTS_MODEL_PATH=/home/ma-user/infer/model/1 CODE_AGENT_ENABLE= MA_JOB_CONTINUOUS_HANG_RETRY_NUM=0 SHLVL=0 NETWORK_TYPE=extranet MA_CUSTOM_COMMAND=1 GALLERY_URL= KUBERNETES_PORT_443_TCP_PROTO=tcp MODELARTS_BATCH_PREDICT_URL=http://127.0.0.1:8080 MODELARTS_SDK_PKG= CUDNN_VERSION=8.5.0.96 MA_SCRIPT_INTERPRETER= MA_RUNTIME_INFO_COLLECTION=true MRS_ENDPOINT= MA_JOB_CONTINUOUS_UNCONDITIONAL_RETRY_NUM=0 KUBERNETES_PORT_443_TCP_ADDR=10.247.0.1 DATAARTS_DLF_ENDPOINT= MA_PROCESSES_EXIT_GRACE_PERIOD_SECONDS=0 MA_CODE_DIR=/home/ma-user/modelarts/user-job-dir/20261210_v4 AOM_ENDPOINT=https://aom.cn-east-3.my******cloud.com ROMA_CSB_APPID=com.app.voice.TTSING LD_LIBRARY_PATH=/usr/local/cuda-11.4/compat:/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/ MA_CURRENT_HOST_IP=192.168.47.104 GPU_NUMBER= SWR_ENDPOINT= MA_APIGW_ENDPOINT=https://modelarts.cn-east-3.my******cloud.com LAUNCH_COMPONENT= IMAGE_ID= HCCL_IF_BASE_PORT=64000 MA_CUSTOM_METRICS_EXPORTER_ON=false notebook_resource_idle_stop_enabled= MA_DETECT_ITEM={\"cuda_check\":1,\"disk_size_check\":1,\"dns_check\":1,\"gpu_check\":1,\"ib_check\":1,\"nccl_check\":1,\"net_check\":1,\"ulimit_check\":1} CPU_LIMIT= MA_PIP_URL=http://repo.my******cloud.com/repository/pypi/simple/ KUBERNETES_SERVICE_HOST=10.247.0.1 MA_CUSTOM_IMAGE=1 MA_DEDICATED_POOL=1 KUBERNETES_PORT=tcp://10.247.0.1:443 KUBERNETES_PORT_443_TCP_PORT=443 POOL_TYPE= CUDA_HOME=/usr/local/cuda SCC_CONFIG_PATH=/home/ma-user/modelarts/scc/conf_10x/scc.conf ROMA_CSB_UID=ad83124b-6b03-457c-ba8e-a11f9c5ee0b0 PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin:/usr/local/openmpi/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin CURRENT_IMAGE_NAME=swr.cn-north-1.my******cloud.com/modelarts-roma/hk-jukebox-qwen:0.0.1 INSTANCE_ID= NCCL_IB_RETRY_CNT=15 MA_RESOURCE_API_VERSION=batch.volcano.sh/v1alpha1 MA_SYS_PTRACE_ACTIVATED=true DOMAIN_ID= DATAARTS_DLF_CONSOLE= DLI_ENDPOINT= HOST_IP=172.16.3.59 S3_VERIFY_SSL=0 DATAARTS_ENDPOINT= SHARE_MAX_FILE_SIZE= _=/home/ma-user/modelarts/ma-training-toolkit MA_JOB_START_TIME=1796900865 MA_NPU_SAMPLE_ROUTINE_DISABLED=true NCCL_SOCKET_IFNAME=eth0 GLOO_SOCKET_IFNAME=eth0 MA_RUNNING_CNT=1 MA_INSTRUCT_TRAINING_PROC_START_TIME=2026-12-10-19-07-53 ASCEND_PROCESS_LOG_PATH= ASCEND_WORK_PATH= TORCH_HCCL_DEBUG_INFO_TEMP_FILE= MA_PROC_START_CNT=1 MA_SCHEDULE_CNT=1]" file="process.go:183" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="start command successfully, pid: 198, command: [bash -c export PATH=/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin:$PATH;bash /modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d/MA-CUSTOM-COMMAND.sh 2>&1]" file="process.go:188" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="zombie process cleaner is start running, childPid=198" file="cleaner_unix.go:31" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="event listener(name: instructAllFollowersStart) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:07:53+08:00" level=info msg="report event TrainingStart success" file="event.go:144" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-[yue2] modelarts lib = /home/ma-user/modelarts/lib
-==============================================================
-[yue2] weights_root = /home/ma-user/modelarts/inputs/weights_root_0/
-[yue2] model        = /home/ma-user/modelarts/inputs/weights_root_0/
-[yue2] train_data   = /home/ma-user/modelarts/inputs/train_data_1/
-[yue2] suno_jsonl   = /home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
-[yue2] suno_read    = local /home/ma-user/modelarts/inputs/train_data_1 ; no mox and no cache copy
-[yue2] output       = /home/ma-user/modelarts/outputs/train_output_dir_0//llm-full-v100
-[yue2] codes        = v9
-[yue2] gpu          = one process per local GPU
-[yue2] accum        = 64
-[yue2] micro        = 1
-[yue2] holdout      = 320
-[yue2] eval_every   = 500
-[yue2] save_every   = 500
-[yue2] warmup       = 20
-==============================================================
-[yue2] modelarts lib = /home/ma-user/modelarts/lib
-[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d port=29520
-[yue2] web ranks on this node: 0,1,2,3,4,5,6,7
-[yue2] web ld_library_path = /usr/local/openmpi/lib:/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
-[yue2] web torchrun --nnodes=8 --node_rank=0 --master_addr=modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d-worker-0.modelarts-job-52e481e7-c623-489f-b9f0-e87263342b4d --master_port=29520 --nproc_per_node=8 --no_python bash /home/ma-user/modelarts/user-job-dir/20261210_v4/public/run_yue2_train_web_rank.sh
-train_start rank=2 world=64 gpu=2train_start rank=0 world=64 gpu=0train_start rank=5 world=64 gpu=5
+# yue2 train
+# gpus 0 1 2 3 4 5 6 7
+cd /home/ma-user/work/YuE2
+YUE2_MODEL=/cache/yue2_ckpts/llm-v9code-l2-merged \
+YUE2_CKPT=/cache/yue2_ckpts/llm-suno12w/full-20261209-183358 \
+YUE2_SUNO_JSONL=/cache/suno_12w/suno_12w.jsonl \
+YUE2_DATA=/cache \
+YUE2_EPOCHS=10 \
+YUE2_LORA_RANK=8 \
+YUE2_ALPHA=16 \
+YUE2_LR_LORA=0.0001 \
+YUE2_LR_CODEC=0.0005 \
+YUE2_MAX_LEN=14336 \
+YUE2_ACCUM=64 \
+YUE2_MICRO=4 \
+YUE2_HOLDOUT=320 \
+YUE2_EVAL_EVERY=500 \
+YUE2_SAVE_EVERY=500 \
+YUE2_WARMUP=20 \
+YUE2_SAVE_BEST=0 \
+YUE2_RESUME=adapter_step001000.pt \
+YUE2_WORLD=8 \
+YUE2_DIST_RANK=0 \
+YUE2_TRAIN_GPU=0 \
+YUE2_MASTER_PORT=29531 \
+CUDA_VISIBLE_DEVICES=0 \
+python public/h200_llm_train.py
 
-
-train_start rank=1 world=64 gpu=1train_start rank=7 world=64 gpu=7
-
-train_start rank=3 world=64 gpu=3
-train_start rank=4 world=64 gpu=4
-train_start rank=6 world=64 gpu=6
-train_connected rank=4
-train_connected rank=2
-train_connected rank=1
-train_connected rank=5
-train_connected rank=7
-train_connected rank=6
-train_connected rank=3
+job suno_train gpu=0 mode=full model=/cache/yue2_ckpts/llm-v9code-l2-merged
+train_start rank=0 world=8 gpu=0
 train_connected rank=0
-suno_local usable=9692 no_abc=308 songs_per_step=64 songs_per_forward=1 holdout=320 eval_every=500 save_every=500 save_best=1 jsonl=/home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl root=/home/ma-user/modelarts/inputs/train_data_1
-code_source=v9 songs=9692 train=9372 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
-`torch_dtype` is deprecated! Use `dtype` instead!
-`torch_dtype` is deprecated! Use `dtype` instead!
-`torch_dtype` is deprecated! Use `dtype` instead!
-`torch_dtype` is deprecated! Use `dtype` instead!
-`torch_dtype` is deprecated! Use `dtype` instead!
-`torch_dtype` is deprecated! Use `dtype` instead!
-`torch_dtype` is deprecated! Use `dtype` instead!
+suno_obs usable=100339 no_abc=15783 songs_per_step=64 songs_per_forward=4 holdout=320 eval_every=500 save_every=500 save_best=0 jsonl=/cache/suno_12w/suno_12w.jsonl
+code_source=v9 songs=100339 train=100019 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
 `torch_dtype` is deprecated! Use `dtype` instead!
 
 Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.01it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.58it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.47it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.46it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.52it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.25it/s]
-
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.92it/s]
-
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.73it/s]
-
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.84it/s]
-
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 12.00it/s]
-
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  5.73it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  9.54it/s]
-
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  7.20it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.16it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 11.45it/s]
-
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  9.99it/s]
-eval_begin rank=0 songs=320 mine=5
-eval_progress rank=0 1/5
-eval_begin rank=6 songs=320 mine=5
-eval_begin rank=1 songs=320 mine=5
-eval_begin rank=5 songs=320 mine=5
-eval_begin rank=4 songs=320 mine=5
-eval_begin rank=2 songs=320 mine=5
-eval_begin rank=3 songs=320 mine=5
-eval_begin rank=7 songs=320 mine=5
-eval_progress rank=0 5/5
-time="2026-12-10T19:08:15+08:00" level=info msg="all workers checked in or no longer waiting for check-in, watch check-in timeout listener exits" file="listener.go:168" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:08:15+08:00" level=info msg="event listener(name: watchCheckInTimeout) sync=false exited" file="controller.go:174" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-baseline holdout=4.0039 c0_500=3.8189 c500_2k=3.9410 c2k_5k=4.0603 c5k_up=4.0474 end=3.1694 load_eval_s=11.8
-peak_gb_before_training=7.9 static_gb=7.4
-step=1/1470 loss=3.9863 lr=5.00e-06 gnorm=0.13 step_s=12.76 avg_s=12.77 songs=64 tokens=344106 peak_gb=10.1
-[2026-12-10 19:08:29] throughput per GPU (TFLOP/s/GPU): 37.24
-saved_step step=1 path=adapter_step000001.pt
-step=2/1470 loss=3.9945 lr=1.00e-05 gnorm=0.13 step_s=12.57 avg_s=13.11 songs=64 tokens=346020 peak_gb=10.6
-[2026-12-10 19:08:42] throughput per GPU (TFLOP/s/GPU): 38.07
-step=3/1470 loss=3.9590 lr=1.50e-05 gnorm=0.13 step_s=12.99 avg_s=13.07 songs=64 tokens=355102 peak_gb=11.0
-[2026-12-10 19:08:55] throughput per GPU (TFLOP/s/GPU): 37.74
-step=4/1470 loss=4.0297 lr=2.00e-05 gnorm=0.13 step_s=12.23 avg_s=12.86 songs=64 tokens=343033 peak_gb=11.0
-[2026-12-10 19:09:07] throughput per GPU (TFLOP/s/GPU): 38.41
-step=5/1470 loss=3.9510 lr=2.50e-05 gnorm=0.12 step_s=13.33 avg_s=12.96 songs=64 tokens=347698 peak_gb=11.0
-[2026-12-10 19:09:21] throughput per GPU (TFLOP/s/GPU): 37.79
-step=6/1470 loss=4.0642 lr=3.00e-05 gnorm=0.15 step_s=13.72 avg_s=13.09 songs=64 tokens=352524 peak_gb=11.0
-[2026-12-10 19:09:34] throughput per GPU (TFLOP/s/GPU): 37.63
-step=7/1470 loss=3.9580 lr=3.50e-05 gnorm=0.12 step_s=12.63 avg_s=13.02 songs=64 tokens=333767 peak_gb=11.0
-[2026-12-10 19:09:47] throughput per GPU (TFLOP/s/GPU): 37.92
-step=8/1470 loss=3.9574 lr=4.00e-05 gnorm=0.11 step_s=12.74 avg_s=12.99 songs=64 tokens=350683 peak_gb=11.0
-[2026-12-10 19:10:00] throughput per GPU (TFLOP/s/GPU): 37.96
-step=9/1470 loss=3.9680 lr=4.50e-05 gnorm=0.12 step_s=13.45 avg_s=13.04 songs=64 tokens=344730 peak_gb=11.0
-[2026-12-10 19:10:13] throughput per GPU (TFLOP/s/GPU): 37.76
-step=10/1470 loss=3.9654 lr=5.00e-05 gnorm=0.12 step_s=12.65 avg_s=13.00 songs=64 tokens=353111 peak_gb=11.0
-[2026-12-10 19:10:26] throughput per GPU (TFLOP/s/GPU): 37.95
-step=11/1470 loss=3.9406 lr=5.50e-05 gnorm=0.11 step_s=12.35 avg_s=12.94 songs=64 tokens=342641 peak_gb=11.0
-[2026-12-10 19:10:38] throughput per GPU (TFLOP/s/GPU): 37.85
-step=12/1470 loss=3.9204 lr=6.00e-05 gnorm=0.12 step_s=12.51 avg_s=12.91 songs=64 tokens=345340 peak_gb=11.0
-[2026-12-10 19:10:51] throughput per GPU (TFLOP/s/GPU): 37.60
-step=13/1470 loss=3.9335 lr=6.50e-05 gnorm=0.12 step_s=11.94 avg_s=12.83 songs=64 tokens=334399 peak_gb=11.0
-[2026-12-10 19:11:03] throughput per GPU (TFLOP/s/GPU): 37.74
-step=14/1470 loss=3.9252 lr=7.00e-05 gnorm=0.12 step_s=12.96 avg_s=12.84 songs=64 tokens=352802 peak_gb=11.0
-[2026-12-10 19:11:16] throughput per GPU (TFLOP/s/GPU): 37.67
-step=15/1470 loss=3.8928 lr=7.50e-05 gnorm=0.12 step_s=12.64 avg_s=12.83 songs=64 tokens=340191 peak_gb=11.0
-[2026-12-10 19:11:28] throughput per GPU (TFLOP/s/GPU): 37.77
-step=16/1470 loss=3.8892 lr=8.00e-05 gnorm=0.12 step_s=12.63 avg_s=12.82 songs=64 tokens=358008 peak_gb=11.0
-[2026-12-10 19:11:41] throughput per GPU (TFLOP/s/GPU): 37.71
-step=17/1470 loss=3.9251 lr=8.50e-05 gnorm=0.13 step_s=12.31 avg_s=12.79 songs=64 tokens=334836 peak_gb=11.0
-[2026-12-10 19:11:53] throughput per GPU (TFLOP/s/GPU): 37.89
-step=18/1470 loss=3.8906 lr=9.00e-05 gnorm=0.12 step_s=12.53 avg_s=12.77 songs=64 tokens=348051 peak_gb=11.0
-[2026-12-10 19:12:06] throughput per GPU (TFLOP/s/GPU): 37.23
-step=19/1470 loss=3.8676 lr=9.50e-05 gnorm=0.12 step_s=11.79 avg_s=12.72 songs=64 tokens=337340 peak_gb=11.0
-[2026-12-10 19:12:18] throughput per GPU (TFLOP/s/GPU): 37.43
-step=20/1470 loss=3.8378 lr=1.00e-04 gnorm=0.12 step_s=12.69 avg_s=12.72 songs=64 tokens=338598 peak_gb=11.0
-[2026-12-10 19:12:30] throughput per GPU (TFLOP/s/GPU): 37.75
-step=21/1470 loss=3.8420 lr=1.00e-04 gnorm=0.12 step_s=12.67 avg_s=12.72 songs=64 tokens=348930 peak_gb=11.0
-[2026-12-10 19:12:43] throughput per GPU (TFLOP/s/GPU): 37.93
-time="2026-12-10T19:12:53+08:00" level=info msg="startup catched, taking 300 seconds" file="watch_routine.go:53" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:12:53+08:00" level=info msg="event(name: UserXPUProcessStartEvent, msg: ) is being handled, len: 0" file="controller.go:126" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:12:53+08:00" level=info msg="the number of event listener is zero, registration is not required" file="controller.go:161" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:12:53+08:00" level=info msg="done handling event(name: UserXPUProcessStartEvent, msg: ), started listeners: []" file="controller.go:140" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-time="2026-12-10T19:12:53+08:00" level=info msg="report event GPUProcStarted success" file="event.go:144" Command=bootstrap/run Component=ma-training-toolkit Container=modelarts-training Platform=ModelArts-Service
-step=22/1470 loss=3.8662 lr=1.00e-04 gnorm=0.12 step_s=12.63 avg_s=12.71 songs=64 tokens=352991 peak_gb=11.0
-[2026-12-10 19:12:56] throughput per GPU (TFLOP/s/GPU): 37.96
-step=23/1470 loss=3.8453 lr=1.00e-04 gnorm=0.11 step_s=12.68 avg_s=12.71 songs=64 tokens=350637 peak_gb=11.0
-[2026-12-10 19:13:08] throughput per GPU (TFLOP/s/GPU): 37.88
-step=24/1470 loss=3.8342 lr=1.00e-04 gnorm=0.11 step_s=12.50 avg_s=12.70 songs=64 tokens=341185 peak_gb=11.0
-[2026-12-10 19:13:21] throughput per GPU (TFLOP/s/GPU): 37.44
-step=25/1470 loss=3.8234 lr=1.00e-04 gnorm=0.10 step_s=13.36 avg_s=12.73 songs=64 tokens=344357 peak_gb=11.0
-[2026-12-10 19:13:34] throughput per GPU (TFLOP/s/GPU): 37.84
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  5.51it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.92it/s]
+resume file=adapter_step001000.pt step=1000 next=1001
+resume trimmed 16 curve points after step 1000
+peak_gb_before_training=7.7 static_gb=7.4
+step=1001/15630 loss=3.5053 lr=9.91e-05 gnorm=0.13 step_s=64.75 avg_s=0.06 songs=64 tokens=360804 peak_gb=17.8
+[2026-12-10 13:55:32] throughput per GPU (TFLOP/s/GPU): 20.35
+saved_step step=1001 path=adapter_step001001.pt
+step=1002/15630 loss=3.5346 lr=9.91e-05 gnorm=0.54 step_s=59.05 avg_s=0.13 songs=64 tokens=374556 peak_gb=20.3
+[2026-12-10 13:56:33] throughput per GPU (TFLOP/s/GPU): 18.77
+step=1003/15630 loss=3.4895 lr=9.91e-05 gnorm=0.16 step_s=57.35 avg_s=0.18 songs=64 tokens=385031 peak_gb=21.3
+[2026-12-10 13:57:31] throughput per GPU (TFLOP/s/GPU): 21.36
+step=1004/15630 loss=3.4920 lr=9.91e-05 gnorm=0.68 step_s=54.05 avg_s=0.24 songs=64 tokens=365933 peak_gb=21.8
+[2026-12-10 13:58:25] throughput per GPU (TFLOP/s/GPU): 19.75
+step=1005/15630 loss=3.5108 lr=9.91e-05 gnorm=0.29 step_s=70.83 avg_s=0.31 songs=64 tokens=383996 peak_gb=21.8
+[2026-12-10 13:59:35] throughput per GPU (TFLOP/s/GPU): 19.33
+step=1006/15630 loss=3.4734 lr=9.91e-05 gnorm=0.17 step_s=64.69 avg_s=0.37 songs=64 tokens=377925 peak_gb=21.8
+[2026-12-10 14:00:40] throughput per GPU (TFLOP/s/GPU): 22.18
+step=1007/15630 loss=3.4882 lr=9.91e-05 gnorm=0.32 step_s=61.49 avg_s=0.43 songs=64 tokens=382353 peak_gb=21.8
+[2026-12-10 14:01:42] throughput per GPU (TFLOP/s/GPU): 20.84
+step=1008/15630 loss=3.5027 lr=9.91e-05 gnorm=0.40 step_s=65.69 avg_s=0.50 songs=64 tokens=370704 peak_gb=21.9
+[2026-12-10 14:02:47] throughput per GPU (TFLOP/s/GPU): 19.47
+step=1009/15630 loss=3.4845 lr=9.91e-05 gnorm=0.25 step_s=62.79 avg_s=0.56 songs=64 tokens=379218 peak_gb=21.9
+[2026-12-10 14:03:50] throughput per GPU (TFLOP/s/GPU): 18.90
+step=1010/15630 loss=3.4844 lr=9.91e-05 gnorm=0.12 step_s=67.43 avg_s=0.62 songs=64 tokens=379521 peak_gb=21.9
+[2026-12-10 14:04:58] throughput per GPU (TFLOP/s/GPU): 18.87
+step=1011/15630 loss=3.5047 lr=9.91e-05 gnorm=0.26 step_s=66.83 avg_s=0.69 songs=64 tokens=386783 peak_gb=22.5
+[2026-12-10 14:06:04] throughput per GPU (TFLOP/s/GPU): 18.44
+step=1012/15630 loss=3.4815 lr=9.91e-05 gnorm=0.37 step_s=67.03 avg_s=0.75 songs=64 tokens=389594 peak_gb=22.5
+[2026-12-10 14:07:11] throughput per GPU (TFLOP/s/GPU): 20.71
+step=1013/15630 loss=3.4947 lr=9.91e-05 gnorm=0.26 step_s=66.44 avg_s=0.82 songs=64 tokens=390257 peak_gb=22.5
+[2026-12-10 14:08:18] throughput per GPU (TFLOP/s/GPU): 18.68
+step=1014/15630 loss=3.5173 lr=9.91e-05 gnorm=0.12 step_s=61.49 avg_s=0.88 songs=64 tokens=368718 peak_gb=22.5
+[2026-12-10 14:09:19] throughput per GPU (TFLOP/s/GPU): 20.49
+step=1015/15630 loss=3.4822 lr=9.91e-05 gnorm=0.16 step_s=57.86 avg_s=0.94 songs=64 tokens=369278 peak_gb=22.5
+[2026-12-10 14:10:17] throughput per GPU (TFLOP/s/GPU): 18.95
+step=1016/15630 loss=3.5168 lr=9.91e-05 gnorm=0.23 step_s=58.91 avg_s=0.99 songs=64 tokens=366917 peak_gb=22.5
+[2026-12-10 14:11:16] throughput per GPU (TFLOP/s/GPU): 21.28
+step=1017/15630 loss=3.4903 lr=9.91e-05 gnorm=0.23 step_s=61.73 avg_s=1.05 songs=64 tokens=375319 peak_gb=22.5
+[2026-12-10 14:12:18] throughput per GPU (TFLOP/s/GPU): 18.10
+step=1018/15630 loss=3.5296 lr=9.91e-05 gnorm=0.16 step_s=54.52 avg_s=1.11 songs=64 tokens=368439 peak_gb=22.5
+[2026-12-10 14:13:12] throughput per GPU (TFLOP/s/GPU): 21.76
+step=1019/15630 loss=3.4912 lr=9.91e-05 gnorm=0.12 step_s=73.48 avg_s=1.18 songs=64 tokens=382553 peak_gb=22.5
+[2026-12-10 14:14:26] throughput per GPU (TFLOP/s/GPU): 20.08
+step=1020/15630 loss=3.4957 lr=9.91e-05 gnorm=0.12 step_s=54.45 avg_s=1.23 songs=64 tokens=367982 peak_gb=22.5
+[2026-12-10 14:15:20] throughput per GPU (TFLOP/s/GPU): 21.14
+step=1021/15630 loss=3.5266 lr=9.91e-05 gnorm=0.17 step_s=56.74 avg_s=1.28 songs=64 tokens=364808 peak_gb=22.5
+[2026-12-10 14:16:17] throughput per GPU (TFLOP/s/GPU): 19.10
+step=1022/15630 loss=3.5162 lr=9.91e-05 gnorm=0.21 step_s=60.74 avg_s=1.34 songs=64 tokens=357915 peak_gb=22.5
+[2026-12-10 14:17:18] throughput per GPU (TFLOP/s/GPU): 18.80
+step=1023/15630 loss=3.5050 lr=9.91e-05 gnorm=0.20 step_s=61.02 avg_s=1.40 songs=64 tokens=348240 peak_gb=22.5
+[2026-12-10 14:18:19] throughput per GPU (TFLOP/s/GPU): 22.42
+step=1024/15630 loss=3.5365 lr=9.91e-05 gnorm=0.11 step_s=69.73 avg_s=1.47 songs=64 tokens=377350 peak_gb=22.5
+[2026-12-10 14:19:29] throughput per GPU (TFLOP/s/GPU): 17.22
+step=1025/15630 loss=3.5197 lr=9.91e-05 gnorm=0.13 step_s=61.96 avg_s=1.52 songs=64 tokens=360420 peak_gb=22.5
+[2026-12-10 14:20:31] throughput per GPU (TFLOP/s/GPU): 21.46
+step=1026/15630 loss=3.5079 lr=9.91e-05 gnorm=0.18 step_s=62.00 avg_s=1.58 songs=64 tokens=376161 peak_gb=22.5
+[2026-12-10 14:21:33] throughput per GPU (TFLOP/s/GPU): 21.12
+step=1027/15630 loss=3.5058 lr=9.91e-05 gnorm=0.20 step_s=58.15 avg_s=1.64 songs=64 tokens=366268 peak_gb=22.5
+[2026-12-10 14:22:31] throughput per GPU (TFLOP/s/GPU): 19.17
+step=1028/15630 loss=3.5126 lr=9.91e-05 gnorm=0.15 step_s=61.24 avg_s=1.70 songs=64 tokens=366821 peak_gb=22.5
+[2026-12-10 14:23:32] throughput per GPU (TFLOP/s/GPU): 22.09
+step=1029/15630 loss=3.4893 lr=9.91e-05 gnorm=0.11 step_s=58.00 avg_s=1.75 songs=64 tokens=372397 peak_gb=22.5
+[2026-12-10 14:24:30] throughput per GPU (TFLOP/s/GPU): 17.14
+step=1030/15630 loss=3.5316 lr=9.91e-05 gnorm=0.11 step_s=69.41 avg_s=1.82 songs=64 tokens=375857 peak_gb=22.5
+[2026-12-10 14:25:39] throughput per GPU (TFLOP/s/GPU): 19.41
+step=1031/15630 loss=3.5015 lr=9.91e-05 gnorm=0.18 step_s=62.85 avg_s=1.88 songs=64 tokens=378448 peak_gb=22.5
+[2026-12-10 14:26:42] throughput per GPU (TFLOP/s/GPU): 20.80
+step=1032/15630 loss=3.4919 lr=9.91e-05 gnorm=0.15 step_s=67.57 avg_s=1.94 songs=64 tokens=390744 peak_gb=22.5
+[2026-12-10 14:27:50] throughput per GPU (TFLOP/s/GPU): 21.60
+step=1033/15630 loss=3.5407 lr=9.91e-05 gnorm=0.12 step_s=52.35 avg_s=1.99 songs=64 tokens=356896 peak_gb=22.5
+[2026-12-10 14:28:42] throughput per GPU (TFLOP/s/GPU): 20.60
+step=1034/15630 loss=3.5194 lr=9.91e-05 gnorm=0.11 step_s=57.38 avg_s=2.04 songs=64 tokens=367464 peak_gb=22.5
+[2026-12-10 14:29:40] throughput per GPU (TFLOP/s/GPU): 20.96
+step=1035/15630 loss=3.4945 lr=9.91e-05 gnorm=0.11 step_s=71.23 avg_s=2.11 songs=64 tokens=384404 peak_gb=22.5
+[2026-12-10 14:30:51] throughput per GPU (TFLOP/s/GPU): 20.79
+step=1036/15630 loss=3.4949 lr=9.91e-05 gnorm=0.12 step_s=67.19 avg_s=2.17 songs=64 tokens=381334 peak_gb=22.5
+[2026-12-10 14:31:58] throughput per GPU (TFLOP/s/GPU): 19.00
+step=1037/15630 loss=3.5116 lr=9.91e-05 gnorm=0.12 step_s=59.22 avg_s=2.23 songs=64 tokens=370485 peak_gb=22.5
+[2026-12-10 14:32:57] throughput per GPU (TFLOP/s/GPU): 19.43
+step=1038/15630 loss=3.4831 lr=9.91e-05 gnorm=0.13 step_s=68.27 avg_s=2.29 songs=64 tokens=376912 peak_gb=23.0
+[2026-12-10 14:34:05] throughput per GPU (TFLOP/s/GPU): 16.73
+step=1039/15630 loss=3.4832 lr=9.91e-05 gnorm=0.10 step_s=64.40 avg_s=2.35 songs=64 tokens=364516 peak_gb=23.0
+[2026-12-10 14:35:10] throughput per GPU (TFLOP/s/GPU): 20.23
+step=1040/15630 loss=3.5161 lr=9.91e-05 gnorm=0.12 step_s=68.64 avg_s=2.41 songs=64 tokens=371923 peak_gb=23.0
+[2026-12-10 14:36:19] throughput per GPU (TFLOP/s/GPU): 19.99
+step=1041/15630 loss=3.4601 lr=9.91e-05 gnorm=0.13 step_s=55.64 avg_s=2.47 songs=64 tokens=369344 peak_gb=23.0
+[2026-12-10 14:37:14] throughput per GPU (TFLOP/s/GPU): 21.68
+step=1042/15630 loss=3.5204 lr=9.91e-05 gnorm=0.12 step_s=61.95 avg_s=2.52 songs=64 tokens=353942 peak_gb=23.0
+[2026-12-10 14:38:16] throughput per GPU (TFLOP/s/GPU): 20.24
+step=1043/15630 loss=3.5104 lr=9.91e-05 gnorm=0.11 step_s=59.49 avg_s=2.58 songs=64 tokens=366088 peak_gb=23.0
+[2026-12-10 14:39:16] throughput per GPU (TFLOP/s/GPU): 19.55
+step=1044/15630 loss=3.5299 lr=9.90e-05 gnorm=0.10 step_s=62.38 avg_s=2.63 songs=64 tokens=362212 peak_gb=23.0
+[2026-12-10 14:40:18] throughput per GPU (TFLOP/s/GPU): 20.64
+step=1045/15630 loss=3.4966 lr=9.90e-05 gnorm=0.12 step_s=56.61 avg_s=2.69 songs=64 tokens=377585 peak_gb=23.0
+[2026-12-10 14:41:15] throughput per GPU (TFLOP/s/GPU): 21.50
+step=1046/15630 loss=3.5200 lr=9.90e-05 gnorm=0.11 step_s=63.21 avg_s=2.74 songs=64 tokens=378746 peak_gb=23.0
+[2026-12-10 14:42:18] throughput per GPU (TFLOP/s/GPU): 19.21
+step=1047/15630 loss=3.4956 lr=9.90e-05 gnorm=0.15 step_s=59.33 avg_s=2.80 songs=64 tokens=367642 peak_gb=23.0
+[2026-12-10 14:43:17] throughput per GPU (TFLOP/s/GPU): 19.36
+step=1048/15630 loss=3.4699 lr=9.90e-05 gnorm=0.11 step_s=60.85 avg_s=2.85 songs=64 tokens=368838 peak_gb=23.0
+[2026-12-10 14:44:18] throughput per GPU (TFLOP/s/GPU): 18.29
+step=1049/15630 loss=3.4899 lr=9.90e-05 gnorm=0.12 step_s=60.71 avg_s=2.91 songs=64 tokens=371541 peak_gb=23.0
+[2026-12-10 14:45:19] throughput per GPU (TFLOP/s/GPU): 21.48
+step=1050/15630 loss=3.4725 lr=9.90e-05 gnorm=0.10 step_s=69.53 avg_s=2.97 songs=64 tokens=382289 peak_gb=23.0
+[2026-12-10 14:46:28] throughput per GPU (TFLOP/s/GPU): 20.97
+step=1051/15630 loss=3.4818 lr=9.90e-05 gnorm=0.11 step_s=72.41 avg_s=3.04 songs=64 tokens=385352 peak_gb=23.0
+[2026-12-10 14:47:41] throughput per GPU (TFLOP/s/GPU): 21.10
+step=1052/15630 loss=3.4878 lr=9.90e-05 gnorm=0.13 step_s=66.77 avg_s=3.10 songs=64 tokens=384261 peak_gb=23.0
+[2026-12-10 14:48:47] throughput per GPU (TFLOP/s/GPU): 20.02
+step=1053/15630 loss=3.5127 lr=9.90e-05 gnorm=0.12 step_s=70.33 avg_s=3.16 songs=64 tokens=370657 peak_gb=23.0
+[2026-12-10 14:49:58] throughput per GPU (TFLOP/s/GPU): 18.75
+step=1054/15630 loss=3.5183 lr=9.90e-05 gnorm=0.12 step_s=58.30 avg_s=3.21 songs=64 tokens=372297 peak_gb=23.0
+[2026-12-10 14:50:56] throughput per GPU (TFLOP/s/GPU): 21.52
+step=1055/15630 loss=3.4913 lr=9.90e-05 gnorm=0.11 step_s=56.72 avg_s=3.27 songs=64 tokens=369597 peak_gb=23.0
+[2026-12-10 14:51:53] throughput per GPU (TFLOP/s/GPU): 20.48
+step=1056/15630 loss=3.5069 lr=9.90e-05 gnorm=0.11 step_s=66.06 avg_s=3.33 songs=64 tokens=382199 peak_gb=23.0
+[2026-12-10 14:52:59] throughput per GPU (TFLOP/s/GPU): 19.06
+step=1057/15630 loss=3.5073 lr=9.90e-05 gnorm=0.11 step_s=70.70 avg_s=3.39 songs=64 tokens=363962 peak_gb=23.0
+[2026-12-10 14:54:10] throughput per GPU (TFLOP/s/GPU): 21.57
+step=1058/15630 loss=3.5166 lr=9.90e-05 gnorm=0.10 step_s=65.11 avg_s=3.45 songs=64 tokens=373476 peak_gb=23.0
+[2026-12-10 14:55:15] throughput per GPU (TFLOP/s/GPU): 18.88
+step=1059/15630 loss=3.4641 lr=9.90e-05 gnorm=0.11 step_s=61.09 avg_s=3.50 songs=64 tokens=379033 peak_gb=23.0
+[2026-12-10 14:56:16] throughput per GPU (TFLOP/s/GPU): 18.56
+step=1060/15630 loss=3.5184 lr=9.90e-05 gnorm=0.11 step_s=61.26 avg_s=3.56 songs=64 tokens=370287 peak_gb=23.0
+[2026-12-10 14:57:17] throughput per GPU (TFLOP/s/GPU): 21.62
+step=1061/15630 loss=3.4876 lr=9.90e-05 gnorm=0.12 step_s=62.67 avg_s=3.61 songs=64 tokens=382308 peak_gb=23.0
+[2026-12-10 14:58:20] throughput per GPU (TFLOP/s/GPU): 20.50
+step=1062/15630 loss=3.5025 lr=9.90e-05 gnorm=0.11 step_s=65.39 avg_s=3.67 songs=64 tokens=378149 peak_gb=23.0
+[2026-12-10 14:59:25] throughput per GPU (TFLOP/s/GPU): 20.54
+step=1063/15630 loss=3.4883 lr=9.90e-05 gnorm=0.10 step_s=63.13 avg_s=3.73 songs=64 tokens=378107 peak_gb=23.0
+[2026-12-10 15:00:28] throughput per GPU (TFLOP/s/GPU): 20.65
+step=1064/15630 loss=3.4879 lr=9.90e-05 gnorm=0.11 step_s=77.27 avg_s=3.80 songs=64 tokens=370944 peak_gb=24.8
+[2026-12-10 15:01:46] throughput per GPU (TFLOP/s/GPU): 15.03
+step=1065/15630 loss=3.4486 lr=9.90e-05 gnorm=0.12 step_s=59.26 avg_s=3.85 songs=64 tokens=376793 peak_gb=24.8
+[2026-12-10 15:02:45] throughput per GPU (TFLOP/s/GPU): 18.76
+step=1066/15630 loss=3.4661 lr=9.90e-05 gnorm=0.11 step_s=67.56 avg_s=3.91 songs=64 tokens=395177 peak_gb=24.8
+[2026-12-10 15:03:52] throughput per GPU (TFLOP/s/GPU): 21.50
+step=1067/15630 loss=3.5220 lr=9.90e-05 gnorm=0.09 step_s=71.89 avg_s=3.97 songs=64 tokens=363802 peak_gb=24.8
+[2026-12-10 15:05:04] throughput per GPU (TFLOP/s/GPU): 22.12
+step=1068/15630 loss=3.4739 lr=9.90e-05 gnorm=0.10 step_s=56.18 avg_s=4.02 songs=64 tokens=371190 peak_gb=24.8
+[2026-12-10 15:06:00] throughput per GPU (TFLOP/s/GPU): 22.56
+step=1069/15630 loss=3.4903 lr=9.90e-05 gnorm=0.12 step_s=69.93 avg_s=4.08 songs=64 tokens=368880 peak_gb=24.8
+[2026-12-10 15:07:10] throughput per GPU (TFLOP/s/GPU): 15.20
+step=1070/15630 loss=3.5239 lr=9.90e-05 gnorm=0.12 step_s=62.83 avg_s=4.14 songs=64 tokens=368515 peak_gb=24.8
+[2026-12-10 15:08:13] throughput per GPU (TFLOP/s/GPU): 19.36
+step=1071/15630 loss=3.4849 lr=9.90e-05 gnorm=0.12 step_s=68.31 avg_s=4.20 songs=64 tokens=381367 peak_gb=24.8
+[2026-12-10 15:09:21] throughput per GPU (TFLOP/s/GPU): 19.02
+step=1072/15630 loss=3.4799 lr=9.90e-05 gnorm=0.13 step_s=71.67 avg_s=4.26 songs=64 tokens=370020 peak_gb=24.8
+[2026-12-10 15:10:33] throughput per GPU (TFLOP/s/GPU): 21.30
+step=1073/15630 loss=3.5069 lr=9.90e-05 gnorm=0.11 step_s=59.41 avg_s=4.31 songs=64 tokens=369524 peak_gb=24.8
+[2026-12-10 15:11:33] throughput per GPU (TFLOP/s/GPU): 21.62
+step=1074/15630 loss=3.5147 lr=9.90e-05 gnorm=0.11 step_s=72.26 avg_s=4.37 songs=64 tokens=371798 peak_gb=24.8
+[2026-12-10 15:12:45] throughput per GPU (TFLOP/s/GPU): 17.02
+step=1075/15630 loss=3.5255 lr=9.90e-05 gnorm=0.11 step_s=68.02 avg_s=4.43 songs=64 tokens=364751 peak_gb=24.8
+[2026-12-10 15:13:53] throughput per GPU (TFLOP/s/GPU): 23.27
+step=1076/15630 loss=3.5067 lr=9.90e-05 gnorm=0.12 step_s=66.31 avg_s=4.49 songs=64 tokens=356785 peak_gb=24.8
+[2026-12-10 15:14:59] throughput per GPU (TFLOP/s/GPU): 21.09
+step=1077/15630 loss=3.5134 lr=9.90e-05 gnorm=0.11 step_s=60.27 avg_s=4.54 songs=64 tokens=368895 peak_gb=24.8
+[2026-12-10 15:15:59] throughput per GPU (TFLOP/s/GPU): 24.01
+step=1078/15630 loss=3.4971 lr=9.90e-05 gnorm=0.12 step_s=62.84 avg_s=4.60 songs=64 tokens=367079 peak_gb=24.8
+[2026-12-10 15:17:02] throughput per GPU (TFLOP/s/GPU): 20.06
+step=1079/15630 loss=3.4910 lr=9.90e-05 gnorm=0.12 step_s=54.47 avg_s=4.64 songs=64 tokens=350163 peak_gb=24.8
+[2026-12-10 15:17:57] throughput per GPU (TFLOP/s/GPU): 19.73
+step=1080/15630 loss=3.4908 lr=9.90e-05 gnorm=0.12 step_s=53.52 avg_s=4.69 songs=64 tokens=366449 peak_gb=24.8
+[2026-12-10 15:18:50] throughput per GPU (TFLOP/s/GPU): 20.33
+step=1081/15630 loss=3.4900 lr=9.90e-05 gnorm=0.13 step_s=62.62 avg_s=4.74 songs=64 tokens=385330 peak_gb=24.8
+[2026-12-10 15:19:53] throughput per GPU (TFLOP/s/GPU): 19.04
+step=1082/15630 loss=3.4872 lr=9.90e-05 gnorm=0.13 step_s=57.78 avg_s=4.79 songs=64 tokens=356217 peak_gb=24.8
+[2026-12-10 15:20:51] throughput per GPU (TFLOP/s/GPU): 19.81
+step=1083/15630 loss=3.4815 lr=9.90e-05 gnorm=0.13 step_s=60.79 avg_s=4.84 songs=64 tokens=386431 peak_gb=24.8
+[2026-12-10 15:21:51] throughput per GPU (TFLOP/s/GPU): 20.63
+step=1084/15630 loss=3.5357 lr=9.90e-05 gnorm=0.10 step_s=60.22 avg_s=4.89 songs=64 tokens=369590 peak_gb=24.8
+[2026-12-10 15:22:52] throughput per GPU (TFLOP/s/GPU): 22.51
+step=1085/15630 loss=3.4915 lr=9.90e-05 gnorm=0.13 step_s=62.84 avg_s=4.95 songs=64 tokens=383907 peak_gb=24.8
+[2026-12-10 15:23:55] throughput per GPU (TFLOP/s/GPU): 20.88
+step=1086/15630 loss=3.4983 lr=9.90e-05 gnorm=0.13 step_s=56.74 avg_s=4.99 songs=64 tokens=365165 peak_gb=24.8
+[2026-12-10 15:24:51] throughput per GPU (TFLOP/s/GPU): 19.86
+step=1087/15630 loss=3.5118 lr=9.90e-05 gnorm=0.11 step_s=65.09 avg_s=5.05 songs=64 tokens=364579 peak_gb=24.8
+[2026-12-10 15:25:56] throughput per GPU (TFLOP/s/GPU): 20.80
+step=1088/15630 loss=3.5211 lr=9.90e-05 gnorm=0.15 step_s=63.93 avg_s=5.10 songs=64 tokens=367208 peak_gb=24.8
+[2026-12-10 15:27:00] throughput per GPU (TFLOP/s/GPU): 19.31
+step=1089/15630 loss=3.4711 lr=9.90e-05 gnorm=0.16 step_s=65.27 avg_s=5.16 songs=64 tokens=371142 peak_gb=24.8
+[2026-12-10 15:28:06] throughput per GPU (TFLOP/s/GPU): 19.11
+step=1090/15630 loss=3.4889 lr=9.90e-05 gnorm=0.11 step_s=65.95 avg_s=5.21 songs=64 tokens=366337 peak_gb=24.8
+[2026-12-10 15:29:12] throughput per GPU (TFLOP/s/GPU): 19.68
+step=1091/15630 loss=3.4933 lr=9.90e-05 gnorm=0.12 step_s=64.68 avg_s=5.27 songs=64 tokens=386438 peak_gb=24.8
+[2026-12-10 15:30:16] throughput per GPU (TFLOP/s/GPU): 22.90
+step=1092/15630 loss=3.4943 lr=9.90e-05 gnorm=0.14 step_s=68.61 avg_s=5.33 songs=64 tokens=383272 peak_gb=24.8
+[2026-12-10 15:31:25] throughput per GPU (TFLOP/s/GPU): 21.28
+step=1093/15630 loss=3.4977 lr=9.90e-05 gnorm=0.12 step_s=67.53 avg_s=5.38 songs=64 tokens=370318 peak_gb=24.8
+[2026-12-10 15:32:32] throughput per GPU (TFLOP/s/GPU): 21.72
+step=1094/15630 loss=3.4965 lr=9.90e-05 gnorm=0.12 step_s=61.09 avg_s=5.44 songs=64 tokens=365272 peak_gb=24.8
+[2026-12-10 15:33:33] throughput per GPU (TFLOP/s/GPU): 20.81
+step=1095/15630 loss=3.4601 lr=9.90e-05 gnorm=0.15 step_s=66.38 avg_s=5.49 songs=64 tokens=379744 peak_gb=24.8
+[2026-12-10 15:34:40] throughput per GPU (TFLOP/s/GPU): 20.65
+step=1096/15630 loss=3.4759 lr=9.90e-05 gnorm=0.12 step_s=63.83 avg_s=5.54 songs=64 tokens=376058 peak_gb=24.8
+[2026-12-10 15:35:44] throughput per GPU (TFLOP/s/GPU): 18.27
+step=1097/15630 loss=3.5385 lr=9.89e-05 gnorm=0.13 step_s=72.72 avg_s=5.61 songs=64 tokens=359777 peak_gb=24.8
+[2026-12-10 15:36:56] throughput per GPU (TFLOP/s/GPU): 18.02
+step=1098/15630 loss=3.4962 lr=9.89e-05 gnorm=0.13 step_s=63.95 avg_s=5.66 songs=64 tokens=373440 peak_gb=24.8
+[2026-12-10 15:38:00] throughput per GPU (TFLOP/s/GPU): 20.31
+step=1099/15630 loss=3.4716 lr=9.89e-05 gnorm=0.12 step_s=64.88 avg_s=5.71 songs=64 tokens=382759 peak_gb=24.8
+[2026-12-10 15:39:05] throughput per GPU (TFLOP/s/GPU): 17.81
+step=1100/15630 loss=3.4873 lr=9.89e-05 gnorm=0.12 step_s=64.91 avg_s=5.77 songs=64 tokens=374057 peak_gb=24.8
+[2026-12-10 15:40:10] throughput per GPU (TFLOP/s/GPU): 20.42
+step=1101/15630 loss=3.4709 lr=9.89e-05 gnorm=0.13 step_s=61.73 avg_s=5.82 songs=64 tokens=360268 peak_gb=24.8
+[2026-12-10 15:41:12] throughput per GPU (TFLOP/s/GPU): 21.44
+step=1102/15630 loss=3.4980 lr=9.89e-05 gnorm=0.11 step_s=67.44 avg_s=5.87 songs=64 tokens=366923 peak_gb=24.8
+[2026-12-10 15:42:19] throughput per GPU (TFLOP/s/GPU): 19.39
+step=1103/15630 loss=3.4900 lr=9.89e-05 gnorm=0.11 step_s=61.11 avg_s=5.92 songs=64 tokens=361631 peak_gb=24.8
+[2026-12-10 15:43:20] throughput per GPU (TFLOP/s/GPU): 19.43
+step=1104/15630 loss=3.4474 lr=9.89e-05 gnorm=0.11 step_s=72.25 avg_s=5.98 songs=64 tokens=373074 peak_gb=24.8
+[2026-12-10 15:44:33] throughput per GPU (TFLOP/s/GPU): 22.29
+step=1105/15630 loss=3.4828 lr=9.89e-05 gnorm=0.12 step_s=59.73 avg_s=6.03 songs=64 tokens=372268 peak_gb=24.8
+[2026-12-10 15:45:32] throughput per GPU (TFLOP/s/GPU): 19.16
+step=1106/15630 loss=3.4991 lr=9.89e-05 gnorm=0.12 step_s=61.13 avg_s=6.08 songs=64 tokens=369119 peak_gb=24.8
+[2026-12-10 15:46:34] throughput per GPU (TFLOP/s/GPU): 20.46
+step=1107/15630 loss=3.4715 lr=9.89e-05 gnorm=0.13 step_s=65.44 avg_s=6.14 songs=64 tokens=378076 peak_gb=24.8
+[2026-12-10 15:47:39] throughput per GPU (TFLOP/s/GPU): 20.90
+step=1108/15630 loss=3.4953 lr=9.89e-05 gnorm=0.11 step_s=59.87 avg_s=6.18 songs=64 tokens=374994 peak_gb=24.8
+[2026-12-10 15:48:39] throughput per GPU (TFLOP/s/GPU): 21.76
+step=1109/15630 loss=3.5089 lr=9.89e-05 gnorm=0.10 step_s=61.47 avg_s=6.23 songs=64 tokens=361464 peak_gb=24.8
+[2026-12-10 15:49:40] throughput per GPU (TFLOP/s/GPU): 20.56
+step=1110/15630 loss=3.4821 lr=9.89e-05 gnorm=0.14 step_s=59.98 avg_s=6.28 songs=64 tokens=358916 peak_gb=24.8
+[2026-12-10 15:50:40] throughput per GPU (TFLOP/s/GPU): 21.65
+step=1111/15630 loss=3.4744 lr=9.89e-05 gnorm=0.11 step_s=59.13 avg_s=6.33 songs=64 tokens=370487 peak_gb=24.8
+[2026-12-10 15:51:39] throughput per GPU (TFLOP/s/GPU): 22.41
+step=1112/15630 loss=3.4956 lr=9.89e-05 gnorm=0.13 step_s=61.83 avg_s=6.38 songs=64 tokens=367842 peak_gb=24.8
+[2026-12-10 15:52:41] throughput per GPU (TFLOP/s/GPU): 21.57
+step=1113/15630 loss=3.4823 lr=9.89e-05 gnorm=0.14 step_s=73.39 avg_s=6.44 songs=64 tokens=375689 peak_gb=24.8
+[2026-12-10 15:53:55] throughput per GPU (TFLOP/s/GPU): 21.50
+step=1114/15630 loss=3.5126 lr=9.89e-05 gnorm=0.12 step_s=57.64 avg_s=6.49 songs=64 tokens=364812 peak_gb=24.8
+[2026-12-10 15:54:52] throughput per GPU (TFLOP/s/GPU): 19.09
+step=1115/15630 loss=3.4617 lr=9.89e-05 gnorm=0.19 step_s=71.35 avg_s=6.54 songs=64 tokens=371492 peak_gb=24.8
+[2026-12-10 15:56:04] throughput per GPU (TFLOP/s/GPU): 15.42
+step=1116/15630 loss=3.4699 lr=9.89e-05 gnorm=0.11 step_s=61.74 avg_s=6.59 songs=64 tokens=356859 peak_gb=24.8
+[2026-12-10 15:57:05] throughput per GPU (TFLOP/s/GPU): 24.07
+step=1117/15630 loss=3.4702 lr=9.89e-05 gnorm=0.12 step_s=67.55 avg_s=6.65 songs=64 tokens=376188 peak_gb=24.8
+[2026-12-10 15:58:13] throughput per GPU (TFLOP/s/GPU): 17.63
+step=1118/15630 loss=3.4845 lr=9.89e-05 gnorm=0.12 step_s=62.77 avg_s=6.70 songs=64 tokens=365733 peak_gb=24.8
+[2026-12-10 15:59:16] throughput per GPU (TFLOP/s/GPU): 18.42
+step=1119/15630 loss=3.5506 lr=9.89e-05 gnorm=0.12 step_s=61.12 avg_s=6.75 songs=64 tokens=360779 peak_gb=24.8
+[2026-12-10 16:00:17] throughput per GPU (TFLOP/s/GPU): 18.05
+step=1120/15630 loss=3.5208 lr=9.89e-05 gnorm=0.11 step_s=61.11 avg_s=6.80 songs=64 tokens=370439 peak_gb=24.8
+[2026-12-10 16:01:18] throughput per GPU (TFLOP/s/GPU): 21.00
+step=1121/15630 loss=3.4705 lr=9.89e-05 gnorm=0.15 step_s=56.47 avg_s=6.84 songs=64 tokens=368179 peak_gb=24.8
+[2026-12-10 16:02:15] throughput per GPU (TFLOP/s/GPU): 20.17
+step=1122/15630 loss=3.4933 lr=9.89e-05 gnorm=0.13 step_s=65.02 avg_s=6.89 songs=64 tokens=382645 peak_gb=24.8
+[2026-12-10 16:03:20] throughput per GPU (TFLOP/s/GPU): 16.52
+step=1123/15630 loss=3.4859 lr=9.89e-05 gnorm=0.11 step_s=57.41 avg_s=6.94 songs=64 tokens=371090 peak_gb=24.8
+[2026-12-10 16:04:17] throughput per GPU (TFLOP/s/GPU): 21.25
+step=1124/15630 loss=3.4777 lr=9.89e-05 gnorm=0.13 step_s=63.16 avg_s=6.99 songs=64 tokens=364144 peak_gb=24.8
+[2026-12-10 16:05:20] throughput per GPU (TFLOP/s/GPU): 19.85
+step=1125/15630 loss=3.4871 lr=9.89e-05 gnorm=0.12 step_s=63.46 avg_s=7.04 songs=64 tokens=370560 peak_gb=24.8
+[2026-12-10 16:06:24] throughput per GPU (TFLOP/s/GPU): 19.54
+step=1126/15630 loss=3.4837 lr=9.89e-05 gnorm=0.10 step_s=65.82 avg_s=7.09 songs=64 tokens=377348 peak_gb=24.8
+[2026-12-10 16:07:29] throughput per GPU (TFLOP/s/GPU): 16.98
+step=1127/15630 loss=3.4493 lr=9.89e-05 gnorm=0.15 step_s=66.67 avg_s=7.14 songs=64 tokens=377934 peak_gb=24.8
+[2026-12-10 16:08:36] throughput per GPU (TFLOP/s/GPU): 17.77
+step=1128/15630 loss=3.4940 lr=9.89e-05 gnorm=0.11 step_s=69.16 avg_s=7.20 songs=64 tokens=379580 peak_gb=24.8
+[2026-12-10 16:09:45] throughput per GPU (TFLOP/s/GPU): 23.12
+step=1129/15630 loss=3.4828 lr=9.89e-05 gnorm=0.12 step_s=64.64 avg_s=7.25 songs=64 tokens=364961 peak_gb=24.8
+[2026-12-10 16:10:50] throughput per GPU (TFLOP/s/GPU): 16.99
+step=1130/15630 loss=3.5158 lr=9.89e-05 gnorm=0.12 step_s=58.92 avg_s=7.29 songs=64 tokens=362578 peak_gb=24.8
+[2026-12-10 16:11:49] throughput per GPU (TFLOP/s/GPU): 18.39
+step=1131/15630 loss=3.4543 lr=9.89e-05 gnorm=0.10 step_s=67.80 avg_s=7.35 songs=64 tokens=373113 peak_gb=24.8
+[2026-12-10 16:12:57] throughput per GPU (TFLOP/s/GPU): 17.00
+step=1132/15630 loss=3.5234 lr=9.89e-05 gnorm=0.12 step_s=68.74 avg_s=7.40 songs=64 tokens=372581 peak_gb=24.8
+[2026-12-10 16:14:05] throughput per GPU (TFLOP/s/GPU): 22.40
+step=1133/15630 loss=3.4964 lr=9.89e-05 gnorm=0.12 step_s=58.63 avg_s=7.45 songs=64 tokens=359476 peak_gb=24.8
+[2026-12-10 16:15:04] throughput per GPU (TFLOP/s/GPU): 18.62
+step=1134/15630 loss=3.4857 lr=9.89e-05 gnorm=0.11 step_s=57.41 avg_s=7.49 songs=64 tokens=366178 peak_gb=24.8
+[2026-12-10 16:16:01] throughput per GPU (TFLOP/s/GPU): 22.86
+step=1135/15630 loss=3.5294 lr=9.89e-05 gnorm=0.13 step_s=73.50 avg_s=7.55 songs=64 tokens=371356 peak_gb=24.8
+[2026-12-10 16:17:15] throughput per GPU (TFLOP/s/GPU): 19.77
+step=1136/15630 loss=3.5210 lr=9.89e-05 gnorm=0.10 step_s=57.95 avg_s=7.59 songs=64 tokens=372352 peak_gb=24.8
+[2026-12-10 16:18:13] throughput per GPU (TFLOP/s/GPU): 21.56
+step=1137/15630 loss=3.4938 lr=9.89e-05 gnorm=0.12 step_s=62.92 avg_s=7.64 songs=64 tokens=377326 peak_gb=24.8
+[2026-12-10 16:19:16] throughput per GPU (TFLOP/s/GPU): 20.78
+step=1138/15630 loss=3.4880 lr=9.89e-05 gnorm=0.10 step_s=63.59 avg_s=7.69 songs=64 tokens=382691 peak_gb=24.8
+[2026-12-10 16:20:19] throughput per GPU (TFLOP/s/GPU): 21.47
+step=1139/15630 loss=3.4796 lr=9.89e-05 gnorm=0.11 step_s=74.94 avg_s=7.75 songs=64 tokens=357824 peak_gb=24.8
+[2026-12-10 16:21:34] throughput per GPU (TFLOP/s/GPU): 20.64
+step=1140/15630 loss=3.5096 lr=9.89e-05 gnorm=0.11 step_s=63.13 avg_s=7.80 songs=64 tokens=361508 peak_gb=24.8
+[2026-12-10 16:22:37] throughput per GPU (TFLOP/s/GPU): 21.93
+step=1141/15630 loss=3.4655 lr=9.89e-05 gnorm=0.12 step_s=58.54 avg_s=7.84 songs=64 tokens=380478 peak_gb=24.8
+[2026-12-10 16:23:36] throughput per GPU (TFLOP/s/GPU): 18.81
+step=1142/15630 loss=3.4862 lr=9.89e-05 gnorm=0.11 step_s=63.91 avg_s=7.89 songs=64 tokens=371561 peak_gb=24.8
+[2026-12-10 16:24:40] throughput per GPU (TFLOP/s/GPU): 18.98
+step=1143/15630 loss=3.4915 lr=9.89e-05 gnorm=0.10 step_s=62.18 avg_s=7.94 songs=64 tokens=360412 peak_gb=24.8
+[2026-12-10 16:25:42] throughput per GPU (TFLOP/s/GPU): 18.59
+step=1144/15630 loss=3.5113 lr=9.89e-05 gnorm=0.10 step_s=67.12 avg_s=7.99 songs=64 tokens=375654 peak_gb=24.8
+[2026-12-10 16:26:49] throughput per GPU (TFLOP/s/GPU): 22.48
+step=1145/15630 loss=3.4757 lr=9.89e-05 gnorm=0.10 step_s=65.71 avg_s=8.04 songs=64 tokens=368230 peak_gb=24.8
+[2026-12-10 16:27:55] throughput per GPU (TFLOP/s/GPU): 19.56
+step=1146/15630 loss=3.4338 lr=9.89e-05 gnorm=0.12 step_s=54.91 avg_s=8.08 songs=64 tokens=375051 peak_gb=24.8
+[2026-12-10 16:28:50] throughput per GPU (TFLOP/s/GPU): 19.64
+step=1147/15630 loss=3.5131 lr=9.88e-05 gnorm=0.13 step_s=64.22 avg_s=8.13 songs=64 tokens=367998 peak_gb=24.8
+[2026-12-10 16:29:54] throughput per GPU (TFLOP/s/GPU): 21.89
+step=1148/15630 loss=3.4915 lr=9.88e-05 gnorm=0.11 step_s=62.17 avg_s=8.18 songs=64 tokens=365475 peak_gb=24.8
+[2026-12-10 16:30:56] throughput per GPU (TFLOP/s/GPU): 17.08
+step=1149/15630 loss=3.4583 lr=9.88e-05 gnorm=0.11 step_s=62.49 avg_s=8.23 songs=64 tokens=380793 peak_gb=24.8
+[2026-12-10 16:31:59] throughput per GPU (TFLOP/s/GPU): 21.77
+step=1150/15630 loss=3.4873 lr=9.88e-05 gnorm=0.12 step_s=66.12 avg_s=8.28 songs=64 tokens=369552 peak_gb=24.8
+[2026-12-10 16:33:05] throughput per GPU (TFLOP/s/GPU): 21.24
+step=1151/15630 loss=3.4723 lr=9.88e-05 gnorm=0.13 step_s=58.19 avg_s=8.32 songs=64 tokens=369095 peak_gb=24.8
+[2026-12-10 16:34:03] throughput per GPU (TFLOP/s/GPU): 20.28
+step=1152/15630 loss=3.4958 lr=9.88e-05 gnorm=0.12 step_s=64.98 avg_s=8.37 songs=64 tokens=373321 peak_gb=24.8
+[2026-12-10 16:35:08] throughput per GPU (TFLOP/s/GPU): 19.87
+step=1153/15630 loss=3.5099 lr=9.88e-05 gnorm=0.10 step_s=64.29 avg_s=8.42 songs=64 tokens=365447 peak_gb=24.8
+[2026-12-10 16:36:12] throughput per GPU (TFLOP/s/GPU): 20.97
+step=1154/15630 loss=3.5008 lr=9.88e-05 gnorm=0.12 step_s=68.63 avg_s=8.47 songs=64 tokens=373181 peak_gb=24.8
+[2026-12-10 16:37:21] throughput per GPU (TFLOP/s/GPU): 20.96
+step=1155/15630 loss=3.5065 lr=9.88e-05 gnorm=0.11 step_s=54.06 avg_s=8.51 songs=64 tokens=365904 peak_gb=24.8
+[2026-12-10 16:38:15] throughput per GPU (TFLOP/s/GPU): 19.75
+step=1156/15630 loss=3.4958 lr=9.88e-05 gnorm=0.15 step_s=66.51 avg_s=8.56 songs=64 tokens=383416 peak_gb=24.8
+[2026-12-10 16:39:22] throughput per GPU (TFLOP/s/GPU): 22.57
+step=1157/15630 loss=3.5079 lr=9.88e-05 gnorm=0.13 step_s=63.57 avg_s=8.61 songs=64 tokens=353992 peak_gb=24.8
+[2026-12-10 16:40:25] throughput per GPU (TFLOP/s/GPU): 21.00
+step=1158/15630 loss=3.4816 lr=9.88e-05 gnorm=0.12 step_s=69.02 avg_s=8.66 songs=64 tokens=383423 peak_gb=24.8
+[2026-12-10 16:41:34] throughput per GPU (TFLOP/s/GPU): 18.17
+step=1159/15630 loss=3.5107 lr=9.88e-05 gnorm=0.10 step_s=60.37 avg_s=8.70 songs=64 tokens=370624 peak_gb=24.8
+[2026-12-10 16:42:34] throughput per GPU (TFLOP/s/GPU): 18.22
+step=1160/15630 loss=3.4812 lr=9.88e-05 gnorm=0.11 step_s=60.06 avg_s=8.75 songs=64 tokens=365699 peak_gb=24.8
+[2026-12-10 16:43:35] throughput per GPU (TFLOP/s/GPU): 20.28
+step=1161/15630 loss=3.4911 lr=9.88e-05 gnorm=0.11 step_s=61.87 avg_s=8.79 songs=64 tokens=374489 peak_gb=24.8
+[2026-12-10 16:44:36] throughput per GPU (TFLOP/s/GPU): 19.69
+step=1162/15630 loss=3.5084 lr=9.88e-05 gnorm=0.11 step_s=68.12 avg_s=8.84 songs=64 tokens=364206 peak_gb=24.8
+[2026-12-10 16:45:45] throughput per GPU (TFLOP/s/GPU): 18.92
+step=1163/15630 loss=3.4998 lr=9.88e-05 gnorm=0.11 step_s=68.93 avg_s=8.90 songs=64 tokens=384227 peak_gb=24.8
+[2026-12-10 16:46:53] throughput per GPU (TFLOP/s/GPU): 20.87
+step=1164/15630 loss=3.4930 lr=9.88e-05 gnorm=0.12 step_s=70.38 avg_s=8.95 songs=64 tokens=383825 peak_gb=24.8
+[2026-12-10 16:48:04] throughput per GPU (TFLOP/s/GPU): 20.76
+step=1165/15630 loss=3.5019 lr=9.88e-05 gnorm=0.10 step_s=59.17 avg_s=8.99 songs=64 tokens=365008 peak_gb=24.8
+[2026-12-10 16:49:03] throughput per GPU (TFLOP/s/GPU): 18.23
+step=1166/15630 loss=3.4709 lr=9.88e-05 gnorm=0.11 step_s=69.94 avg_s=9.04 songs=64 tokens=373411 peak_gb=24.8
+[2026-12-10 16:50:13] throughput per GPU (TFLOP/s/GPU): 16.29
+step=1167/15630 loss=3.4701 lr=9.88e-05 gnorm=0.12 step_s=70.08 avg_s=9.10 songs=64 tokens=367176 peak_gb=24.8
+[2026-12-10 16:51:23] throughput per GPU (TFLOP/s/GPU): 21.02
+step=1168/15630 loss=3.5063 lr=9.88e-05 gnorm=0.12 step_s=62.31 avg_s=9.14 songs=64 tokens=376389 peak_gb=24.8
+[2026-12-10 16:52:25] throughput per GPU (TFLOP/s/GPU): 19.65
+step=1169/15630 loss=3.4870 lr=9.88e-05 gnorm=0.11 step_s=65.61 avg_s=9.19 songs=64 tokens=380350 peak_gb=24.8
+[2026-12-10 16:53:31] throughput per GPU (TFLOP/s/GPU): 21.62
+step=1170/15630 loss=3.5042 lr=9.88e-05 gnorm=0.12 step_s=58.38 avg_s=9.23 songs=64 tokens=370004 peak_gb=24.8
+[2026-12-10 16:54:29] throughput per GPU (TFLOP/s/GPU): 20.11
+step=1171/15630 loss=3.5305 lr=9.88e-05 gnorm=0.10 step_s=59.98 avg_s=9.28 songs=64 tokens=358774 peak_gb=24.8
+[2026-12-10 16:55:29] throughput per GPU (TFLOP/s/GPU): 23.20
+step=1172/15630 loss=3.4825 lr=9.88e-05 gnorm=0.12 step_s=65.71 avg_s=9.32 songs=64 tokens=380470 peak_gb=24.8
+[2026-12-10 16:56:35] throughput per GPU (TFLOP/s/GPU): 17.06
+step=1173/15630 loss=3.4706 lr=9.88e-05 gnorm=0.11 step_s=76.51 avg_s=9.38 songs=64 tokens=363816 peak_gb=24.8
+[2026-12-10 16:57:52] throughput per GPU (TFLOP/s/GPU): 22.36
+step=1174/15630 loss=3.5092 lr=9.88e-05 gnorm=0.12 step_s=71.22 avg_s=9.43 songs=64 tokens=359973 peak_gb=24.8
+[2026-12-10 16:59:03] throughput per GPU (TFLOP/s/GPU): 21.65
+step=1175/15630 loss=3.4970 lr=9.88e-05 gnorm=0.11 step_s=66.24 avg_s=9.48 songs=64 tokens=364775 peak_gb=24.8
+[2026-12-10 17:00:09] throughput per GPU (TFLOP/s/GPU): 18.56
+step=1176/15630 loss=3.4588 lr=9.88e-05 gnorm=0.14 step_s=59.67 avg_s=9.52 songs=64 tokens=373805 peak_gb=24.8
+[2026-12-10 17:01:09] throughput per GPU (TFLOP/s/GPU): 19.90
+step=1177/15630 loss=3.5175 lr=9.88e-05 gnorm=0.12 step_s=64.10 avg_s=9.57 songs=64 tokens=356871 peak_gb=24.8
+[2026-12-10 17:02:13] throughput per GPU (TFLOP/s/GPU): 19.98
+step=1178/15630 loss=3.4887 lr=9.88e-05 gnorm=0.11 step_s=60.76 avg_s=9.61 songs=64 tokens=362752 peak_gb=24.8
+[2026-12-10 17:03:14] throughput per GPU (TFLOP/s/GPU): 21.02
+step=1179/15630 loss=3.4662 lr=9.88e-05 gnorm=0.13 step_s=60.41 avg_s=9.66 songs=64 tokens=368286 peak_gb=24.8
+[2026-12-10 17:04:14] throughput per GPU (TFLOP/s/GPU): 19.11
+step=1180/15630 loss=3.4912 lr=9.88e-05 gnorm=0.11 step_s=57.26 avg_s=9.70 songs=64 tokens=364692 peak_gb=24.8
+[2026-12-10 17:05:11] throughput per GPU (TFLOP/s/GPU): 19.79
+step=1181/15630 loss=3.5145 lr=9.88e-05 gnorm=0.11 step_s=58.44 avg_s=9.74 songs=64 tokens=365863 peak_gb=24.8
+[2026-12-10 17:06:10] throughput per GPU (TFLOP/s/GPU): 19.58
+step=1182/15630 loss=3.4994 lr=9.88e-05 gnorm=0.11 step_s=53.23 avg_s=9.78 songs=64 tokens=349852 peak_gb=24.8
+[2026-12-10 17:07:03] throughput per GPU (TFLOP/s/GPU): 20.84
+step=1183/15630 loss=3.4902 lr=9.88e-05 gnorm=0.15 step_s=58.24 avg_s=9.82 songs=64 tokens=382222 peak_gb=24.8
+[2026-12-10 17:08:01] throughput per GPU (TFLOP/s/GPU): 18.27
+step=1184/15630 loss=3.5040 lr=9.88e-05 gnorm=0.11 step_s=61.47 avg_s=9.86 songs=64 tokens=372973 peak_gb=24.8
+[2026-12-10 17:09:03] throughput per GPU (TFLOP/s/GPU): 20.39
+step=1185/15630 loss=3.5017 lr=9.88e-05 gnorm=0.14 step_s=58.58 avg_s=9.90 songs=64 tokens=363505 peak_gb=24.8
+[2026-12-10 17:10:01] throughput per GPU (TFLOP/s/GPU): 19.52
+step=1186/15630 loss=3.4686 lr=9.88e-05 gnorm=0.15 step_s=63.41 avg_s=9.95 songs=64 tokens=377061 peak_gb=24.8
+[2026-12-10 17:11:05] throughput per GPU (TFLOP/s/GPU): 18.37
+step=1187/15630 loss=3.4605 lr=9.88e-05 gnorm=0.11 step_s=59.98 avg_s=9.99 songs=64 tokens=380248 peak_gb=24.8
+[2026-12-10 17:12:05] throughput per GPU (TFLOP/s/GPU): 18.65
+step=1188/15630 loss=3.4917 lr=9.88e-05 gnorm=0.15 step_s=57.41 avg_s=10.03 songs=64 tokens=369400 peak_gb=24.8
+[2026-12-10 17:13:02] throughput per GPU (TFLOP/s/GPU): 17.75
+step=1189/15630 loss=3.4628 lr=9.88e-05 gnorm=0.12 step_s=60.46 avg_s=10.07 songs=64 tokens=370974 peak_gb=24.8
+[2026-12-10 17:14:03] throughput per GPU (TFLOP/s/GPU): 18.34
+step=1190/15630 loss=3.5001 lr=9.88e-05 gnorm=0.12 step_s=57.79 avg_s=10.11 songs=64 tokens=364102 peak_gb=24.8
+[2026-12-10 17:15:00] throughput per GPU (TFLOP/s/GPU): 17.14
+step=1191/15630 loss=3.4729 lr=9.88e-05 gnorm=0.13 step_s=67.34 avg_s=10.16 songs=64 tokens=378867 peak_gb=24.8
+[2026-12-10 17:16:08] throughput per GPU (TFLOP/s/GPU): 20.27
+step=1192/15630 loss=3.5127 lr=9.88e-05 gnorm=0.11 step_s=60.39 avg_s=10.20 songs=64 tokens=374913 peak_gb=24.8
+[2026-12-10 17:17:08] throughput per GPU (TFLOP/s/GPU): 22.20
+step=1193/15630 loss=3.4775 lr=9.88e-05 gnorm=0.12 step_s=67.30 avg_s=10.25 songs=64 tokens=376823 peak_gb=24.8
+[2026-12-10 17:18:15] throughput per GPU (TFLOP/s/GPU): 19.81
+step=1194/15630 loss=3.5051 lr=9.88e-05 gnorm=0.13 step_s=69.97 avg_s=10.30 songs=64 tokens=380012 peak_gb=24.8
+[2026-12-10 17:19:25] throughput per GPU (TFLOP/s/GPU): 20.20
+step=1195/15630 loss=3.4881 lr=9.87e-05 gnorm=0.13 step_s=78.05 avg_s=10.36 songs=64 tokens=383050 peak_gb=24.8
+[2026-12-10 17:20:43] throughput per GPU (TFLOP/s/GPU): 16.88
+step=1196/15630 loss=3.4848 lr=9.87e-05 gnorm=0.11 step_s=60.94 avg_s=10.40 songs=64 tokens=370366 peak_gb=24.8
+[2026-12-10 17:21:44] throughput per GPU (TFLOP/s/GPU): 18.06
+step=1197/15630 loss=3.4591 lr=9.87e-05 gnorm=0.12 step_s=62.27 avg_s=10.44 songs=64 tokens=374276 peak_gb=24.8
+[2026-12-10 17:22:47] throughput per GPU (TFLOP/s/GPU): 19.10
+step=1198/15630 loss=3.4533 lr=9.87e-05 gnorm=0.13 step_s=66.13 avg_s=10.49 songs=64 tokens=382902 peak_gb=24.8
+[2026-12-10 17:23:53] throughput per GPU (TFLOP/s/GPU): 20.36
+step=1199/15630 loss=3.4777 lr=9.87e-05 gnorm=0.14 step_s=68.50 avg_s=10.54 songs=64 tokens=375166 peak_gb=24.8
+[2026-12-10 17:25:01] throughput per GPU (TFLOP/s/GPU): 17.20
+step=1200/15630 loss=3.4683 lr=9.87e-05 gnorm=0.12 step_s=63.18 avg_s=10.58 songs=64 tokens=370558 peak_gb=24.8
+[2026-12-10 17:26:04] throughput per GPU (TFLOP/s/GPU): 20.10
+step=1201/15630 loss=3.4808 lr=9.87e-05 gnorm=0.14 step_s=63.66 avg_s=10.62 songs=64 tokens=380220 peak_gb=24.8
+[2026-12-10 17:27:08] throughput per GPU (TFLOP/s/GPU): 21.20
+step=1202/15630 loss=3.4499 lr=9.87e-05 gnorm=0.14 step_s=69.43 avg_s=10.67 songs=64 tokens=377282 peak_gb=24.8
+[2026-12-10 17:28:18] throughput per GPU (TFLOP/s/GPU): 19.55
+step=1203/15630 loss=3.4456 lr=9.87e-05 gnorm=0.14 step_s=68.62 avg_s=10.72 songs=64 tokens=388480 peak_gb=24.8
+[2026-12-10 17:29:26] throughput per GPU (TFLOP/s/GPU): 15.61
+step=1204/15630 loss=3.5255 lr=9.87e-05 gnorm=0.11 step_s=59.15 avg_s=10.76 songs=64 tokens=374204 peak_gb=24.8
+[2026-12-10 17:30:25] throughput per GPU (TFLOP/s/GPU): 19.26
+step=1205/15630 loss=3.5280 lr=9.87e-05 gnorm=0.11 step_s=66.86 avg_s=10.81 songs=64 tokens=360628 peak_gb=24.8
+[2026-12-10 17:31:32] throughput per GPU (TFLOP/s/GPU): 19.62
+step=1206/15630 loss=3.5060 lr=9.87e-05 gnorm=0.14 step_s=65.99 avg_s=10.85 songs=64 tokens=378905 peak_gb=24.8
+[2026-12-10 17:32:38] throughput per GPU (TFLOP/s/GPU): 19.63
+step=1207/15630 loss=3.5034 lr=9.87e-05 gnorm=0.11 step_s=59.89 avg_s=10.90 songs=64 tokens=358374 peak_gb=24.8
+[2026-12-10 17:33:38] throughput per GPU (TFLOP/s/GPU): 18.15
+step=1208/15630 loss=3.5003 lr=9.87e-05 gnorm=0.13 step_s=76.23 avg_s=10.95 songs=64 tokens=374515 peak_gb=24.8
+[2026-12-10 17:34:54] throughput per GPU (TFLOP/s/GPU): 17.65
+step=1209/15630 loss=3.4810 lr=9.87e-05 gnorm=0.12 step_s=67.53 avg_s=11.00 songs=64 tokens=371976 peak_gb=24.8
+[2026-12-10 17:36:02] throughput per GPU (TFLOP/s/GPU): 21.58
+step=1210/15630 loss=3.5060 lr=9.87e-05 gnorm=0.11 step_s=60.63 avg_s=11.04 songs=64 tokens=371469 peak_gb=24.8
+[2026-12-10 17:37:02] throughput per GPU (TFLOP/s/GPU): 20.41
+step=1211/15630 loss=3.5105 lr=9.87e-05 gnorm=0.12 step_s=60.30 avg_s=11.08 songs=64 tokens=359871 peak_gb=24.8
+[2026-12-10 17:38:03] throughput per GPU (TFLOP/s/GPU): 21.88
+step=1212/15630 loss=3.4875 lr=9.87e-05 gnorm=0.11 step_s=61.44 avg_s=11.12 songs=64 tokens=379851 peak_gb=24.8
+[2026-12-10 17:39:04] throughput per GPU (TFLOP/s/GPU): 17.91
+step=1213/15630 loss=3.4800 lr=9.87e-05 gnorm=0.11 step_s=58.07 avg_s=11.16 songs=64 tokens=370302 peak_gb=24.8
+[2026-12-10 17:40:02] throughput per GPU (TFLOP/s/GPU): 21.11
+step=1214/15630 loss=3.4767 lr=9.87e-05 gnorm=0.12 step_s=71.33 avg_s=11.21 songs=64 tokens=390748 peak_gb=24.8
+[2026-12-10 17:41:14] throughput per GPU (TFLOP/s/GPU): 19.34
+step=1215/15630 loss=3.4572 lr=9.87e-05 gnorm=0.11 step_s=61.57 avg_s=11.25 songs=64 tokens=394049 peak_gb=24.8
+[2026-12-10 17:42:15] throughput per GPU (TFLOP/s/GPU): 20.74
+step=1216/15630 loss=3.5185 lr=9.87e-05 gnorm=0.12 step_s=59.52 avg_s=11.29 songs=64 tokens=364272 peak_gb=24.8
+[2026-12-10 17:43:15] throughput per GPU (TFLOP/s/GPU): 19.24
+step=1217/15630 loss=3.4617 lr=9.87e-05 gnorm=0.12 step_s=58.32 avg_s=11.33 songs=64 tokens=379762 peak_gb=24.8
+[2026-12-10 17:44:13] throughput per GPU (TFLOP/s/GPU): 20.53
+step=1218/15630 loss=3.4689 lr=9.87e-05 gnorm=0.11 step_s=55.36 avg_s=11.36 songs=64 tokens=376427 peak_gb=24.8
+[2026-12-10 17:45:08] throughput per GPU (TFLOP/s/GPU): 19.68
+step=1219/15630 loss=3.4915 lr=9.87e-05 gnorm=0.11 step_s=64.91 avg_s=11.41 songs=64 tokens=372528 peak_gb=24.8
+[2026-12-10 17:46:13] throughput per GPU (TFLOP/s/GPU): 17.96
+step=1220/15630 loss=3.4813 lr=9.87e-05 gnorm=0.12 step_s=69.18 avg_s=11.45 songs=64 tokens=372510 peak_gb=24.8
+[2026-12-10 17:47:22] throughput per GPU (TFLOP/s/GPU): 19.91
+step=1221/15630 loss=3.4833 lr=9.87e-05 gnorm=0.12 step_s=70.24 avg_s=11.50 songs=64 tokens=373957 peak_gb=24.8
+[2026-12-10 17:48:33] throughput per GPU (TFLOP/s/GPU): 16.63
+step=1222/15630 loss=3.5022 lr=9.87e-05 gnorm=0.13 step_s=57.12 avg_s=11.54 songs=64 tokens=366650 peak_gb=24.8
+[2026-12-10 17:49:30] throughput per GPU (TFLOP/s/GPU): 20.67
+step=1223/15630 loss=3.4802 lr=9.87e-05 gnorm=0.12 step_s=61.75 avg_s=11.58 songs=64 tokens=375449 peak_gb=24.8
+[2026-12-10 17:50:32] throughput per GPU (TFLOP/s/GPU): 18.24
+step=1224/15630 loss=3.5220 lr=9.87e-05 gnorm=0.11 step_s=61.11 avg_s=11.62 songs=64 tokens=371300 peak_gb=24.8
+[2026-12-10 17:51:33] throughput per GPU (TFLOP/s/GPU): 18.77
+step=1225/15630 loss=3.4821 lr=9.87e-05 gnorm=0.12 step_s=65.83 avg_s=11.67 songs=64 tokens=382281 peak_gb=24.8
+[2026-12-10 17:52:39] throughput per GPU (TFLOP/s/GPU): 23.91
+step=1226/15630 loss=3.4914 lr=9.87e-05 gnorm=0.12 step_s=65.96 avg_s=11.71 songs=64 tokens=382752 peak_gb=24.8
+[2026-12-10 17:53:45] throughput per GPU (TFLOP/s/GPU): 19.55
+step=1227/15630 loss=3.5225 lr=9.87e-05 gnorm=0.13 step_s=60.90 avg_s=11.75 songs=64 tokens=370472 peak_gb=24.8
+[2026-12-10 17:54:45] throughput per GPU (TFLOP/s/GPU): 20.05
+step=1228/15630 loss=3.4911 lr=9.87e-05 gnorm=0.13 step_s=67.46 avg_s=11.80 songs=64 tokens=373962 peak_gb=24.8
+[2026-12-10 17:55:53] throughput per GPU (TFLOP/s/GPU): 21.81
+step=1229/15630 loss=3.4781 lr=9.87e-05 gnorm=0.13 step_s=58.41 avg_s=11.83 songs=64 tokens=364819 peak_gb=24.8
+[2026-12-10 17:56:51] throughput per GPU (TFLOP/s/GPU): 19.72
+step=1230/15630 loss=3.4731 lr=9.87e-05 gnorm=0.12 step_s=70.69 avg_s=11.88 songs=64 tokens=375138 peak_gb=24.8
+[2026-12-10 17:58:02] throughput per GPU (TFLOP/s/GPU): 17.98
+step=1231/15630 loss=3.4934 lr=9.87e-05 gnorm=0.13 step_s=54.41 avg_s=11.92 songs=64 tokens=366577 peak_gb=24.8
+[2026-12-10 17:58:56] throughput per GPU (TFLOP/s/GPU): 22.45
+step=1232/15630 loss=3.4912 lr=9.87e-05 gnorm=0.12 step_s=73.16 avg_s=11.97 songs=64 tokens=365000 peak_gb=24.8
+[2026-12-10 18:00:10] throughput per GPU (TFLOP/s/GPU): 21.70
+step=1233/15630 loss=3.4825 lr=9.87e-05 gnorm=0.12 step_s=57.51 avg_s=12.00 songs=64 tokens=369462 peak_gb=24.8
+[2026-12-10 18:01:07] throughput per GPU (TFLOP/s/GPU): 19.32
+step=1234/15630 loss=3.4935 lr=9.87e-05 gnorm=0.11 step_s=66.47 avg_s=12.05 songs=64 tokens=384742 peak_gb=24.8
+[2026-12-10 18:02:14] throughput per GPU (TFLOP/s/GPU): 20.73
+step=1235/15630 loss=3.4792 lr=9.87e-05 gnorm=0.12 step_s=62.93 avg_s=12.09 songs=64 tokens=369158 peak_gb=24.8
+[2026-12-10 18:03:16] throughput per GPU (TFLOP/s/GPU): 17.81
+step=1236/15630 loss=3.4761 lr=9.87e-05 gnorm=0.12 step_s=59.68 avg_s=12.13 songs=64 tokens=381395 peak_gb=24.8
+[2026-12-10 18:04:16] throughput per GPU (TFLOP/s/GPU): 20.76
+step=1237/15630 loss=3.4887 lr=9.87e-05 gnorm=0.11 step_s=58.98 avg_s=12.16 songs=64 tokens=376206 peak_gb=24.8
+[2026-12-10 18:05:15] throughput per GPU (TFLOP/s/GPU): 21.20
+step=1238/15630 loss=3.4695 lr=9.87e-05 gnorm=0.13 step_s=69.04 avg_s=12.21 songs=64 tokens=376285 peak_gb=24.8
+[2026-12-10 18:06:24] throughput per GPU (TFLOP/s/GPU): 21.87
+step=1239/15630 loss=3.4672 lr=9.87e-05 gnorm=0.12 step_s=67.69 avg_s=12.26 songs=64 tokens=380277 peak_gb=24.8
+[2026-12-10 18:07:32] throughput per GPU (TFLOP/s/GPU): 21.07
+step=1240/15630 loss=3.5056 lr=9.87e-05 gnorm=0.11 step_s=54.69 avg_s=12.29 songs=64 tokens=357130 peak_gb=24.8
+[2026-12-10 18:08:27] throughput per GPU (TFLOP/s/GPU): 21.81
+step=1241/15630 loss=3.4827 lr=9.87e-05 gnorm=0.12 step_s=70.58 avg_s=12.34 songs=64 tokens=378495 peak_gb=24.8
+[2026-12-10 18:09:37] throughput per GPU (TFLOP/s/GPU): 20.17
+step=1242/15630 loss=3.5012 lr=9.86e-05 gnorm=0.11 step_s=62.39 avg_s=12.38 songs=64 tokens=359267 peak_gb=24.8
+[2026-12-10 18:10:40] throughput per GPU (TFLOP/s/GPU): 20.51
+step=1243/15630 loss=3.4597 lr=9.86e-05 gnorm=0.11 step_s=63.21 avg_s=12.42 songs=64 tokens=369883 peak_gb=24.8
+[2026-12-10 18:11:43] throughput per GPU (TFLOP/s/GPU): 19.89
+step=1244/15630 loss=3.4676 lr=9.86e-05 gnorm=0.11 step_s=57.75 avg_s=12.45 songs=64 tokens=368050 peak_gb=24.8
+[2026-12-10 18:12:41] throughput per GPU (TFLOP/s/GPU): 21.66
+step=1245/15630 loss=3.4842 lr=9.86e-05 gnorm=0.14 step_s=59.03 avg_s=12.49 songs=64 tokens=356343 peak_gb=24.8
+[2026-12-10 18:13:40] throughput per GPU (TFLOP/s/GPU): 20.33
+step=1246/15630 loss=3.5074 lr=9.86e-05 gnorm=0.11 step_s=61.50 avg_s=12.53 songs=64 tokens=367946 peak_gb=24.8
+[2026-12-10 18:14:41] throughput per GPU (TFLOP/s/GPU): 19.31
+step=1247/15630 loss=3.4912 lr=9.86e-05 gnorm=0.14 step_s=66.63 avg_s=12.57 songs=64 tokens=376179 peak_gb=24.8
+[2026-12-10 18:15:48] throughput per GPU (TFLOP/s/GPU): 20.52
+step=1248/15630 loss=3.4774 lr=9.86e-05 gnorm=0.13 step_s=64.12 avg_s=12.62 songs=64 tokens=380750 peak_gb=24.8
+[2026-12-10 18:16:52] throughput per GPU (TFLOP/s/GPU): 19.59
+step=1249/15630 loss=3.4819 lr=9.86e-05 gnorm=0.14 step_s=65.70 avg_s=12.66 songs=64 tokens=368644 peak_gb=24.8
+[2026-12-10 18:17:58] throughput per GPU (TFLOP/s/GPU): 20.60
+step=1250/15630 loss=3.5036 lr=9.86e-05 gnorm=0.14 step_s=66.36 avg_s=12.70 songs=64 tokens=359910 peak_gb=24.8
+[2026-12-10 18:19:04] throughput per GPU (TFLOP/s/GPU): 19.47
+step=1251/15630 loss=3.4763 lr=9.86e-05 gnorm=0.15 step_s=68.91 avg_s=12.75 songs=64 tokens=375543 peak_gb=24.8
+[2026-12-10 18:20:13] throughput per GPU (TFLOP/s/GPU): 21.62
+step=1252/15630 loss=3.5056 lr=9.86e-05 gnorm=0.14 step_s=68.06 avg_s=12.79 songs=64 tokens=356693 peak_gb=24.8
+[2026-12-10 18:21:21] throughput per GPU (TFLOP/s/GPU): 18.62
+step=1253/15630 loss=3.4677 lr=9.86e-05 gnorm=0.13 step_s=63.32 avg_s=12.83 songs=64 tokens=372477 peak_gb=24.8
+[2026-12-10 18:22:24] throughput per GPU (TFLOP/s/GPU): 20.77
+step=1254/15630 loss=3.4967 lr=9.86e-05 gnorm=0.14 step_s=65.10 avg_s=12.87 songs=64 tokens=373631 peak_gb=24.8
+[2026-12-10 18:23:29] throughput per GPU (TFLOP/s/GPU): 19.00
+step=1255/15630 loss=3.4986 lr=9.86e-05 gnorm=0.12 step_s=64.46 avg_s=12.91 songs=64 tokens=360957 peak_gb=24.8
+[2026-12-10 18:24:34] throughput per GPU (TFLOP/s/GPU): 22.73
+step=1256/15630 loss=3.4866 lr=9.86e-05 gnorm=0.14 step_s=69.98 avg_s=12.96 songs=64 tokens=368097 peak_gb=24.8
+[2026-12-10 18:25:44] throughput per GPU (TFLOP/s/GPU): 20.67
+step=1257/15630 loss=3.4839 lr=9.86e-05 gnorm=0.13 step_s=71.63 avg_s=13.01 songs=64 tokens=386737 peak_gb=24.8
+[2026-12-10 18:26:55] throughput per GPU (TFLOP/s/GPU): 20.12
+step=1258/15630 loss=3.4463 lr=9.86e-05 gnorm=0.13 step_s=62.61 avg_s=13.04 songs=64 tokens=372362 peak_gb=24.8
+[2026-12-10 18:27:58] throughput per GPU (TFLOP/s/GPU): 22.86
+step=1259/15630 loss=3.4726 lr=9.86e-05 gnorm=0.14 step_s=69.81 avg_s=13.09 songs=64 tokens=380399 peak_gb=24.8
+[2026-12-10 18:29:08] throughput per GPU (TFLOP/s/GPU): 21.06
+step=1260/15630 loss=3.5159 lr=9.86e-05 gnorm=0.12 step_s=65.05 avg_s=13.13 songs=64 tokens=380051 peak_gb=24.8
+[2026-12-10 18:30:13] throughput per GPU (TFLOP/s/GPU): 20.04
+step=1261/15630 loss=3.4466 lr=9.86e-05 gnorm=0.15 step_s=63.88 avg_s=13.17 songs=64 tokens=379279 peak_gb=24.8
+[2026-12-10 18:31:17] throughput per GPU (TFLOP/s/GPU): 20.49
+step=1262/15630 loss=3.4617 lr=9.86e-05 gnorm=0.13 step_s=54.11 avg_s=13.20 songs=64 tokens=358377 peak_gb=24.8
+[2026-12-10 18:32:11] throughput per GPU (TFLOP/s/GPU): 17.91
+step=1263/15630 loss=3.4717 lr=9.86e-05 gnorm=0.13 step_s=57.90 avg_s=13.24 songs=64 tokens=364534 peak_gb=24.8
+[2026-12-10 18:33:09] throughput per GPU (TFLOP/s/GPU): 18.15
+step=1264/15630 loss=3.4694 lr=9.86e-05 gnorm=0.16 step_s=68.94 avg_s=13.28 songs=64 tokens=381233 peak_gb=24.8
+[2026-12-10 18:34:18] throughput per GPU (TFLOP/s/GPU): 18.69
+step=1265/15630 loss=3.5364 lr=9.86e-05 gnorm=0.11 step_s=51.53 avg_s=13.31 songs=64 tokens=365374 peak_gb=24.8
+[2026-12-10 18:35:09] throughput per GPU (TFLOP/s/GPU): 22.65
+step=1266/15630 loss=3.4599 lr=9.86e-05 gnorm=0.12 step_s=65.75 avg_s=13.36 songs=64 tokens=385020 peak_gb=24.8
+[2026-12-10 18:36:15] throughput per GPU (TFLOP/s/GPU): 19.58
+step=1267/15630 loss=3.4694 lr=9.86e-05 gnorm=0.15 step_s=68.87 avg_s=13.40 songs=64 tokens=374755 peak_gb=24.8
+[2026-12-10 18:37:24] throughput per GPU (TFLOP/s/GPU): 22.75
+step=1268/15630 loss=3.4996 lr=9.86e-05 gnorm=0.13 step_s=67.91 avg_s=13.44 songs=64 tokens=374090 peak_gb=24.8
+[2026-12-10 18:38:32] throughput per GPU (TFLOP/s/GPU): 22.27
+step=1269/15630 loss=3.4557 lr=9.86e-05 gnorm=0.13 step_s=61.13 avg_s=13.48 songs=64 tokens=376167 peak_gb=24.8
+[2026-12-10 18:39:33] throughput per GPU (TFLOP/s/GPU): 21.79
+step=1270/15630 loss=3.5081 lr=9.86e-05 gnorm=0.16 step_s=55.48 avg_s=13.51 songs=64 tokens=375642 peak_gb=24.8
+[2026-12-10 18:40:28] throughput per GPU (TFLOP/s/GPU): 20.33
+step=1271/15630 loss=3.4810 lr=9.86e-05 gnorm=0.11 step_s=54.90 avg_s=13.55 songs=64 tokens=355152 peak_gb=24.8
+[2026-12-10 18:41:23] throughput per GPU (TFLOP/s/GPU): 19.30
+step=1272/15630 loss=3.4948 lr=9.86e-05 gnorm=0.13 step_s=62.21 avg_s=13.58 songs=64 tokens=363924 peak_gb=24.8
+[2026-12-10 18:42:26] throughput per GPU (TFLOP/s/GPU): 21.03
+step=1273/15630 loss=3.5059 lr=9.86e-05 gnorm=0.11 step_s=56.76 avg_s=13.62 songs=64 tokens=363729 peak_gb=24.8
+[2026-12-10 18:43:22] throughput per GPU (TFLOP/s/GPU): 18.87
+step=1274/15630 loss=3.4743 lr=9.86e-05 gnorm=0.11 step_s=68.25 avg_s=13.66 songs=64 tokens=375041 peak_gb=24.8
+[2026-12-10 18:44:31] throughput per GPU (TFLOP/s/GPU): 17.60
+step=1275/15630 loss=3.5193 lr=9.86e-05 gnorm=0.12 step_s=60.76 avg_s=13.70 songs=64 tokens=367691 peak_gb=24.8
+[2026-12-10 18:45:31] throughput per GPU (TFLOP/s/GPU): 19.43
+step=1276/15630 loss=3.4913 lr=9.86e-05 gnorm=0.14 step_s=63.18 avg_s=13.74 songs=64 tokens=376634 peak_gb=24.8
+[2026-12-10 18:46:34] throughput per GPU (TFLOP/s/GPU): 21.28
+step=1277/15630 loss=3.4972 lr=9.86e-05 gnorm=0.11 step_s=56.58 avg_s=13.77 songs=64 tokens=370782 peak_gb=24.8
+[2026-12-10 18:47:31] throughput per GPU (TFLOP/s/GPU): 22.00
+step=1278/15630 loss=3.4754 lr=9.86e-05 gnorm=0.13 step_s=63.80 avg_s=13.81 songs=64 tokens=385758 peak_gb=24.8
+[2026-12-10 18:48:35] throughput per GPU (TFLOP/s/GPU): 19.95
+step=1279/15630 loss=3.4753 lr=9.86e-05 gnorm=0.12 step_s=60.29 avg_s=13.84 songs=64 tokens=373052 peak_gb=24.8
+[2026-12-10 18:49:35] throughput per GPU (TFLOP/s/GPU): 18.35
+step=1280/15630 loss=3.5059 lr=9.86e-05 gnorm=0.13 step_s=62.01 avg_s=13.88 songs=64 tokens=378290 peak_gb=24.8
+[2026-12-10 18:50:37] throughput per GPU (TFLOP/s/GPU): 20.61
+step=1281/15630 loss=3.5157 lr=9.86e-05 gnorm=0.13 step_s=61.22 avg_s=13.92 songs=64 tokens=361174 peak_gb=24.8
+[2026-12-10 18:51:38] throughput per GPU (TFLOP/s/GPU): 23.23
+step=1282/15630 loss=3.5104 lr=9.86e-05 gnorm=0.10 step_s=62.63 avg_s=13.96 songs=64 tokens=369281 peak_gb=24.8
+[2026-12-10 18:52:41] throughput per GPU (TFLOP/s/GPU): 21.39
+step=1283/15630 loss=3.4783 lr=9.86e-05 gnorm=0.11 step_s=59.29 avg_s=13.99 songs=64 tokens=378940 peak_gb=24.8
+[2026-12-10 18:53:40] throughput per GPU (TFLOP/s/GPU): 19.37
+step=1284/15630 loss=3.4871 lr=9.86e-05 gnorm=0.13 step_s=64.49 avg_s=14.03 songs=64 tokens=378188 peak_gb=24.8
+[2026-12-10 18:54:45] throughput per GPU (TFLOP/s/GPU): 18.45
+step=1285/15630 loss=3.4847 lr=9.86e-05 gnorm=0.11 step_s=70.30 avg_s=14.08 songs=64 tokens=385033 peak_gb=24.8
+[2026-12-10 18:55:55] throughput per GPU (TFLOP/s/GPU): 22.28
+step=1286/15630 loss=3.4800 lr=9.85e-05 gnorm=0.10 step_s=68.22 avg_s=14.12 songs=64 tokens=372835 peak_gb=24.8
+[2026-12-10 18:57:03] throughput per GPU (TFLOP/s/GPU): 20.51
+step=1287/15630 loss=3.4892 lr=9.85e-05 gnorm=0.10 step_s=56.13 avg_s=14.15 songs=64 tokens=364949 peak_gb=24.8
+[2026-12-10 18:57:59] throughput per GPU (TFLOP/s/GPU): 22.09
+step=1288/15630 loss=3.4622 lr=9.85e-05 gnorm=0.12 step_s=61.91 avg_s=14.19 songs=64 tokens=375812 peak_gb=24.8
+[2026-12-10 18:59:01] throughput per GPU (TFLOP/s/GPU): 18.28
+step=1289/15630 loss=3.4763 lr=9.85e-05 gnorm=0.14 step_s=58.35 avg_s=14.22 songs=64 tokens=375609 peak_gb=24.8
+[2026-12-10 19:00:00] throughput per GPU (TFLOP/s/GPU): 20.26
+step=1290/15630 loss=3.5206 lr=9.85e-05 gnorm=0.12 step_s=55.68 avg_s=14.25 songs=64 tokens=354395 peak_gb=24.8
+[2026-12-10 19:00:55] throughput per GPU (TFLOP/s/GPU): 19.01
+step=1291/15630 loss=3.4658 lr=9.85e-05 gnorm=0.11 step_s=62.65 avg_s=14.29 songs=64 tokens=382879 peak_gb=24.8
+[2026-12-10 19:01:58] throughput per GPU (TFLOP/s/GPU): 18.85
+step=1292/15630 loss=3.4527 lr=9.85e-05 gnorm=0.13 step_s=70.67 avg_s=14.34 songs=64 tokens=372669 peak_gb=24.8
+[2026-12-10 19:03:09] throughput per GPU (TFLOP/s/GPU): 19.23
+step=1293/15630 loss=3.4859 lr=9.85e-05 gnorm=0.13 step_s=60.28 avg_s=14.37 songs=64 tokens=372580 peak_gb=24.8
+[2026-12-10 19:04:09] throughput per GPU (TFLOP/s/GPU): 21.86
+step=1294/15630 loss=3.4868 lr=9.85e-05 gnorm=0.11 step_s=64.50 avg_s=14.41 songs=64 tokens=372764 peak_gb=24.8
+[2026-12-10 19:05:14] throughput per GPU (TFLOP/s/GPU): 18.78
+step=1295/15630 loss=3.4602 lr=9.85e-05 gnorm=0.14 step_s=61.72 avg_s=14.45 songs=64 tokens=386485 peak_gb=24.8
+[2026-12-10 19:06:15] throughput per GPU (TFLOP/s/GPU): 17.11
+step=1296/15630 loss=3.5186 lr=9.85e-05 gnorm=0.10 step_s=68.12 avg_s=14.49 songs=64 tokens=367039 peak_gb=24.8
+[2026-12-10 19:07:23] throughput per GPU (TFLOP/s/GPU): 15.07
+step=1297/15630 loss=3.4871 lr=9.85e-05 gnorm=0.11 step_s=68.03 avg_s=14.53 songs=64 tokens=377984 peak_gb=24.8
+[2026-12-10 19:08:31] throughput per GPU (TFLOP/s/GPU): 20.14
+step=1298/15630 loss=3.4710 lr=9.85e-05 gnorm=0.14 step_s=58.50 avg_s=14.56 songs=64 tokens=376820 peak_gb=24.8
+[2026-12-10 19:09:30] throughput per GPU (TFLOP/s/GPU): 18.91
+step=1299/15630 loss=3.4969 lr=9.85e-05 gnorm=0.11 step_s=70.62 avg_s=14.61 songs=64 tokens=375137 peak_gb=24.8
+[2026-12-10 19:10:41] throughput per GPU (TFLOP/s/GPU): 20.10
+step=1300/15630 loss=3.4716 lr=9.85e-05 gnorm=0.15 step_s=59.10 avg_s=14.64 songs=64 tokens=370975 peak_gb=24.8
+[2026-12-10 19:11:40] throughput per GPU (TFLOP/s/GPU): 17.38
+step=1301/15630 loss=3.4496 lr=9.85e-05 gnorm=0.11 step_s=67.98 avg_s=14.68 songs=64 tokens=377690 peak_gb=24.8
+[2026-12-10 19:12:48] throughput per GPU (TFLOP/s/GPU): 18.95
+step=1302/15630 loss=3.4766 lr=9.85e-05 gnorm=0.11 step_s=55.29 avg_s=14.71 songs=64 tokens=362710 peak_gb=24.8
+[2026-12-10 19:13:43] throughput per GPU (TFLOP/s/GPU): 21.48
+step=1303/15630 loss=3.4678 lr=9.85e-05 gnorm=0.14 step_s=59.78 avg_s=14.75 songs=64 tokens=373156 peak_gb=24.8
+[2026-12-10 19:14:43] throughput per GPU (TFLOP/s/GPU): 18.57
+step=1304/15630 loss=3.4843 lr=9.85e-05 gnorm=0.12 step_s=71.02 avg_s=14.79 songs=64 tokens=366124 peak_gb=24.8
+[2026-12-10 19:15:54] throughput per GPU (TFLOP/s/GPU): 21.03
+step=1305/15630 loss=3.5155 lr=9.85e-05 gnorm=0.13 step_s=56.21 avg_s=14.82 songs=64 tokens=361924 peak_gb=24.8
+[2026-12-10 19:16:50] throughput per GPU (TFLOP/s/GPU): 22.25
+step=1306/15630 loss=3.4943 lr=9.85e-05 gnorm=0.13 step_s=64.39 avg_s=14.86 songs=64 tokens=360933 peak_gb=24.8
+[2026-12-10 19:17:54] throughput per GPU (TFLOP/s/GPU): 23.65
+step=1307/15630 loss=3.4800 lr=9.85e-05 gnorm=0.15 step_s=65.64 avg_s=14.90 songs=64 tokens=366057 peak_gb=24.8
+[2026-12-10 19:19:00] throughput per GPU (TFLOP/s/GPU): 22.73
+step=1308/15630 loss=3.5203 lr=9.85e-05 gnorm=0.11 step_s=61.74 avg_s=14.93 songs=64 tokens=369212 peak_gb=24.8
+[2026-12-10 19:20:02] throughput per GPU (TFLOP/s/GPU): 19.75
+step=1309/15630 loss=3.4924 lr=9.85e-05 gnorm=0.14 step_s=61.16 avg_s=14.97 songs=64 tokens=363733 peak_gb=24.8
+[2026-12-10 19:21:03] throughput per GPU (TFLOP/s/GPU): 21.83
+step=1310/15630 loss=3.4795 lr=9.85e-05 gnorm=0.11 step_s=56.94 avg_s=15.00 songs=64 tokens=359458 peak_gb=24.8
+[2026-12-10 19:22:00] throughput per GPU (TFLOP/s/GPU): 20.68
+step=1311/15630 loss=3.4635 lr=9.85e-05 gnorm=0.20 step_s=54.87 avg_s=15.03 songs=64 tokens=354447 peak_gb=24.8
+[2026-12-10 19:22:55] throughput per GPU (TFLOP/s/GPU): 21.97
+step=1312/15630 loss=3.4535 lr=9.85e-05 gnorm=0.14 step_s=56.57 avg_s=15.06 songs=64 tokens=367880 peak_gb=24.8
+[2026-12-10 19:23:51] throughput per GPU (TFLOP/s/GPU): 18.38
+step=1313/15630 loss=3.4816 lr=9.85e-05 gnorm=0.17 step_s=64.96 avg_s=15.10 songs=64 tokens=370030 peak_gb=24.8
+[2026-12-10 19:24:56] throughput per GPU (TFLOP/s/GPU): 19.14
+step=1314/15630 loss=3.5056 lr=9.85e-05 gnorm=0.14 step_s=64.06 avg_s=15.14 songs=64 tokens=363717 peak_gb=24.8
+[2026-12-10 19:26:00] throughput per GPU (TFLOP/s/GPU): 20.77
+step=1315/15630 loss=3.4735 lr=9.85e-05 gnorm=0.13 step_s=81.56 avg_s=15.19 songs=64 tokens=394017 peak_gb=24.8
+[2026-12-10 19:27:22] throughput per GPU (TFLOP/s/GPU): 22.22
+step=1316/15630 loss=3.4701 lr=9.85e-05 gnorm=0.13 step_s=56.54 avg_s=15.22 songs=64 tokens=365359 peak_gb=24.8
+[2026-12-10 19:28:18] throughput per GPU (TFLOP/s/GPU): 19.09
+step=1317/15630 loss=3.4814 lr=9.85e-05 gnorm=0.14 step_s=65.98 avg_s=15.26 songs=64 tokens=381417 peak_gb=24.8
+[2026-12-10 19:29:24] throughput per GPU (TFLOP/s/GPU): 16.86
+step=1318/15630 loss=3.4773 lr=9.85e-05 gnorm=0.14 step_s=63.25 avg_s=15.30 songs=64 tokens=378682 peak_gb=24.8
+[2026-12-10 19:30:28] throughput per GPU (TFLOP/s/GPU): 20.83
+step=1319/15630 loss=3.4790 lr=9.85e-05 gnorm=0.13 step_s=67.99 avg_s=15.34 songs=64 tokens=381209 peak_gb=24.8
+[2026-12-10 19:31:36] throughput per GPU (TFLOP/s/GPU): 18.21
+step=1320/15630 loss=3.5270 lr=9.85e-05 gnorm=0.14 step_s=65.14 avg_s=15.37 songs=64 tokens=356790 peak_gb=24.8
+[2026-12-10 19:32:41] throughput per GPU (TFLOP/s/GPU): 23.39
+step=1321/15630 loss=3.4689 lr=9.85e-05 gnorm=0.13 step_s=58.25 avg_s=15.41 songs=64 tokens=365527 peak_gb=24.8
+[2026-12-10 19:33:39] throughput per GPU (TFLOP/s/GPU): 20.16
