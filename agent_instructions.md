@@ -1,25 +1,20 @@
-FLOPs 那一行現在和舊網頁任務是同一句，時間也是同一種寫法：
+64 卡時一次更新仍是 64 首歌，每張卡 1 首，所以學習率不要加大。micro-batch 設 1。其餘和現在這次一樣：10 輪、留出 500、eval every 500、save every 500（實際存在第 1、501、1001 步）、LoRA rank 8、alpha 16、lr 0.0001 / 0.0005、max length 14336、warmup 20。基模用合併 L2，資料用 Suno 12 萬的 jsonl。
 
-`[2026-12-10 10:09:00] throughput per GPU (TFLOP/s/GPU): 12.50`
+網頁表單填 OBS 路徑，不要寫進命令。`/ttsingsh` 只出現在表單：
 
-舊腳本裡的 `195` 是另一個模型寫死的每步計算量。這邊改成按 YuE2 這一步實際的 token 算出來，再除以這張卡的計算時間，所以數字不一樣，格式一樣。正在跑的這次要下一輪才會印出這一行。
+- weights_root：合併 L2 的上一層，目錄名要是 `llm-v9code-l2-merged`，或表單允許時在命令加 `--model`
+- train_data：含 `suno_12w.jsonl` 的目錄
+- train_output_dir：新的輸出路徑，不要蓋到基模
+- songbench_files：留空或舊值都行，這個訓練不讀
 
-面板的 YuE2 訓練區塊下面可以選 step 權重。留出最低的那個會標「最佳 best」。可以只推選中的那一個，也可以一次把全部 step 各推 2 首。推完打開「對聽頁」，同一首歌會並排播放合併 L2 和各個 step。訓練還佔著 8 張卡時按鈕會拒絕，避免搶顯存。拉代碼、面板重開後就能看到。這次訓練不用停。
+執行命令用：
 
-本次更新的文件：
-- `public/h200_llm_train.py`
-- `public/h200_listen_pairs.py`
-- `public/train_step_listen.py`
-- `public/panelapp/jobs.py`
-- `public/panelapp/listen.py`
-- `public/panelapp/machines.py`
-- `public/panelapp/procs.py`
-- `public/panelapp/progress.py`
-- `public/panelapp/server.py`
-- `public/panelapp/static/panel.html`
-- `public/panelapp/static/panel.js`
-- `public/panelapp/static/panel.css`
-- `tests/panel/test_train_button.py`
-- `tests/panel/browser_check.py`
-- `tests/retrain/test_batch_mask.py`
-- `.cursor/skills/yue2-v100-panel/SKILL.md`
+```bash
+bash public/run_yue2_train.sh --suno --epochs=10 --accum=64 --rank=8 --alpha=16 --lr_lora=0.0001 --lr_codec=0.0005 --max_len=14336
+```
+
+不要在這行裡寫 `/ttsingsh` 或 `/cache`。
+
+現在這個腳本只在 node 0 起一個行程，不會把 64 張卡編成同一次訓練。64 卡任務直接交上去，只有 1 張卡在算，其餘空著。要先把啟動腳本改成每張卡一個行程、rank 0 到 63，才能交。V100 上正在跑的 8 卡不用停。
+
+本次沒有更新任何文件。

@@ -1,3 +1,9 @@
+### [2026-12-10 11:03] 64 卡網頁任務的參數和命令
+
+- **修改的文件**：無
+- **核心邏輯**：64 卡仍是每步 64 首、每卡 1 首，學習率不變，micro-batch 設 1。網頁命令用 bash public/run_yue2_train.sh，OBS 路徑只填表單。
+- **AI 備註**：現有腳本只起 node 0 的一個行程，64 卡任務還不能直接交。
+
 ### [2026-12-10 10:16] FLOPs 行對齊舊任務，面板可選 step 對聽
 
 - **修改的文件**：public/h200_llm_train.py、public/h200_listen_pairs.py、public/train_step_listen.py、public/panelapp/jobs.py、public/panelapp/listen.py、public/panelapp/machines.py、public/panelapp/procs.py、public/panelapp/progress.py、public/panelapp/server.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/test_train_button.py、tests/panel/browser_check.py、tests/retrain/test_batch_mask.py、.cursor/skills/yue2-v100-panel/SKILL.md
