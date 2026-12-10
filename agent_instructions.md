@@ -1,21 +1,18 @@
-舊的 `train_0831_v2_4b_roma.sh` 沒有去抄 `modelarts/lib`。它做兩件事：把 `LD_LIBRARY_PATH` 設成 `/usr/local/cuda/lib64`、`/usr/local/nvidia/lib64` 和系統庫，再用 `torchrun` 按 `VC_WORKER_NUM`、`VC_TASK_INDEX`、`VC_WORKER_HOSTS` 拉起，每台 `--nproc_per_node 8`。
+a、b、c 沒有放在同一批歌上比過。
 
-雲道腳本現在跟這兩件事對齊。本機 V100 那支仍舊拿掉 compat，沒有套用這份路徑。沒有 `conda activate muse`，也沒有安裝 av、pypinyin、encodec 那些 NAR 套件，那些不屬於這次的 YuE2 訓練。
+圖上三條（init 0 不算）：
 
-執行命令還是：
+- a：開源 YuE2 出自己的碼，再用 YuE2 自己的 decoder。
+- b：開源 YuE2 出自己的碼，再用開源 v9 decoder。
+- c：H200 上約 1 萬首自蒸餾的 L2 出碼，再用開源 v9 decoder。
 
-```bash
-bash public/run_yue2_train_web.sh --suno \
-  --epochs=10 --accum=64 --micro=1 --holdout=320 \
-  --eval_every=500 --save_every=500 --warmup=20 \
-  --rank=8 --alpha=16 --lr_lora=0.0001 --lr_codec=0.0005 --max_len=14336
-```
+H200 的 Suno 驗證頁每首 4 條，順序是 `suno`、`suno_v9`、`base_v9`、`l2_v9`。
 
-bash 前面不要再加 `cp`。作業包換成這次的代碼再提交。
+- 第一條是 Suno 原曲，對。
+- 第二條不是 a、b、c。它把這首 Suno 原曲已經蒸好的 v9 碼，再用 v9 decoder 解回來，LM 沒有參與。
+- 第三條 `base_v9` 是 b：開源模型重抽語意碼，v9 decoder 出 wav。
+- 第四條 `l2_v9` 是 c：L2（`llm-v9code-l2` 的 adapter）重抽語意碼，同一個 v9 decoder。
 
-本次更新的文件：
-- `public/run_yue2_train_web.sh`
-- `public/run_yue2_train_web_launch.sh`
-- `public/run_yue2_train_web_rank.sh`
-- `tests/retrain/test_train_launch.py`
-- `.cursor/skills/yue2-v100-panel/SKILL.md`
+a 不在這一頁。開源碼加開源 decoder 在另一份聽音集的 `base` 軌，那是當初生成時存下來的音頻，歌也不是 Suno 驗證這 6 首。所以 b 和 c 比過，a 沒有跟它們用同一首歌比過。
+
+本次沒有更新任何文件。

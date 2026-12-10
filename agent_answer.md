@@ -1,3 +1,9 @@
+### [2026-12-10 17:32] Suno 驗證頁不是 a、b、c 三條
+
+- **修改的文件**：無
+- **核心邏輯**：Suno 頁四條是原曲、原曲 v9 還原、開源模型加 v9、L2 加 v9。a（開源碼加開源 decoder）不在這一頁。
+- **AI 備註**：b 和 c 在這一頁。a 在另一份聽音集的 base 軌，沒有和這兩條用同一首歌比過。
+
 ### [2026-12-10 15:03] 雲道啟動改成舊 ROMA 的庫路徑和 torchrun
 
 - **修改的文件**：public/run_yue2_train_web.sh、public/run_yue2_train_web_launch.sh、public/run_yue2_train_web_rank.sh、tests/retrain/test_train_launch.py、.cursor/skills/yue2-v100-panel/SKILL.md
