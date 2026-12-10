@@ -54,7 +54,7 @@ def find_song(ident):
     raise FileNotFoundError(ident)
 
 
-def select():
+def select(limit=None):
     songs = []
     for marker in (TREE / "audio").rglob("*.ok"):
         ident = marker.name[:-3]
@@ -80,6 +80,8 @@ def select():
                 order.append(picked[language][index])
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = [{"order": number + 1, "id": ident, "codes": clen} for number, (ident, clen) in enumerate(order)]
+    if limit is not None:
+        jobs = jobs[:max(1, int(limit))]
     (OUT / "order.json").write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
     say(f"selected {len(jobs)} songs from {len(holdout)} holdout songs")
     for job in jobs:

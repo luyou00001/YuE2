@@ -26,10 +26,12 @@ def chosen_files(folder):
     which = os.environ.get("YUE2_STEPS", "all")
     if which == "all":
         files = sorted(folder.glob("adapter_step*.pt"))
+    elif not which.strip():
+        return []
     else:
         files = [folder / name for name in which.split(",") if name.strip()]
     missing = [str(path) for path in files if not path.is_file()]
-    if missing or not files:
+    if missing or (which == "all" and not files):
         raise SystemExit("找不到權重: " + (", ".join(missing) or which))
     return files
 
@@ -58,7 +60,14 @@ def write_manifest(out, songs, models):
         by_id = {item["id"]: item for item in current.get("songs") or []}
         for item in songs:
             by_id[item["id"]] = item
-        ordered = sorted(by_key.values(), key=lambda item: (item["key"] != "base", item["key"]))
+        def track_key(item):
+            key = item["key"]
+            if key == "base":
+                return (0, 0)
+            if str(key).startswith("s") and str(key)[1:].isdigit():
+                return (1, int(str(key)[1:]))
+            return (2, str(key))
+        ordered = sorted(by_key.values(), key=track_key)
         payload = {"created": time.strftime("%Y-%m-%d %H:%M:%S"), "epoch": 0,
                    "models": ordered, "tracks": [item["key"] for item in ordered],
                    "songs": sorted(by_id.values(), key=lambda item: item.get("order") or 0)}
@@ -96,6 +105,47 @@ def one_track(pipe, model, adapter, plan, folder, key):
     say(f"wrote {target}")
 
 
+def report_progress(out, done, total, label):
+    import fcntl
+    gpu = str(os.environ.get("YUE2_PAIR_GPU", "0"))
+    path = out / "progress.json"
+    with path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.seek(0)
+        raw = handle.read()
+        current = json.loads(raw) if raw.strip() else {}
+        gpus = current.get("gpus") or {}
+        gpus[gpu] = {"done": int(done), "total": int(total), "label": label}
+        current["gpus"] = gpus
+        current["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        handle.seek(0)
+        handle.truncate()
+        handle.write(json.dumps(current, ensure_ascii=False))
+        handle.flush()
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def assigned_work(jobs, files):
+    """Pairs this process should generate. Empty YUE2_WORK means every song and every loaded step."""
+    raw = os.environ.get("YUE2_WORK", "").strip()
+    include_base = os.environ.get("YUE2_BASE", "1") != "0"
+    if not raw:
+        pairs_out = []
+        for index in range(len(jobs)):
+            if include_base:
+                pairs_out.append((index, "base"))
+            pairs_out.extend((index, path.name) for path in files)
+        return pairs_out
+    found = []
+    for part in raw.split(","):
+        if ":" not in part:
+            continue
+        index, track = part.split(":", 1)
+        if index.isdigit() and int(index) < len(jobs):
+            found.append((int(index), track))
+    return found
+
+
 def main():
     folder = Path(os.environ["YUE2_CKPT"])
     files = chosen_files(folder)
@@ -106,41 +156,66 @@ def main():
     if raw_prompts:
         jobs = [{"order": index + 1, "id": ident} for index, ident in enumerate(raw_prompts[:limit])]
     else:
-        jobs = pairs.select()[:limit]
+        jobs = pairs.select(limit)
     if not jobs:
         raise SystemExit("沒有可聽的歌。請填 prompt id，或準備 /cache/yue2_retrain 的 prompt、abc 和 prefix。")
     songs = [{"order": job["order"], "id": job["id"], "style": ""} for job in jobs]
+    work = assigned_work(jobs, files)
+    if not work:
+        raise SystemExit("這張卡沒有分配到歌曲")
+    by_file = {path.name: path for path in files}
+    needed = []
+    for _index, track in work:
+        if track != "base" and track not in needed:
+            needed.append(track)
+    missing = [name for name in needed if name not in by_file]
+    if missing:
+        raise SystemExit("找不到權重: " + ", ".join(missing))
     pipe = pairs.make_pipe()
     model = pipe._load_model()
-    include_base = os.environ.get("YUE2_BASE", "1") != "0"
-    adapters = [("base", None)] if include_base else []
-    models = [{"key": "base", "name": "合併 L2 基模", "note": "沒有這次的 LoRA"}] if include_base else []
+    adapters = {}
+    models = []
+    if any(track == "base" for _index, track in work):
+        adapters["base"] = None
+        models.append({"key": "base", "name": "合併 L2 基模", "note": "沒有這次的 LoRA"})
     best_hold, best_key = None, None
     loaded = []
-    for path in files:
-        adapter = pairs.Adapter(model, path)
+    for name in needed:
+        adapter = pairs.Adapter(model, by_file[name])
         key = f"s{int(adapter.step or 0)}"
         number = holdout_number(adapter)
-        loaded.append((key, adapter, number))
+        loaded.append((name, key, adapter, number))
         if number is not None and (best_hold is None or number < best_hold):
             best_hold, best_key = number, key
-    for key, adapter, number in loaded:
-        note = "這次訓練存下的權重"
-        if key == best_key:
-            note = "留出最低，目前最佳"
+    owns_all = len(needed) == len(files)
+    for _name, key, adapter, number in loaded:
+        note = "留出最低，目前最佳" if owns_all and key == best_key else "這次訓練存下的權重"
         item = {"key": key, "name": f"step {adapter.step}", "note": note}
         if number is not None:
             item["holdout"] = number
         models.append(item)
-        adapters.append((key, adapter))
+        adapters[key] = adapter
+        adapters[_name] = adapter
     write_manifest(out, songs, models)
-    for job in jobs:
+    plans = {}
+    report_progress(out, 0, len(work), "準備載入")
+    for done, (index, track) in enumerate(work):
+        job = jobs[index]
+        label = f"{job['id']} {'基模' if track == 'base' else track}"
+        report_progress(out, done, len(work), label)
+        say(f"generate {label}")
         song_dir = out / f"{job['order']:02d}_{job['id']}"
         song_dir.mkdir(parents=True, exist_ok=True)
-        _rel, _request, plan = pairs.load_plan(pipe, job["id"])
-        for key, adapter in adapters:
-            one_track(pipe, model, adapter, plan, song_dir, key)
+        if job["id"] not in plans:
+            _rel, _request, plans[job["id"]] = pairs.load_plan(pipe, job["id"])
+        key = "base" if track == "base" else track
+        adapter = adapters[key]
+        if key != "base":
+            key = f"s{int(adapter.step or 0)}"
+            adapter = adapters[key]
+        one_track(pipe, model, adapter, plans[job["id"]], song_dir, key)
         write_manifest(out, songs, models)
+    report_progress(out, len(work), len(work), "完成")
     say(f"listen page files are in {out}")
 
 

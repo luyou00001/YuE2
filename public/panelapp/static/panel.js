@@ -190,6 +190,7 @@ function paintTrain(data) {
   const latest = (chosen && chosen.train_rows) || (data && data.train && data.train.rows) || [];
   const rows = cached ? [cached] : latest;
   const running = chosen ? chosen.job === "suno_train" : Boolean(data && data.train && data.train.running);
+  paintListenProgress(data && data.train && data.train.listen);
   if (!rows.length) {
     box.innerHTML = running ? "<p class='meter'>正在啟動</p>" : "";
     return;
@@ -261,7 +262,7 @@ function fitCanvas(canvas, cssHeight) {
   return {ctx, width: cssWidth, height: cssHeight};
 }
 function drawChart(canvas, points, series) {
-  const box = fitCanvas(canvas, canvas.dataset.tall === "1" ? 200 : 132);
+  const box = fitCanvas(canvas, 160);
   const ctx = box.ctx;
   const width = box.width;
   const height = box.height;
@@ -396,6 +397,20 @@ function bindChartHover(canvas, tip) {
   });
   canvas.addEventListener("mouseleave", function () { tip.classList.remove("on"); });
 }
+function paintListenProgress(info) {
+  const host = document.getElementById("train-listen-progress");
+  if (!host) return;
+  if (!info || !info.total) {
+    host.innerHTML = "";
+    return;
+  }
+  const pct = Math.max(0, Math.min(100, info.done * 100 / info.total));
+  const lines = (info.gpus || []).map(item => "GPU " + item.gpu + " " + item.done + "/" + item.total + (item.label ? " " + item.label : "")).join("　");
+  const mark = info.done + "/" + info.total + "|" + lines;
+  if (host.dataset.mark === mark) return;
+  host.dataset.mark = mark;
+  host.innerHTML = '<div class="bar"><span style="width:' + pct.toFixed(1) + '%"></span></div><p class="meter">對聽 ' + info.done + "/" + info.total + "（" + pct.toFixed(0) + "%） " + esc(lines) + "</p>";
+}
 function paintTrainCurves(rows) {
   const host = document.getElementById("train-curves");
   if (!host) return;
@@ -432,15 +447,17 @@ function paintTrainCurves(rows) {
       title.textContent = spec.title + "  " + latest.join("  ");
       const canvas = document.createElement("canvas");
       canvas.className = "train-curve";
-      if (spec.tall) canvas.dataset.tall = "1";
       const wrap = document.createElement("div");
       wrap.className = "train-plot";
       const tip = document.createElement("div");
       tip.className = "train-tip";
+      const cell = document.createElement("div");
+      cell.className = "train-cell";
       wrap.appendChild(canvas);
       wrap.appendChild(tip);
-      host.appendChild(title);
-      host.appendChild(wrap);
+      cell.appendChild(title);
+      cell.appendChild(wrap);
+      host.appendChild(cell);
       if (!drawChart(canvas, points, spec.series)) wrap.remove();
       else bindChartHover(canvas, tip);
     });

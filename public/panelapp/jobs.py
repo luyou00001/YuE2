@@ -767,6 +767,23 @@ def assign_checkpoints(files, gpus):
     return buckets
 
 
+def listen_pieces(files, songs):
+    """One piece is one song with one weight: the base model or one saved step."""
+    tracks = ["base", *list(files)]
+    return [f"{song}:{track}" for song in range(int(songs)) for track in tracks]
+
+
+def assign_listen(pieces, gpus):
+    """Spread song/weight pieces across GPUs. A GPU with no piece is left idle."""
+    buckets = {int(gpu): [] for gpu in gpus}
+    order = list(buckets)
+    if not order:
+        return buckets
+    for index, piece in enumerate(pieces):
+        buckets[order[index % len(order)]].append(piece)
+    return buckets
+
+
 def start_train_listen(out, step, gpu=0, machine="", songs=2, prompts=""):
     """Selected GPUs generate the same songs. Checkpoints are split across those GPUs. Base is on the first GPU."""
     if standalone():
@@ -812,12 +829,16 @@ def start_train_listen(out, step, gpu=0, machine="", songs=2, prompts=""):
     listen_out = data_root() / "yue2_listen" / "train_steps" / folder.name
     listen_out.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    buckets = assign_checkpoints(files, chosen)
-    first = True
+    buckets = assign_listen(listen_pieces(files, songs_n), chosen)
     lead = None
-    for gpu_id, names in buckets.items():
-        if not names and not first:
+    for gpu_id, pieces in buckets.items():
+        if not pieces:
             continue
+        steps = []
+        for piece in pieces:
+            track = piece.split(":", 1)[1]
+            if track != "base" and track not in steps:
+                steps.append(track)
         log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_train_listen_gpu{gpu_id}.log"
         env = cuda_launch_env(os.environ.copy())
         env.update({
@@ -829,15 +850,16 @@ def start_train_listen(out, step, gpu=0, machine="", songs=2, prompts=""):
             "YUE2_DATA": str(data_root()),
             "YUE2_MODEL": str(data_root() / "yue2_ckpts" / "llm-v9code-l2-merged"),
             "YUE2_CKPT": str(folder),
-            "YUE2_STEPS": ",".join(names),
-            "YUE2_BASE": "1" if first else "0",
+            "YUE2_STEPS": ",".join(steps),
+            "YUE2_WORK": ",".join(pieces),
+            "YUE2_BASE": "1" if any(piece.endswith(":base") for piece in pieces) else "0",
             "YUE2_LISTEN_OUT": str(listen_out),
             "YUE2_LISTEN_N": str(songs_n),
             "YUE2_PROMPTS": prompt_text,
             "YUE2_PAIR_GPU": str(gpu_id),
         })
         handle = (LOG_DIR / log_name).open("w", encoding="utf-8")
-        handle.write(f"job train_listen gpu={gpu_id} base={env['YUE2_BASE']} steps={env['YUE2_STEPS']} songs={songs_n}\n")
+        handle.write(f"job train_listen gpu={gpu_id} base={env['YUE2_BASE']} steps={env['YUE2_STEPS']} songs={songs_n} work={env['YUE2_WORK']}\n")
         handle.flush()
         proc = subprocess.Popen(
             [sys.executable, str(ROOT / "public" / "train_step_listen.py")],
@@ -845,7 +867,8 @@ def start_train_listen(out, step, gpu=0, machine="", songs=2, prompts=""):
         threading.Thread(target=_wait_listen, args=(proc, handle), daemon=True).start()
         if lead is None:
             lead = (proc, log_name, gpu_id)
-        first = False
+    if lead is None:
+        return 409, {"error": "沒有可分配的推理"}
     proc, log_name, gpu_id = lead
     with LOCK:
         CURRENT["job"] = "train_listen"
@@ -855,8 +878,14 @@ def start_train_listen(out, step, gpu=0, machine="", songs=2, prompts=""):
         CURRENT["finished_id"] = None
         CURRENT["proc"] = proc
         CURRENT["pid"] = proc.pid
-    plan = "、".join(f"GPU {item} {len(names)} 個權重" for item, names in buckets.items() if names or item == chosen[0])
-    return 202, {"started": "train_listen", "note": f"已開始推理：{plan}。基模由第一張卡推。完成後在下面的對聽頁比較。"}
+    busy = [(item, pieces) for item, pieces in buckets.items() if pieces]
+    idle = len(chosen) - len(busy)
+    plan = "、".join(f"GPU {item} {len(pieces)} 段" for item, pieces in busy)
+    note = f"已開始推理：{plan}。一首歌的一個權重算一段，分到不同的卡同時推。"
+    if idle:
+        pieces_n = sum(len(pieces) for _item, pieces in busy)
+        note += f" 勾了 {len(chosen)} 張卡，這次只有 {pieces_n} 段，所以 {idle} 張卡空著。"
+    return 202, {"started": "train_listen", "note": note}
 
 
 def _wait_listen(proc, handle):

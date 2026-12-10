@@ -79,6 +79,16 @@ def track_text(key, models):
     return title, "　".join(part for part in parts if part)
 
 
+def track_sort_key(key):
+    """Base first, then step 500 before step 1000. Plain text order puts s1000 above s500."""
+    if key == "base":
+        return (0, 0)
+    text = str(key)
+    if text.startswith("s") and text[1:].isdigit():
+        return (1, int(text[1:]))
+    return (2, text)
+
+
 def collect(root=None):
     """The manifest plus, per song, which tracks already have audio."""
     root = Path(root) if root is not None else sets_dir()
@@ -92,7 +102,7 @@ def collect(root=None):
     for song in manifest.get("songs", []):
         folder = root / f"{song['order']:02d}_{song['id']}"
         tracks = []
-        for key in manifest.get("tracks", []):
+        for key in sorted(manifest.get("tracks", []), key=track_sort_key):
             title, note = track_text(key, models)
             meta = read_json(folder / f"{key}.json") or {}
             tracks.append({"key": key, "title": title, "note": note,

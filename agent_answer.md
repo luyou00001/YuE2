@@ -1,3 +1,9 @@
+### [2026-12-10 12:52] 對聽按段分卡，曲線一行兩張
+
+- **修改的文件**：public/train_step_listen.py、public/h200_listen_pairs.py、public/panelapp/jobs.py、public/panelapp/listen.py、public/panelapp/progress.py、public/panelapp/status.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/test_train_button.py、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：對聽頁基模在上、step 由小到大。曲線一行兩張、高度都是 160px。推理改成一首歌的一個權重一段，分到勾選的卡，並在按鈕下顯示進度。
+- **AI 備註**：這次日誌只有兩個權重檔，所以只動了兩張卡。正在跑的對聽要停掉、拉代碼、重開面板後再按一次才會分卡。
+
 ### [2026-12-10 12:31] 雲道訓練改用獨立啟動腳本
 
 - **修改的文件**：public/h200_llm_train.py、public/run_yue2_train.sh、public/run_yue2_train_web.sh、public/run_yue2_train_web_launch.sh、tests/retrain/test_train_launch.py、.cursor/skills/yue2-v100-panel/SKILL.md

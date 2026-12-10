@@ -291,6 +291,34 @@ def train_detail(name):
     return None
 
 
+def listen_progress():
+    """How far the step-listening job has written. The newest progress file wins."""
+    root = data_root() / "yue2_listen" / "train_steps"
+    empty = {"done": 0, "total": 0, "gpus": []}
+    if not root.is_dir():
+        return empty
+    files = [path for path in root.glob("*/progress.json") if path.is_file()]
+    if not files:
+        return empty
+    path = max(files, key=lambda item: item.stat().st_mtime)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return empty
+    rows = []
+    done = total = 0
+    for gpu, row in (payload.get("gpus") or {}).items():
+        if not str(gpu).isdigit() or not isinstance(row, dict):
+            continue
+        g_done = int(row.get("done") or 0)
+        g_total = int(row.get("total") or 0)
+        done += g_done
+        total += g_total
+        rows.append({"gpu": int(gpu), "done": g_done, "total": g_total, "label": str(row.get("label") or "")})
+    rows.sort(key=lambda item: item["gpu"])
+    return {"done": done, "total": total, "gpus": rows, "run": path.parent.name}
+
+
 
 
 

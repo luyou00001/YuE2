@@ -60,6 +60,34 @@ def test_saved_step_with_the_lowest_holdout_is_best(tmp_path, monkeypatch):
     assert by_step[501]["holdout"] == 3.2
 
 
+def test_listen_page_orders_base_then_steps(tmp_path):
+    from panelapp import listen
+    (tmp_path / "manifest.json").write_text(json.dumps({
+        "tracks": ["s1000", "s500", "base"],
+        "models": [
+            {"key": "s1000", "name": "step 1000"},
+            {"key": "s500", "name": "step 500"},
+            {"key": "base", "name": "合併 L2 基模"},
+        ],
+        "songs": [{"order": 1, "id": "suno_cn_001406_0"}],
+    }), encoding="utf-8")
+    data = listen.collect(tmp_path)
+    assert [item["key"] for item in data["songs"][0]["tracks"]] == ["base", "s500", "s1000"]
+
+
+def test_listen_pieces_use_every_selected_gpu():
+    pieces = jobs.listen_pieces(["adapter_step000500.pt", "adapter_step001000.pt"], 2)
+    assert pieces == [
+        "0:base", "0:adapter_step000500.pt", "0:adapter_step001000.pt",
+        "1:base", "1:adapter_step000500.pt", "1:adapter_step001000.pt",
+    ]
+    assigned = jobs.assign_listen(pieces, list(range(8)))
+    used = [gpu for gpu, items in assigned.items() if items]
+    assert used == [0, 1, 2, 3, 4, 5]
+    assert assigned[0] == ["0:base"]
+    assert assigned[6] == []
+
+
 def test_checkpoints_are_spread_across_gpus():
     assigned = jobs.assign_checkpoints(["adapter_step000500.pt", "adapter_step001000.pt"], [0, 1])
     assert assigned[0] == ["adapter_step000500.pt"]
@@ -90,6 +118,7 @@ def test_train_listen_uses_one_gpu(tmp_path, monkeypatch):
     code, payload = jobs.start_train_listen(str(folder), "adapter_step000500.pt", 0)
     assert code == 202, payload
     assert launched[0]["YUE2_STEPS"] == "adapter_step000500.pt"
+    assert launched[0]["YUE2_WORK"] == "0:base,0:adapter_step000500.pt,1:base,1:adapter_step000500.pt"
     assert launched[0]["CUDA_VISIBLE_DEVICES"] == "0"
     with LOCK:
         CURRENT["job"] = None

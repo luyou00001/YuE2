@@ -79,8 +79,10 @@
   #train-box > label select { width:100%; box-sizing:border-box; }
   .gen-progress { padding:0 14px 12px; }
   .gen-progress .meter { margin:0 0 4px; }
-  .train-curve { width:100%; height:132px; display:block; background:#1c1915; border-radius:10px; margin:0; }
-  .train-plot { position:relative; margin:0 0 8px; }
+  #train-curves { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+  .train-cell { min-width:0; }
+  .train-curve { width:100%; height:160px; display:block; background:#1c1915; border-radius:10px; margin:0; }
+  .train-plot { position:relative; margin:0; }
   .train-tip { position:absolute; z-index:2; display:none; pointer-events:none; white-space:pre; background:#2a2622; color:#f4efe6; border:1px solid #5c564c; border-radius:6px; padding:4px 6px; font:12px/1.35 sans-serif; }
   .train-tip.on { display:block; }
   #train-prompts { width:100%; box-sizing:border-box; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; }

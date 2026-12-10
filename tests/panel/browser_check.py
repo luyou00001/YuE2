@@ -71,6 +71,9 @@ def run(shot=None):
         assert page.locator("#train-infer-gpus input").count() == 8
         assert page.locator("#train-listen-frame").count() == 0
         assert page.locator("#train-listen-link").count() == 1
+        assert page.locator("#train-listen-progress").count() == 1
+        columns = page.evaluate("() => getComputedStyle(document.getElementById('train-curves')).gridTemplateColumns.split(/\\s+/).filter(Boolean)")
+        assert len(columns) == 2
         assert page.locator("#task-grow").count() == 1
         assert page.locator("[data-fold=progress]").count() == 0
         assert page.locator("#task-board #retrain-bar").count() == 1
