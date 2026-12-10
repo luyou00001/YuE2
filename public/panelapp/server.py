@@ -282,6 +282,19 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/abc":
+            body = listen.page_html(listen.abc_dir(), "/abc/file", "a b c 對照").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path.startswith("/abc/file/"):
+            folder, _, name = path[len("/abc/file/"):].partition("/")
+            self.send_audio(listen.resolve_file(folder, name, listen.abc_dir()))
+            return
         if path == "/suno-check/pack.zip":
             self.send_file(listen.suno_pack(), "application/zip", "yue2_suno_check.zip")
             return

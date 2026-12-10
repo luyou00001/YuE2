@@ -25,6 +25,9 @@ TRACK_TEXT = {
     "base_v9": ("原版基模", "用這首的風格、歌詞和樂譜重抽語意碼，v9 NAR 解碼。沒有重訓。"),
     "l2_v9": ("L2", "同一份樂譜和種子，語意碼改用 L2，v9 NAR 解碼。"),
     "l1_offnar": ("L1 + 官方 NAR", "和 L1 同一串碼，只把 v9 NAR 換成官方 NAR，聽 v9 NAR 的作用。"),
+    "a": ("a 開源碼 + 開源 decoder", "開源 YuE2 出自己的碼，再用 YuE2 自己的 decoder。"),
+    "b": ("b 開源碼 + v9 decoder", "和 a 同一串碼，改用開源 v9 decoder。"),
+    "c": ("c L2 碼 + v9 decoder", "H200 上約 1 萬首自蒸餾的 L2 出碼，再用開源 v9 decoder。"),
 }
 
 
@@ -147,6 +150,10 @@ def render_track(song, track, file_prefix="/listen/file"):
     if extra:
         note += "　" + html.escape("，".join(extra))
     return f'<div class="row"><div class="label">{head}<small>{note}</small></div>{player}</div>'
+
+
+def abc_dir():
+    return data_root() / "yue2_listen" / "abc"
 
 
 def train_steps_dir():
