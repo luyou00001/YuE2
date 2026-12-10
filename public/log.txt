@@ -205,3 +205,5 @@ Root Cause (first observed failure):
   error_file: <N/A>
   traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
 ============================================================
+
+共计7个失败节点, 当前节点错误：Torch和Cuda版本不匹配 | 推荐解决方案： 建议镜像重新下载Torch或Cuda，否则包版本不匹配可能引起错误
