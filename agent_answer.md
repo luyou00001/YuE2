@@ -1,3 +1,9 @@
+### [2026-12-10 18:13] b 改成自己抽碼
+
+- **修改的文件**：public/h200_abc_listen.py、public/panelapp/listen.py、public/panelapp/h200.py
+- **核心邏輯**：v9 decoder 是開源 Mothersuperior 的 nar_lora_joint_v9，不是官方 NAR，也不是 L2。上一版 b 重解了 a 的碼，無法拿來對聽。b 已用另一個 seed 重抽，a 和 c 留著。
+- **AI 備註**：兩首 b 和 a 的逐幀重疊約 0.1%。70% 和 90% 是聽感目標，程式沒有算過相似度。頁面 /abc 可以聽。
+
 ### [2026-12-10 17:49] a b c 生成結束通知
 
 - **修改的文件**：沒有改代碼

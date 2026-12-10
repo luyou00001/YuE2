@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """a/b/c listening set on prompts that were not in the 10k retrain.
 
-a  open YuE2 codes, decoded with YuE2's own decoder
-b  those same codes, decoded with the open v9 decoder
-c  L2 (the 10k self-distill) codes, decoded with the open v9 decoder
+a  open YuE2 samples its own codes, then YuE2's own decoder
+b  open YuE2 samples again, with another seed, then the open v9 decoder
+c  L2 (the 10k self-distill) samples its own codes, then the open v9 decoder
 
 Songs come from /public/sun/yue2_llm_valid and are skipped when they also sit in the
 retrain tree. Two Chinese and two English. Audio goes to <data>/yue2_listen/abc
@@ -80,14 +80,14 @@ def pick_songs(valid, skip, per_language):
     return chosen["cn"] + chosen["en"]
 
 
-def load_plan(pipe, ident):
+def load_plan(pipe, ident, seed_offset=0):
     from yue2.pipeline import SymbolicPlan
     from yue2.protocol import SongRequest, token_prefixes
     folder = VALID / ident
     data = read_json(folder / "request.json")
     abc = (folder / "score.abc").read_text(encoding="utf-8")
     request = SongRequest(style=str(data.get("style") or ""), lyrics=str(data.get("lyrics") or ""),
-                          abc=abc, cot="full", seed=seed_for(ident), id=ident)
+                          abc=abc, cot="full", seed=seed_for(ident) + seed_offset, id=ident)
     abc_ids = pipe.tokenizer.encode(abc)
     prefix = token_prefixes(request, pipe.tokenizer, abc_ids)
     return request, SymbolicPlan(request, abc, abc_ids, prefix, {"seconds": 0.0}, False)
@@ -127,9 +127,9 @@ def main():
         "tracks": ["a", "b", "c"],
         "songs": manifest_songs,
         "models": [
-            {"key": "a", "name": "a 開源碼 + 開源 decoder", "note": "開源 YuE2 出碼，YuE2 自己的 decoder"},
-            {"key": "b", "name": "b 開源碼 + v9 decoder", "note": "和 a 同一串碼，改用開源 v9 decoder"},
-            {"key": "c", "name": "c L2 碼 + v9 decoder", "note": "1 萬首自蒸餾的 L2 出碼，開源 v9 decoder"},
+            {"key": "a", "name": "a 開源自己生成", "note": "baseline。開源 YuE2 自己抽碼，再用自己的 decoder。"},
+            {"key": "b", "name": "b 開源另抽一串 + v9 decoder", "note": "開源 YuE2 用另一個 seed 再抽一串，不是 a 那一串。再用 v9 decoder。"},
+            {"key": "c", "name": "c L2 自己生成 + v9 decoder", "note": "1 萬首自蒸餾的 L2 自己抽碼，再用同一個 v9 decoder。"},
         ],
     })
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
@@ -142,39 +142,43 @@ def main():
         ident = song["id"]
         folder = OUT / f"{song['order']:02d}_{ident}"
         folder.mkdir(parents=True, exist_ok=True)
-        if all((folder / f"{key}.mp3").is_file() for key in ("a", "b", "c")):
-            say(f"skip {ident}: done")
-            continue
-        request, plan = load_plan(pipe, ident)
-        nar.use("official")
-        say(f"generate open codes {ident}")
-        semantic = pipe.generate_semantic(plan)
-        np.save(folder / "open.semantic.npy", np.asarray(semantic.tokens, dtype=np.int32))
-        for key, decoder in (("a", "official"), ("b", "v9")):
-            if (folder / f"{key}.mp3").is_file():
+        # a and c already on disk stay. b is redone unless it has its own code file:
+        # the first run saved a's codes and decoded them twice.
+        specs = (
+            ("a", "official", 0, False),
+            ("b", "v9", 1, False),
+            ("c", "v9", 0, True),
+        )
+        for key, decoder, seed_offset, use_l2 in specs:
+            own_codes = folder / f"{key}.semantic.npy"
+            if key == "b":
+                ready = own_codes.is_file() and (folder / "b.mp3").is_file()
+            else:
+                ready = (folder / f"{key}.mp3").is_file()
+            if ready:
+                say(f"skip {ident} {key}: done")
                 continue
+            request, plan = load_plan(pipe, ident, seed_offset)
+            nar.use("official")
+            if use_l2:
+                adapter.on()
+            try:
+                say(f"generate {key} codes {ident} seed={request.seed}")
+                semantic = pipe.generate_semantic(plan)
+            finally:
+                if use_l2:
+                    adapter.off()
+            np.save(own_codes, np.asarray(semantic.tokens, dtype=np.int32))
             audio = write_audio(pipe, nar, semantic, folder, key, decoder)
-            write_json(folder / f"{key}.json", {
+            meta = {
                 "id": ident, "key": key, "decoder": decoder, "tokens": len(semantic.tokens),
                 "seconds": round(len(audio) / 48000, 1), "seed": request.seed,
-            })
+                "seed_offset": seed_offset,
+            }
+            if use_l2:
+                meta["adapter"] = str(L2)
+            write_json(folder / f"{key}.json", meta)
             say(f"done {song['order']}:{ident} {key} audio_s={len(audio) / 48000:.1f}")
-        if not (folder / "c.mp3").is_file():
-            nar.use("official")
-            adapter.on()
-            try:
-                say(f"generate L2 codes {ident}")
-                trained = pipe.generate_semantic(plan)
-            finally:
-                adapter.off()
-            np.save(folder / "l2.semantic.npy", np.asarray(trained.tokens, dtype=np.int32))
-            audio = write_audio(pipe, nar, trained, folder, "c", "v9")
-            write_json(folder / "c.json", {
-                "id": ident, "key": "c", "decoder": "v9", "tokens": len(trained.tokens),
-                "seconds": round(len(audio) / 48000, 1), "seed": request.seed,
-                "adapter": str(L2),
-            })
-            say(f"done {song['order']}:{ident} c audio_s={len(audio) / 48000:.1f}")
     say(f"abc listen files are in {OUT}")
 
 

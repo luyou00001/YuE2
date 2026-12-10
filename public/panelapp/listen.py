@@ -25,9 +25,9 @@ TRACK_TEXT = {
     "base_v9": ("原版基模", "用這首的風格、歌詞和樂譜重抽語意碼，v9 NAR 解碼。沒有重訓。"),
     "l2_v9": ("L2", "同一份樂譜和種子，語意碼改用 L2，v9 NAR 解碼。"),
     "l1_offnar": ("L1 + 官方 NAR", "和 L1 同一串碼，只把 v9 NAR 換成官方 NAR，聽 v9 NAR 的作用。"),
-    "a": ("a 開源碼 + 開源 decoder", "開源 YuE2 出自己的碼，再用 YuE2 自己的 decoder。"),
-    "b": ("b 開源碼 + v9 decoder", "和 a 同一串碼，改用開源 v9 decoder。"),
-    "c": ("c L2 碼 + v9 decoder", "H200 上約 1 萬首自蒸餾的 L2 出碼，再用開源 v9 decoder。"),
+    "a": ("a 開源自己生成", "baseline。開源 YuE2 自己抽碼，再用自己的 decoder。"),
+    "b": ("b 開源另抽一串 + v9 decoder", "開源 YuE2 用另一個 seed 再抽一串，不是 a 那一串。再用 v9 decoder。"),
+    "c": ("c L2 自己生成 + v9 decoder", "H200 上約 1 萬首自蒸餾的 L2 自己抽碼，再用開源 v9 decoder。"),
 }
 
 
