@@ -1,16 +1,17 @@
-這次啟動是過的。`--no_python` 生效了，node 0 的 8 張卡都印了 `train_start` 和 `train_connected`，world=64。模型兩個 shard 也載入了。
+是。現在的雲道訓練在每個 step 裡用 mox 拷 S3，這和舊任務不一樣。這次先不改代碼。
 
-死在訓練開始前的留出評測，不是 CUDA。清單是 1 萬行的 jsonl：可用 9692 首，308 首沒有 ABC，留出 320，訓練 9372。64 張卡把這 320 首拆開之後，每一首都被跳過，然後退出：
+`public/old_scripts/` 裡有三個檔：`train_0831_v2_4b_roma.sh`、`train_fsdp.py`、`online_data.py`。
 
-`no usable songs in this eval set; skipped=320 of 320`
+舊啟動腳本只做環境和 `torchrun`。資料不在命令裡用 mox 拉。註解裡的權重、音訊設定、codec 都是表單上的 `/ttsingsh/...` 路徑，平台在任務開始前下載，腳本讀到的是本機目錄。`train_fsdp.py` 只拿設定裡的 `audio_files_dir`、`audio_config_dir` 去建 dataset，沒有 `mox.file.copy`。
 
-跳過的意思是這首歌的 `.abc` 或 `.sem.npy` 沒有從 OBS 拷下來。程式之前把原因吃掉，log 裡只剩歌名，所以看不出是 `exists` 回了 False，還是拷貝拋了錯。12 月 9 日在 V100 上用同一套路徑抽查時，音訊和 v9 是在的，前 6000 首 ABC 只缺大約 3%。320 首全部失敗，不像是剛好都缺檔。
+`online_data.py` 有 `import moxing as mox`，但這個檔裡沒有呼叫它。索引是讀本機 txt 和 jsonl。真正讀波形是 `jukebox.utils.io.s3_process(load_audio)`。若 `mix_path` 已是平台掛好的本機路徑，這層就是直接讀檔。`s3_process` 的實作不在這三個檔裡。若要確認它會不會在路徑仍是 `s3://` 時偷偷用 mox，需要再補 `jukebox/utils/io.py`。`configs/sun_0831_v2_4b.yaml` 可以看當時欄位名，但不是改這次訓練的前提。現有三個檔夠判斷：訓練迴圈本身不該自己去拉 S3。
 
-最後一行「Torch和Cuda版本不匹配」是平台看到退出碼 1 之後加的標籤。真正的退出是上面那句 no usable songs。log 第一行的 `cp ... modelarts/lib` 仍在命令框裡，這次沒有讓作業停。`save_best=1` 也不是這次退出的原因。`code_tokens_per_epoch=0` 是因為 OBS 的歌要等檔案拷下來才知道長度，這一步還沒拷到。
+現在這份 YuE2 腳本只有 jsonl 走表單。log 裡的 `train_data_1/suno_12w.jsonl` 已經是本機檔。每首歌的 `.abc` 和 `.sem.npy` 仍是 `s3://bucket-1857/.../suno_abc/suno_wav/...` 和 `suno_sem/suno_wav/...`，由 `suno12w_train_data.py` 在 step 裡 `mox.file.copy`。320 首全部跳過，就是這段在訓練機器上沒把物件拷下來。上一筆改動仍是 mox，只是 `exists` 失敗時再拷一次並印出路徑。你確認之後，這段會拿掉。
 
-已經改了讀檔：`exists` 即使回報沒有這個物件，也會再試一次 `mox.file.copy`。前幾首失敗會印出完整 URI 和錯誤，例如 `eval_skip rank=0 id=suno_cn_004803_1 s3://... exists=False FileNotFoundError: ...`。作業目錄 `20261210_v3` 要換成這一版再重跑，否則還是舊的靜默跳過。命令本身不用改。
+確認後我會這樣改，本機 V100 的生成樹訓練不動：
 
-本次更新的文件：
-- `public/suno12w_train_data.py`
-- `public/h200_llm_train.py`
-- `tests/retrain/test_suno_train_data.py`
+- 表單增加兩個輸入，不要掛整棵 `suno_12w`（裡面有 mp3）。`abc_root` 指 `s3://.../suno_12w/suno_abc/`，`sem_root` 指 `s3://.../suno_12w/suno_sem/`。`train_data` 仍只放 jsonl。平台會把它們下到 `/home/ma-user/modelarts/inputs/abc_root_0/` 和 `sem_root_0/`。
+- 啟動腳本像現在的 `weights_root` 一樣找到這兩個目錄，傳給訓練程式。
+- 訓練仍用 jsonl 的行號決定 `batch_XXXXX/batch_YYYYY`，然後直接開本機檔：`{abc_root}/suno_wav/batch_.../歌名.abc` 和 `{sem_root}/suno_wav/batch_.../歌名.sem.npy`。沒有檔就跳過，並印出這個本機路徑。訓練行程不再 import mox。
+
+本次沒有更新任何文件。

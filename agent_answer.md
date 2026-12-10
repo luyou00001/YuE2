@@ -1,3 +1,9 @@
+### [2026-12-10 18:21] 雲道訓練不該在步驟裡 mox
+
+- **修改的文件**：沒有改代碼
+- **核心邏輯**：old_scripts 的訓練迴圈讀本機路徑，沒有呼叫 mox.file.copy。現在的 Suno 訓練是每個 step 用 mox 去拉 s3 上的 abc 和 sem.npy。應改成表單預先下載，訓練只開本機檔。等確認再改。
+- **AI 備註**：現有三個 old script 夠判斷。jukebox 的 s3_process 不在這三個檔裡。上一筆「exists 失敗仍 mox 拷貝」還沒撤。
+
 ### [2026-12-10 18:20] 64 卡在留出評測全部跳過
 
 - **修改的文件**：public/suno12w_train_data.py、public/h200_llm_train.py、tests/retrain/test_suno_train_data.py
