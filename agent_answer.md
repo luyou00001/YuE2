@@ -1,3 +1,9 @@
+### [2026-12-10 14:03] 切出 1 萬行 jsonl，對聽可打包下載
+
+- **修改的文件**：public/suno12w_pick_jsonl.py、public/panelapp/listen.py、public/panelapp/server.py、tests/retrain/test_pick_jsonl.py、tests/panel/test_listen_pack.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：腳本只抄 suno_12w.jsonl 的前 10000 行。對聽頁把畫面上的 mp3 打成一個 zip。
+- **AI 備註**：這次 64 卡已經連上。行程死在 320 首全部讀不到 ABC 或 v9。平台那句 Torch/Cuda 是節點退出後的標籤，開頭的 modelarts/lib 不是目錄才是環境問題。
+
 ### [2026-12-10 13:55] 同步方塊上色，並說明 1 萬首 jsonl
 
 - **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md

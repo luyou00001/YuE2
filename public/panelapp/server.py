@@ -306,6 +306,23 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.send_json(200, {"row": row})
             return
+        if path == "/train-listen/pack.zip":
+            query = parse_qs(urlparse(self.path).query)
+            name = (query.get("run") or [""])[0]
+            root = listen.train_steps_dir()
+            if name and "/" not in name and "\\" not in name and name not in (".", ".."):
+                nested = root / name
+                if nested.is_dir():
+                    root = nested
+            dest = root / "_pack.zip"
+            count = listen.write_mp3_zip(root, dest)
+            if not count:
+                dest.unlink(missing_ok=True)
+                self.send_json(404, {"error": "還沒有 mp3"})
+                return
+            label = (name or "train") + ".zip"
+            self.send_file(dest, "application/zip", label)
+            return
         if path == "/train-listen":
             query = parse_qs(urlparse(self.path).query)
             name = (query.get("run") or [""])[0]

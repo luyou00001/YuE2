@@ -162,6 +162,7 @@ def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
             body = '<p class="pending">還沒有對照音頻。腳本 public/h200_listen_sets.py 跑完 prepare 與 run 後會出現在這裡。</p>'
         songs_html = body
         stamp = ""
+        ready_total = 0
     else:
         cards = []
         for song in data["songs"]:
@@ -181,6 +182,13 @@ def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
     note = ""
     if file_prefix.startswith("/suno-check") and suno_pack() is not None:
         note = '<p><a href="/suno-check/pack.zip">下載這 6 首（24 個 mp3）</a></p>'
+    if file_prefix.startswith("/train-listen") and ready_total:
+        if "/file/" in file_prefix:
+            run = file_prefix.split("/file/", 1)[1]
+            href = "/train-listen/pack.zip?run=" + html.escape(run, quote=True)
+        else:
+            href = "/train-listen/pack.zip"
+        note += f'<p><a href="{href}">批量下載全部 mp3</a></p>'
     if root is not None:
         loss = read_json(Path(root) / "loss.json")
         if loss and loss.get("base") is not None and loss.get("l2") is not None:
@@ -189,6 +197,19 @@ def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
                      "只算語意碼，不含歌曲結束符號。</p>")
     return (PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp).replace("__NOTE__", note)
             .replace("YuE2 聽感對照", html.escape(title)))
+
+
+def write_mp3_zip(root, dest):
+    """Pack every song mp3 under root. Names that are not a listening track are left out."""
+    import zipfile
+    count = 0
+    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_STORED) as archive:
+        for path in sorted(Path(root).glob("*/*.mp3")):
+            if not FOLDER_RE.match(path.parent.name) or not FILE_RE.match(path.name):
+                continue
+            archive.write(path, f"{path.parent.name}/{path.name}")
+            count += 1
+    return count
 
 
 def resolve_file(folder, name, root=None):
