@@ -62,6 +62,13 @@ def run(shot=None):
         assert page.locator(".server-row").count() == 6, "expected six machines"
         assert page.locator("#task-board details.task-card").count() == 1, "expected only the generation task card"
         assert page.locator("#train-box").count() == 1
+        assert page.locator(".topbar #sync-steps").count() == 1
+        assert page.locator("[data-fold=sync] > summary").inner_text() == "代碼樹"
+        assert page.evaluate("""() => {
+          const train = document.getElementById("train-box");
+          const board = document.getElementById("task-board");
+          return Boolean(train.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }""")
         assert page.locator("#task-board #done-ids").count() == 1
         assert page.locator("button[data-upload]").count() == 1
         assert page.locator("#train-start").count() == 1

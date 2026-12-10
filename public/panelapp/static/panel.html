@@ -11,18 +11,13 @@
 <main>
   <div class="topbar">
     <h1><img class="brand" src="/website_pic.png" alt="">__BRAND__ <span class="sub" id="revision">__REVISION__</span></h1>
+    <ol class="sync-steps" id="sync-steps">__SYNCSTEPS__</ol>
   </div>
   <div class="layout">
   <div class="task-slot">
   <details class="block" open data-fold="task">
     <summary>任務<button id="task-grow" class="ghost" type="button">放大高度</button></summary>
     <div class="task-scroll">
-    <div id="task-board">__TASKS__</div>
-    <div id="done-ids-wrap">
-      <p id="done-ids-note" class="meter">收集到的 id 會出現在這裡。複製後貼進 public/retrain_done_ids.txt，一行一個。</p>
-      <textarea id="done-ids" readonly rows="4" spellcheck="false"></textarea>
-      <button id="copy-ids" class="ghost" type="button">複製 id</button>
-    </div>
     <details id="train-box" class="task-card task-running" open>
       <summary>YuE2 訓練</summary>
       <p class="meter">目前讀 Suno 12 萬首。songs/step 64 是一次更新前的總歌數：8 卡每卡 8 首，64 卡則每卡 1 首。micro-batch 是一張卡一次前向算幾首，用來把顯存用上去。</p>
@@ -88,6 +83,12 @@
         <div id="train-listen-progress"></div>
       </div>
     </details>
+    <div id="task-board">__TASKS__</div>
+    <div id="done-ids-wrap">
+      <p id="done-ids-note" class="meter">收集到的 id 會出現在這裡。複製後貼進 public/retrain_done_ids.txt，一行一個。</p>
+      <textarea id="done-ids" readonly rows="4" spellcheck="false"></textarea>
+      <button id="copy-ids" class="ghost" type="button">複製 id</button>
+    </div>
     </div>
     <p id="note"></p>
   </details>
@@ -95,9 +96,8 @@
   <div class="col left">
   __REVIEW__
   <details class="block" open data-fold="sync">
-    <summary>Git 同步</summary>
+    <summary>代碼樹</summary>
     <p class="meter" id="sync-head">__SYNCHEAD__</p>
-    <ol class="sync-steps" id="sync-steps">__SYNCSTEPS__</ol>
     <p class="meter" id="tree-count">__FILECOUNT__</p>
     <div class="tree-scroll" id="code-tree" data-mark="__FILEMARK__">__FILETREE__</div>
   </details>

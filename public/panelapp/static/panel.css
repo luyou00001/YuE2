@@ -2,8 +2,9 @@
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.5 "Iowan Old Style", Palatino, "Songti SC", serif; color:var(--ink); background:var(--paper); }
   main { max-width:none; width:100%; margin:0; padding:0 20px 12px; }
-  .topbar { position:sticky; top:0; z-index:40; background:var(--paper); margin:0 -20px 12px; padding:10px 20px; border-bottom:1px solid var(--line); }
-  .topbar h1 { margin:0; display:flex; align-items:center; gap:10px; font-size:28px; }
+  .topbar { position:sticky; top:0; z-index:40; background:var(--paper); margin:0 -20px 12px; padding:10px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .topbar h1 { margin:0; display:flex; align-items:center; gap:10px; font-size:28px; min-width:0; }
+  .topbar .sync-steps { margin:0; width:min(520px, 46%); flex:none; }
   .brand { width:36px; height:36px; display:block; flex:none; }
   .topbar .sub { margin:0; font-size:14px; font-weight:400; }
   .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr); grid-template-rows:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:stretch; width:100%; height:calc(100vh - var(--side-top, 64px) - 16px); }
@@ -73,7 +74,8 @@
   #done-ids-wrap { padding:0 14px 12px; }
   #done-ids { width:100%; box-sizing:border-box; min-height:96px; margin:0 0 8px; font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box { display:none; }
-  #train-box { margin-top:10px; }
+  #train-box { margin-top:0; }
+  #task-board { margin-top:10px; }
   #train-box > .meter, #train-box > .train-grid, #train-box > .train-row, #train-box > #train-bars, #train-box > #train-curves, #train-box > #train-infer { padding-left:14px; padding-right:14px; }
   #train-box > label { display:flex; flex-direction:column; gap:2px; margin:0 0 8px; padding:0 14px; font-size:13px; min-width:0; }
   #train-box > label select { width:100%; box-sizing:border-box; }

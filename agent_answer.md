@@ -1,3 +1,9 @@
+### [2026-12-10 13:46] 訓練卡置頂，同步方塊移到標題欄
+
+- **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：任務欄改成先顯示 YuE2 訓練。Git 的 8 個步驟方塊放到標題欄右側，原區塊改稱代碼樹。
+- **AI 備註**：基模、step 500、step 1000 聽起來接近是正常的。要比的是有沒有更貼這首的樂譜和歌詞，不是三條之間哪條更好聽。
+
 ### [2026-12-10 13:37] 續訓提示和輸出路徑兩個按鈕
 
 - **修改的文件**：public/h200_llm_train.py、public/panelapp/jobs.py、public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
