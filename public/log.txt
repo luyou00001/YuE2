@@ -40,3 +40,5 @@ eval_skip rank=0 id=suno_en_005479_1
 eval_skip rank=0 id=suno_cn_008259_0
 eval_progress rank=0 5/5
 no usable songs in this eval set; skipped=320 of 320
+
+ 共计8个失败节点, 当前节点错误：Torch和Cuda版本不匹配 | 推荐解决方案： 建议镜像重新下载Torch或Cuda，否则包版本不匹配可能引起错误
