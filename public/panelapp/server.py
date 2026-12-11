@@ -28,6 +28,7 @@ def panel_password():
 
 COPY_ALL_BUTTON = (
     '<button class="ghost" type="button" data-copy-all="1">全部複製 yue2_files</button>'
+    '<button class="ghost" type="button" data-sync-code="1">同步代碼到華北一</button>'
     '<span class="copy-all-note" id="copy-all-note"></span>'
 )
 STATIC_FILES = {"panel.css": "text/css; charset=utf-8", "panel.js": "text/javascript; charset=utf-8"}
@@ -454,6 +455,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/copy-all":
             code, payload = jobs.fan_copy_all()
+            self.send_json(code, payload)
+            return
+        if path == "/api/sync-code":
+            code, payload = jobs.start_sync_code()
             self.send_json(code, payload)
             return
         if path == "/api/stop/copy_yue2_files":

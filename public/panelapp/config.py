@@ -51,6 +51,11 @@ JOBS = {
         "script": "copy_files_from_s3_roma_sh.py",
         "at_root": True,
     },
+    "sync_code_north": {
+        "title": "同步代碼到華北一",
+        "detail": "把這台機器上的 YuE2 倉庫複製到 s3://bucket-1857/z60109380/sun_data_processing/yue2_code/日期時間。",
+        "script": "sync_code_north.py",
+    },
     "retrain_50k": {
         "title": "六台批量推理 5 萬首",
         "detail": "六台各 8 個 GPU worker，共 48 個，平均分配還沒生成的歌（public/retrain_done_ids.txt 裡已完成的不重做）。機器按清單順序編號，編號決定它拿哪 8 份。/cache 和 OBS 的路徑一樣，也和 H200 一樣：{audio、prompt、abc、token、latent、meta}/batch_XXXXX/batch_YYYYY，XXXXX 是歌在 5 萬首清單裡的位置（每 1 萬一個），YYYYY 每 100 首。生成時只寫 /cache，不碰 OBS；該台分到的歌都生成完才一次過上傳。按重跑只會停掉再開始，已生成的歌保留，正在做的那幾首會重做。每個 worker 做完 6 首就換新進程，內存或 RSS 超線也會換，避免內存慢慢吃滿。",

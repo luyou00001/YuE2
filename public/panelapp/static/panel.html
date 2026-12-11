@@ -18,6 +18,22 @@
   <details class="block" open data-fold="task">
     <summary>任務<button id="task-grow" class="ghost" type="button">放大高度</button></summary>
     <div class="task-scroll">
+    <div class="task-pages">
+    <nav class="task-nav" aria-label="任務">
+      <button class="task-tab" type="button" data-task-tab="infer">批量推理</button>
+      <button class="task-tab on" type="button" data-task-tab="lora">YuE2 訓練</button>
+      <button class="task-tab" type="button" data-task-tab="top">最後 8 層</button>
+    </nav>
+    <div class="task-stage">
+    <div class="task-pane" data-task-pane="infer">
+    <div id="task-board">__TASKS__</div>
+    <div id="done-ids-wrap">
+      <p id="done-ids-note" class="meter">收集到的 id 會出現在這裡。複製後貼進 public/retrain_done_ids.txt，一行一個。</p>
+      <textarea id="done-ids" readonly rows="4" spellcheck="false"></textarea>
+      <button id="copy-ids" class="ghost" type="button">複製 id</button>
+    </div>
+    </div>
+    <div class="task-pane on" data-task-pane="lora">
     <details id="train-box" class="task-card task-running" open>
       <summary>YuE2 訓練</summary>
       <p class="meter">目前讀 Suno 12 萬首。songs/step 64 是一次更新前的總歌數：8 卡每卡 8 首，64 卡則每卡 1 首。micro-batch 是一張卡一次前向算幾首，用來把顯存用上去。</p>
@@ -85,11 +101,9 @@
         <div id="train-listen-progress"></div>
       </div>
     </details>
-    <div id="task-board">__TASKS__</div>
-    <div id="done-ids-wrap">
-      <p id="done-ids-note" class="meter">收集到的 id 會出現在這裡。複製後貼進 public/retrain_done_ids.txt，一行一個。</p>
-      <textarea id="done-ids" readonly rows="4" spellcheck="false"></textarea>
-      <button id="copy-ids" class="ghost" type="button">複製 id</button>
+    </div>
+    <div class="task-pane" data-task-pane="top" id="task-pane-top"></div>
+    </div>
     </div>
     </div>
     <p id="note"></p>

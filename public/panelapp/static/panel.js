@@ -138,7 +138,10 @@ function paintRetrain(info) {
   paintMeter("retrain-bar", info, "推理");
 }
 function paintTrainServers(machines) {
-  const pick = document.getElementById("train-server");
+  ["train-server", "top-server"].forEach(id => paintOneTrainServer(machines, id));
+}
+function paintOneTrainServer(machines, id) {
+  const pick = document.getElementById(id);
   if (!pick) return;
   const ids = (machines || []).map(item => item.id).join("|");
   if (pick.dataset.ids === ids) return;
@@ -154,14 +157,17 @@ function paintTrainServers(machines) {
   }
 }
 let trainRunCache = {};
-let trainRunPick = "";
+const trainRunPicks = {"train-": "", "top-": ""};
 function paintTrainRuns(data) {
-  const pick = document.getElementById("train-run");
+  ["train-", "top-"].forEach(prefix => paintOneTrainRuns(data, prefix));
+}
+function paintOneTrainRuns(data, prefix) {
+  const pick = document.getElementById(prefix + "run");
   if (!pick) return;
   const runs = (data && data.train && data.train.runs) || [];
   const mark = runs.map(item => item.name + ":" + item.step + ":" + item.loss).join("|");
   if (pick.dataset.mark !== mark) {
-    const current = trainRunPick || pick.value;
+    const current = trainRunPicks[prefix] || pick.value;
     pick.dataset.mark = mark;
     pick.innerHTML = "";
     runs.forEach(item => {
@@ -173,19 +179,22 @@ function paintTrainRuns(data) {
     });
     if ([...pick.options].some(option => option.value === current)) pick.value = current;
     else if (pick.options.length) pick.value = pick.options[pick.options.length - 1].value;
-    trainRunPick = pick.value;
+    trainRunPicks[prefix] = pick.value;
   }
-  const link = document.getElementById("train-listen-link");
+  const link = document.getElementById(prefix + "listen-link");
   if (link && pick.value) link.href = "/train-listen?run=" + encodeURIComponent(pick.value);
 }
 function paintTrain(data) {
-  paintTrainRuns(data);
-  paintBaseModels(data);
-  const box = document.getElementById("train-bars");
+  ["train-", "top-"].forEach(prefix => paintOneTrain(data, prefix));
+}
+function paintOneTrain(data, prefix) {
+  paintOneTrainRuns(data, prefix);
+  paintBaseModels(data, prefix);
+  const box = document.getElementById(prefix + "bars");
   if (!box) return;
-  const runPick = document.getElementById("train-run");
-  const runName = trainRunPick || (runPick && runPick.value) || "";
-  const pick = document.getElementById("train-server");
+  const runPick = document.getElementById(prefix + "run");
+  const runName = trainRunPicks[prefix] || (runPick && runPick.value) || "";
+  const pick = document.getElementById(prefix + "server");
   const chosen = (data && data.machines || []).find(item => pick && item.id === pick.value);
   const latest = (chosen && chosen.train_rows) || (data && data.train && data.train.rows) || [];
   const focus = data && data.train && data.train.focus;
@@ -199,10 +208,10 @@ function paintTrain(data) {
   }
   if (focus && focus.name === runName) trainRunCache[runName] = focus;
   const running = chosen ? chosen.job === "suno_train" : Boolean(data && data.train && data.train.running);
-  paintListenProgress(data && data.train && data.train.listen);
+  paintListenProgress(data && data.train && data.train.listen, prefix);
   if (!rows.length) {
     box.innerHTML = waiting ? "<p class='meter'>正在讀這個訓練</p>" : (running ? "<p class='meter'>正在啟動</p>" : "");
-    const curves = document.getElementById("train-curves");
+    const curves = document.getElementById(prefix + "curves");
     if (curves) { curves.innerHTML = ""; curves.dataset.mark = ""; }
     return;
   }
@@ -218,13 +227,14 @@ function paintTrain(data) {
     const where = row.out ? "<p class='meter'>輸出 output " + esc(row.out) + "</p>" : "";
     return "<p class='meter'>" + esc(label) + "</p><div class='bar'><span style='width:" + pct.toFixed(1) + "%'></span></div>" + where;
   }).join("");
-  paintTrainCurves(rows);
-  paintTrainCkpts(rows);
+  paintTrainCurves(rows, prefix);
+  paintTrainCkpts(rows, prefix);
   const meta = ((data && data.train && data.train.runs) || []).find(item => item.name === runName);
   if (runName && meta && (!trainRunCache[runName] || trainRunCache[runName].step !== meta.step)) loadTrainRun(runName);
 }
-function paintTrainCkpts(rows) {
-  const pick = document.getElementById("train-ckpt");
+function paintTrainCkpts(rows, prefix) {
+  prefix = prefix || "train-";
+  const pick = document.getElementById(prefix + "ckpt");
   if (!pick) return;
   const ckpts = (rows[0] && rows[0].ckpts) || [];
   const current = pick.value;
@@ -408,8 +418,8 @@ function bindChartHover(canvas, tip) {
   });
   canvas.addEventListener("mouseleave", function () { tip.classList.remove("on"); });
 }
-function paintListenProgress(info) {
-  const host = document.getElementById("train-listen-progress");
+function paintListenProgress(info, prefix) {
+  const host = document.getElementById((prefix || "train-") + "listen-progress");
   if (!host) return;
   if (!info || !info.total) {
     host.innerHTML = "";
@@ -422,8 +432,8 @@ function paintListenProgress(info) {
   host.dataset.mark = mark;
   host.innerHTML = '<div class="bar"><span style="width:' + pct.toFixed(1) + '%"></span></div><p class="meter">對聽 ' + info.done + "/" + info.total + "（" + pct.toFixed(0) + "%） " + esc(lines) + "</p>";
 }
-function paintTrainCurves(rows) {
-  const host = document.getElementById("train-curves");
+function paintTrainCurves(rows, prefix) {
+  const host = document.getElementById((prefix || "train-") + "curves");
   if (!host) return;
   const mark = (host.clientWidth || 0) + "|" + rows.map(row => {
     const last = (row.curves || [])[(row.curves || []).length - 1] || {};
@@ -474,31 +484,34 @@ function paintTrainCurves(rows) {
     });
   });
 }
-function selectedTrain() {
-  const mode = (document.getElementById("train-mode") || {}).value || "full";
-  const rawModel = (document.getElementById("train-model") || {}).value || "merged";
+function selectedTrain(prefix) {
+  prefix = prefix || "train-";
+  const el = (name) => document.getElementById(prefix + name);
+  const resumeState = resumeByPrefix[prefix];
+  const mode = (el("mode") || {}).value || "full";
+  const rawModel = (el("model") || {}).value || "merged";
   const model = resumeState ? resumeState.base : (rawModel.startsWith("step|") ? "merged" : rawModel);
-  const machine = (document.getElementById("train-server") || {}).value || "";
-  const gpus = [...document.querySelectorAll("#train-gpus input:checked")].map(input => Number(input.value));
+  const machine = (el("server") || {}).value || "";
+  const gpus = [...document.querySelectorAll("#" + prefix + "gpus input:checked")].map(input => Number(input.value));
   const params = {
-    epochs: document.getElementById("train-epochs").value,
-    rank: document.getElementById("train-rank").value,
-    alpha: document.getElementById("train-alpha").value,
-    lr_lora: document.getElementById("train-lr-lora").value,
-    lr_codec: document.getElementById("train-lr-codec").value,
-    max_len: document.getElementById("train-max-len").value,
-    accum: document.getElementById("train-accum").value,
-    micro: document.getElementById("train-micro").value,
-    holdout: document.getElementById("train-holdout").value,
-    eval_every: document.getElementById("train-eval-every").value,
-    save_every: document.getElementById("train-save-every").value,
-    warmup: document.getElementById("train-warmup").value,
-    top_layers: (document.getElementById("train-top-layers") || {}).value || "0",
-    lr_layers: (document.getElementById("train-lr-layers") || {}).value || "",
-    save_best: Boolean((document.getElementById("train-save-best") || {}).checked),
-    out: (document.getElementById("train-out") || {}).value || "",
+    epochs: el("epochs").value,
+    rank: el("rank").value,
+    alpha: el("alpha").value,
+    lr_lora: el("lr-lora").value,
+    lr_codec: el("lr-codec").value,
+    max_len: el("max-len").value,
+    accum: el("accum").value,
+    micro: el("micro").value,
+    holdout: el("holdout").value,
+    eval_every: el("eval-every").value,
+    save_every: el("save-every").value,
+    warmup: el("warmup").value,
+    top_layers: (el("top-layers") || {}).value || "0",
+    lr_layers: (el("lr-layers") || {}).value || "",
+    save_best: Boolean((el("save-best") || {}).checked),
+    out: (el("out") || {}).value || "",
     resume: resumeState ? resumeState.file : "",
-    resume_from: resumeState && ((document.getElementById("train-out") || {}).value || "") !== resumeState.home ? resumeState.home : "",
+    resume_from: resumeState && ((el("out") || {}).value || "") !== resumeState.home ? resumeState.home : "",
   };
   return {mode, model, machine, gpus, params};
 }
@@ -884,6 +897,8 @@ if (serverFold) {
     }
     const copyAll = event.target.closest("button[data-copy-all]");
     if (copyAll) { copyAllMachines(copyAll); return; }
+    const syncCode = event.target.closest("button[data-sync-code]");
+    if (syncCode) { syncCodeNorth(syncCode); return; }
     const row = event.target.closest(".server-row");
     if (row && event.target.closest(".pager, .log-pane")) {
       const kind = row.dataset.logPane;
@@ -1056,8 +1071,8 @@ function trainStamp() {
   return now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate())
     + "-" + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
 }
-function trainOutPath(mode) {
-  const name = mode === "smoke" ? "smoke" : "full";
+function trainOutPath(mode, prefix) {
+  const name = prefix === "top-" ? (mode === "smoke" ? "top8-smoke" : "top8") : (mode === "smoke" ? "smoke" : "full");
   return "/cache/yue2_ckpts/llm-suno12w/" + name + "-" + trainStamp();
 }
 const trainOut = document.getElementById("train-out");
@@ -1071,29 +1086,33 @@ if (trainOut && trainMode) {
   trainMode.addEventListener("change", refreshOut);
   trainOut.addEventListener("input", function () { trainOut.dataset.touched = "1"; });
 }
-const trainStart = document.getElementById("train-start");
-if (trainStart) trainStart.onclick = async function () {
-  if (trainOut && trainMode && !trainOut.dataset.touched) trainOut.value = trainOutPath(trainMode.value);
-  const choice = selectedTrain();
-  const note = document.getElementById("train-note");
+async function startTrainForm(prefix) {
+  const el = (name) => document.getElementById(prefix + name);
+  const out = el("out");
+  const mode = el("mode");
+  if (out && mode && !out.dataset.touched) out.value = trainOutPath(mode.value, prefix);
+  const choice = selectedTrain(prefix);
+  const note = el("note");
   if (!choice.gpus.length) {
     if (note) note.textContent = "請至少選一張卡";
     return;
   }
-  const server = (document.getElementById("train-server") || {}).selectedOptions;
+  const server = (el("server") || {}).selectedOptions;
   const serverName = server && server[0] ? server[0].textContent : "這台";
   const modeName = choice.mode === "smoke" ? "短試" : "正式訓練";
-  if ((document.getElementById("train-model").value || "").startsWith("step|") && !resumeState) {
+  const resumed = resumeByPrefix[prefix];
+  if (((el("model") || {}).value || "").startsWith("step|") && !resumed) {
     if (note) note.textContent = "這個 step 沒有當時的訓練參數，不能續訓";
     return;
   }
   const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
-  const resumeText = resumeState ? ("從 step " + resumeState.step + " 續訓，輸出 " + resumeState.out + "。") : "";
+  const resumeText = resumed ? ("從 step " + resumed.step + " 續訓，輸出 " + resumed.out + "。") : "";
+  const topNote = Number(choice.params.top_layers) > 0 ? ("，最後 " + choice.params.top_layers + " 層全參數，層 lr " + choice.params.lr_layers) : "";
   if (!window.confirm(resumeText + serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
       + "。輪數 " + choice.params.epochs + "，rank " + choice.params.rank + "，alpha " + choice.params.alpha
       + "，LoRA lr " + choice.params.lr_lora + "，songs/step " + choice.params.accum + "，micro-batch "
       + choice.params.micro + "，holdout " + choice.params.holdout + "，eval every " + choice.params.eval_every
-      + "，save every " + choice.params.save_every
+      + "，save every " + choice.params.save_every + topNote
       + (choice.params.save_best ? "，save best" : "") + "。輸出 " + choice.params.out + "。確定嗎？")) return;
   if (note) note.textContent = "正在啟動";
   const response = await fetch("/api/train", {
@@ -1105,7 +1124,9 @@ if (trainStart) trainStart.onclick = async function () {
   try { data = await response.json(); } catch (error) { data = {}; }
   if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
   refresh();
-};
+}
+const trainStart = document.getElementById("train-start");
+if (trainStart) trainStart.onclick = function () { startTrainForm("train-"); };
 const trainStop = document.getElementById("train-stop");
 if (trainStop) trainStop.onclick = function () { controlJob("/api/stop/suno_train", "正在停止訓練"); };
 async function loadTrainRun(name) {
@@ -1117,13 +1138,15 @@ async function loadTrainRun(name) {
   trainRunCache[name] = data.row;
   if (lastStatus) paintTrain(lastStatus);
 }
-async function startTrainListen(all) {
-  const note = document.getElementById("train-infer-note");
-  const pick = document.getElementById("train-ckpt");
-  const gpus = [...document.querySelectorAll("#train-infer-gpus input:checked")].map(input => Number(input.value));
-  const songs = Number((document.getElementById("train-listen-n") || {}).value || 2);
-  const prompts = (document.getElementById("train-prompts") || {}).value || "";
-  const out = (pick && pick.dataset.out) || (document.getElementById("train-out") || {}).value || "";
+async function startTrainListen(all, prefix) {
+  prefix = prefix || "train-";
+  const el = (name) => document.getElementById(prefix + name);
+  const note = el("infer-note");
+  const pick = el("ckpt");
+  const gpus = [...document.querySelectorAll("#" + prefix + "infer-gpus input:checked")].map(input => Number(input.value));
+  const songs = Number((el("listen-n") || {}).value || 2);
+  const prompts = (el("prompts") || {}).value || "";
+  const out = (pick && pick.dataset.out) || (el("out") || {}).value || "";
   const step = all ? "all" : ((pick || {}).value || "");
   if (!gpus.length) {
     if (note) note.textContent = "請至少選一張推理卡";
@@ -1138,7 +1161,7 @@ async function startTrainListen(all) {
   const response = await fetch("/api/train-listen", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({out, step, gpus, songs, prompts, machine: (document.getElementById("train-server") || {}).value || ""}),
+    body: JSON.stringify({out, step, gpus, songs, prompts, machine: (el("server") || {}).value || ""}),
   });
   let data = {};
   try { data = await response.json(); } catch (error) { data = {}; }
@@ -1166,7 +1189,7 @@ if (inferAllGpus) inferAllGpus.onclick = function () {
 };
 const trainRun = document.getElementById("train-run");
 if (trainRun) trainRun.onchange = function () {
-  trainRunPick = trainRun.value;
+  trainRunPicks["train-"] = trainRun.value;
   const link = document.getElementById("train-listen-link");
   if (link) link.href = "/train-listen?run=" + encodeURIComponent(trainRun.value);
   loadTrainRun(trainRun.value);
@@ -1174,6 +1197,7 @@ if (trainRun) trainRun.onchange = function () {
 };
 const RESUME_LOCKS = ["train-mode", "train-epochs", "train-rank", "train-alpha", "train-lr-lora", "train-lr-codec", "train-max-len", "train-accum", "train-micro", "train-holdout", "train-eval-every", "train-save-every", "train-warmup", "train-save-best"];
 let resumeState = null;
+const resumeByPrefix = {"train-": null, "top-": null};
 let baseRuns = [];
 function setLocked(on) {
   RESUME_LOCKS.forEach(id => {
@@ -1216,6 +1240,7 @@ function fillResume(run, file) {
   const step = Number((file.match(/adapter_step(\d+)/) || [])[1] || 0);
   if (cfg.EPOCHS == null || cfg.RANK == null) {
     resumeState = null;
+    resumeByPrefix["train-"] = null;
     setLocked(false);
     syncStartButton();
     refreshResumeHint();
@@ -1248,10 +1273,11 @@ function fillResume(run, file) {
   const out = document.getElementById("train-out");
   if (out) { out.value = run.out; out.dataset.touched = "1"; }
   resumeState = {file, home: run.out, run: run.name, step, base, higher};
+  resumeByPrefix["train-"] = resumeState;
   setLocked(true);
   syncStartButton();
   refreshResumeHint();
-  trainRunPick = run.name;
+  trainRunPicks["train-"] = run.name;
   const view = document.getElementById("train-run");
   if (view && [...view.options].some(option => option.value === run.name)) view.value = run.name;
   if (note) note.textContent = "";
@@ -1260,6 +1286,7 @@ function fillResume(run, file) {
 function leaveResume() {
   const was = resumeState;
   resumeState = null;
+  resumeByPrefix["train-"] = null;
   setLocked(false);
   syncStartButton();
   refreshResumeHint();
@@ -1269,10 +1296,12 @@ function leaveResume() {
     if (trainMode) out.value = trainOutPath(trainMode.value);
   }
 }
-function useFreshOutput() {
-  const out = document.getElementById("train-out");
-  if (!out || !trainMode) return;
-  out.value = trainOutPath(trainMode.value);
+function useFreshOutput(prefix) {
+  prefix = prefix || "train-";
+  const out = document.getElementById(prefix + "out");
+  const mode = document.getElementById(prefix + "mode");
+  if (!out || !mode) return;
+  out.value = trainOutPath(mode.value, prefix);
   out.dataset.touched = "1";
   refreshResumeHint();
 }
@@ -1283,8 +1312,9 @@ function useOldOutput() {
   out.dataset.touched = "1";
   refreshResumeHint();
 }
-function paintBaseModels(data) {
-  const pick = document.getElementById("train-model");
+function paintBaseModels(data, prefix) {
+  prefix = prefix || "train-";
+  const pick = document.getElementById(prefix + "model");
   if (!pick) return;
   baseRuns = (data && data.train && data.train.runs) || [];
   const marks = ["merged", "base"];
@@ -1328,6 +1358,106 @@ const trainOutKeep = document.getElementById("train-out-keep");
 if (trainOutKeep) trainOutKeep.onclick = function (event) { event.preventDefault(); useOldOutput(); };
 const trainOutField = document.getElementById("train-out");
 if (trainOutField) trainOutField.addEventListener("input", refreshResumeHint);
+function duplicateTrainForm() {
+  const source = document.getElementById("train-box");
+  const pane = document.getElementById("task-pane-top");
+  if (!source || !pane || document.getElementById("top-box")) return;
+  const copy = source.cloneNode(true);
+  copy.querySelectorAll("[id]").forEach(node => {
+    if (node.id.indexOf("train-") === 0) node.id = "top-" + node.id.slice(6);
+  });
+  copy.id = "top-box";
+  const summary = copy.querySelector("summary");
+  if (summary) summary.textContent = "最後 8 層";
+  const intro = copy.querySelector(":scope > .meter");
+  if (intro) intro.textContent = "從合併後的權重接著訓。凍結第 0–19 層，第 20–27 層的注意力和 MLP 全參數。基模請在輸出前先合併，並把輸出路徑指到新目錄。";
+  pane.appendChild(copy);
+  const set = (name, value) => { const node = document.getElementById("top-" + name); if (node) node.value = value; };
+  set("top-layers", "8");
+  set("lr-layers", "0.00002");
+  set("lr-codec", "0.00008");
+  set("warmup", "500");
+  set("micro", "2");
+  set("holdout", "320");
+  set("out", "/cache/yue2_ckpts/llm-suno12w/top8");
+  const save = document.getElementById("top-save-best");
+  if (save) save.checked = true;
+  const out = document.getElementById("top-out");
+  if (out) out.dataset.touched = "1";
+}
+function bindCopiedTrain(prefix) {
+  const el = (name) => document.getElementById(prefix + name);
+  const gpus = el("gpus");
+  if (gpus && !gpus.childElementCount) {
+    for (let gpu = 0; gpu < 8; gpu++) {
+      const label = document.createElement("label");
+      label.className = "pick";
+      label.innerHTML = `<input type="checkbox" value="${gpu}" checked> GPU ${gpu}`;
+      gpus.appendChild(label);
+    }
+  }
+  const all = el("all");
+  if (all) all.onclick = function () {
+    const boxes = [...document.querySelectorAll("#" + prefix + "gpus input")];
+    const allOn = boxes.every(input => input.checked);
+    boxes.forEach(input => { input.checked = !allOn; });
+    all.textContent = allOn ? "全選 GPU select all" : "取消全選 clear";
+  };
+  const mode = el("mode");
+  const out = el("out");
+  if (out && mode && !out.dataset.touched) {
+    const refreshOut = function () {
+      if (out.dataset.touched) return;
+      out.value = trainOutPath(mode.value, prefix);
+    };
+    refreshOut();
+    mode.addEventListener("change", refreshOut);
+  }
+  const now = el("out-now");
+  if (now) now.onclick = function (event) { event.preventDefault(); useFreshOutput(prefix); };
+  const start = el("start");
+  if (start) start.onclick = function () { startTrainForm(prefix); };
+  const stop = el("stop");
+  if (stop) stop.onclick = function () { controlJob("/api/stop/suno_train", "正在停止訓練"); };
+  const inferHost = el("infer-gpus");
+  if (inferHost && !inferHost.childElementCount) {
+    for (let gpu = 0; gpu < 8; gpu++) {
+      const label = document.createElement("label");
+      label.className = "pick";
+      label.innerHTML = `<input type="checkbox" value="${gpu}"${gpu === 0 ? " checked" : ""}> GPU ${gpu}`;
+      inferHost.appendChild(label);
+    }
+  }
+  const inferAllGpus = el("infer-gpus-all");
+  if (inferAllGpus) inferAllGpus.onclick = function () {
+    const boxes = [...document.querySelectorAll("#" + prefix + "infer-gpus input")];
+    const allOn = boxes.every(input => input.checked);
+    boxes.forEach(input => { input.checked = !allOn; });
+  };
+  const one = el("infer-one");
+  const every = el("infer-all");
+  if (one) one.onclick = function () { startTrainListen(false, prefix); };
+  if (every) every.onclick = function () { startTrainListen(true, prefix); };
+  const run = el("run");
+  if (run) run.onchange = function () {
+    trainRunPicks[prefix] = run.value;
+    const link = el("listen-link");
+    if (link) link.href = "/train-listen?run=" + encodeURIComponent(run.value);
+    loadTrainRun(run.value);
+    refresh();
+  };
+}
+duplicateTrainForm();
+bindCopiedTrain("top-");
+document.querySelectorAll(".task-tab").forEach(button => {
+  button.onclick = function () {
+    document.querySelectorAll(".task-tab").forEach(item => item.classList.toggle("on", item === button));
+    document.querySelectorAll(".task-pane").forEach(pane => {
+      pane.classList.toggle("on", pane.dataset.taskPane === button.dataset.taskTab);
+    });
+    refresh();
+  };
+});
 const taskGrow = document.getElementById("task-grow");
 if (taskGrow) taskGrow.onclick = function (event) {
   event.preventDefault();
@@ -1362,7 +1492,9 @@ function paintGitNotice(data) {
 async function refresh() {
   let response;
   try {
-    const runQuery = trainRunPick ? "&run=" + encodeURIComponent(trainRunPick) : "";
+    const activePrefix = (document.querySelector(".task-pane.on") || {}).dataset;
+    const pickedRun = trainRunPicks[(activePrefix && activePrefix.taskPane === "top") ? "top-" : "train-"];
+    const runQuery = pickedRun ? "&run=" + encodeURIComponent(pickedRun) : "";
     response = await fetch("/api/status?tree=" + encodeURIComponent(treeMark) + "&wl=" + encodeURIComponent(workerMark) + runQuery);
   } catch (error) {
     document.getElementById("revision").textContent = "連不上控制台，請確認這個程序還在跑";
@@ -1552,6 +1684,21 @@ async function runJob(id, machine) {
   const data = await response.json();
   if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
   if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
+  refresh();
+}
+async function syncCodeNorth(button) {
+  const note = document.getElementById("copy-all-note");
+  if (!window.confirm("把這台機器上的 YuE2 倉庫複製到華北一 OBS，目錄名用現在的日期時間。確定嗎？")) return;
+  button.disabled = true;
+  if (note) note.textContent = "正在送出…";
+  try {
+    const response = await fetch("/api/sync-code", { method: "POST" });
+    const data = await response.json();
+    if (note) note.textContent = response.ok ? (data.note || data.dest || "已開始") : (data.error || "無法送出");
+  } catch (error) {
+    if (note) note.textContent = "送不出去：" + error;
+  }
+  button.disabled = false;
   refresh();
 }
 async function copyAllMachines(button) {

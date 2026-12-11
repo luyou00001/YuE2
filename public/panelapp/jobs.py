@@ -65,6 +65,24 @@ def fan_copy(action):
     return 202, {"action": action, "job": "copy_yue2_files", "machines": names, "failed": failed}
 
 
+def start_sync_code():
+    """Upload this machine's repo to OBS under a fresh timestamp directory."""
+    if standalone():
+        return 409, {"error": "這個按鈕只在 V100 面板上用"}
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dest = f"s3://bucket-1857/z60109380/sun_data_processing/yue2_code/{stamp}"
+    with LOCK:
+        if CURRENT["job"] is not None or procs.copy_pids() or procs.retrain_pids() or procs.train_pids():
+            return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
+        log_name = stamp + "_sync_code_north.log"
+        CURRENT["job"] = "sync_code_north"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+    threading.Thread(target=procs.run_job, args=("sync_code_north", log_name, [stamp]), daemon=True).start()
+    return 202, {"started": "sync_code_north", "dest": dest, "note": "正在複製到 " + dest}
+
+
 def fan_copy_all():
     """One click: run copy_files_from_s3_roma_sh.py on every machine in the list, this one included."""
     if standalone():

@@ -46,6 +46,7 @@ def retrain_pids():
 PIDS_BY_LABEL = {
     "copy_yue2_files": "copy_files_from_s3_roma_sh.py",
     "retrain_50k": "yue2_retrain.py",
+    "sync_code_north": "sync_code_north.py",
 }
 
 

@@ -1,3 +1,9 @@
+### [2026-12-11 17:26] 任務分頁和同步代碼按鈕
+
+- **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、public/panelapp/server.py、public/panelapp/jobs.py、public/panelapp/config.py、public/panelapp/procs.py、public/sync_code_north.py、tests/panel/browser_check.py
+- **核心邏輯**：任務欄左邊直排三個分頁：批量推理、YuE2 訓練、最後 8 層。最後 8 層是完整的第二份訓練表單，預設 top layers 8、層學習率 2e-5、碼表 8e-5、暖身 500、micro 2、save best 勾上。服務器旁新增同步代碼到華北一，目錄用當下的日期時間。
+- **AI 備註**：按鈕只在 V100 面板。它把這台倉庫複製到 s3://bucket-1857/z60109380/sun_data_processing/yue2_code/YYYYmmdd_HHMMSS。瀏覽器套件缺 chromium，這次沒能開頁面點過，HTTP 測試過了。
+
 ### [2026-12-11 17:04] 5501 合併與最後 8 層訓練
 
 - **修改的文件**：public/suno12w_merge_adapter.py、public/h200_llm_train.py、public/run_yue2_train.sh、public/panelapp/jobs.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/retrain/test_top_layers.py、tests/retrain/test_train_launch.py
