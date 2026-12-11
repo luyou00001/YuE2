@@ -107,6 +107,8 @@ def run(shot=None):
         assert page.locator("#train-listen-progress").count() == 1
         columns = page.evaluate("() => getComputedStyle(document.getElementById('train-curves')).gridTemplateColumns.split(/\\s+/).filter(Boolean)")
         assert len(columns) == 2
+        topColumns = page.evaluate("() => getComputedStyle(document.getElementById('top-curves')).gridTemplateColumns.split(/\\s+/).filter(Boolean)")
+        assert len(topColumns) == 2
         assert page.locator("#task-grow").count() == 1
         assert page.locator("[data-fold=progress]").count() == 0
         assert page.locator("#task-board #retrain-bar").count() == 1

@@ -1,3 +1,9 @@
+### [2026-12-11 17:54] 曲線一行兩張，標題固定高度
+
+- **修改的文件**：public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/browser_check.py
+- **核心邏輯**：最後 8 層的曲線和 LoRA 一樣一行兩張。標題只留短名，數值放在固定一行裡，不再把圖撐高。滑鼠移過時，在最接近的那個 step 的曲線上畫白點。
+- **AI 備註**：兩種訓練的圖都改了。瀏覽器套件缺 Chromium，沒能實際移滑鼠看點。
+
 ### [2026-12-11 17:41] 分頁對比、任務改名、可選合併基模
 
 - **修改的文件**：public/panelapp/static/panel.css、public/panelapp/static/panel.html、public/panelapp/static/panel.js、public/panelapp/jobs.py、public/panelapp/progress.py、tests/panel/browser_check.py
