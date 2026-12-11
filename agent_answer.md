@@ -1,3 +1,9 @@
+### [2026-12-11 11:21] 複製的曲線要有 progress.json
+
+- **修改的文件**：沒有改代碼
+- **核心邏輯**：檢視訓練 run 只認 yue2_ckpts 底下、progress.json 旁邊的 tb/curve.jsonl。TensorBoard 的 event 檔不畫這張圖。
+- **AI 備註**：把 curve.jsonl 放進 20261210_v4_copy_1/tb/，並在該目錄寫一份 done 為 true 的 progress.json，重整面板後在下拉選它。
+
 ### [2026-12-10 19:40] 訓練不讀 mp3
 
 - **修改的文件**：沒有改代碼
