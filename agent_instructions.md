@@ -1,45 +1,17 @@
-面板的「檢視訓練 run」不讀 TensorBoard 的 event 檔。它在 `/cache/yue2_ckpts` 底下找每個 `progress.json`，曲線則讀這個檔旁邊的 `tb/curve.jsonl`。目錄名 `20261210_v4_copy_1` 的位置是對的，缺的是這兩個檔的相對位置。
+現在這次訓練是在已經合併好的 L2 上，接著教 YuE2 的自迴歸語義語言模型：給它一首 Suno 歌的風格、歌詞和 ABC，要它把後面的 v9 語義碼預測出來。
 
-請在 V100 上排成這樣：
+目標是讓語言模型說的碼，和開源 v9 tokenizer 從 Suno 錄音抽出來的碼對上。之後生成時，這些碼再用配對的 v9 decoder 解成波形。NAR 和 VAE 這次不訓練，基模權重也不改，只動 LoRA（rank 8、alpha 16）和語義碼嵌入、輸出頭上那幾行。權重用 fp16，損失和優化器狀態用 fp32。
 
-```
-/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/progress.json
-/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/tb/curve.jsonl
-```
+每一首的輸入是三樣，不讀 mp3：
 
-若 `curve.jsonl` 現在直接躺在 `20261210_v4_copy_1` 裡，先挪進 `tb/`：
+- `suno_12w.jsonl` 裡的風格和歌詞
+- 同名的 `.abc`
+- 同名的 `.sem.npy`，也就是這首歌的 v9 碼，是要預測的答案
 
-```bash
-cd /cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1
-mkdir -p tb
-mv -t tb curve.jsonl train_config.json tb_latest.json events.out.* 2>/dev/null || true
-```
+模型看到的序列和取樣時一樣：風格、歌詞、ABC，然後才是語義碼。損失只算在 32768 個碼和歌曲結束符上，不算前面的文字和樂譜。沒有 ABC 的 15783 首跳過。可用 100339 首，其中 320 首留出不算進訓練，實際訓練 100019 首。10 個 epoch，每步 64 首，一共 15630 步。留出每 500 步算一次。
 
-然後寫一份 `progress.json`。`done` 設成 true，它就只出現在下拉清單，不會蓋掉 V100 正在跑的那一條：
+V100 是 8 張卡、每張卡一次前向 4 首，用 mox 從 OBS 讀 abc 和 sem。雲道是 64 張卡、每張卡 1 首，直接讀 `train_data` 裡已經下載好的檔。配方相同。
 
-```bash
-python3 - << 'PY'
-import json
-from pathlib import Path
-root = Path("/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1")
-curve = root / "tb" / "curve.jsonl"
-last = {}
-if curve.is_file():
-    for line in curve.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            last = json.loads(line)
-(root / "progress.json").write_text(json.dumps({
-    "metrics": {
-        "step": int(last.get("step") or 0),
-        "total": int(last.get("step") or 0),
-        "loss": last.get("train/loss"),
-        "done": True,
-    }
-}, ensure_ascii=False, indent=2), encoding="utf-8")
-print("curve", curve.is_file(), "last_step", last.get("step"))
-PY
-```
-
-重整 V100 面板，在「檢視訓練 run」選 `20261210_v4_copy_1`。若 `curve.jsonl` 不在你下載的 tb 裡，面板沒有資料可畫，需要從雲道輸出目錄再把 `tb/curve.jsonl` 拉下來。`events.out.tfevents` 不能代替它。
+輸出不是一整顆新模型。存的是 adapter：`adapter_step000001.pt`、`adapter_step000501.pt` 這種，步數除以 500 餘 1 就寫一次。`save_best=0` 時不另存 `adapter_best.pt`，也不因留出停滯而提早停。同一目錄還有 `progress.json` 和 `tb/curve.jsonl`，面板的曲線讀的是這份 jsonl。
 
 本次沒有更新任何文件。
