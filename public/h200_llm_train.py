@@ -80,6 +80,9 @@ RANK = env_int("YUE2_LORA_RANK", os.environ.get("YUE2_RANK") or 8)
 ALPHA = env_int("YUE2_ALPHA", 16)
 LR_LORA = env_float("YUE2_LR_LORA", 1e-4)
 LR_CODEC = env_float("YUE2_LR_CODEC", 5e-4)
+# 0 keeps the rank-8 attention LoRA. 8 trains the last 8 layers in full (attention and MLP).
+TOP_LAYERS = env_int("YUE2_TOP_LAYERS", 0)
+LR_LAYERS = env_float("YUE2_LR_LAYERS", 2e-5)
 LR_FLOOR = env_float("YUE2_LR_FLOOR", 0.1)
 CLIP = env_float("YUE2_CLIP", 1.0)
 CHUNK = env_int("YUE2_LOSS_CHUNK", 1024)
@@ -346,6 +349,42 @@ def lora_type():
             return self.base(x) + update.to(dtype=self.base.weight.dtype)
 
     return LoRALinear
+
+
+def top_parameter_names(model, n_top):
+    """Names of the AR weights in the last n_top layers. NAR copies stay frozen."""
+    layers = model.model.layers
+    if n_top <= 0 or n_top > len(layers):
+        raise SystemExit(f"YUE2_TOP_LAYERS must be 1..{len(layers)}")
+    start = len(layers) - n_top
+    names = []
+    for index, layer in enumerate(layers):
+        if index < start:
+            continue
+        for part in ("input_layernorm", "self_attn", "post_attention_layernorm", "mlp"):
+            module = getattr(layer, part)
+            for name, _param in module.named_parameters():
+                names.append(f"layer{index}.{part}.{name}")
+    return names
+
+
+def enable_top_layers(model, n_top):
+    """Unfreeze the last n_top AR layers and keep their weights in fp32 for Adam."""
+    wanted = set(top_parameter_names(model, n_top))
+    named = {}
+    for index, layer in enumerate(model.model.layers):
+        for part in ("input_layernorm", "self_attn", "post_attention_layernorm", "mlp"):
+            module = getattr(layer, part)
+            for name, param in module.named_parameters():
+                key = f"layer{index}.{part}.{name}"
+                if key not in wanted:
+                    continue
+                param.data = param.data.float()
+                param.requires_grad_(True)
+                named[key] = param
+    if set(named) != wanted:
+        raise SystemExit("top-layer parameter names did not match the modules")
+    return list(named.values()), named
 
 
 def attach_lora(model):
@@ -675,7 +714,11 @@ def train():
     model = YuE2ForCausalLM.from_pretrained(MODEL, torch_dtype=torch.float16, low_cpu_mem_usage=True).cuda()
     for parameter in model.parameters():
         parameter.requires_grad_(False)
-    lora_params, named = attach_lora(model)
+    if TOP_LAYERS:
+        layer_params, named = enable_top_layers(model, TOP_LAYERS)
+        step(f"top_layers last={TOP_LAYERS} params={len(layer_params)} lr={LR_LAYERS:g}")
+    else:
+        layer_params, named = attach_lora(model)
     hidden = model.config.hidden_size
     tied = model.model.embed_tokens.weight.data_ptr() == model.lm_head.weight.data_ptr()
     codec_embed = nn.Parameter(torch.zeros(CODEC_SIZE, hidden, device="cuda", dtype=torch.float32))
@@ -692,10 +735,23 @@ def train():
 
     model.model.embed_tokens.register_forward_hook(embed_hook)
     enable_checkpointing(model)
-    trainable = lora_params + [codec_embed] + ([] if codec_head is None else [codec_head])
+    codec_params = [codec_embed] + ([] if codec_head is None else [codec_head])
+    trainable = layer_params + codec_params
+    layer_lr = LR_LAYERS if TOP_LAYERS else LR_LORA
     optimizer = torch.optim.AdamW(
-        [{"params": lora_params, "lr": LR_LORA, "base": LR_LORA},
-         {"params": trainable[len(lora_params):], "lr": LR_CODEC, "base": LR_CODEC}], weight_decay=0.0)
+        [{"params": layer_params, "lr": layer_lr, "base": layer_lr},
+         {"params": codec_params, "lr": LR_CODEC, "base": LR_CODEC}], weight_decay=0.0)
+
+    def current_snapshot(extra):
+        if TOP_LAYERS:
+            return {
+                "recipe": "top-layers", "top_layers": TOP_LAYERS,
+                "layers": {key: value.detach().float().cpu() for key, value in named.items()},
+                "codec_embed": codec_embed.detach().float().cpu(),
+                "codec_head": None if codec_head is None else codec_head.detach().float().cpu(),
+                "tied": tied, "max_len": MAX_LEN, "dtype": "float32", **extra,
+            }
+        return snapshot(named, codec_embed, codec_head, tied, extra)
     scaler = torch.amp.GradScaler("cuda")
     resume_step = 0
     if resume_name:
@@ -704,16 +760,26 @@ def train():
         if resume_path.name != resume_name or not resume_path.is_file():
             raise SystemExit(f"resume file missing: {resume_name}")
         payload = torch.load(resume_path, map_location="cpu")
-        if int(payload.get("rank", RANK)) != RANK or int(payload.get("alpha", ALPHA)) != ALPHA or int(payload.get("max_len", MAX_LEN)) != MAX_LEN:
-            raise SystemExit(
-                f"resume checkpoint rank={payload.get('rank')} alpha={payload.get('alpha')} "
-                f"max_len={payload.get('max_len')} does not match this launch")
-        missing = [key for key in named if key not in payload.get("lora", {})]
-        if missing:
-            raise SystemExit(f"resume checkpoint is missing LoRA weights, e.g. {missing[:3]}")
+        if int(payload.get("max_len", MAX_LEN)) != MAX_LEN:
+            raise SystemExit(f"resume checkpoint max_len={payload.get('max_len')} does not match this launch")
+        if TOP_LAYERS:
+            if payload.get("recipe") != "top-layers" or int(payload.get("top_layers", 0)) != TOP_LAYERS:
+                raise SystemExit("resume file is not a top-layers checkpoint for this width")
+            missing = [key for key in named if key not in payload.get("layers", {})]
+            if missing:
+                raise SystemExit(f"resume checkpoint is missing layer weights, e.g. {missing[:3]}")
+            source = payload["layers"]
+        else:
+            if int(payload.get("rank", RANK)) != RANK or int(payload.get("alpha", ALPHA)) != ALPHA:
+                raise SystemExit(
+                    f"resume checkpoint rank={payload.get('rank')} alpha={payload.get('alpha')} does not match this launch")
+            missing = [key for key in named if key not in payload.get("lora", {})]
+            if missing:
+                raise SystemExit(f"resume checkpoint is missing LoRA weights, e.g. {missing[:3]}")
+            source = payload["lora"]
         with torch.no_grad():
             for key, param in named.items():
-                param.copy_(payload["lora"][key].to(device=param.device, dtype=param.dtype))
+                param.copy_(source[key].to(device=param.device, dtype=param.dtype))
             codec_embed.copy_(payload["codec_embed"].to(device=codec_embed.device, dtype=codec_embed.dtype))
             if codec_head is not None and payload.get("codec_head") is not None:
                 codec_head.copy_(payload["codec_head"].to(device=codec_head.device, dtype=codec_head.dtype))
@@ -722,7 +788,7 @@ def train():
             raise SystemExit(f"resume step {resume_step} is outside 1..{total_steps - 1}")
         step(f"resume file={resume_path.name} step={resume_step} next={resume_step + 1}")
     model.eval()
-    if DIST_RANK == 0 and SMOKE and not resume_step:
+    if DIST_RANK == 0 and SMOKE and not resume_step and not TOP_LAYERS:
         selfcheck(model, train_songs, weight, head, trainable, named)
     if resume_step:
         baseline_value = payload.get("holdout_baseline")
@@ -866,28 +932,28 @@ def train():
                 if held["all"] < hold_best:
                     hold_best, best_step, bad_evals = held["all"], step_no, 0
                     if SAVE_BEST:
-                        save_atomic(CKPT / "adapter_best.pt", snapshot(named, codec_embed, codec_head, tied, {
+                        save_atomic(CKPT / "adapter_best.pt", current_snapshot({
                             "step": step_no, "holdout": held, "holdout_baseline": baseline}))
                         step(f"saved_best step={step_no} holdout={hold_best:.4f}")
                     else:
                         step(f"holdout_best step={step_no} holdout={hold_best:.4f}")
                 else:
                     bad_evals += 1
-                    if SAVE_BEST and bad_evals >= PATIENCE:
+                    if SAVE_BEST and not TOP_LAYERS and bad_evals >= PATIENCE:
                         step(f"early_stop step={step_no} best={hold_best:.4f}@{best_step}")
                         stop = True
                 report_metrics(latest=held["all"], best=hold_best if best_step else None, usable=len(songs), batch=ACCUM)
             stop = sync_flag(stop)
             if DIST_RANK == 0 and SAVE_EVERY > 0 and step_no % SAVE_EVERY == 1:
                 try:
-                    save_atomic(CKPT / f"adapter_step{step_no:06d}.pt", snapshot(named, codec_embed, codec_head, tied, {
+                    save_atomic(CKPT / f"adapter_step{step_no:06d}.pt", current_snapshot({
                         "step": step_no, "holdout": held_last, "holdout_baseline": baseline}))
                     step(f"saved_step step={step_no} path=adapter_step{step_no:06d}.pt")
                 except Exception as exc:
                     step(f"step_save_failed step={step_no} {type(exc).__name__}: {exc}")
             if DIST_RANK == 0 and SAVE_EPOCHS and epoch_end:
                 try:
-                    save_atomic(CKPT / f"adapter_epoch{epoch + 1:02d}.pt", snapshot(named, codec_embed, codec_head, tied, {
+                    save_atomic(CKPT / f"adapter_epoch{epoch + 1:02d}.pt", current_snapshot({
                         "step": step_no, "epoch": epoch + 1, "holdout": held_last, "holdout_baseline": baseline}))
                     step(f"saved_epoch epoch={epoch + 1} step={step_no} holdout={held_last['all']:.4f}")
                     METRICS["epoch_holdout"][str(epoch + 1)] = held_last["all"]
@@ -906,7 +972,7 @@ def train():
     if DIST_RANK != 0:
         return
     seconds = time.perf_counter() - train_started
-    save_atomic(CKPT / "adapter.pt", snapshot(named, codec_embed, codec_head, tied, {
+    save_atomic(CKPT / "adapter.pt", current_snapshot({
         "step": step_no, "holdout": final, "holdout_baseline": baseline, "best_step": best_step,
         "holdout_best": hold_best, "history": history}))
     summary = {"baseline": baseline, "final": final, "best": hold_best, "best_step": best_step, "steps": step_no,

@@ -11,8 +11,8 @@ directory, not the original YuE2-3B. The result goes to a new directory.
 
   python public/suno12w_merge_adapter.py \
     --base=/cache/yue2_ckpts/llm-v9code-l2-merged \
-    --adapter=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/llm-full-v100/adapter_step005001.pt \
-    --dest=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/merged-step005001
+    --adapter=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/llm-full-v100/adapter_step005501.pt \
+    --dest=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/merged-step005501
 """
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ def main():
     parser.add_argument("--base", required=True, help="checkpoint the adapter was trained on")
     parser.add_argument("--adapter", required=True)
     parser.add_argument("--dest", required=True, help="new directory; the base is left unchanged")
-    parser.add_argument("--expect-step", type=int, default=5001)
+    parser.add_argument("--expect-step", type=int, default=5501)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
     base = Path(args.base).resolve()

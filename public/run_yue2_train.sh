@@ -48,6 +48,8 @@ HOLDOUT_N=${HOLDOUT_N:-}
 EVAL_EVERY=${EVAL_EVERY:-}
 SAVE_EVERY=${SAVE_EVERY:-}
 WARMUP=${WARMUP:-}
+TOP_LAYERS=${TOP_LAYERS:-}
+LR_LAYERS=${LR_LAYERS:-}
 HOLDOUT_FILE=${HOLDOUT_FILE:-}
 TRAIN_LIMIT=${TRAIN_LIMIT:-}
 MEM_CAP=${MEM_CAP:-}
@@ -83,6 +85,8 @@ for arg in "$@"; do
     --eval_every=*)       EVAL_EVERY="${arg#*=}" ;;
     --save_every=*)       SAVE_EVERY="${arg#*=}" ;;
     --warmup=*)           WARMUP="${arg#*=}" ;;
+    --top-layers=*)       TOP_LAYERS="${arg#*=}" ;;
+    --lr-layers=*)        LR_LAYERS="${arg#*=}" ;;
     --holdout_file=*)     HOLDOUT_FILE="${arg#*=}" ;;
     --train_limit=*)      TRAIN_LIMIT="${arg#*=}" ;;
     --mem_cap_gib=*)      MEM_CAP="${arg#*=}" ;;
@@ -208,6 +212,9 @@ echo "[yue2] holdout      = ${HOLDOUT_N:-<trainer default>}"
 echo "[yue2] eval_every   = ${EVAL_EVERY:-<trainer default>}"
 echo "[yue2] save_every   = ${SAVE_EVERY:-<trainer default>}"
 echo "[yue2] warmup       = ${WARMUP:-<trainer default>}"
+if [ -n "$TOP_LAYERS" ]; then
+  echo "[yue2] top_layers   = last $TOP_LAYERS  lr_layers=${LR_LAYERS:-2e-5}"
+fi
 if [ -n "$SONGBENCH" ]; then
   echo "[yue2] songbench    = $SONGBENCH (not used by this LM run)"
 fi
@@ -289,6 +296,8 @@ export YUE2_CODES="$CODES"
 [ -n "$EVAL_EVERY" ] && export YUE2_EVAL_EVERY="$EVAL_EVERY"
 [ -n "$SAVE_EVERY" ] && export YUE2_SAVE_EVERY="$SAVE_EVERY"
 [ -n "$WARMUP" ] && export YUE2_WARMUP="$WARMUP"
+[ -n "$TOP_LAYERS" ] && export YUE2_TOP_LAYERS="$TOP_LAYERS"
+[ -n "$LR_LAYERS" ] && export YUE2_LR_LAYERS="$LR_LAYERS"
 [ -n "$HOLDOUT_FILE" ] && export YUE2_HOLDOUT_FILE="$HOLDOUT_FILE"
 [ -n "$TRAIN_LIMIT" ] && export YUE2_TRAIN_LIMIT="$TRAIN_LIMIT"
 [ -n "$MEM_CAP" ] && export YUE2_MEM_CAP_GIB="$MEM_CAP"

@@ -181,6 +181,27 @@ def test_local_suno_still_names_the_obs_fetch(tmp_path):
     assert "suno_read" not in result.stdout
 
 
+def test_top_layers_flag_is_printed(tmp_path):
+    merged = tmp_path / "llm-v9code-l2-merged"
+    out = tmp_path / "out"
+    data = tmp_path / "suno"
+    result = run([
+        "--dry-run",
+        f"--model={merged}",
+        f"--train_data={data}",
+        f"--train_output_dir={out}",
+        "--top-layers=8",
+        "--lr-layers=2e-5",
+        "--warmup=500",
+        "--micro=2",
+    ])
+    assert result.returncode == 0, result.stderr
+    assert "top_layers   = last 8" in result.stdout
+    assert "lr_layers=2e-5" in result.stdout
+    assert "warmup       = 500" in result.stdout
+    assert "micro        = 2" in result.stdout
+
+
 def test_web_refuses_a_silent_single_process(tmp_path):
     merged = tmp_path / "llm-v9code-l2-merged"
     out = tmp_path / "out"

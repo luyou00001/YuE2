@@ -551,6 +551,8 @@ TRAIN_FIELDS = {
     "eval_every": ("YUE2_EVAL_EVERY", int, 0, 100000),
     "save_every": ("YUE2_SAVE_EVERY", int, 0, 100000),
     "warmup": ("YUE2_WARMUP", int, 0, 10000),
+    "top_layers": ("YUE2_TOP_LAYERS", int, 0, 28),
+    "lr_layers": ("YUE2_LR_LAYERS", float, 1e-8, 1.0),
 }
 DRIVER_LIBCUDA = (
     "/usr/lib/x86_64-linux-gnu/libcuda.so.1",
@@ -592,6 +594,7 @@ BANNER_KEYS = (
     "YUE2_MODEL", "YUE2_CKPT", "YUE2_SUNO_JSONL", "YUE2_DATA",
     "YUE2_EPOCHS", "YUE2_LORA_RANK", "YUE2_ALPHA", "YUE2_LR_LORA", "YUE2_LR_CODEC",
     "YUE2_MAX_LEN", "YUE2_ACCUM", "YUE2_MICRO", "YUE2_HOLDOUT", "YUE2_EVAL_EVERY", "YUE2_SAVE_EVERY", "YUE2_WARMUP",
+    "YUE2_TOP_LAYERS", "YUE2_LR_LAYERS",
     "YUE2_SAVE_BEST", "YUE2_RESUME", "YUE2_RESUME_FROM", "YUE2_SMOKE", "YUE2_WORLD", "YUE2_DIST_RANK", "YUE2_TRAIN_GPU",
     "YUE2_MASTER_PORT",
 )

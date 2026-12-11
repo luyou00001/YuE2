@@ -51,6 +51,8 @@
         <label>留出間隔 eval every<input id="train-eval-every" type="number" min="0" max="100000" value="500"></label>
         <label>存檔間隔 save every<input id="train-save-every" type="number" min="0" max="100000" value="500"></label>
         <label>暖身步數 warmup<input id="train-warmup" type="number" min="0" max="10000" value="20"></label>
+        <label>最後幾層全參數 top layers<input id="train-top-layers" type="number" min="0" max="28" value="0"></label>
+        <label>層學習率 layer lr<input id="train-lr-layers" type="number" min="0.00000001" max="1" step="0.00001" value="0.00002"></label>
       </div>
       <div class="train-row">
         <button id="train-all" class="ghost" type="button">取消全選 clear</button>

@@ -1,3 +1,9 @@
+### [2026-12-11 17:04] 5501 合併與最後 8 層訓練
+
+- **修改的文件**：public/suno12w_merge_adapter.py、public/h200_llm_train.py、public/run_yue2_train.sh、public/panelapp/jobs.py、public/panelapp/static/panel.html、public/panelapp/static/panel.js、tests/retrain/test_top_layers.py、tests/retrain/test_train_launch.py
+- **核心邏輯**：合併預設改對第 5501 步。`--top-layers=8` 凍結前 20 層，第 20–27 層的注意力和 MLP 用 fp32 全參數，學習率 2e-5，碼表行仍是增量。舊的 rank-8 路徑沒改。
+- **AI 備註**：先在 V100 合併出 merged-step005501。不要用舊 LoRA 命令去訓這個目錄。新命令要另開輸出目錄。
+
 ### [2026-12-11 16:51] 從開源 YuE2 到現在的總結
 
 - **修改的文件**：沒有改代碼

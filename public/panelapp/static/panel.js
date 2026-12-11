@@ -493,6 +493,8 @@ function selectedTrain() {
     eval_every: document.getElementById("train-eval-every").value,
     save_every: document.getElementById("train-save-every").value,
     warmup: document.getElementById("train-warmup").value,
+    top_layers: (document.getElementById("train-top-layers") || {}).value || "0",
+    lr_layers: (document.getElementById("train-lr-layers") || {}).value || "",
     save_best: Boolean((document.getElementById("train-save-best") || {}).checked),
     out: (document.getElementById("train-out") || {}).value || "",
     resume: resumeState ? resumeState.file : "",

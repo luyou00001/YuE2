@@ -1,41 +1,44 @@
-從下載開源 YuE2 到現在，做過的事可以分成六段。
+合併腳本現在預設要第 5501 步。訓練迴圈加了 `--top-layers=8`：沒有這個參數時仍是原來的 rank-8 LoRA。
 
-**1. 起點**
+在 V100 上先拉這版，再合併。基模不會被改：
 
-下載的是開源 YuE2-3B 和它的推理程式。模型約 3.58B，28 層，hidden 2048，上下文最長 24576。論文裡的訓練是四種任務混在一起，損失含自迴歸和 NAR 的 flow matching，用 34.6 萬小時錄音，64 張 H800、bfloat16、全域 batch 256。官方語義 tokenizer、官方訓練迴圈和那批錄音都沒有放出來。V100 沒有 bfloat16，所以我們的訓練一律 fp16 權重、fp32 損失和 Adam，按單張 32GB 設計。
+```bash
+cd /home/ma-user/work/YuE2
+python public/suno12w_merge_adapter.py \
+  --base=/cache/yue2_ckpts/llm-v9code-l2-merged \
+  --adapter=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/llm-full-v100/adapter_step005501.pt \
+  --dest=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/merged-step005501
+```
 
-**2. v9 tokenizer**
+成功時最後一行是 `merge_done`。`--base` 必須是合併 L2。檔裡的 step 不是 5501 會停。
 
-官方碼器不公開，改用開源替代：MERT-v2-FullSong 加 Mothersuperior 的 `tokenizer_head_joint_v9.safetensors`。它把音頻編成 25 Hz、32768 類的語義碼，簡稱 v9 碼。配套的 `nar_lora_joint_v9.safetensors` 是加在官方 NAR 上的 rank-32 LoRA，並換掉 `vae2llm`、`llm2vae`，用來把 v9 碼解回波形。這兩份都不是我們訓的。v9 碼和 YuE2 自己採樣的碼逐幀相同大約兩成，所以不能把官方 NAR 拿去解 v9 碼。
+合併之後用新命令開下一輪，輸出目錄要換一個新的，不要寫進 `merged-step005501` 或舊的 LoRA 目錄：
 
-**3. 自蒸餾，然後 L2**
+```bash
+YUE2_SAVE_BEST=1 bash public/run_yue2_train.sh \
+  --suno \
+  --model=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/merged-step005501 \
+  --train_data=/cache/suno_12w \
+  --train_output_dir=/cache/yue2_ckpts/llm-suno12w/top8-5501 \
+  --epochs=10 --accum=64 --micro=2 --holdout=320 \
+  --eval_every=500 --save_every=500 --warmup=500 \
+  --top-layers=8 --lr-layers=2e-5 --lr_codec=0.00008 --max_len=14336
+```
 
-第一條訓練路是讓 YuE2 自己生成歌，再用 v9 把那些音頻重新編成碼，當語言模型的目標。不是 Suno 原曲，也不是模型採樣當下吐出的碼。
+雲道把 `--model` 換成表單掛上的合併結果，`train_data` 仍用表單，命令改走 `public/run_yue2_train_web.sh`，`--micro=1`。前面一樣加 `YUE2_SAVE_BEST=1`。
 
-H200 上先生成約 2000 首，在自採樣碼上做 A 到 K。那種目標下，凍結碼表行比較好。改成 v9 碼之後重做 V1–V4、W1–W4，這時訓練碼表行反而更好。W2（LoRA 學習率 3e-4）留出收到 3.0583。
+面板上多了「最後幾層全參數」和「層學習率」。基模選單仍是舊的合併 L2，沒有 `merged-step005501`。下一輪要用上面的 `--model`，不要只在面板把 top layers 改成 8 就按開始。
 
-接著生成並抽碼 10000 首，排除 160 首低一致性的，留出 100，訓練 9740。L1 到 L4 各 8 個 epoch。L2 的 adapter 後來合併進基模，目錄是 `llm-v9code-l2-merged`：LoRA 以 `alpha/rank * B @ A` 加進 q、k、v、o，32768 行碼表差值加進嵌入和輸出頭。原始 YuE2-3B 沒被覆蓋。這顆合併權重就是現在 Suno 訓練的起點。
+這一輪凍結第 0–19 層。第 20–27 層的注意力、MLP 和這兩段的 LayerNorm 改成可訓練，權重用 fp32，學習率 2e-5。NAR 那套權重不動。碼表 32768 行仍是加在合併權重上的增量，學習率 8e-5。暖身 500 步。留出變好會寫 `adapter_best.pt`，但不會提早停。定期存檔仍是步數除以 500 餘 1。存檔內容是這 8 層的完整權重加碼表行，不是 LoRA。
 
-**4. Suno 12 萬**
+第 0 步會先印 `baseline holdout=`。那個數要和「不合併、直接套 `adapter_step005501.pt`」的留出損失對上，不是對訓練 loss。
 
-並行做了 12 萬首 Suno 的資料。清單 `suno_12w.jsonl` 有 116122 行。每首有混音 mp3、SheetSage 轉的 ABC、v9 的 `.sem.npy`。沒有 ABC 的 15783 首不能訓，可用 100339 首。
-
-目錄不是同一層。mp3 在 `suno_wav/batch_xxxxx/batch_xxxxx/`。abc 和 sem 上傳時多套了一層，是 `suno_abc/suno_wav/batch_.../` 和 `suno_sem/suno_wav/batch_.../`。訓練不讀 mp3。
-
-V100 上還有另一條線：用 YuE2 自己生成大約 5 萬首歌，寫到各機的 `/cache/yue2_retrain`。那條是生成，不是現在這個 Suno 語言模型。
-
-**5. 現在這次訓練**
-
-在合併 L2 上，教自迴歸語義語言模型：輸入是風格、歌詞、ABC，要預測的是這首 Suno 的 v9 碼。損失只算 32768 個碼和歌曲結束符。NAR、VAE、前向用的基模主體都不更新。
-
-實際在動的只有兩塊。一是 28 層 q、k、v、o 上的 LoRA，rank 8、alpha 16，大約 320 萬參數。二是 32768 行碼表嵌入和輸出頭的差值，大約 1.34 億參數。MLP 完全沒動。學習率 LoRA 1e-4、碼表 5e-4。每步 64 首，留出 320，評估和存檔間隔 500，暖身 20，10 個 epoch，一共 15630 步。存檔是 `adapter_step`，步數除以 500 餘 1 才寫。V100 這次 `save_best=0`，不另存最佳檔，也不提早停。
-
-V100 是 8 卡，每卡一次前向 4 首，用 mox 從 OBS 讀 abc 和 sem，並從第 1000 步續訓。雲道是 64 卡，每卡 1 首，平台先把 `train_data` 下載到本機，訓練直接讀檔，不再在 step 裡用 mox，也不寫 `/cache`。1 萬首試跑已經能往下走；正式資料是上面那 100019 首。快到 5000 步時訓練 loss 約 3.36。你聽下來和基模幾乎沒有差別。原因是 rank 8 只修了注意力，佔參數大頭的 MLP 沒有梯度，loss 下降不足以改生成出來的碼序列。
-
-**6. 停在哪、下一步是什麼**
-
-第 5001 步的 `adapter_step005001.pt` 在 V100 的 `/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/llm-full-v100/`。合併腳本已經寫好，要在 V100 上跑，把這份 adapter 疊進合併 L2，存到新目錄 `merged-step005001`，不覆蓋基模。
-
-合併之後的訓練迴圈還沒寫。計畫是：凍結第 0–19 層，第 20–27 層的注意力和 MLP 改全參數，學習率 2e-5；碼表行繼續訓，學習率 8e-5；暖身 500 步。資料、損失、每步 64 首、留出 320、fp16 沿用。V100 的 micro 改成 2，雲道仍是每卡 1 首。整顆 3B 全參數這輪不做。NAR 這輪也不訓。
-
-本次沒有更新任何文件。
+本次更新的文件：
+- `public/suno12w_merge_adapter.py`
+- `public/h200_llm_train.py`
+- `public/run_yue2_train.sh`
+- `tests/retrain/test_top_layers.py`
+- `tests/retrain/test_train_launch.py`
+- `public/panelapp/jobs.py`
+- `public/panelapp/static/panel.html`
+- `public/panelapp/static/panel.js`
