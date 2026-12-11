@@ -645,14 +645,34 @@ def resolve_train_out(raw, mode):
     return path
 
 
+def resolve_train_model(model):
+    """A named base, or ckpt|relative/path under yue2_ckpts that contains config.json."""
+    if model in TRAIN_MODELS:
+        return data_root().joinpath(*TRAIN_MODELS[model])
+    text = str(model or "")
+    if not text.startswith("ckpt|"):
+        return None
+    rel = text[5:]
+    if not rel or rel.startswith("/") or ".." in rel.split("/"):
+        return None
+    root = (data_root() / "yue2_ckpts").resolve()
+    path = (root / rel).resolve()
+    if path != root and root not in path.parents:
+        return None
+    if not (path / "config.json").is_file():
+        return None
+    return path
+
+
 def start_train(mode, gpus, model, machine="", params=None):
     """One process per selected GPU. They share one checkpoint. YUE2_DIST_RANK is the process index."""
     if standalone():
         return 409, {"error": "訓練按鈕只在 V100 面板上用"}
     if mode not in ("smoke", "full"):
         return 400, {"error": "模式要是短試或正式"}
-    if model not in TRAIN_MODELS:
-        return 400, {"error": "基模要是合併 L2 或原版"}
+    model_path = resolve_train_model(model)
+    if model_path is None:
+        return 400, {"error": "基模要是合併 L2、原版，或一份已合併的目錄"}
     try:
         chosen = sorted({int(gpu) for gpu in gpus})
     except (TypeError, ValueError):
@@ -673,8 +693,6 @@ def start_train(mode, gpus, model, machine="", params=None):
             return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
     if procs.train_pids():
         return 409, {"error": "訓練進程還在"}
-    parts = TRAIN_MODELS[model]
-    model_path = data_root().joinpath(*parts)
     if not (model_path / "config.json").is_file():
         return 409, {"error": f"找不到基模 {model_path}"}
     jsonl = data_root() / "suno_12w" / "suno_12w.jsonl"

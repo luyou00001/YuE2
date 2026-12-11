@@ -63,6 +63,15 @@ def run(shot=None):
         assert page.locator("#task-board details.task-card").count() == 1, "expected only the generation task card"
         assert page.locator("#train-box").count() == 1
         assert page.locator(".task-tab").count() == 3
+        assert page.locator(".task-tab[data-task-tab=lora]").inner_text() == "rank-8 LoRA"
+        assert page.locator(".task-tab[data-task-tab=top]").inner_text() == "最後 8 層全參數"
+        colors = page.evaluate("""() => {
+          const idle = document.querySelector(".task-tab[data-task-tab=infer]");
+          const on = document.querySelector(".task-tab.on");
+          return {idle: getComputedStyle(idle).color, on: getComputedStyle(on).color};
+        }""")
+        assert colors["idle"] != "rgb(255, 255, 255)"
+        assert colors["on"] != "rgb(255, 255, 255)"
         assert page.locator("#top-box").count() == 1
         assert page.locator("#top-start").inner_text() == "開始訓練 start"
         assert page.locator("#top-top-layers").input_value() == "8"

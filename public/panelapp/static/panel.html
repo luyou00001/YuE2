@@ -21,8 +21,8 @@
     <div class="task-pages">
     <nav class="task-nav" aria-label="任務">
       <button class="task-tab" type="button" data-task-tab="infer">批量推理</button>
-      <button class="task-tab on" type="button" data-task-tab="lora">YuE2 訓練</button>
-      <button class="task-tab" type="button" data-task-tab="top">最後 8 層</button>
+      <button class="task-tab on" type="button" data-task-tab="lora">rank-8 LoRA</button>
+      <button class="task-tab" type="button" data-task-tab="top">最後 8 層全參數</button>
     </nav>
     <div class="task-stage">
     <div class="task-pane" data-task-pane="infer">
@@ -35,7 +35,7 @@
     </div>
     <div class="task-pane on" data-task-pane="lora">
     <details id="train-box" class="task-card task-running" open>
-      <summary>YuE2 訓練</summary>
+      <summary>rank-8 LoRA</summary>
       <p class="meter">目前讀 Suno 12 萬首。songs/step 64 是一次更新前的總歌數：8 卡每卡 8 首，64 卡則每卡 1 首。micro-batch 是一張卡一次前向算幾首，用來把顯存用上去。</p>
       <div class="train-grid">
         <label>服務器 server<select id="train-server"></select></label>

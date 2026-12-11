@@ -266,7 +266,25 @@ def train_view():
             }))
     found.sort()
     catalog.sort(key=lambda item: item["mtime"])
-    return {"running": False, "rows": [found[-1][2]] if found else [], "runs": catalog}
+    return {"running": False, "rows": [found[-1][2]] if found else [], "runs": catalog, "bases": merged_bases()}
+
+
+def merged_bases():
+    """Merged checkpoints the form can start from. A merge writes merge_info.json next to config.json."""
+    root = data_root() / "yue2_ckpts"
+    found = []
+    if not root.is_dir():
+        return found
+    for info in sorted(root.glob("**/merge_info.json")):
+        folder = info.parent
+        if not (folder / "config.json").is_file():
+            continue
+        try:
+            rel = folder.relative_to(root).as_posix()
+        except ValueError:
+            continue
+        found.append({"id": "ckpt|" + rel, "label": rel})
+    return found
 
 
 def train_detail(name):

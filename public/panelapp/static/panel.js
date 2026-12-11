@@ -1105,7 +1105,7 @@ async function startTrainForm(prefix) {
     if (note) note.textContent = "這個 step 沒有當時的訓練參數，不能續訓";
     return;
   }
-  const modelName = choice.model === "merged" ? "合併 L2" : "原版基模";
+  const modelName = choice.model === "merged" ? "合併 L2" : (String(choice.model).indexOf("ckpt|") === 0 ? choice.model.slice(5) : "原版基模");
   const resumeText = resumed ? ("從 step " + resumed.step + " 續訓，輸出 " + resumed.out + "。") : "";
   const topNote = Number(choice.params.top_layers) > 0 ? ("，最後 " + choice.params.top_layers + " 層全參數，層 lr " + choice.params.lr_layers) : "";
   if (!window.confirm(resumeText + serverName + "，" + modeName + "，" + modelName + "，GPU " + choice.gpus.join("、")
@@ -1317,8 +1317,10 @@ function paintBaseModels(data, prefix) {
   const pick = document.getElementById(prefix + "model");
   if (!pick) return;
   baseRuns = (data && data.train && data.train.runs) || [];
+  const bases = (data && data.train && data.train.bases) || [];
   const marks = ["merged", "base"];
-  baseRuns.forEach(run => (run.ckpts || []).forEach(item => marks.push("step|" + run.name + "|" + item.file)));
+  bases.forEach(item => marks.push(item.id));
+  if (prefix !== "top-") baseRuns.forEach(run => (run.ckpts || []).forEach(item => marks.push("step|" + run.name + "|" + item.file)));
   const mark = marks.join(",");
   if (pick.dataset.mark === mark) return;
   const current = pick.value;
@@ -1330,13 +1332,23 @@ function paintBaseModels(data, prefix) {
     option.textContent = pair[1];
     pick.appendChild(option);
   });
-  baseRuns.forEach(run => (run.ckpts || []).forEach(item => {
+  bases.forEach(item => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = "合併目錄 " + item.label;
+    pick.appendChild(option);
+  });
+  if (prefix !== "top-") baseRuns.forEach(run => (run.ckpts || []).forEach(item => {
     const option = document.createElement("option");
     option.value = "step|" + run.name + "|" + item.file;
     option.textContent = "step " + item.step + "　" + run.name;
     pick.appendChild(option);
   }));
   if ([...pick.options].some(option => option.value === current)) pick.value = current;
+  else if (prefix === "top-") {
+    const preferred = [...pick.options].reverse().find(option => String(option.value).indexOf("merged-step") >= 0);
+    if (preferred) pick.value = preferred.value;
+  }
 }
 function chooseBaseModel() {
   const pick = document.getElementById("train-model");
@@ -1368,7 +1380,7 @@ function duplicateTrainForm() {
   });
   copy.id = "top-box";
   const summary = copy.querySelector("summary");
-  if (summary) summary.textContent = "最後 8 層";
+  if (summary) summary.textContent = "最後 8 層全參數";
   const intro = copy.querySelector(":scope > .meter");
   if (intro) intro.textContent = "從合併後的權重接著訓。凍結第 0–19 層，第 20–27 層的注意力和 MLP 全參數。基模請在輸出前先合併，並把輸出路徑指到新目錄。";
   pane.appendChild(copy);
@@ -1379,11 +1391,8 @@ function duplicateTrainForm() {
   set("warmup", "500");
   set("micro", "2");
   set("holdout", "320");
-  set("out", "/cache/yue2_ckpts/llm-suno12w/top8");
   const save = document.getElementById("top-save-best");
   if (save) save.checked = true;
-  const out = document.getElementById("top-out");
-  if (out) out.dataset.touched = "1";
 }
 function bindCopiedTrain(prefix) {
   const el = (name) => document.getElementById(prefix + name);

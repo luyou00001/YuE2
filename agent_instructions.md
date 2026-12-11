@@ -1,24 +1,19 @@
-任務欄改成左邊直排、點了才換右邊的內容。三頁是：
+沒選中的分頁是白字，因為按鈕的預設字色是白，分頁自己沒改字色。現在沒選中是白底深字，選中是淺藍底深藍色字。
 
-- 批量推理：原來的六台 5 萬首和收集 id
-- YuE2 訓練：原來的 LoRA 表單、開始、停止、檢視 run、曲線和推理
-- 最後 8 層：同一套表單。預設最後 8 層全參數、層學習率 2e-5、碼表學習率 8e-5、暖身 500、micro-batch 2、holdout 320、save best 勾上，輸出路徑以 `top8` 開頭
+本地 8 卡要跑的是左邊的「最後 8 層全參數」，不是「rank-8 LoRA」。rank-8 LoRA 是現在這次只動注意力的訓練。最後 8 層全參數才是凍結前 20 層、打開第 20–27 層的那一輪。
 
-基模選單仍是合併 L2 和原版。最後 8 層這一輪的起點要先合併成 `merged-step005501`，再用命令或把輸出以外的基模指到那個目錄。不要只把 top layers 改成 8、基模還留在舊的合併 L2 就開始。
+基模選單會列出 `yue2_ckpts` 裡帶 `merge_info.json` 的目錄。拉這版、重整面板後，在「最後 8 層全參數」的基模裡選：
 
-服務器標題下面，「全部複製 yue2_files」旁邊多了「同步代碼到華北一」。點下去會在這台機器跑 `public/sync_code_north.py`，把目前倉庫複製到：
+`llm-suno12w/20261210_v4_copy_1/merged-step005501`
 
-`s3://bucket-1857/z60109380/sun_data_processing/yue2_code/YYYYmmdd_HHMMSS`
+服務器選本機，8 張卡保持全選，micro-batch 維持 2，輸出路徑用新的 `top8-日期時間`，不要填回合併目錄。然後按開始訓練。
 
-時間是按下按鈕的那一刻，不用再手改 `20261210_v4`。進度在這台的日誌裡，最後一行是 `sync_code_done` 和完整路徑。
+若選單裡沒有這一條，表示那個目錄裡沒有 `merge_info.json` 或 `config.json`，合併還沒完成。
 
 本次更新的文件：
-- `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
+- `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.js`
-- `public/panelapp/server.py`
 - `public/panelapp/jobs.py`
-- `public/panelapp/config.py`
-- `public/panelapp/procs.py`
-- `public/sync_code_north.py`
+- `public/panelapp/progress.py`
 - `tests/panel/browser_check.py`

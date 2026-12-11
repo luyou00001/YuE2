@@ -1,3 +1,9 @@
+### [2026-12-11 17:41] 分頁對比、任務改名、可選合併基模
+
+- **修改的文件**：public/panelapp/static/panel.css、public/panelapp/static/panel.html、public/panelapp/static/panel.js、public/panelapp/jobs.py、public/panelapp/progress.py、tests/panel/browser_check.py
+- **核心邏輯**：沒選中的分頁改成白底深字。兩個訓練改名為 rank-8 LoRA 和最後 8 層全參數。帶 merge_info.json 的目錄會出現在基模選單，8 卡本地試跑用最後 8 層全參數。
+- **AI 備註**：選 llm-suno12w/20261210_v4_copy_1/merged-step005501，8 張卡都勾上，輸出路徑用新的 top8 時間目錄，不要指回合併目錄。
+
 ### [2026-12-11 17:26] 任務分頁和同步代碼按鈕
 
 - **修改的文件**：public/panelapp/static/panel.html、public/panelapp/static/panel.css、public/panelapp/static/panel.js、public/panelapp/server.py、public/panelapp/jobs.py、public/panelapp/config.py、public/panelapp/procs.py、public/sync_code_north.py、tests/panel/browser_check.py

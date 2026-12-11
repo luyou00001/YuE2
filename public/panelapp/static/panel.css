@@ -188,8 +188,8 @@
   .task-scroll { flex:1 1 auto; min-height:0; overflow:auto; padding-bottom:28px; }
   .task-pages { display:flex; gap:10px; min-height:0; align-items:flex-start; }
   .task-nav { display:flex; flex-direction:column; gap:6px; flex:0 0 112px; position:sticky; top:0; }
-  .task-tab { text-align:left; padding:8px 10px; border:1px solid #d5dde6; border-radius:8px; background:#fff; cursor:pointer; }
-  .task-tab.on { border-color:#1d4e89; background:#e7f1fb; color:#1d4e89; font-weight:600; }
+  button.task-tab { text-align:left; padding:8px 10px; border:1px solid #d5dde6; border-radius:8px; background:#fff; color:#1c1915; cursor:pointer; font-weight:600; }
+  button.task-tab.on { border-color:#1d4e89; background:#e7f1fb; color:#1d4e89; }
   .task-stage { flex:1 1 auto; min-width:0; }
   .task-pane { display:none; }
   .task-pane.on { display:block; }
