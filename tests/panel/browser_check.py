@@ -174,7 +174,8 @@ def run(shot=None):
           tip.className = "train-tip";
           host.appendChild(tip);
           const hit = (canvas._hits || []).find(item => item.step === 200 && item.key === "train/loss");
-          const text = hit ? chartTipAt(canvas, tip, hit.x, hit.y) : "";
+          let text = "";
+          if (hit) { chartTipAt(canvas, tip, hit.x, hit.y); text = tip.textContent; }
           host.innerHTML = "";
           return {count, text};
         }""")

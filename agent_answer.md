@@ -1,3 +1,9 @@
+### [2026-12-11 18:09] 曲線圓點、圖內數值、prompt 拉寬
+
+- **修改的文件**：public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：滑鼠圓點先把畫布清乾淨再畫一個，不再疊成一串。標題加大，色點和數值畫進曲線裡。圖高改成 220px。最後 8 層的 prompt 框和 rank-8 一樣拉滿寬。
+- **AI 備註**：這台沒有瀏覽器，沒能實際移滑鼠確認圓點。面板 HTTP 測試 25 項通過。
+
 ### [2026-12-11 17:54] 曲線一行兩張，標題固定高度
 
 - **修改的文件**：public/panelapp/static/panel.css、public/panelapp/static/panel.js、tests/panel/browser_check.py

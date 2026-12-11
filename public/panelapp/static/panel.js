@@ -272,6 +272,37 @@ function formatTick(value) {
   if (abs >= 10) return number.toFixed(1);
   return number.toFixed(2);
 }
+function drawChartLegend(ctx, present, points, left, right) {
+  ctx.save();
+  ctx.font = "13px sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  let x = left;
+  const y = 14;
+  present.forEach(item => {
+    let value = null;
+    points.forEach(point => {
+      const next = Number(point[item[0]]);
+      if (Number.isFinite(next)) value = next;
+    });
+    if (value === null) return;
+    let text = item[2] + " " + formatTick(value);
+    let span = 16 + ctx.measureText(text).width + 12;
+    if (x + span > right) {
+      text = formatTick(value);
+      span = 16 + ctx.measureText(text).width + 12;
+    }
+    if (x + span > right) return;
+    ctx.fillStyle = item[1];
+    ctx.beginPath();
+    ctx.arc(x + 5, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f4efe6";
+    ctx.fillText(text, x + 14, y);
+    x += span;
+  });
+  ctx.restore();
+}
 function fitCanvas(canvas, cssHeight) {
   const cssWidth = Math.max(240, canvas.clientWidth || 280);
   const ratio = window.devicePixelRatio || 1;
@@ -283,7 +314,7 @@ function fitCanvas(canvas, cssHeight) {
   return {ctx, width: cssWidth, height: cssHeight};
 }
 function drawChart(canvas, points, series) {
-  const box = fitCanvas(canvas, 160);
+  const box = fitCanvas(canvas, 220);
   const ctx = box.ctx;
   const width = box.width;
   const height = box.height;
@@ -307,7 +338,7 @@ function drawChart(canvas, points, series) {
   const xSpan = xMax - xMin || 1;
   const padL = 52;
   const padR = 10;
-  const padT = 8;
+  const padT = 30;
   const padB = 22;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -362,6 +393,7 @@ function drawChart(canvas, points, series) {
     ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);
     ctx.fill();
   });
+  drawChartLegend(ctx, present, points, padL, width - padR);
   canvas._hits = hits;
   return true;
 }
@@ -401,9 +433,10 @@ function chartTipAt(canvas, tip, x, y) {
 function drawHoverDot(overlay, hit) {
   const ratio = window.devicePixelRatio || 1;
   const ctx = overlay.getContext("2d");
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, overlay.width, overlay.height);
   if (!hit) return;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.beginPath();
   ctx.arc(hit.x, hit.y, 5, 0, Math.PI * 2);
   ctx.fillStyle = "#fff";
@@ -473,15 +506,6 @@ function paintTrainCurves(rows, prefix) {
       const title = document.createElement("p");
       title.className = "train-chart-title";
       title.textContent = spec.title;
-      const legend = document.createElement("div");
-      legend.className = "train-chart-legend";
-      spec.series.forEach((item, index) => {
-        if (!latest[index]) return;
-        const bit = document.createElement("span");
-        bit.innerHTML = "<i style=\"background:" + item[1] + "\"></i><b>" + latest[index] + "</b>";
-        bit.title = item[2];
-        legend.appendChild(bit);
-      });
       const canvas = document.createElement("canvas");
       canvas.className = "train-curve";
       const overlay = document.createElement("canvas");
@@ -493,7 +517,6 @@ function paintTrainCurves(rows, prefix) {
       const cell = document.createElement("div");
       cell.className = "train-cell";
       head.appendChild(title);
-      head.appendChild(legend);
       wrap.appendChild(canvas);
       wrap.appendChild(overlay);
       wrap.appendChild(tip);
