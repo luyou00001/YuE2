@@ -1,18 +1,19 @@
-分析裡「先停 rank-8、合併 `adapter_step005001.pt`、凍結前面 20 層、打開最後 8 層和 32768 行碼表」這條主線採用。下面幾點按我們的程式和這顆模型的尺寸改過，確認後再改訓練迴圈。
+合併腳本是 `public/suno12w_merge_adapter.py`。這台機器上沒有那份 pt，所以合併要在 V100 上跑。基模目錄不會被改。
 
-最後 8 層是 config 裡的第 20 到 27 層（從 0 數）。每一層注意力加 MLP 約 5030 萬參數，8 層合計 4.03 億，不是 8.5 億。現在的 rank-8 只加在 q、k、v、o 上，大約 320 萬；碼表嵌入和輸出頭已經在訓練，大約 1.34 億。所以下一輪增加的是這 8 層裡從來沒有梯度的 MLP，不是把可訓練參數放大 30 倍。整顆約 2.5B 的 Adam 狀態仍然大約 20GB，這輪不做 ZeRO 或 FSDP。
+先在 V100 的倉庫拉這版，然後：
 
-學習率不沿用現在的 1e-4 / 5e-4，也不是分析裡寫的 3e-4（那是更早的 L2 實驗）。新的一輪：
+```bash
+cd /home/ma-user/work/YuE2
+python public/suno12w_merge_adapter.py \
+  --base=/cache/yue2_ckpts/llm-v9code-l2-merged \
+  --adapter=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/llm-full-v100/adapter_step005001.pt \
+  --dest=/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1/merged-step005001
+```
 
-- 第 20–27 層全參數：2e-5
-- 碼表行：8e-5
-- 暖身 500 步，後面仍是現在的 cosine，地板 0.1
-- 資料、損失、每步 64 首、10 epoch、留出 320、fp16 不變
-- V100 的 micro 從 4 改成 2。`accum` 維持 64，不要再乘 2，否則每步變成 128 首。雲道仍是每卡 1 首
-- 存檔寫這 8 層的完整權重加碼表行。留出變好時另存一份最佳檔。連續沒降不提早停，10 個 epoch 照跑。現有的定期存檔會落在第 1、501、1501、3001 步
+倉庫若在 `/home/sun/work/YuE2`，把 `cd` 換成那裡。`--base` 必須是合併 L2，因為這份 adapter 是在它上面接著訓的，不是原始 YuE2-3B。腳本用 CPU，fp32 做加法，存檔仍是 fp16。檔裡的 step 不是 5001 會直接停。成功時最後一行是 `merge_done`，結果在 `merged-step005001/`，裡面有 `merge_info.json`。
 
-第 0 步校驗比的是同一份 320 首留出。合併後的留出損失要和「還沒合併、直接套 `adapter_step005001.pt`」的留出損失一致。3.36 是訓練 loss，不是留出，不能拿來當合格線。合併公式用現在的程式：`scaling = alpha / rank = 2`，權重增量是 `scaling * B @ A`。
+這一步只做出下一輪的起點。打開第 20–27 層的訓練迴圈還沒寫，現在的 `h200_llm_train.py` 仍是 rank-8 LoRA，不要拿這個合併目錄直接開訓。合併印出 `merge_done` 之後跟我說，我再改訓練迴圈：凍結 0–19 層，第 20–27 層全參數用 2e-5，碼表行 8e-5，暖身 500，V100 的 micro 改成 2。
 
-`Suno 的 v9 還原` 可以同時聽，用來判斷解碼器是不是天花板。它不擋住這一輪。我們的紀錄裡沒有「v9 NAR 只用 128 首搖滾微調」這件事，這輪不把續訓 NAR 排進去。
-
-本次沒有更新任何文件。
+本次更新的文件：
+- `public/suno12w_merge_adapter.py`
+- `tests/retrain/test_suno_merge.py`
