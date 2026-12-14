@@ -1571,6 +1571,12 @@ if (inferOutNow) inferOutNow.onclick = function (event) {
   const stem = (field.value || "/cache/yue2_inference_outputs/infer").replace(/_20\d{6}-\d{6}$/, "").replace(/\/+$/, "");
   field.value = stem + "_" + trainStamp();
 };
+const inferServer = document.getElementById("infer-server");
+if (inferServer) inferServer.addEventListener("change", function () {
+  const host = document.getElementById("infer-folders");
+  if (host) host.dataset.mark = "";
+  if (lastStatus) paintInfer(lastStatus);
+});
 const inferListenRun = document.getElementById("infer-listen-run");
 if (inferListenRun) inferListenRun.onchange = function () {
   const link = document.getElementById("infer-listen-open");
@@ -1638,16 +1644,22 @@ function inferBaseFields(model) {
 }
 function inferCatalog(data) {
   const runs = (data && data.train && data.train.runs) || [];
-  const bases = (data && data.train && data.train.bases) || [];
+  const serverId = (document.getElementById("infer-server") || {}).value || "";
+  const machine = ((data && data.machines) || []).find(item => item.id === serverId);
+  const inventory = (machine && machine.bases) || {};
+  const reported = machine && machine.job !== "尚未回報" && machine.bases;
+  const bases = inventory.merged_dirs || [];
+  const baseItems = [];
+  if (inventory.merged) baseItems.push({token: "base|merged", label: "合併 L2", fields: {kind: "base", model: "merged"}});
+  if (inventory.original) baseItems.push({token: "base|base", label: "原版 YuE2-3B", fields: {kind: "base", model: "base"}});
+  bases.forEach(item => baseItems.push({token: "base|" + item.id, label: item.label, fields: {kind: "base", model: item.id}}));
   const folders = [{
     id: "bases",
     label: "基模",
-    note: "合併 L2、原版，以及合併過的目錄",
-    items: [
-      {token: "base|merged", label: "合併 L2", fields: {kind: "base", model: "merged"}},
-      {token: "base|base", label: "原版 YuE2-3B", fields: {kind: "base", model: "base"}},
-    ].concat(bases.map(item => ({token: "base|" + item.id, label: item.label, fields: {kind: "base", model: item.id}}))),
+    note: reported ? ((machine && machine.name) || serverId) : "這台尚未回報基模",
+    items: reported ? baseItems : [],
   }];
+  if (!(machine && machine.local)) return folders;
   runs.forEach(run => {
     const ckpts = run.ckpts || [];
     if (!ckpts.length) return;

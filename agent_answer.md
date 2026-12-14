@@ -1,3 +1,9 @@
+### [2026-12-14 15:08] 推理基模改讀所選服務器
+
+- **修改的文件**：public/panelapp/progress.py、fleet.py、machines.py、static/panel.js、tests/panel/test_train_button.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：每台面板把自己磁碟上的合併目錄放進狀態。左下角推理跟着所選服務器顯示那台的基模，不再用主機自己的清單。
+- **AI 備註**：rl-00 要先跑到這次面板，才會回報 merged-step005501。合併目錄必須在 /cache/yue2_ckpts 裡，而且旁邊有 merge_info.json。
+
 ### [2026-12-14 14:50] 36398 面板埠被佔，複製還沒在那台跑
 
 - **修改的文件**：open_panel_tunnel.ps1、public/panelapp/server.py、public/v100_servers.json、docs/v100_servers.md

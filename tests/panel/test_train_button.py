@@ -20,6 +20,19 @@ def test_run_catalog_lists_saved_steps(tmp_path, monkeypatch):
     assert run["config"]["EPOCHS"] == 10 and run["config"]["RANK"] == 8
 
 
+def test_base_inventory_lists_a_merged_directory(tmp_path, monkeypatch):
+    merged = tmp_path / "yue2_ckpts" / "llm-suno12w" / "merged-step005501"
+    merged.mkdir(parents=True)
+    (merged / "config.json").write_text("{}", encoding="utf-8")
+    (merged / "merge_info.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged").mkdir(parents=True)
+    (tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged" / "config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
+    found = progress.base_inventory()
+    assert found["merged"] is True and found["original"] is False
+    assert found["merged_dirs"] == [{"id": "ckpt|llm-suno12w/merged-step005501", "label": "llm-suno12w/merged-step005501"}]
+
+
 def test_train_form_keeps_lora_rank_apart_from_the_process_index():
     updates = jobs.train_env_updates({
         "epochs": 10, "accum": 16, "micro": 2, "eval_every": 1000, "rank": 8, "save_best": False,

@@ -270,6 +270,16 @@ def train_view():
     return {"running": False, "rows": [found[-1][2]] if found else [], "runs": catalog, "bases": merged_bases()}
 
 
+def base_inventory():
+    """Which bases this machine can start from. The view panel reads another machine's copy."""
+    root = data_root()
+    return {
+        "merged": (root / "yue2_ckpts" / "llm-v9code-l2-merged" / "config.json").is_file(),
+        "original": (root / "yue2_files" / "YuE2-3B" / "config.json").is_file(),
+        "merged_dirs": merged_bases(),
+    }
+
+
 def merged_bases():
     """Merged checkpoints the form can start from. A merge writes merge_info.json next to config.json."""
     root = data_root() / "yue2_ckpts"

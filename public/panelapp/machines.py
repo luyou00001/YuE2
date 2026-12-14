@@ -131,6 +131,7 @@ def machine_record(snapshot, catalog, local=False):
         "job_label": job_label,
         "job": job,
         "train_rows": snapshot.get("train") or [],
+        "bases": snapshot.get("bases") or {},
     }
 
 
