@@ -85,6 +85,8 @@ TOP_LAYERS = env_int("YUE2_TOP_LAYERS", 0)
 LR_LAYERS = env_float("YUE2_LR_LAYERS", 2e-5)
 LR_FLOOR = env_float("YUE2_LR_FLOOR", 0.1)
 CLIP = env_float("YUE2_CLIP", 1.0)
+# One overflow skips that step and lowers the fp16 scale. This many in a row means the run is stuck.
+NONFINITE_LIMIT = 8
 CHUNK = env_int("YUE2_LOSS_CHUNK", 1024)
 MEM_CAP_GIB = env_float("YUE2_MEM_CAP_GIB", 0)
 SMOKE = os.environ.get("YUE2_SMOKE", "") == "1"
@@ -658,6 +660,34 @@ def sync_flag(flag):
     return bool(int(tensor.item()))
 
 
+def sync_any(flag):
+    """True on every rank when any rank's flag is true."""
+    if WORLD <= 1:
+        return bool(flag)
+    import torch.distributed as dist
+    tensor = torch.tensor([1 if flag else 0], dtype=torch.long)
+    dist.all_reduce(tensor, op=dist.ReduceOp.MAX)
+    return bool(int(tensor.item()))
+
+
+def apply_or_skip_step(optimizer, scaler, loss, grad_norm):
+    """Step the optimizer, or skip when this step's loss or gradient is not finite.
+
+    unscale_ has already run. A skip calls update() so the scaler unlocks and, when the
+    gradient overflowed, halves the fp16 scale. The weights stay where they were.
+    Every rank must call this together.
+    """
+    bad = sync_any(not math.isfinite(loss) or not math.isfinite(grad_norm))
+    before = float(scaler.get_scale())
+    if bad:
+        optimizer.zero_grad(set_to_none=True)
+        scaler.update()
+        return True, before, float(scaler.get_scale())
+    scaler.step(optimizer)
+    scaler.update()
+    return False, before, float(scaler.get_scale())
+
+
 def train():
     os.environ["CUDA_VISIBLE_DEVICES"] = str(GPU)
     print(f"train_start rank={DIST_RANK} world={WORLD} gpu={GPU}", flush=True)
@@ -840,6 +870,7 @@ def train():
     train_started = time.perf_counter()
     step_no = 0
     skipped = 0
+    bad_steps = 0
     stop = False
     model.train()
     for epoch in range(EPOCHS):
@@ -878,13 +909,17 @@ def train():
             running = sync_sum(running)
             scaler.unscale_(optimizer)
             grad_norm = float(torch.nn.utils.clip_grad_norm_(trainable, CLIP))
-            before = scaler.get_scale()
-            scaler.step(optimizer)
-            scaler.update()
-            if scaler.get_scale() < before:
-                skipped += 1
-            step_no += 1
             loss = running / labelled
+            skipped_step, scale_before, scale_after = apply_or_skip_step(
+                optimizer, scaler, loss, grad_norm)
+            if skipped_step:
+                skipped += 1
+                bad_steps += 1
+            else:
+                bad_steps = 0
+                if scale_after < scale_before:
+                    skipped += 1
+            step_no += 1
             this_s = time.perf_counter() - step_t0
             if built:
                 end_event.synchronize()
@@ -892,10 +927,12 @@ def train():
             flops = train_flops(model, built) if built else 0.0
             rate = (flops / 1e12) / compute_ms * 1000 if compute_ms else 0.0
             elapsed = time.perf_counter() - train_started
-            RECENT_LOSS.append(loss)
-            del RECENT_LOSS[:-10]
+            if math.isfinite(loss):
+                RECENT_LOSS.append(loss)
+                del RECENT_LOSS[:-10]
             if DIST_RANK == 0:
-                report_metrics(step=step_no, total=total_steps, epoch=epoch + 1, loss=sum(RECENT_LOSS) / len(RECENT_LOSS),
+                recent = sum(RECENT_LOSS) / len(RECENT_LOSS) if RECENT_LOSS else loss
+                report_metrics(step=step_no, total=total_steps, epoch=epoch + 1, loss=recent,
                                lr=optimizer.param_groups[0]["lr"], step_s=elapsed / step_no, last_s=this_s,
                                elapsed=elapsed, usable=len(songs), batch=ACCUM)
                 step(f"step={step_no}/{total_steps} loss={loss:.4f} lr={optimizer.param_groups[0]['lr']:.2e} "
@@ -912,9 +949,13 @@ def train():
                                 f"可用 {len(songs)} 首，每步 {ACCUM} 首、每次前向 {MICRO} 首，"
                                 f"留出起點 {baseline['all']:.4f}，目前最佳 {hold_best:.4f}"),
                     latency=f"訓練已跑 {elapsed / 60:.1f} 分，本步 {this_s:.1f} 秒，平均每步 {elapsed / step_no:.1f} 秒。")
-            if sync_flag(not math.isfinite(loss) or not math.isfinite(grad_norm)):
-                step(f"stop_not_finite step={step_no} loss={loss} gnorm={grad_norm}")
-                raise SystemExit(f"training loss is not finite at step {step_no}")
+            if skipped_step:
+                step(f"skip_not_finite step={step_no} loss={loss} gnorm={grad_norm} "
+                     f"scale={scale_before:.4g}->{scale_after:.4g} consecutive={bad_steps}")
+                if bad_steps >= NONFINITE_LIMIT:
+                    step(f"stop_not_finite step={step_no} loss={loss} gnorm={grad_norm} consecutive={bad_steps}")
+                    raise SystemExit(
+                        f"training stuck: {bad_steps} consecutive non-finite steps at step {step_no}")
             last = step_no >= total_steps
             epoch_end = start + ACCUM >= len(order)
             due = (EVAL_EVERY > 0 and step_no % EVAL_EVERY == 0) or last or (SAVE_EPOCHS and epoch_end)

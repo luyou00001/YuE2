@@ -1,9 +1,13 @@
-這次 64 卡的 12 萬首 rank-8 LoRA 已經停了。停在 step 5515 / 15630，時間是 2026-12-12 16:49。
+step 5515 的 loss 是好的，壞的是那一步的梯度。舊程式看到 NaN 就整趟退出。GradScaler 其實已經拒絕把這一步寫進權重，所以權重沒有被 NaN 弄壞。
 
-停的原因是梯度，不是 loss。那一步印出來的 loss 還是 3.3664，學習率 7.52e-05，每步大約 13.3 秒。梯度範數是 `gnorm=nan`。程式只要 loss 或梯度有一個不是有限數就會退出，所以後面那句 “training loss is not finite” 指的是這次檢查，實際壞掉的是梯度。8 張卡一起退出，torchrun 再報 `bash FAILED`，那是包裝行程跟著結束，不是又把 bash 當成 python 檔。
+現在改成：這一步不更新權重，把 fp16 的 scale 減半，日誌印 `skip_not_finite`，然後繼續。下一筆正常的梯度會照常更新。連續 8 步都不是有限數才停，避免真的壞掉時一直空轉。
 
-最後一份存下來的權重是 step 5501 的 `adapter_step005501.pt`，在 16:46:40 寫完。往前一步的留出是 step 5500：holdout 3.4146，起步時是 3.9323。這次 `save_best=0`，所以沒有另寫 `adapter_best.pt`，5501 就是這段日誌裡最後的完整檔。5515 這一步沒有存。
+磁碟上最後一份還是 `adapter_step005501.pt`。5502 到 5514 只存在當時的顯存裡，行程停了就沒了。用同一個輸出目錄重開，命令加上：
 
-這份檔中間被截掉了，只留著 step 1–43 和 5354–5515。看得見的後半段 loss 停在 3.33–3.41，梯度多在 0.11–0.16，顯存大約 12.1 GB，沒有更早的 NaN。開頭那行 `cp: cannot create regular file '/home/ma-user/modelarts/lib/'` 是路徑不是目錄，訓練還是照常啟動了，不是這次停機的原因。
+`YUE2_RESUME=adapter_step005501.pt`
 
-本次沒有更新任何文件。
+下一更新是第 5502 步。先把這次代碼同步到任務用的那份代碼再啟動。Adam 的動量不在這份權重裡，續訓後會重新累積。
+
+本次更新的文件：
+- `public/h200_llm_train.py`
+- `tests/retrain/test_grad_skip.py`
