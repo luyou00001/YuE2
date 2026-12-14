@@ -270,6 +270,41 @@ def train_view():
     return {"running": False, "rows": [found[-1][2]] if found else [], "runs": catalog, "bases": merged_bases()}
 
 
+def step_runs():
+    """Training folders on this machine that contain saved steps. Curves are not included."""
+    root = data_root() / "yue2_ckpts"
+    found = []
+    if not root.is_dir():
+        return found
+    parents = {}
+    for path in root.glob("**/adapter_step*.pt"):
+        if any(re.fullmatch(r"gpu\d+", part) for part in path.parts):
+            continue
+        parents.setdefault(path.parent, []).append(path)
+    for folder, files in sorted(parents.items(), key=lambda item: str(item[0])):
+        steps = []
+        for path in sorted(files):
+            digits = path.stem.replace("adapter_step", "")
+            if digits.isdigit():
+                steps.append({"step": int(digits), "file": path.name})
+        if not steps:
+            continue
+        recipe = _recipe(folder / "tb" / "train_config.json")
+        try:
+            rel = folder.relative_to(root).as_posix()
+        except ValueError:
+            rel = folder.name
+        found.append({
+            "name": folder.name,
+            "out": str(folder),
+            "rel": rel,
+            "steps": steps,
+            "top": int(recipe.get("TOP_LAYERS") or 0),
+            "model": recipe.get("model") or "",
+        })
+    return found
+
+
 def base_inventory():
     """Which bases this machine can start from. The view panel reads another machine's copy."""
     root = data_root()

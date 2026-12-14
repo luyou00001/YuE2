@@ -78,7 +78,7 @@ def write_manifest(out, songs, models):
         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
-def one_track(pipe, model, adapter, plan, folder, key):
+def one_track(pipe, model, adapter, plan, folder, key, decoder="v9", nar=None):
     import numpy as np
     import soundfile as sf
     target = folder / f"{key}.mp3"
@@ -92,6 +92,8 @@ def one_track(pipe, model, adapter, plan, folder, key):
     finally:
         if adapter is not None:
             adapter.off()
+    if nar is not None:
+        nar.use("official" if decoder == "official" else "v9")
     audio = pipe.decode(pipe.synthesize(semantic))
     flac = folder / f"{key}.flac"
     sf.write(flac, audio, 48000, subtype="PCM_24")
@@ -175,16 +177,32 @@ def main_spec():
     models = [{"key": item["key"], "name": item["name"], "note": item.get("note") or ""} for item in targets]
     write_manifest(out, songs, models)
     plans = {}
-    pipe = model = None
+    pipe = model = nar = None
     current = None
 
     def ensure(path):
-        nonlocal pipe, model, current
+        nonlocal pipe, model, current, nar
         if current == path and pipe is not None:
             return
         pipe = pairs.make_pipe(path)
         model = pipe._load_model()
         current = path
+        nar = None
+
+    def decoder_for(which):
+        nonlocal nar
+        which = "official" if which == "official" else "v9"
+        if which == "official" and nar is None:
+            return
+        if nar is None:
+            try:
+                import h200_listen_sets as sets
+                nar = sets.Nar(model)
+            except Exception as exc:
+                say(f"v9 decoder unavailable, staying on the loaded NAR: {exc}")
+                nar = False
+        if nar:
+            nar.use(which)
 
     report_progress(out, 0, len(work), "準備載入")
     planner = spec.get("planner") or (targets[0]["model"] if targets else "")
@@ -216,7 +234,9 @@ def main_spec():
             weight = pairs.LayerPatch(model, target["file"])
         song_dir = out / f"{job['order']:02d}_{job['id']}"
         song_dir.mkdir(parents=True, exist_ok=True)
-        one_track(pipe, model, weight, plans[job["id"]], song_dir, target["key"])
+        decoder_for(target.get("decoder") or "v9")
+        one_track(pipe, model, weight, plans[job["id"]], song_dir, target["key"],
+                  target.get("decoder") or "v9", nar if nar else None)
         write_manifest(out, songs, models)
     report_progress(out, len(work), len(work), "完成")
     say(f"listen page files are in {out}")

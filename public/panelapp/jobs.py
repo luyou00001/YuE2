@@ -806,20 +806,24 @@ def normalize_listen_targets(items):
     """Turn checked rows into loadable weights. A step uses the base recorded in that run."""
     if not isinstance(items, list) or not items:
         raise ValueError("請至少勾一個權重")
-    if len(items) > 8:
-        raise ValueError("一次最多比 8 個權重")
+    if len(items) > 12:
+        raise ValueError("一次最多比 12 個組合")
     found = []
     for index, item in enumerate(items):
         if not isinstance(item, dict):
             raise ValueError("權重格式不對")
         kind = str(item.get("kind") or "")
         key = f"m{index:02d}"
+        decoder = str(item.get("decoder") or "v9")
+        if decoder not in ("v9", "official"):
+            raise ValueError("decoder 要是 v9 或官方")
+        decoder_name = "v9 decoder" if decoder == "v9" else "官方 decoder"
         if kind == "base":
             path = resolve_train_model(str(item.get("model") or ""))
             if path is None or not (path / "config.json").is_file():
                 raise ValueError("找不到這個基模")
-            found.append({"key": key, "kind": "base", "model": str(path), "file": "",
-                          "name": path.name, "note": "基模，沒有再套這次的權重"})
+            found.append({"key": key, "kind": "base", "model": str(path), "file": "", "decoder": decoder,
+                          "name": path.name + " · " + decoder_name, "note": "基模，" + decoder_name})
             continue
         if kind != "step":
             raise ValueError("權重種類不對")
@@ -838,8 +842,9 @@ def normalize_listen_targets(items):
         step_no = int(digits) if digits.isdigit() else 0
         how = f"最後 {top} 層全參數" if top else "rank-8 LoRA"
         found.append({"key": key, "kind": "top" if top else "lora", "model": str(model),
-                      "file": str(folder / name), "name": f"{folder.name} step {step_no}",
-                      "note": how + "，基於 " + str(model)})
+                      "file": str(folder / name), "decoder": decoder,
+                      "name": f"{folder.name} step {step_no} · {decoder_name}",
+                      "note": how + "，基於 " + str(model) + "，" + decoder_name})
     return found
 
 

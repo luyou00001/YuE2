@@ -57,7 +57,8 @@ def test_top_step_uses_the_recorded_base(tmp_path, monkeypatch):
     ])
     assert targets[0]["kind"] == "top"
     assert targets[0]["model"] == str(base.resolve())
-    assert targets[0]["name"] == "top8-run step 4001"
+    assert targets[0]["decoder"] == "v9"
+    assert targets[0]["name"] == "top8-run step 4001 · v9 decoder"
     assert "最後 8 層" in targets[0]["note"]
 
 

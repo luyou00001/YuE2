@@ -98,12 +98,21 @@
     <summary>推理</summary>
     <p class="meter">勾選要對聽的基模和 step。prompt 是風格描述，可以是一句話，不只是逗號 tag；歌詞另外填。樂譜用合併 L2 先寫，各權重用同一份樂譜抽語意碼。</p>
     <label>服務器 server<select id="infer-server"></select></label>
-    <p class="meter">要比的權重。先點左邊的資料夾，再勾右邊的基模和 step。換資料夾不會清掉已勾的。</p>
-    <div class="infer-cols">
-      <div id="infer-folders" class="infer-col"></div>
-      <div id="infer-steps" class="infer-col"></div>
+    <p class="meter">先點基模，再點 step 和 decoder，按加入組合。選基模時會自動停在最大的 step 和 v9 decoder。</p>
+    <div class="infer-pick">
+      <div class="infer-col"><p class="infer-head">基模</p><div id="infer-bases"></div></div>
+      <div class="infer-col"><p class="infer-head">step</p><div id="infer-steps"></div></div>
+      <div class="infer-col"><p class="infer-head">decoder</p><div id="infer-decoders"></div></div>
+      <button id="infer-add-combo" type="button">加入組合</button>
+      <div class="infer-col"><p class="infer-head">本輪選擇</p><div id="infer-combos"></div></div>
     </div>
-    <p id="infer-picked" class="meter"></p>
+    <div class="train-row">
+      <span class="meter">a b c 對照</span>
+      <label class="pick"><input id="abc-a" type="checkbox"> a 官方 decoder</label>
+      <label class="pick"><input id="abc-b" type="checkbox"> b 另一 seed + v9</label>
+      <label class="pick"><input id="abc-c" type="checkbox"> c 合併 L2 + v9</label>
+      <button id="abc-go" class="ghost" type="button">生成 a b c</button>
+    </div>
     <label>輸出路徑 output
       <span class="train-out-line">
         <input id="infer-out" type="text" spellcheck="false" value="/cache/yue2_inference_outputs/infer">

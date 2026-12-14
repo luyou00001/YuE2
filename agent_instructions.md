@@ -1,24 +1,22 @@
-同步代碼到華北一現在會先彈窗，讓你選哪一台跑這次日誌。正在跑別的任務的那台仍會拒絕，換一台閒置的就可以。日誌出現在你選的那台。
+推理區現在橫向分成四欄，中間是「加入組合」。
 
-每台的指令框上面會顯示目前目錄。在框裡打 `cd` 會記住新路徑，下一條指令從那裡接著跑。「回到 YuE2」把路徑設回 `/home/ma-user/work/YuE2`。
+1. 基模。清單跟所選服務器走：合併 L2、原版 YuE2-3B、帶 merge_info 的目錄，以及這台 `yue2_ckpts` 裡有 `adapter_step*.pt` 的訓練目錄。
+2. step。純基模只有「只用基模」。訓練目錄會列出每個存檔，點基模時預設停在最大的一步，也可以改選較小的 step，或改回「只用基模」。
+3. decoder。兩項：v9 decoder、官方 decoder。每點一次基模，decoder 都會回到 v9。
+4. 本輪選擇。顯示已加入的「基模 · step · decoder」，每一條可以刪。開始推理時只跑右邊這些組合，每條用自己的 decoder。
 
-a、b、c 和現在能選的四個權重不是同一件事：
+a、b、c 仍是這四欄底下另外一排，不進組合。那一排的「生成 a b c」會在所選服務器上跑。
 
-- a：原版 YuE2 自己抽一串碼，再用官方 decoder。
-- b：原版 YuE2 用另一個 seed 再抽一串，不是 a 那一串，再用 v9 decoder。
-- c：合併 L2 自己抽碼，再用 v9 decoder。
-
-合併 L2、原版、未合併的 5501、合併後的 5501，都是語意模型的選擇，沒有對上 a b c。推理的權重欄加了一個「a b c」。勾好之後按「生成勾選的 a b c」，會在所選服務器上跑。它需要那台有訓練集以外的 prompt 和 L2 權重，輸出在 `/cache/yue2_listen/abc`，頁面是 `/abc`。
+所選服務器要先跑到這次的面板，基模和 step 才會出現。還沒回報時，第一欄寫「尚未回報」。
 
 本次更新的文件：
-- `public/panelapp/jobs.py`
-- `public/panelapp/procs.py`
-- `public/panelapp/fleet.py`
-- `public/panelapp/machines.py`
-- `public/panelapp/server.py`
-- `public/panelapp/static/panel.js`
 - `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
-- `public/h200_abc_listen.py`
-- `tests/panel/test_jobs.py`
+- `public/panelapp/static/panel.js`
+- `public/panelapp/jobs.py`
+- `public/panelapp/progress.py`
+- `public/panelapp/fleet.py`
+- `public/panelapp/machines.py`
+- `public/train_step_listen.py`
+- `tests/panel/test_custom_listen.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

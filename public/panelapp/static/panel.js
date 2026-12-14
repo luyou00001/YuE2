@@ -1583,10 +1583,33 @@ if (inferOutNow) inferOutNow.onclick = function (event) {
 };
 const inferServer = document.getElementById("infer-server");
 if (inferServer) inferServer.addEventListener("change", function () {
-  const host = document.getElementById("infer-folders");
+  const host = document.getElementById("infer-bases");
   if (host) host.dataset.mark = "";
   if (lastStatus) paintInfer(lastStatus);
 });
+const inferAddCombo = document.getElementById("infer-add-combo");
+if (inferAddCombo) inferAddCombo.onclick = function () { addInferCombo(); };
+const abcGo = document.getElementById("abc-go");
+if (abcGo) abcGo.onclick = function () { startAbc(); };
+async function startAbc() {
+  const note = document.getElementById("infer-note");
+  const keys = ["a", "b", "c"].filter(key => {
+    const box = document.getElementById("abc-" + key);
+    return box && box.checked;
+  });
+  if (!keys.length) { if (note) note.textContent = "請勾 a、b 或 c"; return; }
+  const machine = (document.getElementById("infer-server") || {}).value || "";
+  if (!window.confirm("在所選服務器生成 " + keys.join("、") + "。a 用官方 decoder，b 和 c 用 v9 decoder。確定嗎？")) return;
+  if (note) note.textContent = "正在啟動 a b c";
+  const response = await fetch("/api/abc-listen", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({machine, keys}),
+  });
+  let data = {};
+  try { data = await response.json(); } catch (error) { data = {}; }
+  if (note) note.textContent = response.ok ? "已開始，日誌在所選服務器" : (data.error || "無法啟動");
+  refresh();
+}
 const syncGo = document.getElementById("sync-go");
 if (syncGo) syncGo.onclick = function () { syncCodeNorth(); };
 const syncClose = document.getElementById("sync-close");
@@ -1646,9 +1669,11 @@ function paintGitNotice(data) {
     if (button) button.hidden = false;
   }
 }
-let inferFolders = [];
-let inferFolderId = "";
-const inferChecked = new Map();
+let inferSources = [];
+let inferSourceId = "";
+let inferStepId = "";
+let inferDecoder = "v9";
+let inferCombos = [];
 function inferBaseFields(model) {
   const text = String(model || "");
   if (!text) return null;
@@ -1659,173 +1684,154 @@ function inferBaseFields(model) {
   if (at >= 0) return {kind: "base", model: "ckpt|" + text.slice(at + mark.length)};
   return null;
 }
-function inferCatalog(data) {
-  const runs = (data && data.train && data.train.runs) || [];
+function inferSourcesFrom(data) {
   const serverId = (document.getElementById("infer-server") || {}).value || "";
   const machine = ((data && data.machines) || []).find(item => item.id === serverId);
   const inventory = (machine && machine.bases) || {};
   const reported = machine && machine.job !== "尚未回報" && machine.bases;
-  const bases = inventory.merged_dirs || [];
-  const baseItems = [];
-  if (inventory.merged) baseItems.push({token: "base|merged", label: "合併 L2", fields: {kind: "base", model: "merged"}});
-  if (inventory.original) baseItems.push({token: "base|base", label: "原版 YuE2-3B", fields: {kind: "base", model: "base"}});
-  bases.forEach(item => baseItems.push({token: "base|" + item.id, label: item.label, fields: {kind: "base", model: item.id}}));
-  const folders = [{
-    id: "bases",
-    label: "基模",
-    note: reported ? ((machine && machine.name) || serverId) : "這台尚未回報基模",
-    items: reported ? baseItems : [],
-  }, {
-    id: "abc",
-    label: "a b c",
-    note: "解碼對照，不是 5501",
-    items: [
-      {token: "abc|a", label: "a 原版抽碼 + 官方 decoder", abc: "a"},
-      {token: "abc|b", label: "b 原版另一 seed + v9 decoder", abc: "b"},
-      {token: "abc|c", label: "c 合併 L2 抽碼 + v9 decoder", abc: "c"},
-    ],
-  }];
-  if (!(machine && machine.local)) return folders;
-  runs.forEach(run => {
-    const ckpts = run.ckpts || [];
-    if (!ckpts.length) return;
-    const config = run.config || {};
-    const top = Number(config.TOP_LAYERS) || 0;
-    const fields = inferBaseFields(config.model);
-    const items = [];
-    if (fields) items.push({token: "run-base|" + run.out, label: "基模", fields: fields});
-    ckpts.forEach(ckpt => items.push({
-      token: "step|" + run.out + "|" + ckpt.file,
-      label: "step " + ckpt.step,
-      fields: {kind: "step", out: run.out || "", file: ckpt.file},
-    }));
-    folders.push({
-      id: run.out || run.name,
-      label: run.name,
-      note: (top ? ("最後 " + top + " 層") : "LoRA") + (config.model ? ("　" + config.model) : ""),
-      items: items,
-    });
-  });
-  return folders;
-}
-function paintInferPicked() {
-  const node = document.getElementById("infer-picked");
-  if (!node) return;
-  const names = [...inferChecked.values()].map(item => item.label);
-  node.textContent = names.length ? ("已勾 " + names.length + " 個：" + names.join("、")) : "還沒勾權重";
-}
-function paintInferSteps() {
-  const host = document.getElementById("infer-steps");
-  if (!host) return;
-  const folder = inferFolders.find(item => item.id === inferFolderId) || inferFolders[0];
-  host.innerHTML = "";
-  if (!folder) return;
-  folder.items.forEach(item => {
-    const row = document.createElement("label");
-    row.className = "infer-step";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = item.abc ? abcPicked.has(item.abc) : inferChecked.has(item.token);
-    input.onchange = function () {
-      if (item.abc) {
-        if (input.checked) abcPicked.add(item.abc);
-        else abcPicked.delete(item.abc);
-        return;
-      }
-      if (input.checked) inferChecked.set(item.token, item);
-      else inferChecked.delete(item.token);
-      paintInferPicked();
-    };
-    row.appendChild(input);
-    row.appendChild(document.createTextNode(item.label));
-    host.appendChild(row);
-  });
-  if (folder.id === "abc") {
-    const go = document.createElement("button");
-    go.type = "button";
-    go.textContent = "生成勾選的 a b c";
-    go.onclick = function () { startAbc(); };
-    host.appendChild(go);
+  const sources = [];
+  if (!reported) {
+    sources.push({id: "missing", label: "尚未回報", note: "這台還沒回報基模", steps: []});
+    return sources;
   }
-}
-const abcPicked = new Set();
-async function startAbc() {
-  const note = document.getElementById("infer-note");
-  const keys = [...abcPicked];
-  if (!keys.length) { if (note) note.textContent = "請勾 a、b 或 c"; return; }
-  const machine = (document.getElementById("infer-server") || {}).value || "";
-  if (!window.confirm("在所選服務器生成 " + keys.join("、") + "。a 用官方 decoder，b 和 c 用 v9 decoder。確定嗎？")) return;
-  if (note) note.textContent = "正在啟動 a b c";
-  const response = await fetch("/api/abc-listen", {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({machine, keys}),
+  const addBase = (id, label, fields) => sources.push({
+    id: id, label: label, note: "", steps: [{id: id + "|base", label: "只用基模", fields: fields}],
   });
-  let data = {};
-  try { data = await response.json(); } catch (error) { data = {}; }
-  if (note) note.textContent = response.ok ? "已開始，日誌在所選服務器" : (data.error || "無法啟動");
-  refresh();
+  if (inventory.merged) addBase("merged", "合併 L2", {kind: "base", model: "merged"});
+  if (inventory.original) addBase("original", "原版 YuE2-3B", {kind: "base", model: "base"});
+  (inventory.merged_dirs || []).forEach(item => addBase(item.id, item.label, {kind: "base", model: item.id}));
+  (machine.steps || []).forEach(run => {
+      const ckpts = (run.steps || run.ckpts || []).slice().sort((a, b) => a.step - b.step);
+      if (!ckpts.length) return;
+      const fields = inferBaseFields(run.model || "");
+      const steps = [];
+      if (fields) steps.push({id: "run-base|" + run.out, label: "只用基模", fields: fields});
+      ckpts.forEach(ckpt => steps.push({
+        id: "step|" + run.out + "|" + ckpt.file,
+        label: "step " + ckpt.step,
+        step: ckpt.step,
+        fields: {kind: "step", out: run.out || "", file: ckpt.file},
+      }));
+      const top = Number(run.top) || 0;
+      sources.push({
+        id: run.out || run.name,
+        label: run.name,
+        note: top ? ("最後 " + top + " 層") : "LoRA",
+        steps: steps,
+      });
+    });
+  if (!sources.length) sources.push({id: "empty", label: "這台沒有基模", note: "", steps: []});
+  return sources;
 }
-function paintInferFolders() {
-  const host = document.getElementById("infer-folders");
+function inferCurrentSource() {
+  return inferSources.find(item => item.id === inferSourceId) || inferSources[0] || null;
+}
+function inferCurrentStep(source) {
+  const steps = (source && source.steps) || [];
+  return steps.find(item => item.id === inferStepId) || steps[steps.length - 1] || null;
+}
+function chooseInferSource(id) {
+  inferSourceId = id;
+  const source = inferCurrentSource();
+  const steps = (source && source.steps) || [];
+  const numbered = steps.filter(item => item.step != null);
+  const pick = numbered.length ? numbered[numbered.length - 1] : steps[0];
+  inferStepId = pick ? pick.id : "";
+  inferDecoder = "v9";
+  paintInferColumns();
+}
+function paintColumn(host, rows, selected, onpick) {
   if (!host) return;
-  const top = host.scrollTop;
+  const scroller = host.parentElement || host;
+  const top = scroller.scrollTop;
   host.innerHTML = "";
-  inferFolders.forEach(folder => {
+  rows.forEach(row => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "infer-folder" + (folder.id === inferFolderId ? " on" : "");
+    button.className = "infer-folder" + (row.id === selected ? " on" : "");
     button.innerHTML = "<b></b><small></small>";
-    button.querySelector("b").textContent = folder.label;
-    button.querySelector("small").textContent = folder.note || "";
-    button.onclick = function () {
-      inferFolderId = folder.id;
-      paintInferFolders();
-      paintInferSteps();
-    };
+    button.querySelector("b").textContent = row.label;
+    button.querySelector("small").textContent = row.note || "";
+    button.onclick = function () { onpick(row.id); };
     host.appendChild(button);
   });
-  host.scrollTop = top;
+  scroller.scrollTop = top;
 }
-function paintInferOuts(data) {
-  const pick = document.getElementById("infer-listen-run");
-  const link = document.getElementById("infer-listen-open");
-  if (!pick) return;
-  const outs = (data && data.train && data.train.infer_outs) || [];
-  const mark = outs.map(item => item.name + ":" + (item.ready ? 1 : 0)).join("|");
-  if (pick.dataset.mark !== mark) {
-    const current = pick.value;
-    pick.dataset.mark = mark;
-    pick.innerHTML = "";
-    if (!outs.length) {
-      const option = document.createElement("option");
-      option.value = "";
-      option.textContent = "還沒有推理輸出";
-      pick.appendChild(option);
-    }
-    outs.forEach(item => {
-      const option = document.createElement("option");
-      option.value = item.name;
-      option.textContent = item.name + (item.ready ? "" : "  生成中");
-      pick.appendChild(option);
-    });
-    if ([...pick.options].some(option => option.value === current)) pick.value = current;
+function paintInferColumns() {
+  paintColumn(document.getElementById("infer-bases"), inferSources.map(item => ({id: item.id, label: item.label, note: item.note})), inferSourceId, chooseInferSource);
+  const source = inferCurrentSource();
+  paintColumn(document.getElementById("infer-steps"), ((source && source.steps) || []).map(item => ({id: item.id, label: item.label, note: ""})), inferStepId, function (id) {
+    inferStepId = id;
+    paintInferColumns();
+  });
+  paintColumn(document.getElementById("infer-decoders"), [
+    {id: "v9", label: "v9 decoder", note: "預設"},
+    {id: "official", label: "官方 decoder", note: ""},
+  ], inferDecoder, function (id) {
+    inferDecoder = id;
+    paintInferColumns();
+  });
+}
+function paintInferCombos() {
+  const host = document.getElementById("infer-combos");
+  if (!host) return;
+  host.innerHTML = "";
+  if (!inferCombos.length) {
+    const empty = document.createElement("p");
+    empty.className = "meter";
+    empty.textContent = "還沒有組合";
+    host.appendChild(empty);
+    return;
   }
-  if (link) link.href = pick.value ? ("/infer-listen?run=" + encodeURIComponent(pick.value)) : "/infer-listen";
+  inferCombos.forEach((combo, index) => {
+    const row = document.createElement("div");
+    row.className = "infer-combo";
+    const text = document.createElement("span");
+    text.textContent = combo.label;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "ghost";
+    del.textContent = "刪除";
+    del.onclick = function () {
+      inferCombos.splice(index, 1);
+      paintInferCombos();
+    };
+    row.appendChild(text);
+    row.appendChild(del);
+    host.appendChild(row);
+  });
+}
+function addInferCombo() {
+  const note = document.getElementById("infer-note");
+  const source = inferCurrentSource();
+  const step = inferCurrentStep(source);
+  if (!source || !step || !step.fields) {
+    if (note) note.textContent = "請先選基模和 step";
+    return;
+  }
+  const decoderName = inferDecoder === "official" ? "官方 decoder" : "v9 decoder";
+  const label = source.label + " · " + step.label + " · " + decoderName;
+  if (inferCombos.some(item => item.label === label)) {
+    if (note) note.textContent = "這個組合已經在右邊";
+    return;
+  }
+  inferCombos.push({label: label, fields: Object.assign({decoder: inferDecoder}, step.fields)});
+  if (note) note.textContent = "已加入 " + label;
+  paintInferCombos();
 }
 function paintInfer(data) {
-  const folders = inferCatalog(data);
-  const mark = folders.map(folder => folder.id + ":" + folder.items.map(item => item.token).join(",")).join("|");
-  const host = document.getElementById("infer-folders");
+  const sources = inferSourcesFrom(data);
+  const mark = sources.map(item => item.id + ":" + item.steps.map(step => step.id).join(",")).join("|");
+  const host = document.getElementById("infer-bases");
   if (host && host.dataset.mark !== mark) {
     host.dataset.mark = mark;
-    inferFolders = folders;
-    if (!inferFolders.some(folder => folder.id === inferFolderId)) inferFolderId = (inferFolders[0] && inferFolders[0].id) || "";
-    paintInferFolders();
-    paintInferSteps();
+    inferSources = sources;
+    if (!inferSources.some(item => item.id === inferSourceId)) chooseInferSource((inferSources[0] && inferSources[0].id) || "");
+    else paintInferColumns();
   }
-  paintInferPicked();
   paintInferOuts(data);
 }
+
 let inferSongCount = 0;
 function addInferSong(song) {
   const host = document.getElementById("infer-songs");
@@ -1857,12 +1863,12 @@ function inferSongs() {
 }
 async function startInfer() {
   const note = document.getElementById("infer-note");
-  const picked = [...inferChecked.values()];
+  const picked = inferCombos;
   const targets = picked.map(item => item.fields);
   const gpus = [...document.querySelectorAll("#infer-gpus input:checked")].map(input => Number(input.value));
   const ids = ((document.getElementById("infer-ids") || {}).value || "").trim();
   const songs = ids ? [] : inferSongs();
-  if (!targets.length) { if (note) note.textContent = "請至少勾一個權重"; return; }
+  if (!targets.length) { if (note) note.textContent = "請先加入至少一個組合"; return; }
   if (!gpus.length) { if (note) note.textContent = "請至少選一張推理卡"; return; }
   if (!ids && !songs.length) { if (note) note.textContent = "請載入歌詞，或填 prompt id"; return; }
   const names = picked.map(item => item.label).join("、");

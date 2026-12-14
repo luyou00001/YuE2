@@ -1,3 +1,9 @@
+### [2026-12-14 16:28] 推理改成四欄組合
+
+- **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、jobs.py、progress.py、fleet.py、machines.py、public/train_step_listen.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：基模、step、decoder 橫向選擇，加入後出現在本輪組合，可刪。點基模時預設最大 step 和 v9 decoder。
+- **AI 備註**：step 清單跟所選服務器走，讀那台 yue2_ckpts 裡的 adapter_step。a b c 仍是底下另外一排。
+
 ### [2026-12-14 16:16] 同步可選服務器，指令框記住目錄，補上 a b c
 
 - **修改的文件**：public/panelapp/jobs.py、procs.py、fleet.py、machines.py、server.py、static/panel.js、panel.html、panel.css、public/h200_abc_listen.py、tests/panel/test_jobs.py、.cursor/skills/yue2-v100-panel/SKILL.md
