@@ -836,7 +836,10 @@ def normalize_listen_targets(items):
             config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
         except json.JSONDecodeError:
             config = {}
-        model = resolve_weight_dir(config.get("model"))
+        chosen = resolve_train_model(str(item.get("model") or "")) if item.get("model") else None
+        if chosen is None or not (chosen / "config.json").is_file():
+            chosen = resolve_weight_dir(config.get("model"))
+        model = chosen
         top = int(config.get("TOP_LAYERS") or 0)
         digits = name.replace("adapter_step", "").replace(".pt", "")
         step_no = int(digits) if digits.isdigit() else 0

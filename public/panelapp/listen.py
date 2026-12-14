@@ -273,9 +273,11 @@ def parse_range(header, size):
 PAGE = """<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>YuE2 聽感對照</title>
+<link rel="icon" type="image/png" href="/website_pic.png">
 <style>
 body{font-family:system-ui,-apple-system,"Noto Sans CJK TC","Microsoft JhengHei",sans-serif;margin:0;background:#f5f6f8;color:#1d2330}
 header{background:#fff;border-bottom:1px solid #dde1e8;padding:12px 20px;position:sticky;top:0;z-index:2;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header img.brand{width:36px;height:36px;display:block;flex:none}
 header a{color:#2556c4;text-decoration:none}
 main{max-width:980px;margin:0 auto;padding:16px 20px 60px}
 .song{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:12px 16px;margin:14px 0}
@@ -305,7 +307,7 @@ header button.tool{appearance:none;border:1px solid #dde1e8;background:#fff;bord
 .row.playing{background:#eef4ff}
 @media(max-width:760px){.row{flex-direction:column}.label,.wave{flex:none;width:100%}}
 </style></head><body>
-<header><strong>YuE2 聽感對照</strong><a href="/">返回面板</a>
+<header><img class="brand" src="/website_pic.png" alt=""><strong>YuE2 聽感對照</strong><a href="/">返回面板</a>
 <button class="tool" id="view-mode" type="button">圖形：波形</button>
 <button class="tool" id="spec-mode" type="button">寬度：等寬</button>
 <label><input type="checkbox" id="sync" checked> 按播放時接著同一個時間點</label></header>

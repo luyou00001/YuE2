@@ -32,7 +32,12 @@ def test_base_inventory_lists_a_merged_directory(tmp_path, monkeypatch):
     monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
     found = progress.base_inventory()
     assert found["merged"] is True and found["original"] is False
-    assert found["merged_dirs"] == [{"id": "ckpt|llm-suno12w/merged-step005501", "label": "llm-suno12w/merged-step005501"}]
+    assert found["merged_dirs"] == [{
+        "id": "ckpt|llm-suno12w/merged-step005501",
+        "label": "llm-suno12w/merged-step005501",
+        "source": "",
+        "step": None,
+    }]
 
 
 def test_train_form_keeps_lora_rank_apart_from_the_process_index():

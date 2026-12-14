@@ -270,6 +270,36 @@ def train_view():
     return {"running": False, "rows": [found[-1][2]] if found else [], "runs": catalog, "bases": merged_bases()}
 
 
+def weight_token(model_text):
+    """The picker id for a checkpoint path: merged, base, or ckpt|relative."""
+    text = str(model_text or "").replace("\\", "/").rstrip("/")
+    if not text:
+        return ""
+    if "llm-v9code-l2-merged" in text:
+        return "merged"
+    if text.endswith("/YuE2-3B") or text.endswith("YuE2-3B"):
+        return "base"
+    path = Path(text)
+    if path.is_dir():
+        try:
+            resolved = path.resolve()
+            merged = (data_root() / "yue2_ckpts" / "llm-v9code-l2-merged").resolve()
+            original = (data_root() / "yue2_files" / "YuE2-3B").resolve()
+            if resolved == merged:
+                return "merged"
+            if resolved == original:
+                return "base"
+            rel = resolved.relative_to((data_root() / "yue2_ckpts").resolve()).as_posix()
+            return "ckpt|" + rel
+        except (OSError, ValueError):
+            pass
+    mark = "/yue2_ckpts/"
+    at = text.find(mark)
+    if at >= 0:
+        return "ckpt|" + text[at + len(mark):]
+    return ""
+
+
 def step_runs():
     """Training folders on this machine that contain saved steps. Curves are not included."""
     root = data_root() / "yue2_ckpts"
@@ -294,13 +324,15 @@ def step_runs():
             rel = folder.relative_to(root).as_posix()
         except ValueError:
             rel = folder.name
+        model_text = str(recipe.get("model") or "")
         found.append({
             "name": folder.name,
             "out": str(folder),
             "rel": rel,
             "steps": steps,
             "top": int(recipe.get("TOP_LAYERS") or 0),
-            "model": recipe.get("model") or "",
+            "model": model_text,
+            "base": weight_token(model_text),
         })
     return found
 
@@ -331,7 +363,19 @@ def merged_bases():
             continue
         if rel == "llm-v9code-l2-merged":
             continue
-        found.append({"id": "ckpt|" + rel, "label": rel})
+        try:
+            payload = json.loads(info.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        step_no = payload.get("step")
+        found.append({
+            "id": "ckpt|" + rel,
+            "label": rel,
+            "source": str(payload.get("source_model") or ""),
+            "step": int(step_no) if str(step_no or "").isdigit() else None,
+        })
     return found
 
 

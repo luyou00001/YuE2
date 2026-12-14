@@ -1690,8 +1690,9 @@ function paintGitNotice(data) {
 let inferBases = [];
 let inferLoras = [];
 let inferBaseId = "";
+let inferBaseStepId = "";
 let inferLoraId = "none";
-let inferStepId = "";
+let inferLoraStepId = "";
 let inferDecoder = "v9";
 let inferCombos = [];
 function inferBaseFields(model) {
@@ -1704,34 +1705,61 @@ function inferBaseFields(model) {
   if (at >= 0) return {kind: "base", model: "ckpt|" + text.slice(at + mark.length)};
   return null;
 }
+function weightToken(text) {
+  const raw = String(text || "").replace(/\\/g, "/").replace(/\/+$/, "");
+  if (!raw) return "";
+  if (raw.indexOf("llm-v9code-l2-merged") >= 0) return "merged";
+  if (raw.endsWith("/YuE2-3B") || raw.endsWith("YuE2-3B")) return "base";
+  const mark = "/yue2_ckpts/";
+  const at = raw.indexOf(mark);
+  if (at >= 0) return "ckpt|" + raw.slice(at + mark.length);
+  return "";
+}
 function inferCatalog(data) {
   const serverId = (document.getElementById("infer-server") || {}).value || "";
   const machine = ((data && data.machines) || []).find(item => item.id === serverId);
   const inventory = (machine && machine.bases) || {};
   const reported = machine && machine.job !== "尚未回報" && machine.bases;
   if (!reported) {
-    return {bases: [{id: "missing", label: "尚未回報", note: "這台還沒回報基模", fields: null}], loras: []};
+    return {bases: [{id: "missing", label: "尚未回報", note: "這台還沒回報基模", fields: null, steps: []}], loras: []};
   }
+  const childSteps = {merged: [], base: []};
+  const loose = [];
   const bases = [];
-  const addBase = (id, label, fields) => bases.push({id: id, label: label, note: "", fields: fields});
-  if (inventory.merged) addBase("merged", "合併 L2", {kind: "base", model: "merged"});
-  if (inventory.original) addBase("original", "原版 YuE2-3B", {kind: "base", model: "base"});
+  const addBase = (id, label, fields, extra) => bases.push({
+    id: id, label: label, note: "", fields: fields, steps: [{id: id + "|self", label: "基模本身", fields: fields}].concat(extra || []),
+  });
   (inventory.merged_dirs || []).forEach(item => {
     const label = String(item.label || "");
-    if (inventory.merged && (label === "llm-v9code-l2-merged" || label.endsWith("/llm-v9code-l2-merged"))) return;
-    addBase(item.id, item.label, {kind: "base", model: item.id});
+    if (label === "llm-v9code-l2-merged" || label.endsWith("/llm-v9code-l2-merged")) return;
+    const token = item.base || weightToken(item.source);
+    const row = {
+      id: item.id,
+      label: item.step != null ? ("step " + item.step) : label,
+      title: label,
+      step: item.step,
+      fields: {kind: "base", model: item.id},
+    };
+    if ((token === "merged" && inventory.merged) || (token === "base" && inventory.original)) childSteps[token].push(row);
+    else loose.push(item);
   });
-  const loras = [{id: "none", label: "不用 LoRA", note: "只用基模", baseModel: "", steps: []}];
+  const sortSteps = list => list.slice().sort((a, b) => (Number(a.step) || 0) - (Number(b.step) || 0));
+  if (inventory.merged) addBase("merged", "合併 L2", {kind: "base", model: "merged"}, sortSteps(childSteps.merged));
+  if (inventory.original) addBase("original", "原版 YuE2-3B", {kind: "base", model: "base"}, sortSteps(childSteps.base));
+  loose.forEach(item => addBase(item.id, String(item.label || ""), {kind: "base", model: item.id}, []));
+  const loras = [{id: "none", label: "不用 LORA", note: "", baseToken: "", baseModel: "", steps: []}];
   (machine.steps || []).forEach(run => {
     const ckpts = (run.steps || run.ckpts || []).slice().sort((a, b) => a.step - b.step);
     if (!ckpts.length) return;
     const top = Number(run.top) || 0;
+    const baseModel = run.model || "";
     loras.push({
       id: run.out || run.name,
-      label: run.name || run.rel || "LoRA",
-      note: top ? ("最後 " + top + " 層") : "LoRA",
-      title: run.rel || run.name || "",
-      baseModel: run.model || "",
+      label: run.name || run.rel || "LORA",
+      note: top ? ("最後 " + top + " 層") : "LORA",
+      title: (run.rel || run.name || "") + (baseModel ? ("\n" + baseModel) : "\n訓練紀錄沒有寫基模路徑"),
+      baseModel: baseModel,
+      baseToken: run.base || weightToken(baseModel),
       steps: ckpts.map(ckpt => ({
         id: "step|" + run.out + "|" + ckpt.file,
         label: "step " + ckpt.step,
@@ -1740,7 +1768,7 @@ function inferCatalog(data) {
       })),
     });
   });
-  if (!bases.length) bases.push({id: "empty", label: "這台沒有基模", note: "", fields: null});
+  if (!bases.length) bases.push({id: "empty", label: "這台沒有基模", note: "", fields: null, steps: []});
   return {bases: bases, loras: loras};
 }
 function inferCurrentBase() {
@@ -1752,48 +1780,50 @@ function inferCurrentLora() {
 function loraEnabled(lora, base) {
   if (!lora || lora.id === "none") return true;
   if (!base || !base.fields) return false;
-  const fields = inferBaseFields(lora.baseModel);
-  if (fields && fields.model === base.fields.model) return true;
-  const text = String(lora.baseModel || "");
-  if (base.fields.model === "merged") return text.indexOf("llm-v9code-l2-merged") >= 0;
-  if (base.fields.model === "base") return text.indexOf("YuE2-3B") >= 0;
-  if (String(base.fields.model).indexOf("ckpt|") === 0) {
-    const rel = base.fields.model.slice("ckpt|".length);
-    return text.endsWith("/" + rel) || text.endsWith(rel);
-  }
-  return false;
+  const token = lora.baseToken || weightToken(lora.baseModel);
+  if (!token) return true;
+  return token === base.fields.model;
 }
-function inferStepRows() {
+function inferBaseStepRows() {
   const base = inferCurrentBase();
+  return (base && base.steps) || [];
+}
+function inferLoraStepRows() {
   const lora = inferCurrentLora();
-  if (!lora || lora.id === "none" || !loraEnabled(lora, base)) {
-    if (!base || !base.fields) return [];
-    return [{id: base.id + "|base", label: "只用基模", fields: base.fields}];
+  if (!lora || lora.id === "none" || !loraEnabled(lora, inferCurrentBase())) {
+    return [{id: "none|skip", label: "不用", fields: null}];
   }
   return lora.steps || [];
 }
-function inferCurrentStep() {
-  const steps = inferStepRows();
-  return steps.find(item => item.id === inferStepId) || steps[steps.length - 1] || steps[0] || null;
+function inferCurrentBaseStep() {
+  const steps = inferBaseStepRows();
+  return steps.find(item => item.id === inferBaseStepId) || steps[steps.length - 1] || steps[0] || null;
 }
-function pickInferStep(steps) {
+function inferCurrentLoraStep() {
+  const steps = inferLoraStepRows();
+  return steps.find(item => item.id === inferLoraStepId) || steps[steps.length - 1] || steps[0] || null;
+}
+function pickLargest(steps) {
   const numbered = (steps || []).filter(item => item.step != null);
-  const pick = numbered.length ? numbered[numbered.length - 1] : (steps || [])[0];
-  inferStepId = pick ? pick.id : "";
+  return numbered.length ? numbered[numbered.length - 1] : (steps || [])[0];
 }
 function chooseInferBase(id) {
   inferBaseId = id;
   const base = inferCurrentBase();
+  const basePick = pickLargest(inferBaseStepRows());
+  inferBaseStepId = basePick ? basePick.id : "";
   if (!loraEnabled(inferCurrentLora(), base)) inferLoraId = "none";
+  const loraPick = pickLargest(inferLoraStepRows());
+  inferLoraStepId = loraPick ? loraPick.id : "";
   inferDecoder = "v9";
-  pickInferStep(inferStepRows());
   paintInferColumns();
 }
 function chooseInferLora(id) {
   const lora = inferLoras.find(item => item.id === id);
   if (!loraEnabled(lora, inferCurrentBase())) return;
   inferLoraId = id;
-  pickInferStep(inferStepRows());
+  const loraPick = pickLargest(inferLoraStepRows());
+  inferLoraStepId = loraPick ? loraPick.id : "";
   paintInferColumns();
 }
 function paintColumn(host, rows, selected, onpick) {
@@ -1819,13 +1849,17 @@ function paintColumn(host, rows, selected, onpick) {
 function paintInferColumns() {
   const base = inferCurrentBase();
   paintColumn(document.getElementById("infer-bases"), inferBases.map(item => ({id: item.id, label: item.label, note: item.note, title: item.label})), inferBaseId, chooseInferBase);
+  paintColumn(document.getElementById("infer-base-steps"), inferBaseStepRows().map(item => ({id: item.id, label: item.label, note: "", title: item.title || item.label})), inferBaseStepId, function (id) {
+    inferBaseStepId = id;
+    paintInferColumns();
+  });
   paintColumn(document.getElementById("infer-loras"), inferLoras.map(item => {
     const enabled = loraEnabled(item, base);
-    const why = enabled ? (item.title || item.label) : ((item.title || item.label) + "（不是這個基模訓練的）");
+    const why = (item.title || item.label) + (enabled || item.id === "none" ? "" : "（不是這個基模訓練的）");
     return {id: item.id, label: item.label, note: item.note, title: why, disabled: !enabled};
   }), inferLoraId, chooseInferLora);
-  paintColumn(document.getElementById("infer-steps"), inferStepRows().map(item => ({id: item.id, label: item.label, note: ""})), inferStepId, function (id) {
-    inferStepId = id;
+  paintColumn(document.getElementById("infer-lora-steps"), inferLoraStepRows().map(item => ({id: item.id, label: item.label, note: ""})), inferLoraStepId, function (id) {
+    inferLoraStepId = id;
     paintInferColumns();
   });
   paintColumn(document.getElementById("infer-decoders"), [
@@ -1868,30 +1902,35 @@ function paintInferCombos() {
 function addInferCombo() {
   const note = document.getElementById("infer-note");
   const base = inferCurrentBase();
+  const baseStep = inferCurrentBaseStep();
   const lora = inferCurrentLora();
-  const step = inferCurrentStep();
-  if (!base || !base.fields || !step || !step.fields) {
-    if (note) note.textContent = "請先選基模和 step";
+  const loraStep = inferCurrentLoraStep();
+  if (!base || !base.fields || !baseStep || !baseStep.fields) {
+    if (note) note.textContent = "請先選基模和基模 STEP";
     return;
   }
   if (lora && lora.id !== "none" && !loraEnabled(lora, base)) {
-    if (note) note.textContent = "這個 LoRA 不是在目前基模上訓練的";
+    if (note) note.textContent = "這個 LORA 不是在目前基模上訓練的";
     return;
   }
-  const decoderName = inferDecoder === "official" ? "官方 decoder" : "v9 decoder";
-  const loraName = !lora || lora.id === "none" ? "" : (lora.label + " · ");
-  const label = base.label + " · " + loraName + step.label + " · " + decoderName;
+  const decoderName = inferDecoder === "official" ? "官方 DECODER" : "v9 DECODER";
+  const useLora = lora && lora.id !== "none" && loraStep && loraStep.fields;
+  const loraName = useLora ? (lora.label + " · " + loraStep.label + " · ") : "";
+  const label = base.label + " · " + baseStep.label + " · " + loraName + decoderName;
   if (inferCombos.some(item => item.label === label)) {
     if (note) note.textContent = "這個組合已經在右邊";
     return;
   }
-  inferCombos.push({label: label, fields: Object.assign({decoder: inferDecoder}, step.fields)});
+  const fields = useLora
+    ? Object.assign({decoder: inferDecoder, model: baseStep.fields.model}, loraStep.fields)
+    : Object.assign({decoder: inferDecoder}, baseStep.fields);
+  inferCombos.push({label: label, fields: fields});
   if (note) note.textContent = "已加入 " + label;
   paintInferCombos();
 }
 function paintInfer(data) {
   const catalog = inferCatalog(data);
-  const mark = catalog.bases.map(item => item.id).join(",") + "#" + catalog.loras.map(item => item.id + ":" + (item.steps || []).map(step => step.id).join(",")).join("|");
+  const mark = catalog.bases.map(item => item.id + ":" + (item.steps || []).map(step => step.id).join(",")).join("|") + "#" + catalog.loras.map(item => item.id + ":" + item.baseToken + ":" + (item.steps || []).map(step => step.id).join(",")).join("|");
   const host = document.getElementById("infer-bases");
   if (host && host.dataset.mark !== mark) {
     host.dataset.mark = mark;
@@ -1900,7 +1939,14 @@ function paintInfer(data) {
     if (!inferBases.some(item => item.id === inferBaseId)) inferBaseId = (inferBases[0] && inferBases[0].id) || "";
     if (!inferLoras.some(item => item.id === inferLoraId) || !loraEnabled(inferCurrentLora(), inferCurrentBase())) inferLoraId = "none";
     inferDecoder = inferDecoder || "v9";
-    if (!inferStepRows().some(item => item.id === inferStepId)) pickInferStep(inferStepRows());
+    if (!inferBaseStepRows().some(item => item.id === inferBaseStepId)) {
+      const basePick = pickLargest(inferBaseStepRows());
+      inferBaseStepId = basePick ? basePick.id : "";
+    }
+    if (!inferLoraStepRows().some(item => item.id === inferLoraStepId)) {
+      const loraPick = pickLargest(inferLoraStepRows());
+      inferLoraStepId = loraPick ? loraPick.id : "";
+    }
     paintInferColumns();
   }
   paintInferOuts(data);

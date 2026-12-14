@@ -1,3 +1,9 @@
+### [2026-12-14 18:09] 對聽頁加圖，推理改成五欄等寬
+
+- **修改的文件**：public/panelapp/listen.py、static/panel.html、panel.css、panel.js、progress.py、jobs.py、tests/panel/test_train_button.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：LoRA 是否能選改看訓練紀錄的基模路徑，沒寫路徑的也可以選。基模 STEP 和 LORA STEP 分成兩欄，五欄等寬，按鈕改成加入。
+- **AI 備註**：llm-full-v100 是從合併 L2 練的 rank-8。對聽頁左上角用 website_pic.png。
+
 ### [2026-12-14 17:54] 同事用密鑰轉發打開對聽頁
 
 - **修改的文件**：無

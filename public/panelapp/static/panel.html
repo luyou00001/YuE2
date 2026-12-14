@@ -100,14 +100,15 @@
   <details class="block" id="infer-box" open data-fold="infer">
     <summary>推理<button id="infer-grow" class="ghost" type="button">展開</button></summary>
     <div class="fold-body">
-    <p class="meter">先點基模。對得上這個基模的 LoRA 才能選，其餘會置灰。再點 step 和 decoder，按加入組合。點基模會回到 v9 decoder。滑鼠停在長名稱上會看到全名。</p>
+    <p class="meter">先點基模。基模 STEP 是這份基模的存檔，LORA STEP 是所選 LoRA 的存檔。對不上的 LoRA 會置灰。點基模會回到 v9 decoder，並停在最大的 step。滑鼠停在長名稱上會看到全名。</p>
     <label>服務器 server<select id="infer-server"></select></label>
     <div class="infer-pick">
       <div class="infer-col"><p class="infer-head">基模</p><div id="infer-bases"></div></div>
-      <div class="infer-col"><p class="infer-head">lora</p><div id="infer-loras"></div></div>
-      <div class="infer-col"><p class="infer-head">step</p><div id="infer-steps"></div></div>
-      <div class="infer-col"><p class="infer-head">decoder</p><div id="infer-decoders"></div></div>
-      <button id="infer-add-combo" type="button">加入組合</button>
+      <div class="infer-col"><p class="infer-head">基模 STEP</p><div id="infer-base-steps"></div></div>
+      <div class="infer-col"><p class="infer-head">LORA</p><div id="infer-loras"></div></div>
+      <div class="infer-col"><p class="infer-head">LORA STEP</p><div id="infer-lora-steps"></div></div>
+      <div class="infer-col"><p class="infer-head">DECODER</p><div id="infer-decoders"></div></div>
+      <button id="infer-add-combo" type="button">加入</button>
       <div class="infer-col pick-combos"><p class="infer-head">本輪選擇</p><div id="infer-combos"><p class="combo-empty">還沒有組合</p></div></div>
     </div>
     <label>輸出路徑 output

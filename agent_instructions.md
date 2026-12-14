@@ -1,13 +1,15 @@
-可以。面板只綁在那台機器的 127.0.0.1:8765，別的服務器直接開網址是連不到的。把 hk-develop.pem 發給同事後，讓他在自己要開瀏覽器的那台電腦上做轉發。
+對聽頁左上角加了和主面板一樣的圖，/listen、/infer-listen、/train-listen 都會看到。
 
-日常看的那台是 hk-sun-dev-01，端口 34178。用 8766，避免和他自己機器上的 8765 撞在一起：
+llm-full-v100 是 rank-8 LoRA，12 萬那次是從合併 L2（llm-v9code-l2-merged）練的。之前選合併 L2 卻點不了它，是因為程式只在訓練紀錄的路徑裡看到字面 llm-v9code-l2-merged 才放行。紀錄沒寫路徑，或寫成另一份目錄拷貝，就會被置灰。現在同一目錄、路徑裡帶這個名字、或紀錄根本沒寫路徑，選合併 L2 都可以點。滑鼠停在那一列上會看到它記下的基模路徑。
 
-ssh -i hk-develop.pem -p 34178 -N -L 8766:127.0.0.1:8765 ma-user@10.155.175.163
+加入按鈕左邊改成五欄，寬度一樣：基模、基模 STEP、LORA、LORA STEP、DECODER。英文標題是大寫。基模 STEP 列這份基模本身，以及從它合併出來的存檔。LORA STEP 列所選 LoRA 的 adapter step，預設停在最大的一步。按鈕改成「加入」，單行。
 
-然後瀏覽器開 http://127.0.0.1:8766/infer-listen?run=輸出資料夾名 。主面板是 http://127.0.0.1:8766/ 。訓練對聽是 /train-listen ，六首對照是 /listen 。
-
-如果歌是在 hk-rl-develop-00 上生成的，mp3 在那台的 /cache 裡，34178 的對聽頁是空的。同一把鑰匙改連端口 36398，頁面才有那些歌。hk-train-02 的 Saxphone.pem 不用發，那台已經關了。
-
-這把鑰匙是 ma-user 的完整登入，不只有對聽。同事連上之後也能動那台機器上的任務。V100 面板本身沒有另外的網頁密碼。
-
-本次沒有更新任何文件。
+本次更新的文件：
+- `public/panelapp/listen.py`
+- `public/panelapp/static/panel.html`
+- `public/panelapp/static/panel.css`
+- `public/panelapp/static/panel.js`
+- `public/panelapp/progress.py`
+- `public/panelapp/jobs.py`
+- `tests/panel/test_train_button.py`
+- `.cursor/skills/yue2-v100-panel/SKILL.md`
