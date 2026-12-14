@@ -1,3 +1,9 @@
+### [2026-12-14 09:46] 64 卡訓練在 5515 步因梯度 NaN 停止
+
+- **修改的文件**：無
+- **核心邏輯**：這份日誌是 8 機 64 卡的 12 萬首 rank-8 LoRA。step 5515 的 loss 仍是 3.3664，梯度範數變成 NaN，程式因此停掉。step 5501 的權重已經存好。
+- **AI 備註**：日誌中間被平台截掉，只看到 1–43 步和 5354–5515 步。開頭那行 cp 失敗沒有讓訓練起不來。
+
 ### [2026-12-11 18:09] 曲線圓點、圖內數值、prompt 拉寬
 
 - **修改的文件**：public/panelapp/static/panel.js、public/panelapp/static/panel.css、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
