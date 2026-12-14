@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -494,6 +495,13 @@ def apply_remote_command():
         start_upload_local(int(payload.get("shard") or 0))
     elif job == "retrain_ids" and action == "ids":
         publish_done_ids()
+    elif job == "custom_listen":
+        if action == "stop":
+            stop_train_listen()
+        elif action == "start":
+            start_custom_listen(payload)
+        else:
+            return
     elif job == "train_listen":
         if action == "stop":
             stop_train_listen()
@@ -662,6 +670,128 @@ def resolve_train_model(model):
     if not (path / "config.json").is_file():
         return None
     return path
+
+
+def resolve_weight_dir(raw):
+    """A checkpoint directory under the data root that contains config.json."""
+    text = str(raw or "").strip()
+    if not text:
+        raise ValueError("這份訓練沒有記下基模")
+    root = data_root().resolve()
+    path = Path(text).resolve()
+    if path != root and root not in path.parents:
+        raise ValueError("基模要在資料目錄裡")
+    if not (path / "config.json").is_file():
+        raise ValueError("基模目錄沒有 config.json")
+    return path
+
+
+def listen_song_id(text, fallback):
+    raw = re.sub(r"[^A-Za-z0-9_]+", "_", str(text or "")).strip("_") or fallback
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,79}", raw):
+        raise ValueError("歌曲 id 不對")
+    return raw
+
+
+def read_prompt_dir():
+    """Custom songs dropped on the V100 at <data>/test_prompts/*.json."""
+    folder = data_root() / "test_prompts"
+    found = []
+    if not folder.is_dir():
+        return found
+    for path in sorted(folder.glob("*.json"))[:12]:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        tags = str(payload.get("tags") or payload.get("style") or "").strip()
+        lyrics = str(payload.get("lyrics") or "").strip()
+        if not tags or not lyrics:
+            continue
+        try:
+            seed = int(payload.get("seed") or 831001)
+        except (TypeError, ValueError):
+            seed = 831001
+        found.append({"file": path.name, "id": listen_song_id(path.stem, f"song{len(found) + 1}"),
+                      "tags": tags, "lyrics": lyrics, "seed": seed})
+    return found
+
+
+def normalize_listen_songs(songs):
+    found = []
+    for index, item in enumerate(songs or []):
+        if not isinstance(item, dict):
+            raise ValueError("歌曲格式不對")
+        tags = str(item.get("tags") or "").strip()
+        lyrics = str(item.get("lyrics") or "").strip()
+        if not tags or not lyrics:
+            raise ValueError("每首歌都要有 tags 和歌詞")
+        if len(tags) > 500 or len(lyrics) > 8000:
+            raise ValueError("tags 或歌詞太長")
+        try:
+            seed = int(item.get("seed") if item.get("seed") not in (None, "") else 831001)
+        except (TypeError, ValueError):
+            raise ValueError("seed 不對") from None
+        if seed < 0 or seed >= 2**63:
+            raise ValueError("seed 不對")
+        found.append({"id": listen_song_id(item.get("id"), f"song{index + 1}"),
+                      "tags": tags, "lyrics": lyrics, "seed": seed})
+    if len(found) > 6:
+        raise ValueError("自訂歌詞一次最多 6 首")
+    return found
+
+
+def normalize_listen_ids(raw):
+    if isinstance(raw, str):
+        parts = [item.strip() for item in raw.replace("\n", ",").split(",") if item.strip()]
+    else:
+        parts = [str(item).strip() for item in (raw or []) if str(item).strip()]
+    if len(parts) > 12:
+        raise ValueError("prompt id 一次最多 12 個")
+    return [listen_song_id(item, "") for item in parts]
+
+
+def normalize_listen_targets(items):
+    """Turn checked rows into loadable weights. A step uses the base recorded in that run."""
+    if not isinstance(items, list) or not items:
+        raise ValueError("請至少勾一個權重")
+    if len(items) > 8:
+        raise ValueError("一次最多比 8 個權重")
+    found = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise ValueError("權重格式不對")
+        kind = str(item.get("kind") or "")
+        key = f"m{index:02d}"
+        if kind == "base":
+            path = resolve_train_model(str(item.get("model") or ""))
+            if path is None or not (path / "config.json").is_file():
+                raise ValueError("找不到這個基模")
+            found.append({"key": key, "kind": "base", "model": str(path), "file": "",
+                          "name": path.name, "note": "基模，沒有再套這次的權重"})
+            continue
+        if kind != "step":
+            raise ValueError("權重種類不對")
+        folder = resolve_train_out(item.get("out"), "full")
+        name = Path(str(item.get("file") or "")).name
+        if not name.startswith("adapter_step") or not name.endswith(".pt") or not (folder / name).is_file():
+            raise ValueError("找不到這個 step 的權重")
+        config_path = folder / "tb" / "train_config.json"
+        try:
+            config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
+        except json.JSONDecodeError:
+            config = {}
+        model = resolve_weight_dir(config.get("model"))
+        top = int(config.get("TOP_LAYERS") or 0)
+        digits = name.replace("adapter_step", "").replace(".pt", "")
+        step_no = int(digits) if digits.isdigit() else 0
+        how = f"最後 {top} 層全參數" if top else "rank-8 LoRA"
+        found.append({"key": key, "kind": "top" if top else "lora", "model": str(model),
+                      "file": str(folder / name), "name": f"{folder.name} step {step_no}",
+                      "note": how + "，基於 " + str(model)})
+    return found
 
 
 def start_train(mode, gpus, model, machine="", params=None):
@@ -941,6 +1071,90 @@ def start_train_listen(out, step, gpu=0, machine="", songs=2, prompts=""):
         pieces_n = sum(len(pieces) for _item, pieces in busy)
         note += f" 勾了 {len(chosen)} 張卡，這次只有 {pieces_n} 段，所以 {idle} 張卡空著。"
     return 202, {"started": "train_listen", "note": note}
+
+
+def start_custom_listen(payload, machine=""):
+    """Generate the same songs with each checked weight. Custom songs share one score."""
+    if standalone():
+        return 409, {"error": "推理按鈕只在 V100 面板上用"}
+    payload = payload if isinstance(payload, dict) else {}
+    if machine and machine != machines.machine_id():
+        return fleet.send_remote_command("start", "custom_listen", machine, payload)
+    try:
+        gpus = sorted({int(item) for item in (payload.get("gpus") or [])})
+    except (TypeError, ValueError):
+        return 400, {"error": "GPU 編號不對"}
+    if not gpus or any(item < 0 or item > 7 for item in gpus):
+        return 400, {"error": "請選擇 GPU 0 到 7"}
+    try:
+        targets = normalize_listen_targets(payload.get("targets"))
+        songs = normalize_listen_songs(payload.get("songs"))
+        idents = [] if songs else normalize_listen_ids(payload.get("ids"))
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
+    if not songs and not idents:
+        return 400, {"error": "請載入歌詞，或填已有的 prompt id"}
+    with LOCK:
+        if CURRENT["job"] not in (None,):
+            return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
+    if procs.train_pids() or procs.listen_pids():
+        return 409, {"error": "訓練或推理還在跑，先停掉再聽"}
+    try:
+        planner = str(resolve_train_model("merged"))
+    except Exception:
+        planner = targets[0]["model"]
+    if not Path(planner).joinpath("config.json").is_file():
+        planner = targets[0]["model"]
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    listen_out = data_root() / "yue2_listen" / "train_steps" / f"infer-{stamp}"
+    listen_out.mkdir(parents=True, exist_ok=True)
+    spec = {"planner": planner, "songs": songs, "ids": idents, "targets": targets}
+    (listen_out / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+    count = len(songs or idents)
+    pieces = [f"{song}:{item['key']}" for song in range(count) for item in targets]
+    buckets = assign_listen(pieces, gpus)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    lead = None
+    for gpu_id, owned in buckets.items():
+        if not owned:
+            continue
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + f"_train_listen_gpu{gpu_id}.log"
+        env = cuda_launch_env(os.environ.copy())
+        env.update({
+            "PYTHONPATH": "src",
+            "PYTHONUNBUFFERED": "1",
+            "HF_HUB_OFFLINE": "1",
+            "TRANSFORMERS_OFFLINE": "1",
+            "CUDA_VISIBLE_DEVICES": str(gpu_id),
+            "YUE2_DATA": str(data_root()),
+            "YUE2_SPEC": str(listen_out / "spec.json"),
+            "YUE2_WORK": ",".join(owned),
+            "YUE2_LISTEN_OUT": str(listen_out),
+            "YUE2_PAIR_GPU": str(gpu_id),
+        })
+        handle = (LOG_DIR / log_name).open("w", encoding="utf-8")
+        handle.write(f"job custom_listen gpu={gpu_id} work={env['YUE2_WORK']} out={listen_out.name}\n")
+        handle.flush()
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT / "public" / "train_step_listen.py")],
+            cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT, start_new_session=True)
+        threading.Thread(target=_wait_listen, args=(proc, handle), daemon=True).start()
+        if lead is None:
+            lead = (proc, log_name)
+    if lead is None:
+        return 409, {"error": "沒有可分配的推理"}
+    proc, log_name = lead
+    with LOCK:
+        CURRENT["job"] = "train_listen"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+        CURRENT["finished_id"] = None
+        CURRENT["proc"] = proc
+        CURRENT["pid"] = proc.pid
+    names = "、".join(item["name"] for item in targets)
+    note = f"已開始推理 {count} 首 × {len(targets)} 個權重（{names}）。樂譜用合併 L2 先寫，各權重用同一份樂譜抽語意碼。對聽頁 /train-listen?run={listen_out.name}"
+    return 202, {"started": "train_listen", "run": listen_out.name, "note": note}
 
 
 def _wait_listen(proc, handle):

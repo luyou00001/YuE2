@@ -174,10 +174,88 @@ class Adapter:
         self.handles = []
 
 
-def make_pipe():
+class LayerPatch:
+    """Swap in the saved full weights of the last layers, then put the old weights back."""
+
+    def __init__(self, model, path):
+        import re
+        import torch
+        from yue2.protocol import CODEC_OFFSET, CODEC_SIZE
+        payload = torch.load(path, map_location="cpu", weights_only=False)
+        if payload.get("recipe") != "top-layers":
+            raise ValueError(f"{path} is not a top-layers checkpoint")
+        self.model = model
+        self.step = payload.get("step")
+        self.holdout = payload.get("holdout")
+        self.layers = payload.get("layers") or {}
+        if not self.layers:
+            raise ValueError(f"{path} has no layer weights")
+        self._key = re.compile(r"layer(\d+)\.(input_layernorm|self_attn|post_attention_layernorm|mlp)\.(.+)")
+        self.saved, self.handles = {}, []
+        self.lo, self.size = CODEC_OFFSET, CODEC_SIZE
+        device = next(model.parameters()).device
+        embed = payload.get("codec_embed")
+        head = payload.get("codec_head")
+        self.embed = embed.to(device=device, dtype=torch.float32) if embed is not None and float(embed.abs().max()) != 0.0 else None
+        self.head = self.embed if head is None or float(head.abs().max()) == 0.0 else head.to(device=device, dtype=torch.float32)
+
+    def _lookup(self, key):
+        match = self._key.fullmatch(key)
+        if not match:
+            raise KeyError(key)
+        module = getattr(self.model.model.layers[int(match.group(1))], match.group(2))
+        pieces = match.group(3).split(".")
+        owner = module
+        for piece in pieces[:-1]:
+            owner = getattr(owner, piece)
+        return owner, pieces[-1]
+
+    def on(self):
+        if self.saved or self.handles:
+            self.off()
+        staged = {}
+        for key in self.layers:
+            owner, name = self._lookup(key)
+            staged[key] = getattr(owner, name).data.detach().clone()
+        self.saved = staged
+        for key, value in self.layers.items():
+            owner, name = self._lookup(key)
+            param = getattr(owner, name)
+            param.data.copy_(value.to(device=param.device, dtype=param.dtype))
+        if self.embed is None:
+            return
+        lo, hi, size = self.lo, self.lo + self.size, self.size
+        embed, head = self.embed, self.head
+
+        def embed_hook(module, inputs, output):
+            ids = inputs[0]
+            mask = ((ids >= lo) & (ids < hi)).unsqueeze(-1)
+            return output + embed[(ids - lo).clamp(0, size - 1)].to(output.dtype) * mask
+
+        def head_hook(module, inputs, output):
+            delta = inputs[0].float() @ head.T
+            fixed = output.clone()
+            fixed[..., lo:hi] = (output[..., lo:hi].float() + delta).to(output.dtype)
+            return fixed
+
+        self.handles = [self.model.model.embed_tokens.register_forward_hook(embed_hook),
+                        self.model.lm_head.register_forward_hook(head_hook)]
+
+    def off(self):
+        for key, value in self.saved.items():
+            owner, name = self._lookup(key)
+            getattr(owner, name).data.copy_(value)
+        self.saved = {}
+        for handle in self.handles:
+            handle.remove()
+        self.handles = []
+
+
+def make_pipe(model_dir=None):
     from yue2.pipeline import YuE2Pipeline
     os.environ["PATH"] = str(DATA / "bin") + os.pathsep + os.environ.get("PATH", "")
-    return YuE2Pipeline.from_pretrained(str(MODEL), vae=str(VAE), local_files_only=True, device="cuda",
+    chosen = MODEL if model_dir is None else Path(model_dir)
+    return YuE2Pipeline.from_pretrained(str(chosen), vae=str(VAE), local_files_only=True, device="cuda",
                                         memory_budget_gib=100, backend="torch-eager", progress=False)
 
 

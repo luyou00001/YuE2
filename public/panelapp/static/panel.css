@@ -75,7 +75,14 @@
   .retrain-pick .pick, .retrain-pick .pick-label { font-size:13px; white-space:nowrap; }
   #done-ids-wrap { padding:0 14px 12px; }
   #done-ids { width:100%; box-sizing:border-box; min-height:96px; margin:0 0 8px; font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box, body[data-standalone="1"] #top-box { display:none; }
+  body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box, body[data-standalone="1"] #top-box, body[data-standalone="1"] #infer-box { display:none; }
+  #infer-box { margin-bottom:12px; }
+  #infer-box label { display:flex; flex-direction:column; gap:2px; margin:0 0 8px; font-size:13px; }
+  #infer-box textarea, #infer-box input[type="text"], #infer-box input[type="number"], #infer-box select { width:100%; box-sizing:border-box; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; }
+  #infer-models { max-height:220px; overflow:auto; margin:0 0 8px; }
+  #infer-models .meter { margin:8px 0 2px; }
+  .infer-song { border-top:1px solid var(--line); margin-top:8px; padding-top:8px; }
+  .infer-song .train-row { justify-content:space-between; }
   #train-box, #top-box { margin-top:0; }
   #task-board { margin-top:10px; }
   #train-box > .meter, #train-box > .train-grid, #train-box > .train-row, #train-box > #train-bars, #train-box > #train-curves, #train-box > #train-infer,

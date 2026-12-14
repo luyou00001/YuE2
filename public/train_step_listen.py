@@ -146,7 +146,86 @@ def assigned_work(jobs, files):
     return found
 
 
+def song_request(item):
+    from yue2.protocol import SongRequest
+    return SongRequest(style=item["tags"], lyrics=item["lyrics"], cot="full",
+                       seed=int(item["seed"]), id=item["id"])
+
+
+def main_spec():
+    """One score per song, then each selected weight samples semantic codes from that score."""
+    spec = json.loads(Path(os.environ["YUE2_SPEC"]).read_text(encoding="utf-8"))
+    out = Path(os.environ.get("YUE2_LISTEN_OUT", str(pairs.DATA / "yue2_listen" / "train_steps")))
+    out.mkdir(parents=True, exist_ok=True)
+    targets = spec.get("targets") or []
+    by_key = {item["key"]: item for item in targets}
+    custom = spec.get("songs") or []
+    idents = spec.get("ids") or []
+    if custom:
+        jobs = [{"order": index + 1, "id": item["id"], "style": item.get("tags") or "", "custom": item}
+                for index, item in enumerate(custom)]
+    else:
+        jobs = [{"order": index + 1, "id": ident, "style": "", "custom": None}
+                for index, ident in enumerate(idents)]
+    files = [Path(item["file"]) for item in targets if item.get("file")]
+    work = assigned_work(jobs, files)
+    if not work:
+        raise SystemExit("這張卡沒有分配到歌曲")
+    songs = [{"order": job["order"], "id": job["id"], "style": job.get("style") or ""} for job in jobs]
+    models = [{"key": item["key"], "name": item["name"], "note": item.get("note") or ""} for item in targets]
+    write_manifest(out, songs, models)
+    plans = {}
+    pipe = model = None
+    current = None
+
+    def ensure(path):
+        nonlocal pipe, model, current
+        if current == path and pipe is not None:
+            return
+        pipe = pairs.make_pipe(path)
+        model = pipe._load_model()
+        current = path
+
+    report_progress(out, 0, len(work), "準備載入")
+    planner = spec.get("planner") or (targets[0]["model"] if targets else "")
+    owned = {index for index, _key in work}
+    if custom and planner:
+        ensure(planner)
+        for index in sorted(owned):
+            item = jobs[index]["custom"]
+            plans[item["id"]] = pipe.plan(request=song_request(item))
+            say(f"planned {item['id']} with {planner}")
+    for done, (index, track) in enumerate(work):
+        job = jobs[index]
+        target = by_key.get(track)
+        if target is None:
+            raise SystemExit(f"找不到要比的權重 {track}")
+        label = f"{job['id']} {target['name']}"
+        report_progress(out, done, len(work), label)
+        say(f"generate {label}")
+        ensure(target["model"])
+        if job["id"] not in plans:
+            if job["custom"]:
+                plans[job["id"]] = pipe.plan(request=song_request(job["custom"]))
+            else:
+                _rel, _request, plans[job["id"]] = pairs.load_plan(pipe, job["id"])
+        weight = None
+        if target["kind"] == "lora":
+            weight = pairs.Adapter(model, target["file"])
+        elif target["kind"] == "top":
+            weight = pairs.LayerPatch(model, target["file"])
+        song_dir = out / f"{job['order']:02d}_{job['id']}"
+        song_dir.mkdir(parents=True, exist_ok=True)
+        one_track(pipe, model, weight, plans[job["id"]], song_dir, target["key"])
+        write_manifest(out, songs, models)
+    report_progress(out, len(work), len(work), "完成")
+    say(f"listen page files are in {out}")
+
+
 def main():
+    if os.environ.get("YUE2_SPEC"):
+        main_spec()
+        return
     folder = Path(os.environ["YUE2_CKPT"])
     files = chosen_files(folder)
     out = Path(os.environ.get("YUE2_LISTEN_OUT", str(pairs.DATA / "yue2_listen" / "train_steps")))

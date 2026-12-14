@@ -263,6 +263,7 @@ def train_view():
                 "out": str(path.parent),
                 "curves": curves,
                 "ckpts": _adapters(path.parent, curves),
+                "config": _recipe(path.parent / "tb" / "train_config.json"),
             }))
     found.sort()
     catalog.sort(key=lambda item: item["mtime"])
@@ -326,7 +327,7 @@ def train_detail(name):
 
 RECIPE_KEYS = (
     "EPOCHS", "RANK", "ALPHA", "LR_LORA", "LR_CODEC", "MAX_LEN", "ACCUM", "MICRO",
-    "HOLDOUT_N", "EVAL_EVERY", "SAVE_EVERY", "WARMUP", "SAVE_BEST", "SMOKE",
+    "HOLDOUT_N", "EVAL_EVERY", "SAVE_EVERY", "WARMUP", "SAVE_BEST", "SMOKE", "TOP_LAYERS",
 )
 
 

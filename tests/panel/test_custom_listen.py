@@ -1,0 +1,77 @@
+"""Custom lyrics can be compared across a LoRA step and a top-8 step."""
+import json
+
+from panelapp import jobs
+from panelapp.config import CURRENT, LOCK
+
+
+def test_prompt_dir_reads_tags_lyrics_and_seed(tmp_path, monkeypatch):
+    folder = tmp_path / "test_prompts"
+    folder.mkdir()
+    (folder / "wsb_000.json").write_text(json.dumps({
+        "tags": "搞怪,Male Vocals", "lyrics": "玫瑰开得 娇艳又芬芳", "seed": 831001,
+        "raw_prompt": "ignored",
+    }, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    songs = jobs.read_prompt_dir()
+    assert songs == [{"file": "wsb_000.json", "id": "wsb_000", "tags": "搞怪,Male Vocals",
+                      "lyrics": "玫瑰开得 娇艳又芬芳", "seed": 831001}]
+
+
+def test_top_step_uses_the_recorded_base(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    base = tmp_path / "yue2_ckpts" / "llm-suno12w" / "merged-step005501"
+    base.mkdir(parents=True)
+    (base / "config.json").write_text("{}", encoding="utf-8")
+    run = tmp_path / "yue2_ckpts" / "llm-suno12w" / "top8-run"
+    (run / "tb").mkdir(parents=True)
+    (run / "adapter_step004001.pt").write_bytes(b"pt")
+    (run / "tb" / "train_config.json").write_text(json.dumps({
+        "model": str(base), "TOP_LAYERS": 8,
+    }), encoding="utf-8")
+    targets = jobs.normalize_listen_targets([
+        {"kind": "step", "out": str(run), "file": "adapter_step004001.pt"},
+    ])
+    assert targets[0]["kind"] == "top"
+    assert targets[0]["model"] == str(base.resolve())
+    assert targets[0]["name"] == "top8-run step 4001"
+    assert "最後 8 層" in targets[0]["note"]
+
+
+def test_custom_listen_writes_the_spec(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    monkeypatch.setattr(jobs, "standalone", lambda: False)
+    monkeypatch.setattr(jobs.procs, "train_pids", lambda: [])
+    monkeypatch.setattr(jobs.procs, "listen_pids", lambda: [])
+    merged = tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged"
+    merged.mkdir(parents=True)
+    (merged / "config.json").write_text("{}", encoding="utf-8")
+    launched = []
+
+    class Proc:
+        pid = 6161
+        returncode = 0
+
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(jobs.subprocess, "Popen", lambda cmd, **kwargs: launched.append(kwargs["env"]) or Proc())
+    monkeypatch.setattr(jobs.threading, "Thread", lambda *args, **kwargs: type("T", (), {"start": lambda self: None})())
+    with LOCK:
+        CURRENT["job"] = None
+    code, payload = jobs.start_custom_listen({
+        "gpus": [0],
+        "targets": [{"kind": "base", "model": "merged"}],
+        "songs": [{"id": "wsb_000", "tags": "搞怪", "lyrics": "玫瑰", "seed": 831001}],
+    })
+    assert code == 202, payload
+    spec_path = launched[0]["YUE2_SPEC"]
+    spec = json.loads(open(spec_path, encoding="utf-8").read())
+    assert spec["songs"][0]["id"] == "wsb_000"
+    assert spec["targets"][0]["kind"] == "base"
+    assert launched[0]["YUE2_WORK"] == "0:m00"
+    assert "infer-" in payload["run"]
+    with LOCK:
+        CURRENT["job"] = None
+        CURRENT["proc"] = None
+        CURRENT["pid"] = None

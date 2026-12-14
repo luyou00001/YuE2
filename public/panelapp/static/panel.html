@@ -82,24 +82,8 @@
       <label>檢視訓練 run<select id="train-run"></select></label>
       <p id="train-note" class="meter"></p>
       <div id="train-bars"></div>
+      <p id="train-base" class="meter"></p>
       <div id="train-curves"></div>
-      <div id="train-infer">
-        <p class="meter">批量推理會加上合併 L2 基模。勾選的卡自動平分各個 step。留出最低的標成最佳。訓練還在跑時不要開。</p>
-        <label>權重 checkpoint<select id="train-ckpt"></select></label>
-        <label>幾首 songs<input id="train-listen-n" type="number" min="1" max="12" value="2"></label>
-        <label>prompts，逗號分隔，空著就自動挑<textarea id="train-prompts" rows="2" spellcheck="false" placeholder="suno_en_000001_0, suno_cn_000002_0"></textarea></label>
-        <div class="train-row">
-          <button id="train-infer-gpus-all" class="ghost" type="button">全選推理 GPU</button>
-          <span id="train-infer-gpus"></span>
-        </div>
-        <div class="train-row">
-          <button id="train-infer-one" type="button">推理這個 step</button>
-          <button id="train-infer-all" class="ghost" type="button">批量推理全部 step + 基模</button>
-          <a id="train-listen-link" href="/train-listen">對聽頁</a>
-        </div>
-        <p id="train-infer-note" class="meter"></p>
-        <div id="train-listen-progress"></div>
-      </div>
     </details>
     </div>
     <div class="task-pane" data-task-pane="top" id="task-pane-top"></div>
@@ -110,6 +94,29 @@
   </details>
   </div>
   <div class="col left">
+  <details class="block" id="infer-box" open data-fold="infer">
+    <summary>推理</summary>
+    <p class="meter">勾選要對聽的基模和 step，包含最後 8 層。同一份歌詞先用合併 L2 寫樂譜，再讓每個權重用這份樂譜抽語意碼。訓練還在跑時不要開。</p>
+    <label>服務器 server<select id="infer-server"></select></label>
+    <p class="meter">要比的權重</p>
+    <div id="infer-models"></div>
+    <div class="train-row">
+      <button id="infer-load-prompts" class="ghost" type="button">載入 test_prompts</button>
+      <button id="infer-add-song" class="ghost" type="button">加一首</button>
+    </div>
+    <div id="infer-songs"></div>
+    <label>或用已有 prompt id，逗號分隔。有填就不用上面的歌詞<textarea id="infer-ids" rows="2" spellcheck="false" placeholder="suno_en_000001_0, suno_cn_000002_0"></textarea></label>
+    <div class="train-row">
+      <button id="infer-gpus-all" class="ghost" type="button">全選推理 GPU</button>
+      <span id="infer-gpus"></span>
+    </div>
+    <div class="train-row">
+      <button id="infer-start" type="button">開始推理</button>
+      <a id="infer-link" href="/train-listen">對聽頁</a>
+    </div>
+    <p id="infer-note" class="meter"></p>
+    <div id="infer-listen-progress"></div>
+  </details>
   __REVIEW__
   <details class="block" open data-fold="sync">
     <summary>代碼樹</summary>

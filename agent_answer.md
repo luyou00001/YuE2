@@ -1,3 +1,9 @@
+### [2026-12-14 11:01] 推理區塊可對聽 top-8 和自訂歌詞
+
+- **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、public/panelapp/jobs.py、server.py、progress.py、public/train_step_listen.py、public/h200_listen_pairs.py、tests/panel/test_custom_listen.py、tests/panel/browser_check.py、tests/retrain/test_layer_patch.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：推理改到任務下面、重訓對照上面。可勾選基模和各個 step，top-8 會載入它訓練時記下的基模再套上那一步的層權重。自訂歌詞用 tags、lyrics、seed，樂譜先由合併 L2 寫好，各權重用同一份樂譜抽語意碼。曲線上方寫這次訓練的基模路徑。
+- **AI 備註**：三首 json 放到 V100 的 /cache/test_prompts/ 後，按「載入 test_prompts」。raw_prompt 那層包裝不是 YuE2 的輸入，用的是裡面的 tags、歌詞和 seed。
+
 ### [2026-12-14 10:04] 梯度 NaN 改為跳過該步
 
 - **修改的文件**：public/h200_llm_train.py、tests/retrain/test_grad_skip.py

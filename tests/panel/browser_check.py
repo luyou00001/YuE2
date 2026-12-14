@@ -98,13 +98,16 @@ def run(shot=None):
         assert page.locator("#train-out-now").count() == 1
         assert page.locator("#train-out-keep").count() == 1
         assert page.locator("#train-out-keep").is_hidden()
-        assert page.locator("#train-infer-one").count() == 1
-        assert page.locator("#train-infer-all").count() == 1
-        assert page.locator("#train-run").count() == 1
-        assert page.locator("#train-infer-gpus input").count() == 8
+        assert page.locator("#train-infer-one").count() == 0
+        assert page.locator("#train-base").count() == 1
+        assert page.locator("#top-base").count() == 1
+        assert page.locator("#infer-box").count() == 1
+        assert page.locator("#infer-start").inner_text() == "開始推理"
+        assert page.locator("#infer-gpus input").count() == 8
         assert page.locator("#train-listen-frame").count() == 0
-        assert page.locator("#train-listen-link").count() == 1
-        assert page.locator("#train-listen-progress").count() == 1
+        assert page.locator("#infer-link").count() == 1
+        order = page.evaluate("() => { const infer = document.getElementById('infer-box'); const review = document.querySelector('[data-fold=review]'); return Boolean(infer && review && infer.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING); }")
+        assert order
         columns = page.evaluate("() => getComputedStyle(document.getElementById('train-curves')).gridTemplateColumns.split(/\\s+/).filter(Boolean)")
         assert len(columns) == 2
         topColumns = page.evaluate("() => getComputedStyle(document.getElementById('top-curves')).gridTemplateColumns.split(/\\s+/).filter(Boolean)")
