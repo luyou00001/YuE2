@@ -478,11 +478,15 @@ function paintListenProgress(info, prefix) {
     return;
   }
   const pct = Math.max(0, Math.min(100, info.done * 100 / info.total));
-  const lines = (info.gpus || []).map(item => "GPU " + item.gpu + " " + item.done + "/" + item.total + (item.label ? " " + item.label : "")).join("　");
-  const mark = info.done + "/" + info.total + "|" + lines;
+  const rows = (info.gpus || []).map(item => {
+    const width = item.total ? Math.max(0, Math.min(100, item.done * 100 / item.total)) : 0;
+    const text = item.done + "/" + item.total + (item.label ? " " + item.label : "");
+    return '<div class="infer-gpu"><b>GPU ' + item.gpu + '</b><div class="bar"><span style="width:' + width.toFixed(1) + '%"></span></div><span>' + esc(text) + '</span></div>';
+  }).join("");
+  const mark = info.done + "/" + info.total + "|" + rows;
   if (host.dataset.mark === mark) return;
   host.dataset.mark = mark;
-  host.innerHTML = '<div class="bar"><span style="width:' + pct.toFixed(1) + '%"></span></div><p class="meter">對聽 ' + info.done + "/" + info.total + "（" + pct.toFixed(0) + "%） " + esc(lines) + "</p>";
+  host.innerHTML = '<p class="meter">對聽 ' + info.done + "/" + info.total + "（" + pct.toFixed(0) + "%）</p>" + rows;
 }
 function paintTrainCurves(rows, prefix) {
   const host = document.getElementById((prefix || "train-") + "curves");

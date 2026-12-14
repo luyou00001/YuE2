@@ -99,8 +99,12 @@ def collect(root=None):
     if not manifest:
         return None
     models = {item["key"]: item for item in manifest.get("models", [])}
+    epoch = int(manifest.get("epoch", 0) or 0)
     for item in models.values():
-        item["epoch_label"] = f"第 {int(manifest.get('epoch', 0) or 0)} 輪" if item["key"] != "w2" else "4 輪訓完"
+        if item["key"] == "w2":
+            item["epoch_label"] = "4 輪訓完"
+        elif epoch > 0:
+            item["epoch_label"] = f"第 {epoch} 輪"
     songs = []
     for song in manifest.get("songs", []):
         folder = root / f"{song['order']:02d}_{song['id']}"
@@ -278,7 +282,9 @@ main{max-width:980px;margin:0 auto;padding:16px 20px 60px}
 .song h2{font-size:17px;margin:0 0 4px}.song h2 small{color:#6b7280;font-weight:400;margin-left:10px;font-size:13px}
 .style{color:#6b7280;font-size:13px;margin:0 0 8px}
 .row{display:flex;align-items:flex-start;gap:14px;padding:8px 0;border-top:1px solid #eef0f4}
-.label{flex:0 0 210px;font-size:14px}.label small{display:block;color:#6b7280;font-size:12px;line-height:1.35;margin-top:2px}
+.label{flex:0 0 280px;width:280px;min-width:280px;max-width:280px;font-size:14px}
+.label strong,.label small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.label small{color:#6b7280;font-size:12px;line-height:1.35;margin-top:2px}
 .wave{flex:1;min-width:0;display:flex;gap:8px;align-items:center}
 audio{display:none}
 .transport{display:flex;flex-direction:column;gap:4px;flex:none;width:78px}

@@ -1,3 +1,9 @@
+### [2026-12-14 12:13] 權重欄固定高度，進度按 GPU 分行
+
+- **修改的文件**：public/panelapp/static/panel.css、public/panelapp/static/panel.js、public/panelapp/listen.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：左右權重欄都固定 220px，資料夾標題欄寬 148px，每行不再跟著字數變高。推理進度每個 GPU 一行，左邊是編號，中間是條，右邊是進度。對聽頁每條軌的標題欄固定 280px，長路徑截成一行。
+- **AI 備註**：第 0 輪不再寫進對聽標題。重整面板和對聽頁才看得到。
+
 ### [2026-12-14 11:47] 同步成功後自動重開面板隧道
 
 - **修改的文件**：sync_to_linux.ps1、open_panel_tunnel.ps1、watch_sync_to_linux.ps1、docs/v100_servers.md、.cursor/skills/yue2-v100-panel/SKILL.md
