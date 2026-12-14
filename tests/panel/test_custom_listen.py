@@ -5,6 +5,17 @@ from panelapp import jobs
 from panelapp.config import CURRENT, LOCK
 
 
+def test_raw_prompt_fills_missing_tags_and_lyrics():
+    tags, lyrics = jobs.split_raw_prompt(
+        "Generate music from the given user prompt.\n[Tags] 搞怪,Male Vocals\n[start_of_user_prompt]\n玫瑰开得")
+    assert tags == "搞怪,Male Vocals"
+    assert lyrics == "玫瑰开得"
+    filled, words = jobs.prompt_fields({"raw_prompt": "x\n[Tags] piano ballad\n[start_of_user_prompt]\nline"})
+    assert filled == "piano ballad" and words == "line"
+    prompt, words = jobs.prompt_fields({"prompt": "a long style sentence", "lyrics": "verse"})
+    assert prompt == "a long style sentence" and words == "verse"
+
+
 def test_prompt_dir_reads_tags_lyrics_and_seed(tmp_path, monkeypatch):
     folder = tmp_path / "test_prompts"
     folder.mkdir()

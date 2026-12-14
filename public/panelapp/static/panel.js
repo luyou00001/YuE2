@@ -1568,7 +1568,14 @@ if (taskGrow) taskGrow.onclick = function (event) {
   event.preventDefault();
   event.stopPropagation();
   document.body.classList.toggle("task-tall");
-  taskGrow.textContent = document.body.classList.contains("task-tall") ? "收回高度" : "放大高度";
+  taskGrow.textContent = document.body.classList.contains("task-tall") ? "收回" : "展開";
+};
+const serverGrow = document.getElementById("server-grow");
+if (serverGrow) serverGrow.onclick = function (event) {
+  event.preventDefault();
+  event.stopPropagation();
+  document.body.classList.toggle("server-tall");
+  serverGrow.textContent = document.body.classList.contains("server-tall") ? "收回" : "展開";
 };
 let gitPhase = "";
 function paintGitNotice(data) {
@@ -1606,7 +1613,7 @@ function paintInfer(data) {
   const checked = new Set([...host.querySelectorAll("input:checked")].map(input => input.dataset.token));
   host.dataset.mark = mark;
   host.innerHTML = "";
-  const add = (token, label, fields) => {
+  const add = (list, token, label, fields) => {
     const row = document.createElement("label");
     row.className = "pick";
     const input = document.createElement("input");
@@ -1615,27 +1622,34 @@ function paintInfer(data) {
     Object.keys(fields).forEach(key => { input.dataset[key] = fields[key]; });
     if (checked.has(token)) input.checked = true;
     row.appendChild(input);
-    row.appendChild(document.createTextNode(" " + label));
-    host.appendChild(row);
+    row.appendChild(document.createTextNode(label));
+    list.appendChild(row);
   };
-  const head = (text) => {
+  const group = (text) => {
+    const box = document.createElement("div");
+    box.className = "infer-group";
     const line = document.createElement("p");
     line.className = "meter";
     line.textContent = text;
-    host.appendChild(line);
+    const list = document.createElement("div");
+    list.className = "infer-checks";
+    box.appendChild(line);
+    box.appendChild(list);
+    host.appendChild(box);
+    return list;
   };
-  head("基模");
-  add("base|merged", "合併 L2", {kind: "base", model: "merged"});
-  add("base|base", "原版 YuE2-3B", {kind: "base", model: "base"});
-  bases.forEach(item => add("base|" + item.id, item.label, {kind: "base", model: item.id}));
+  const basesList = group("基模");
+  add(basesList, "base|merged", "合併 L2", {kind: "base", model: "merged"});
+  add(basesList, "base|base", "原版 YuE2-3B", {kind: "base", model: "base"});
+  bases.forEach(item => add(basesList, "base|" + item.id, item.label, {kind: "base", model: item.id}));
   runs.forEach(run => {
     const ckpts = run.ckpts || [];
     if (!ckpts.length) return;
     const config = run.config || {};
     const top = Number(config.TOP_LAYERS) || 0;
     const model = config.model || "";
-    head(run.name + (top ? ("　最後 " + top + " 層") : "　LoRA") + (model ? ("　基於 " + model) : ""));
-    ckpts.forEach(ckpt => add("step|" + run.out + "|" + ckpt.file, "step " + ckpt.step, {kind: "step", out: run.out || "", file: ckpt.file}));
+    const list = group(run.name + (top ? ("　最後 " + top + " 層") : "　LoRA") + (model ? ("　基於 " + model) : ""));
+    ckpts.forEach(ckpt => add(list, "step|" + run.out + "|" + ckpt.file, "step " + ckpt.step, {kind: "step", out: run.out || "", file: ckpt.file}));
   });
 }
 let inferSongCount = 0;
@@ -1648,12 +1662,12 @@ function addInferSong(song) {
   const ident = (song && song.id) || ("song" + inferSongCount);
   card.innerHTML = '<div class="train-row"><strong></strong><button class="ghost" type="button">刪除</button></div>'
     + '<label>id<input type="text" class="infer-id" spellcheck="false"></label>'
-    + '<label>tags<input type="text" class="infer-tags" spellcheck="false"></label>'
+    + '<label>prompt<textarea class="infer-prompt" rows="3" spellcheck="false" placeholder="風格描述，可以是一句話，不只是逗號 tag"></textarea></label>'
     + '<label>歌詞 lyrics<textarea class="infer-lyrics" rows="6" spellcheck="false"></textarea></label>'
     + '<label>seed<input type="number" class="infer-seed" value="831001"></label>';
   card.querySelector("strong").textContent = ident;
   card.querySelector(".infer-id").value = ident;
-  card.querySelector(".infer-tags").value = (song && song.tags) || "";
+  card.querySelector(".infer-prompt").value = (song && (song.prompt || song.tags)) || "";
   card.querySelector(".infer-lyrics").value = (song && song.lyrics) || "";
   card.querySelector(".infer-seed").value = String((song && song.seed) || 831001);
   card.querySelector("button").onclick = function () { card.remove(); };
@@ -1662,7 +1676,7 @@ function addInferSong(song) {
 function inferSongs() {
   return [...document.querySelectorAll("#infer-songs .infer-song")].map(card => ({
     id: card.querySelector(".infer-id").value,
-    tags: card.querySelector(".infer-tags").value,
+    tags: card.querySelector(".infer-prompt").value,
     lyrics: card.querySelector(".infer-lyrics").value,
     seed: Number(card.querySelector(".infer-seed").value || 831001),
   })).filter(item => item.tags.trim() || item.lyrics.trim());

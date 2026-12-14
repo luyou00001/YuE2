@@ -693,6 +693,32 @@ def listen_song_id(text, fallback):
     return raw
 
 
+def split_raw_prompt(raw):
+    """Pull tags and lyrics out of a wrapped prompt when the json has no separate fields."""
+    text = str(raw or "")
+    tags, lyrics = "", ""
+    if "[Tags]" in text:
+        rest = text.split("[Tags]", 1)[1]
+        if "[start_of_user_prompt]" in rest:
+            tags, lyrics = rest.split("[start_of_user_prompt]", 1)
+        elif "[Lyrics]" in rest:
+            tags, lyrics = rest.split("[Lyrics]", 1)
+        else:
+            tags = rest
+    return tags.strip(), lyrics.strip()
+
+
+def prompt_fields(payload):
+    """YuE2's prompt is the style text plus lyrics. A long sentence is fine, not only comma tags."""
+    tags = str(payload.get("prompt") or payload.get("tags") or payload.get("style") or "").strip()
+    lyrics = str(payload.get("lyrics") or "").strip()
+    if not tags or not lyrics:
+        raw_tags, raw_lyrics = split_raw_prompt(payload.get("raw_prompt"))
+        tags = tags or raw_tags
+        lyrics = lyrics or raw_lyrics
+    return tags, lyrics
+
+
 def read_prompt_dir():
     """Custom songs dropped on the V100 at <data>/test_prompts/*.json."""
     folder = data_root() / "test_prompts"
@@ -706,8 +732,7 @@ def read_prompt_dir():
             continue
         if not isinstance(payload, dict):
             continue
-        tags = str(payload.get("tags") or payload.get("style") or "").strip()
-        lyrics = str(payload.get("lyrics") or "").strip()
+        tags, lyrics = prompt_fields(payload)
         if not tags or not lyrics:
             continue
         try:
@@ -728,8 +753,8 @@ def normalize_listen_songs(songs):
         lyrics = str(item.get("lyrics") or "").strip()
         if not tags or not lyrics:
             raise ValueError("每首歌都要有 tags 和歌詞")
-        if len(tags) > 500 or len(lyrics) > 8000:
-            raise ValueError("tags 或歌詞太長")
+        if len(tags) > 4000 or len(lyrics) > 8000:
+            raise ValueError("prompt 或歌詞太長")
         try:
             seed = int(item.get("seed") if item.get("seed") not in (None, "") else 831001)
         except (TypeError, ValueError):

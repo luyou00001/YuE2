@@ -1,3 +1,9 @@
+### [2026-12-14 11:19] 版面改成左右各半，推理用 prompt
+
+- **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、public/panelapp/jobs.py、tests/panel/browser_check.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：子頁不再用藍底框。權重改成兩欄勾選，GPU 排成一行。左上任務、右上服務器各佔一半高，按鈕改叫展開。推理和任務一樣寬，重訓對照、代碼樹、診斷、H200 和本輪回答放到服務器下面。prompt 是風格描述，可以是一句話，再加歌詞。
+- **AI 備註**：YuE2 的輸入就是這段 prompt 加歌詞，不是另一套 raw_prompt 整段原文。json 裡的 tags 或 prompt 都會填進 prompt 框。
+
 ### [2026-12-14 11:01] 推理區塊可對聽 top-8 和自訂歌詞
 
 - **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、public/panelapp/jobs.py、server.py、progress.py、public/train_step_listen.py、public/h200_listen_pairs.py、tests/panel/test_custom_listen.py、tests/panel/browser_check.py、tests/retrain/test_layer_patch.py、.cursor/skills/yue2-v100-panel/SKILL.md

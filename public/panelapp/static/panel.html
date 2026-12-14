@@ -16,7 +16,7 @@
   <div class="layout">
   <div class="task-slot">
   <details class="block" open data-fold="task">
-    <summary>任務<button id="task-grow" class="ghost" type="button">放大高度</button></summary>
+    <summary>任務<button id="task-grow" class="ghost" type="button">展開</button></summary>
     <div class="task-scroll">
     <div class="task-pages">
     <nav class="task-nav" aria-label="任務">
@@ -34,7 +34,7 @@
     </div>
     </div>
     <div class="task-pane on" data-task-pane="lora">
-    <details id="train-box" class="task-card task-running" open>
+    <details id="train-box" open>
       <summary>rank-8 LoRA</summary>
       <p class="meter">目前讀 Suno 12 萬首。songs/step 64 是一次更新前的總歌數：8 卡每卡 8 首，64 卡則每卡 1 首。micro-batch 是一張卡一次前向算幾首，用來把顯存用上去。</p>
       <div class="train-grid">
@@ -93,10 +93,10 @@
     <p id="note"></p>
   </details>
   </div>
-  <div class="col left">
+  <div class="infer-slot">
   <details class="block" id="infer-box" open data-fold="infer">
     <summary>推理</summary>
-    <p class="meter">勾選要對聽的基模和 step，包含最後 8 層。同一份歌詞先用合併 L2 寫樂譜，再讓每個權重用這份樂譜抽語意碼。訓練還在跑時不要開。</p>
+    <p class="meter">勾選要對聽的基模和 step。prompt 是風格描述，可以是一句話，不只是逗號 tag；歌詞另外填。樂譜用合併 L2 先寫，各權重用同一份樂譜抽語意碼。</p>
     <label>服務器 server<select id="infer-server"></select></label>
     <p class="meter">要比的權重</p>
     <div id="infer-models"></div>
@@ -117,17 +117,8 @@
     <p id="infer-note" class="meter"></p>
     <div id="infer-listen-progress"></div>
   </details>
-  __REVIEW__
-  <details class="block" open data-fold="sync">
-    <summary>代碼樹</summary>
-    <p class="meter" id="sync-head">__SYNCHEAD__</p>
-    <p class="meter" id="tree-count">__FILECOUNT__</p>
-    <div class="tree-scroll" id="code-tree" data-mark="__FILEMARK__">__FILETREE__</div>
-  </details>
-  __DIAG__
-  __H200__
   </div>
-  <div class="col mid">
+  <div class="col side">
   <details class="block" open data-fold="reply">
     <summary>本輪Agent回答</summary>
     <div class="pager">
@@ -138,10 +129,19 @@
     </div>
     <div class="reply md" id="reply" data-stamp="__REPLYSTAMP__">__REPLY__</div>
   </details>
+  __REVIEW__
+  <details class="block" open data-fold="sync">
+    <summary>代碼樹</summary>
+    <p class="meter" id="sync-head">__SYNCHEAD__</p>
+    <p class="meter" id="tree-count">__FILECOUNT__</p>
+    <div class="tree-scroll" id="code-tree" data-mark="__FILEMARK__">__FILETREE__</div>
+  </details>
+  __DIAG__
+  __H200__
   </div>
-  <div class="col right">
+  <div class="server-slot">
   <details class="block" open data-fold="gpu">
-    <summary>服務器</summary>
+    <summary>服務器<button id="server-grow" class="ghost" type="button">展開</button></summary>
     <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button>__COPYALL__</div>
     <div class="server-board" id="servers"></div>
   </details>

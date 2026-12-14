@@ -121,16 +121,17 @@ def run(shot=None):
           return pick.getBoundingClientRect().left - card.getBoundingClientRect().left;
         }""")
         assert inset >= 12
+        assert page.locator("#task-grow").inner_text() == "展開"
+        assert page.locator("#server-grow").inner_text() == "展開"
         geom = page.evaluate("""() => {
           const box = (sel) => document.querySelector(sel).getBoundingClientRect();
           const slot = box(".task-slot");
-          const left = box(".col.left");
-          const mid = box(".col.mid");
-          const reply = box("[data-fold=reply]");
-          return {sw: slot.width, sh: slot.height, lw: left.width, mw: mid.width, rh: reply.height};
+          const infer = box(".infer-slot");
+          const server = box(".server-slot");
+          return {sw: slot.width, iw: infer.width, sh: slot.height, vh: server.height};
         }""")
-        assert abs(geom["sw"] - (geom["lw"] + geom["mw"] + 12)) < 4
-        assert abs(geom["sh"] - geom["rh"]) < 8
+        assert abs(geom["sw"] - geom["iw"]) < 4
+        assert abs(geom["sh"] - geom["vh"]) < 8
         page.locator("#task-grow").click()
         tall = page.evaluate("""() => {
           const slot = document.querySelector(".task-slot").getBoundingClientRect();

@@ -1,21 +1,16 @@
-top-8 之前選不了，是因為推理只會套 rank-8 的 LoRA。最後 8 層存的是整層權重，而且是在它自己的基模上訓的，不能套到另一個基模上。
+任務子頁拿掉藍底框，選中的只留一條左邊線。訓練表單也不再套「正在跑」的藍卡片。
 
-現在推理是任務區塊下面、重訓對照上面的一個區塊。權重清單會列出合併 L2、原版，以及每一次訓練的 step，top-8 那次會標成最後 8 層，並寫它是基於哪個基模。勾選幾個，就用同一首歌各推一次。top-8 的 step 會先載入 train_config 裡記下的基模，再把那一步的層權重換上去。
+權重改成勾選列表，一組裡兩欄並排，勾在名字旁邊。GPU 排成一行，不再每個獨佔一行。
 
-曲線圖上方也會寫目前這次訓練是基於哪個基模。有記下最後幾層的，會一起寫出來。
+版面改成左右各一半。左上是任務，右上是服務器，兩個都先只佔一半高，按鈕都叫「展開」，展開後佔滿那一欄。推理在左下，寬度和任務一樣。重訓對照、代碼樹、診斷、H200，還有本輪回答，都放到右下、服務器下面。
 
-自訂輸入用 tags、歌詞和 seed，對應那三個 json 裡的這三個欄位。raw_prompt 是另一套包裝，YuE2 不吃那串字。把 json 放在 V100 的 /cache/test_prompts/，按「載入 test_prompts」會填進表單，也可以自己改、再加一首。樂譜先用合併 L2 寫一次，後面每個權重都用這份樂譜抽語意碼，這樣對聽的是權重，不是各寫各的譜。也可以改填已有的 prompt id。推完打開對聽頁並排聽。
+YuE2 可以用 prompt。模型吃的是一段風格描述再加歌詞，風格描述可以是一句話，不只是逗號隔開的 tag。表單上的 prompt 就是這段描述。json 裡的 `prompt` 或 `tags` 都會填進去；如果只有 `raw_prompt`，會從裡面拆出 `[Tags]` 和後面的歌詞，不會把整段包裝原文直接送進模型。
 
 本次更新的文件：
 - `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
 - `public/panelapp/static/panel.js`
 - `public/panelapp/jobs.py`
-- `public/panelapp/server.py`
-- `public/panelapp/progress.py`
-- `public/train_step_listen.py`
-- `public/h200_listen_pairs.py`
-- `tests/panel/test_custom_listen.py`
 - `tests/panel/browser_check.py`
-- `tests/retrain/test_layer_patch.py`
+- `tests/panel/test_custom_listen.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`
