@@ -1,3 +1,9 @@
+### [2026-12-14 14:50] 36398 面板埠被佔，複製還沒在那台跑
+
+- **修改的文件**：open_panel_tunnel.ps1、public/panelapp/server.py、public/v100_servers.json、docs/v100_servers.md
+- **核心邏輯**：啟動前先按完整命令列和 8765 埠把舊面板殺掉，避免新行程綁不上。hk-rl-develop-00 調到 hk-rl-develop-01 前面。
+- **AI 備註**：這台兩次啟動都是 Address already in use，所以沒有以 node-36398 回報，全部複製的指令它也沒領到。同步並重開面板後，看到它不再是尚未回報，再按一次全部複製。
+
 ### [2026-12-14 14:40] 同步跳過 hk-train-02，並給出合併與 top-8 命令
 
 - **修改的文件**：public/v100_servers.json、v100_servers.ps1、sync_to_linux.ps1、open_panel_tunnel.ps1、docs/v100_servers.md、.cursor/skills/yue2-v100-panel/SKILL.md

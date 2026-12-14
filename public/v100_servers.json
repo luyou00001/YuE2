@@ -36,21 +36,21 @@
     "role": "spare"
   },
   {
-    "name": "hk-rl-develop-01",
-    "host": "10.155.175.163",
-    "user": "ma-user",
-    "port": "31134",
-    "key": "C:/Users/c00871154/.ssh/hk-develop.pem",
-    "remote": "v100-31134",
-    "role": "spare"
-  },
-  {
     "name": "hk-rl-develop-00",
     "host": "10.155.175.163",
     "user": "ma-user",
     "port": "36398",
     "key": "C:/Users/c00871154/.ssh/hk-develop.pem",
     "remote": "v100-36398",
+    "role": "spare"
+  },
+  {
+    "name": "hk-rl-develop-01",
+    "host": "10.155.175.163",
+    "user": "ma-user",
+    "port": "31134",
+    "key": "C:/Users/c00871154/.ssh/hk-develop.pem",
+    "remote": "v100-31134",
     "role": "spare"
   },
   {

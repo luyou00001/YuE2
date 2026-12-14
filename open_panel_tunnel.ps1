@@ -24,7 +24,7 @@ $sshOpts = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "Con
 # __ID__ becomes node-<port>. The panel reads its name from /cache/yue2_panel/machine_id.
 # Without that file a wiped /cache makes the panel call itself "local", and the view
 # panel then never sees its status or diagnostics.
-$startTemplate = 'ps -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill >/dev/null 2>&1 || true; cd /home/ma-user/work/YuE2 && mkdir -p /cache/yue2_panel && printf ''%s\n'' __ID__ > /cache/yue2_panel/machine_id && { nohup env PYTHONPATH=src python public/v100_panel.py >> /cache/yue2_panel/panel.log 2>&1 < /dev/null & }; echo started'
+$startTemplate = 'ps -ww -eo pid,args | awk ''/v100_panel.py/ && !/awk/ {print $1}'' | xargs -r kill >/dev/null 2>&1 || true; if command -v fuser >/dev/null 2>&1; then fuser -k 8765/tcp >/dev/null 2>&1 || true; else ss -lptnH sport = :8765 | grep -o ''pid=[0-9]*'' | cut -d= -f2 | xargs -r kill >/dev/null 2>&1 || true; fi; sleep 1; cd /home/ma-user/work/YuE2 && mkdir -p /cache/yue2_panel && printf ''%s\n'' __ID__ > /cache/yue2_panel/machine_id && { nohup env PYTHONPATH=src python public/v100_panel.py >> /cache/yue2_panel/panel.log 2>&1 < /dev/null & }; echo started'
 $probe = 'code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8765/ || true); if [ -z "$code" ]; then code=fail; fi; printf %s "$code"'
 
 $script:StatusLines = 0

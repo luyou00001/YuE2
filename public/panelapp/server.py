@@ -611,7 +611,11 @@ class PanelServer(ThreadingHTTPServer):
 def main():
     STATE["head"] = system.git_text(["rev-parse", "HEAD"])
     STATE["since"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    STATE["server"] = PanelServer((HOST, PORT), Handler)
+    try:
+        STATE["server"] = PanelServer((HOST, PORT), Handler)
+    except OSError as exc:
+        print(f"panel bind {HOST}:{PORT} failed: {exc}. Another process is still listening on this port.", flush=True)
+        raise
     threading.Thread(target=procs.watch_git, daemon=True).start()
     threading.Thread(target=jobs.publish_machine_loop, daemon=True).start()
     threading.Thread(target=diag.diag_service_loop, daemon=True).start()
