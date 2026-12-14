@@ -94,6 +94,42 @@ def test_done_ids_come_from_ok_markers(tmp_path, monkeypatch):
     assert jobs.done_ids_text() == "song_a\nsong_b"
 
 
+def test_sync_code_can_run_on_another_machine(monkeypatch):
+    monkeypatch.setattr(jobs, "standalone", lambda: False)
+    monkeypatch.setattr(machines, "machine_id", lambda: "node-34178")
+    monkeypatch.setattr(machines, "machine_catalog", lambda: [{"id": "node-34178"}, {"id": "node-36398"}])
+    sent = []
+    monkeypatch.setattr(jobs.fleet, "send_remote_command", lambda action, job, machine, extra=None: sent.append((job, machine)) or (202, {"note": "已送出"}))
+    code, payload = jobs.start_sync_code("node-36398")
+    assert code == 202, payload
+    assert sent == [("sync_code_north", "node-36398")]
+
+
+def test_cd_is_remembered(tmp_path, monkeypatch):
+    from panelapp import config, procs
+    from panelapp.config import CURRENT, LOCK
+    repo = tmp_path / "YuE2"
+    other = tmp_path / "elsewhere"
+    repo.mkdir()
+    other.mkdir()
+    monkeypatch.setattr(config, "panel_path", lambda name: tmp_path / name)
+    monkeypatch.setattr(procs, "ROOT", repo)
+    procs.write_shell_cwd(repo)
+    script = tmp_path / "cmd.sh"
+    script.write_text("cd '" + str(other) + "'\n", encoding="utf-8")
+    with LOCK:
+        CURRENT["job"] = "panel_shell"
+        CURRENT["log"] = "cwd-test.log"
+        CURRENT["pid"] = None
+        CURRENT["proc"] = None
+    procs.run_shell("cwd-test.log", script)
+    assert procs.read_shell_cwd() == other.resolve()
+    with LOCK:
+        CURRENT["job"] = None
+        CURRENT["pid"] = None
+        CURRENT["proc"] = None
+
+
 def test_shell_rejects_empty_and_h200(standalone):
     assert jobs.start_shell("", "   ")[0] == 400
     assert jobs.start_shell("", "echo hi")[0] == 409

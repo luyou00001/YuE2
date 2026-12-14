@@ -1,3 +1,9 @@
+### [2026-12-14 16:16] 同步可選服務器，指令框記住目錄，補上 a b c
+
+- **修改的文件**：public/panelapp/jobs.py、procs.py、fleet.py、machines.py、server.py、static/panel.js、panel.html、panel.css、public/h200_abc_listen.py、tests/panel/test_jobs.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：同步代碼先彈窗選一台跑日誌。指令框顯示目前目錄，cd 會記住，並可一鍵回到 YuE2。a b c 是解碼對照，不是 5501 的四個基模。
+- **AI 備註**：a 是原版自己抽碼加官方 decoder。b 是原版換一個 seed 再抽，加 v9 decoder。c 是合併 L2 自己抽碼加 v9 decoder。未合併和已合併的 5501 都不是這三條。
+
 ### [2026-12-14 15:08] 推理基模改讀所選服務器
 
 - **修改的文件**：public/panelapp/progress.py、fleet.py、machines.py、static/panel.js、tests/panel/test_train_button.py、.cursor/skills/yue2-v100-panel/SKILL.md

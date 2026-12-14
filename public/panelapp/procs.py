@@ -146,15 +146,55 @@ def run_job(job_id, log_name, args=None):
                 CURRENT["job"] = None
 
 
+def shell_cwd_file():
+    from .config import panel_path
+    return panel_path("shell_cwd.txt")
+
+
+def read_shell_cwd():
+    try:
+        text = shell_cwd_file().read_text(encoding="utf-8").strip()
+    except OSError:
+        text = ""
+    chosen = Path(text) if text else ROOT
+    try:
+        chosen = chosen.resolve()
+    except OSError:
+        chosen = ROOT
+    if not chosen.is_dir():
+        chosen = ROOT
+    return chosen
+
+
+def write_shell_cwd(path):
+    file = shell_cwd_file()
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(str(path) + "\n", encoding="utf-8")
+
+
 def run_shell(log_name, script_path):
-    """Run a shell script from the repo directory and keep the output in the panel log."""
+    """Run a shell script from the remembered directory. A cd inside it is kept."""
+    from .config import panel_path
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     log_path = LOG_DIR / log_name
     env = os.environ.copy()
     env["PYTHONPATH"] = "src"
     env["PYTHONUNBUFFERED"] = "1"
+    cwd = read_shell_cwd()
+    nxt = panel_path("shell_cwd_next.txt")
+    wrapper = panel_path("shell_run.sh")
+    wrapper.parent.mkdir(parents=True, exist_ok=True)
+    wrapper.write_text(
+        "cd " + _shell_quote(str(cwd)) + " || exit 1\n"
+        "set +e\n"
+        "source " + _shell_quote(str(script_path)) + "\n"
+        "code=$?\n"
+        "pwd > " + _shell_quote(str(nxt)) + "\n"
+        "exit $code\n",
+        encoding="utf-8")
     with log_path.open("w", encoding="utf-8") as handle:
         handle.write("job panel_shell\n")
+        handle.write("cwd " + str(cwd) + "\n")
         try:
             preview = Path(script_path).read_text(encoding="utf-8")
         except OSError:
@@ -165,8 +205,8 @@ def run_shell(log_name, script_path):
         handle.write("---\n")
         handle.flush()
         proc = subprocess.Popen(
-            ["bash", str(script_path)],
-            cwd=ROOT, env=env, stdout=handle, stderr=subprocess.STDOUT,
+            ["bash", str(wrapper)],
+            cwd=str(cwd), env=env, stdout=handle, stderr=subprocess.STDOUT,
             start_new_session=True)
         with LOCK:
             CURRENT["proc"] = proc
@@ -180,6 +220,18 @@ def run_shell(log_name, script_path):
             CURRENT["pid"] = None
             if CURRENT["log"] == log_name:
                 CURRENT["job"] = None
+    try:
+        text = nxt.read_text(encoding="utf-8").strip()
+    except OSError:
+        text = ""
+    if text:
+        landed = Path(text)
+        if landed.is_dir():
+            write_shell_cwd(landed.resolve())
+
+
+def _shell_quote(text):
+    return "'" + str(text).replace("'", "'\\''") + "'"
 
 
 def stop_job():

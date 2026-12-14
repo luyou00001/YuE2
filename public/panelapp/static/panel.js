@@ -658,7 +658,7 @@ function paintServers(data) {
     });
     board.dataset.ids = ids;
     const shellBox = document.body.dataset.standalone === "1" ? ""
-      : '<div class="cmd-box"><textarea class="cmd-input" rows="4" spellcheck="false" placeholder="在這台倉庫目錄執行，多行依序跑"></textarea><button class="cmd-run" type="button">執行指令</button></div>';
+      : '<div class="cmd-box"><div class="cmd-cwd-line"><span class="cmd-cwd">/home/ma-user/work/YuE2</span><button class="ghost cmd-home" type="button">回到 YuE2</button></div><div class="cmd-line"><textarea class="cmd-input" rows="4" spellcheck="false" placeholder="在上面的目錄執行。cd 會記住，多行依序跑"></textarea><button class="cmd-run" type="button">執行指令</button></div></div>';
     board.innerHTML = machines.map(item =>
       `<section class="server-row" data-host="${esc(item.id)}" data-log-pane="${esc(item.id)}"><span class="host-title"></span><span class="host-actions"></span><div class="pager"><button class="ghost view-toggle" type="button" title="切換日誌和進度">看進度</button><button class="ghost icon-btn log-prev" type="button" title="上一則" aria-label="上一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select class="timepick log-pick" title="日誌時間"></select><button class="ghost icon-btn log-next" type="button" title="下一則" aria-label="下一則"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-latest" type="button" title="最新任務日誌" aria-label="最新任務日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 13 V6 M5.2 8.6 L8 5.6 L10.8 8.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="ghost icon-btn log-copy" type="button" title="複製完整日誌" aria-label="複製完整日誌"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="2.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="5.5" width="7" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><span class="meter log-note"></span><span class="meter prog-note"></span></div><div class="gpu-lines"></div><div class="prog-pane"></div><div class="log-pane"><p class="meter log-limit"></p><pre class="logtext">還沒有日誌</pre></div>${shellBox}</section>`
     ).join("");
@@ -693,6 +693,9 @@ function paintServers(data) {
     if (toggle) toggle.hidden = !item.has_prog;
     applyView(host, Boolean(item.has_prog));
     host.dataset.logLocal = item.local ? "1" : "";
+    if (item.repo) host.dataset.repo = item.repo;
+    const cwd = host.querySelector(".cmd-cwd");
+    if (cwd && item.shell_cwd) cwd.textContent = item.shell_cwd;
   });
   paintWorkerLogs(data);
 }
@@ -954,6 +957,13 @@ if (serverFold) {
   serverFold.addEventListener("click", function (event) {
     const all = event.target.closest("button[data-all-view]");
     if (all) { setAllViews(all.dataset.allView); return; }
+    const home = event.target.closest(".cmd-home");
+    if (home) {
+      const row = event.target.closest(".server-row");
+      const repo = (row && row.dataset.repo) || "/home/ma-user/work/YuE2";
+      runShell(row.dataset.host, "cd " + repo, row.querySelector(".log-note"));
+      return;
+    }
     const cmd = event.target.closest(".cmd-run");
     if (cmd) {
       const row = event.target.closest(".server-row");
@@ -964,7 +974,7 @@ if (serverFold) {
     const copyAll = event.target.closest("button[data-copy-all]");
     if (copyAll) { copyAllMachines(copyAll); return; }
     const syncCode = event.target.closest("button[data-sync-code]");
-    if (syncCode) { syncCodeNorth(syncCode); return; }
+    if (syncCode) { openSyncCode(); return; }
     const row = event.target.closest(".server-row");
     if (row && event.target.closest(".pager, .log-pane")) {
       const kind = row.dataset.logPane;
@@ -1577,6 +1587,13 @@ if (inferServer) inferServer.addEventListener("change", function () {
   if (host) host.dataset.mark = "";
   if (lastStatus) paintInfer(lastStatus);
 });
+const syncGo = document.getElementById("sync-go");
+if (syncGo) syncGo.onclick = function () { syncCodeNorth(); };
+const syncClose = document.getElementById("sync-close");
+if (syncClose) syncClose.onclick = function () {
+  const box = document.getElementById("sync-notice");
+  if (box) box.hidden = true;
+};
 const inferListenRun = document.getElementById("infer-listen-run");
 if (inferListenRun) inferListenRun.onchange = function () {
   const link = document.getElementById("infer-listen-open");
@@ -1658,6 +1675,15 @@ function inferCatalog(data) {
     label: "基模",
     note: reported ? ((machine && machine.name) || serverId) : "這台尚未回報基模",
     items: reported ? baseItems : [],
+  }, {
+    id: "abc",
+    label: "a b c",
+    note: "解碼對照，不是 5501",
+    items: [
+      {token: "abc|a", label: "a 原版抽碼 + 官方 decoder", abc: "a"},
+      {token: "abc|b", label: "b 原版另一 seed + v9 decoder", abc: "b"},
+      {token: "abc|c", label: "c 合併 L2 抽碼 + v9 decoder", abc: "c"},
+    ],
   }];
   if (!(machine && machine.local)) return folders;
   runs.forEach(run => {
@@ -1699,8 +1725,13 @@ function paintInferSteps() {
     row.className = "infer-step";
     const input = document.createElement("input");
     input.type = "checkbox";
-    input.checked = inferChecked.has(item.token);
+    input.checked = item.abc ? abcPicked.has(item.abc) : inferChecked.has(item.token);
     input.onchange = function () {
+      if (item.abc) {
+        if (input.checked) abcPicked.add(item.abc);
+        else abcPicked.delete(item.abc);
+        return;
+      }
       if (input.checked) inferChecked.set(item.token, item);
       else inferChecked.delete(item.token);
       paintInferPicked();
@@ -1709,6 +1740,30 @@ function paintInferSteps() {
     row.appendChild(document.createTextNode(item.label));
     host.appendChild(row);
   });
+  if (folder.id === "abc") {
+    const go = document.createElement("button");
+    go.type = "button";
+    go.textContent = "生成勾選的 a b c";
+    go.onclick = function () { startAbc(); };
+    host.appendChild(go);
+  }
+}
+const abcPicked = new Set();
+async function startAbc() {
+  const note = document.getElementById("infer-note");
+  const keys = [...abcPicked];
+  if (!keys.length) { if (note) note.textContent = "請勾 a、b 或 c"; return; }
+  const machine = (document.getElementById("infer-server") || {}).value || "";
+  if (!window.confirm("在所選服務器生成 " + keys.join("、") + "。a 用官方 decoder，b 和 c 用 v9 decoder。確定嗎？")) return;
+  if (note) note.textContent = "正在啟動 a b c";
+  const response = await fetch("/api/abc-listen", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({machine, keys}),
+  });
+  let data = {};
+  try { data = await response.json(); } catch (error) { data = {}; }
+  if (note) note.textContent = response.ok ? "已開始，日誌在所選服務器" : (data.error || "無法啟動");
+  refresh();
 }
 function paintInferFolders() {
   const host = document.getElementById("infer-folders");
@@ -2029,19 +2084,37 @@ async function runJob(id, machine) {
   if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
   refresh();
 }
-async function syncCodeNorth(button) {
+function openSyncCode() {
+  const box = document.getElementById("sync-notice");
+  const pick = document.getElementById("sync-machine");
+  if (!box || !pick) return;
+  const machines = (lastStatus && lastStatus.machines) || [];
+  pick.innerHTML = "";
+  machines.forEach(item => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    const busy = item.job && item.job !== "idle" && item.job !== "尚未回報";
+    option.textContent = (item.name || item.label || item.id) + (busy ? ("　" + item.job) : "　閒置");
+    pick.appendChild(option);
+  });
+  const free = [...pick.options].find(option => option.textContent.endsWith("閒置"));
+  if (free) pick.value = free.value;
+  box.hidden = false;
+}
+async function syncCodeNorth() {
   const note = document.getElementById("copy-all-note");
-  if (!window.confirm("把這台機器上的 YuE2 倉庫複製到華北一 OBS，目錄名用現在的日期時間。確定嗎？")) return;
-  button.disabled = true;
+  const pick = document.getElementById("sync-machine");
+  const machine = (pick && pick.value) || "";
+  const box = document.getElementById("sync-notice");
+  if (box) box.hidden = true;
   if (note) note.textContent = "正在送出…";
   try {
-    const response = await fetch("/api/sync-code", { method: "POST" });
+    const response = await fetch("/api/sync-code?machine=" + encodeURIComponent(machine), { method: "POST" });
     const data = await response.json();
     if (note) note.textContent = response.ok ? (data.note || data.dest || "已開始") : (data.error || "無法送出");
   } catch (error) {
     if (note) note.textContent = "送不出去：" + error;
   }
-  button.disabled = false;
   refresh();
 }
 async function copyAllMachines(button) {

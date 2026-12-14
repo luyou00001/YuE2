@@ -66,10 +66,15 @@ def fan_copy(action):
     return 202, {"action": action, "job": "copy_yue2_files", "machines": names, "failed": failed}
 
 
-def start_sync_code():
+def start_sync_code(machine=""):
     """Upload this machine's repo to OBS under a fresh timestamp directory."""
     if standalone():
         return 409, {"error": "這個按鈕只在 V100 面板上用"}
+    target = str(machine or "").strip()
+    if target and target != machines.machine_id():
+        if not any(row["id"] == target for row in machines.machine_catalog()):
+            return 404, {"error": "這台不在服務器清單裡"}
+        return fleet.send_remote_command("start", "sync_code_north", target)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     dest = f"s3://bucket-1857/z60109380/sun_data_processing/yue2_code/{stamp}"
     with LOCK:
@@ -377,6 +382,20 @@ def _remote_done_ids(machine):
         return ""
 
 
+def start_abc(machine, keys):
+    """Run the a/b/c listen on one server. a, b and c are not the 5501 checkpoints."""
+    chosen = [key for key in (keys or []) if key in ("a", "b", "c")]
+    if not chosen:
+        return 400, {"error": "請勾 a、b 或 c"}
+    script = (
+        "cd /home/ma-user/work/YuE2\n"
+        "export PYTHONPATH=src\n"
+        "export YUE2_ABC_KEYS=" + ",".join(chosen) + "\n"
+        "python public/h200_abc_listen.py\n"
+    )
+    return start_shell(machine, script)
+
+
 def start_shell(machine, script):
     script = str(script or "").replace("\r\n", "\n")
     if not script.strip():
@@ -516,6 +535,11 @@ def apply_remote_command():
         elif action == "start":
             start_train(payload.get("mode"), payload.get("gpus") or [], payload.get("model"),
                         params=payload.get("params") or {})
+        else:
+            return
+    elif job == "sync_code_north":
+        if action == "start":
+            start_sync_code()
         else:
             return
     elif job == "panel_shell":

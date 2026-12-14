@@ -496,7 +496,21 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(code, payload)
             return
         if path == "/api/sync-code":
-            code, payload = jobs.start_sync_code()
+            code, payload = jobs.start_sync_code(machine)
+            self.send_json(code, payload)
+            return
+        if path == "/api/abc-listen":
+            body = self.raw_text()
+            if body is None:
+                self.send_json(400, {"error": "內容太長"})
+                return
+            try:
+                data = json.loads(body) if body else {}
+            except json.JSONDecodeError:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
+            code, payload = jobs.start_abc(data.get("machine") or machine, data.get("keys") or [])
             self.send_json(code, payload)
             return
         if path == "/api/stop/copy_yue2_files":

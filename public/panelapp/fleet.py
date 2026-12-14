@@ -7,7 +7,7 @@ import platform
 from datetime import datetime
 from pathlib import Path
 from . import logs, machines, procs, progress, system
-from .config import COPY_COMMAND, COPY_ERROR, CURRENT, REMOTE_COMMAND, RETRAIN_COMMAND, STATE, panel_path
+from .config import COPY_COMMAND, COPY_ERROR, CURRENT, REMOTE_COMMAND, RETRAIN_COMMAND, ROOT, STATE, panel_path
 
 
 def local_snapshot():
@@ -23,6 +23,8 @@ def local_snapshot():
         "retrain": progress.retrain_progress(),
         "train": progress.train_view()["rows"],
         "bases": progress.base_inventory(),
+        "shell_cwd": str(procs.read_shell_cwd()),
+        "repo": str(ROOT),
         "logs": logs.log_entries(),
         "memory": system.memory_info(procs.retrain_pids()),
         "panel": {"head": STATE["head"][:7], "since": STATE["since"], "python": platform.python_version(),

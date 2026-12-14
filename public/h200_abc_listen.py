@@ -149,7 +149,10 @@ def main():
             ("b", "v9", 1, False),
             ("c", "v9", 0, True),
         )
+        wanted = {part.strip() for part in os.environ.get("YUE2_ABC_KEYS", "a,b,c").split(",") if part.strip()}
         for key, decoder, seed_offset, use_l2 in specs:
+            if key not in wanted:
+                continue
             own_codes = folder / f"{key}.semantic.npy"
             if key == "b":
                 ready = own_codes.is_file() and (folder / "b.mp3").is_file()
