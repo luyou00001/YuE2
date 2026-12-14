@@ -6,14 +6,13 @@ Each host uses `user@host` from the file. The repo on each machine is `/home/ma-
 
 | Name | Port | Key | Git remote | Role |
 | --- | --- | --- | --- | --- |
-| hk-train-02 | 34456 | `C:/Users/c00871154/.ssh/Saxphone.pem` | `rl-node` | Daily view, also generates songs (machine 0). Panel tunnel `http://127.0.0.1:8765`. |
-| hk-sun-dev-01 | 34178 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-34178` | v9 semantic codes and VAE latents. |
-| hk-jukebox-qwen-01 | 39404 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-39404` | Spare. GPUs are busy with other work. |
-| hk-jukebox-qwen-02 | 38337 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-38337` | Spare. GPUs are busy with other work. |
-| hk-jukebox-qwen-03 | 33496 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-33496` | Spare. GPUs are busy with other work. |
-| hk-rl-develop-01 | 31134 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-31134` | Spare. GPUs are busy with other work. |
-
-Port 36398 was removed from the list.
+| hk-sun-dev-01 | 34178 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-34178` | Daily view (machine 0). Panel tunnel `http://127.0.0.1:8765`. |
+| hk-jukebox-qwen-01 | 39404 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-39404` | Spare. |
+| hk-jukebox-qwen-02 | 38337 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-38337` | Spare. |
+| hk-jukebox-qwen-03 | 33496 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-33496` | Spare. |
+| hk-rl-develop-01 | 31134 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-31134` | Spare. |
+| hk-rl-develop-00 | 36398 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-36398` | Spare. |
+| hk-train-02 | 34456 | `C:/Users/c00871154/.ssh/Saxphone.pem` | `rl-node` | Spare. This machine was shut down; its `/cache` checkpoints are gone. |
 
 SSH example:
 
@@ -41,9 +40,9 @@ A panel names itself from `/cache/yue2_panel/machine_id` (`node-<port>`). If `/c
 2. `.\open_panel_tunnel.ps1` only if you also want the status lines in a window. The sync already restarted the panels.
 3. In the panel, press "收集診斷". All six machines should answer.
 4. Press "新服務器複製 yue2_files" (fans out to the five generation machines) and wait for `copy_done` on all five.
-   Or press "全部複製 yue2_files" in the 服務器 toolbar (next to 全部看進度 / 全部看日誌): it starts `python copy_files_from_s3_roma_sh.py` in `/home/ma-user/work/YuE2/` on every machine in the list, the view machine 34456 included. A machine that is already copying is left alone.
-5. Only then press the 5 萬首批量推理 button. All 6 machines in the list generate: 48 workers, 8 per machine, one per GPU. The machine's number is its position in `v100_servers.json` (0 hk-train-02, 1 hk-sun-dev-01, 2 qwen-01, 3 qwen-02, 4 qwen-03, 5 rl-develop-01); worker number `g = machine*8 + gpu`. The panel sends the number and the count (6) with every start, so start every machine from one panel, or all with the 全部 button.
-   The songs to make are the 50,000-song list (`choose_rows()` order) minus `public/retrain_done_ids.txt` (591 songs finished by the first run, the ones that still sit in `/cache` on the old machines) minus whatever has an `.ok` marker locally. The remaining ones are dealt round-robin to the 48 workers (1,029 or 1,030 each), every machine computes the same deal and writes only its own `/cache/yue2_retrain/plan/w<g>.jsonl`. `shard.txt` line 2 prints `remaining=… mine=… kept=… sha256=…`; the `remaining` and `sha256` must be identical on all 6 machines, or the code on one machine is different.
+   Or press "全部複製 yue2_files" in the 服務器 toolbar (next to 全部看進度 / 全部看日誌): it starts `python copy_files_from_s3_roma_sh.py` in `/home/ma-user/work/YuE2/` on every machine in the list, the view machine 34178 included. A machine that is already copying is left alone.
+5. Only then press the 5 萬首批量推理 button. Every machine in the list generates: 8 workers per machine, one per GPU. The machine's number is its position in `v100_servers.json` (0 hk-sun-dev-01, 1 qwen-01, 2 qwen-02, 3 qwen-03, 4 rl-develop-01, 5 rl-develop-00, 6 hk-train-02); worker number `g = machine*8 + gpu`. The panel sends the number and the count (7) with every start, so start every machine from one panel, or all with the 全部 button.
+   The songs to make are the 50,000-song list (`choose_rows()` order) minus `public/retrain_done_ids.txt` (591 songs finished by the first run, the ones that still sit in `/cache` on the old machines) minus whatever has an `.ok` marker locally. The remaining ones are dealt round-robin to the 48 workers (1,029 or 1,030 each), every machine computes the same deal and writes only its own `/cache/yue2_retrain/plan/w<g>.jsonl`. `shard.txt` line 2 prints `remaining=… mine=… kept=… sha256=…`; the `remaining` and `sha256` must be identical on every machine in the list, or the code on one machine is different.
    Pressing start or 重跑 again never deletes songs: it kills the processes and starts again, and every worker skips songs that have an `.ok` marker. At most one song per worker (8 per machine) is lost.
    Generation writes only to `/cache/yue2_retrain`; the machine uploads to OBS once, after all its songs are done (`upload_start`, `upload_progress`, `upload_done` in the job log). Until then OBS holds nothing new, so a wiped `/cache` loses that machine's songs. If a machine's `/cache` is wiped, its songs in `retrain_done_ids.txt` are lost too; run `yue2_data_report.py` to count before restarting.
    Memory guard (the first run died with 50–61 GB RSS per worker, 502 GB RAM, no swap): a worker exits with code 75 and the supervisor starts a fresh process (the next one continues the same plan) after `YUE2_RECYCLE_SONGS` songs (default 6), when its RSS passes `YUE2_RSS_LIMIT_GB` (default 40, or first-song RSS + 15 if higher), or when free RAM is below `YUE2_AVAIL_LIMIT_GB` (default 60) and the worker holds more than 15 GB. Workers run with `MALLOC_ARENA_MAX=2` and call `gc.collect()` plus `malloc_trim(0)` after each song. Each `done=` log line carries `rss=…GB avail=…GB life=…`. A worker that fails 3 songs in a row exits with code 76 and is restarted after 20 s; after 3 crashes in a row that worker is given up, the others go on. A song that failed twice is skipped.

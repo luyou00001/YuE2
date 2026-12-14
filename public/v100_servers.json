@@ -1,21 +1,12 @@
 [
   {
-    "name": "hk-train-02",
-    "host": "10.155.175.163",
-    "user": "ma-user",
-    "port": "34456",
-    "key": "C:/Users/c00871154/.ssh/Saxphone.pem",
-    "remote": "rl-node",
-    "role": "view"
-  },
-  {
     "name": "hk-sun-dev-01",
     "host": "10.155.175.163",
     "user": "ma-user",
     "port": "34178",
     "key": "C:/Users/c00871154/.ssh/hk-develop.pem",
     "remote": "v100-34178",
-    "role": "semantic"
+    "role": "view"
   },
   {
     "name": "hk-jukebox-qwen-01",
@@ -51,6 +42,24 @@
     "port": "31134",
     "key": "C:/Users/c00871154/.ssh/hk-develop.pem",
     "remote": "v100-31134",
+    "role": "spare"
+  },
+  {
+    "name": "hk-rl-develop-00",
+    "host": "10.155.175.163",
+    "user": "ma-user",
+    "port": "36398",
+    "key": "C:/Users/c00871154/.ssh/hk-develop.pem",
+    "remote": "v100-36398",
+    "role": "spare"
+  },
+  {
+    "name": "hk-train-02",
+    "host": "10.155.175.163",
+    "user": "ma-user",
+    "port": "34456",
+    "key": "C:/Users/c00871154/.ssh/Saxphone.pem",
+    "remote": "rl-node",
     "role": "spare"
   }
 ]

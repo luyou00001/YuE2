@@ -1,3 +1,9 @@
+### [2026-12-14 14:33] 主機改到 hk-sun-dev-01，並加上 36398
+
+- **修改的文件**：public/v100_servers.json、docs/v100_servers.md
+- **核心邏輯**：hk-sun-dev-01 設成 view 並排第一。hk-rl-develop-00（36398，hk-develop.pem）加在倒數第二。hk-train-02 改成 spare 並排最後。
+- **AI 備註**：隧道下次同步會開到 34178。top-8 多機可以新開，不能接回已經消失的 4000 步。基模必須是合併後的 5501 目錄，不是那份 LoRA .pt。
+
 ### [2026-12-14 12:13] 權重欄固定高度，進度按 GPU 分行
 
 - **修改的文件**：public/panelapp/static/panel.css、public/panelapp/static/panel.js、public/panelapp/listen.py、.cursor/skills/yue2-v100-panel/SKILL.md
