@@ -1,4 +1,4 @@
-# Sync YuE2 to every V100. Git runs once, then each server is pushed.
+# Sync YuE2 to every V100. Git runs once, then every server is pushed at the same time.
 #
 # Usage:
 #   .\sync_to_linux.ps1
@@ -25,16 +25,6 @@ $View = Get-V100View $Servers
 function Invoke-Ssh($Server, [string]$Command) {
     ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $Server.Target $Command
     if ($LASTEXITCODE -ne 0) { throw "SSH failed on $($Server.Name): $Command" }
-}
-
-function Get-RemoteHead($Server) {
-    $previous = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    $output = ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $Server.Target "git -C '$RemoteDir' rev-parse --verify HEAD"
-    $code = $LASTEXITCODE
-    $ErrorActionPreference = $previous
-    if ($code -ne 0) { return "" }
-    return ("$output").Trim()
 }
 
 function Write-RemoteSyncStatus([string]$State, [string]$Step, [string[]]$Files) {
@@ -124,33 +114,78 @@ foreach ($server in $Servers) {
         Write-Host "-> Server $($server.Name) skipped (sync off)" -ForegroundColor Yellow
     }
 }
-foreach ($server in $PushServers) {
-    Write-Host "-> Server $($server.Name)" -ForegroundColor Cyan
-    Write-RemoteSyncStatus "syncing" "repo"
-    try {
-        Invoke-Ssh $server "if [ ! -d '$RemoteDir/.git' ]; then mkdir -p '$RemoteDir' && git -C '$RemoteDir' init -q && git -C '$RemoteDir' symbolic-ref HEAD refs/heads/main && git -C '$RemoteDir' config receive.denyCurrentBranch updateInstead && echo created; else echo exists; fi"
-        $url = "ssh://$($server.UserName)@$($server.HostName):$($server.Port)$RemoteDir"
-        Write-RemoteSyncStatus "syncing" "remote"
-        $env:GIT_SSH_COMMAND = "ssh -i `"$($server.Key)`" -o StrictHostKeyChecking=no"
-        if (-not (git remote | Select-String "^$($server.Remote)$")) {
-            git remote add $server.Remote $url
-        } else {
-            git remote set-url $server.Remote $url
-        }
-        $before = Get-RemoteHead $server
-        Write-RemoteSyncStatus "syncing" "push"
-        if ($Force) { git push $server.Remote HEAD:main --force } else { git push $server.Remote HEAD:main }
-        if ($LASTEXITCODE -ne 0) { throw "git push failed" }
-        Write-RemoteSyncStatus "syncing" "verify"
-        Invoke-Ssh $server "cd '$RemoteDir' && git status --short --branch"
-        $after = (git rev-parse HEAD).Trim()
-        $changedFiles = @(Show-UpdatedFiles $before $after)
-        Write-Host "   $($server.Name) OK" -ForegroundColor Green
-    } catch {
-        Write-Host "   $($server.Name) FAILED: $($_.Exception.Message)" -ForegroundColor Red
-        $failed += $server.Name
+Write-Host "-> (4/8) Pushing $($PushServers.Count) servers at the same time..." -ForegroundColor Cyan
+Write-RemoteSyncStatus "syncing" "push"
+$pushJob = {
+    param($Name, $Key, $Port, $Target, $UserName, $HostName, $RemoteDir, $ForcePush, $RepoDir)
+    $ErrorActionPreference = "Continue"
+    Set-Location $RepoDir
+    $row = [pscustomobject]@{ Name = $Name; Ok = $false; Before = ""; Error = ""; StatusText = "" }
+    $sshBase = @("-i", $Key, "-p", $Port, "-o", "StrictHostKeyChecking=no", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20")
+    $init = "if [ ! -d '$RemoteDir/.git' ]; then mkdir -p '$RemoteDir' && git -C '$RemoteDir' init -q && git -C '$RemoteDir' symbolic-ref HEAD refs/heads/main && git -C '$RemoteDir' config receive.denyCurrentBranch updateInstead && echo created; else echo exists; fi"
+    $initOut = & ssh @sshBase $Target $init 2>&1
+    $initCode = $LASTEXITCODE
+    if ($initCode -ne 0) {
+        $row.Error = "SSH init failed"
+        return $row
     }
+    $headOut = & ssh @sshBase $Target "git -C '$RemoteDir' rev-parse --verify HEAD" 2>&1
+    $headCode = $LASTEXITCODE
+    if ($headCode -eq 0) { $row.Before = ("$headOut" -join "`n").Trim() }
+    $env:GIT_SSH_COMMAND = "ssh -i `"$Key`" -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=20"
+    $url = "ssh://${UserName}@${HostName}:${Port}${RemoteDir}"
+    if ($ForcePush) { $pushOut = & git push --force $url HEAD:main 2>&1 }
+    else { $pushOut = & git push $url HEAD:main 2>&1 }
+    $pushCode = $LASTEXITCODE
+    if ($pushCode -ne 0) {
+        $text = ("$pushOut" -join "`n").Trim()
+        if ($text.Length -gt 400) { $text = $text.Substring($text.Length - 400) }
+        $row.Error = "git push failed $text"
+        return $row
+    }
+    $statusOut = & ssh @sshBase $Target "cd '$RemoteDir' && git status --short --branch" 2>&1
+    $statusCode = $LASTEXITCODE
+    if ($statusCode -ne 0) {
+        $row.Error = "verify failed"
+        return $row
+    }
+    $row.Ok = $true
+    $row.StatusText = ("$statusOut" -join "`n").Trim()
+    return $row
 }
+$jobs = @()
+foreach ($server in $PushServers) {
+    $jobs += Start-Job -Name ("yue2-sync-" + $server.Port) -ScriptBlock $pushJob -ArgumentList @(
+        $server.Name, $server.Key, $server.Port, $server.Target,
+        $server.UserName, $server.HostName, $RemoteDir, [bool]$Force, $RepoDir)
+}
+if ($jobs.Count -gt 0) { Wait-Job -Job $jobs | Out-Null }
+$after = (git rev-parse HEAD).Trim()
+foreach ($server in $PushServers) {
+    $job = $jobs | Where-Object { $_.Name -eq ("yue2-sync-" + $server.Port) } | Select-Object -First 1
+    $received = @()
+    if ($job) { $received = @(Receive-Job -Job $job -ErrorAction Continue) }
+    $result = $received | Where-Object { $_ -and $_.PSObject.Properties.Name -contains "Ok" } | Select-Object -Last 1
+    Write-Host "-> Server $($server.Name)" -ForegroundColor Cyan
+    if (-not $result -or -not $result.Ok) {
+        $msg = ""
+        if ($result) { $msg = [string]$result.Error }
+        if (-not $msg -and $job -and $job.ChildJobs -and $job.ChildJobs[0].JobStateInfo.Reason) {
+            $msg = [string]$job.ChildJobs[0].JobStateInfo.Reason.Message
+        }
+        if (-not $msg) { $msg = "no result" }
+        Write-Host "   $($server.Name) FAILED: $msg" -ForegroundColor Red
+        $failed += $server.Name
+        continue
+    }
+    if ($result.StatusText) { Write-Host $result.StatusText }
+    foreach ($line in @(Show-UpdatedFiles ([string]$result.Before) $after)) {
+        $text = "$line".Trim()
+        if ($text -and $changedFiles -notcontains $text) { $changedFiles += $text }
+    }
+    Write-Host "   $($server.Name) OK" -ForegroundColor Green
+}
+if ($jobs.Count -gt 0) { Remove-Job -Job $jobs -Force }
 
 if ($failed.Count -gt 0) {
     Write-RemoteSyncStatus "syncing" "push"

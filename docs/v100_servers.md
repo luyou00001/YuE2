@@ -30,7 +30,7 @@ Use `Saxphone.pem` only for port 34456.
 .\stop_panel_tunnels.ps1
 ```
 
-`open_panel_tunnel.ps1` restarts the panel on every server in the list and keeps one status line per server. The browser tunnel follows the server whose `role` is `view`, still `http://127.0.0.1:8765`. `sync_to_linux.ps1` runs that restart itself after a successful push (`-RestartOnly`, no status loop), so the sync window does not have to switch over and run it again. A window that is already showing the status lines can stay open.
+`sync_to_linux.ps1` pushes the same commit to every synced server at the same time, one job per server. `open_panel_tunnel.ps1` restarts those panels the same way, then keeps one status line per server. The browser tunnel follows the server whose `role` is `view`, still `http://127.0.0.1:8765`. `sync_to_linux.ps1` runs that restart itself after a successful push (`-RestartOnly`, no status loop), so the sync window does not have to switch over and run it again. A window that is already showing the status lines can stay open.
 
 ## After a restart wiped /cache
 

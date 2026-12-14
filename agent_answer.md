@@ -1,3 +1,9 @@
+### [2026-12-14 17:44] 代碼同步改成按服務器並行推送
+
+- **修改的文件**：sync_to_linux.ps1、open_panel_tunnel.ps1、docs/v100_servers.md
+- **核心邏輯**：每台一個 PowerShell 作業同時 git push，推完再同時重開面板。sync 關閉的機器仍跳過。
+- **AI 備註**：公司電腦要 pull 並重開 watch_sync。這邊沒有 PowerShell，沒有實際推送。
+
 ### [2026-12-14 17:36] 修好全部服務器沒日誌，推理進度改跟所選服務器
 
 - **修改的文件**：public/panelapp/static/panel.js、panel.html、fleet.py、machines.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md

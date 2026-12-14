@@ -72,20 +72,40 @@ function Write-StatusBlock($Rows) {
     $script:StatusLines = $count
 }
 
+Write-Host "Restarting panels on every synced server at the same time..." -ForegroundColor Cyan
+$restartJob = {
+    param($Name, $Key, $Port, $Target, $Start, $OptBatch, $OptStrict, $OptTimeout, $OptLog)
+    $restartOut = & ssh -i $Key -p $Port -o $OptBatch -o $OptStrict -o $OptTimeout -o $OptLog $Target $Start 2>&1
+    $code = $LASTEXITCODE
+    [pscustomobject]@{ Name = $Name; Code = $code }
+}
+$restartJobs = @()
 foreach ($server in $servers) {
     if (-not $server.Sync) {
         Write-Host "Skipping panel restart on $($server.Name)" -ForegroundColor Yellow
         continue
     }
-    Write-Host "Restarting panel on $($server.Name) as node-$($server.Port)..." -ForegroundColor Cyan
     $start = $startTemplate.Replace("__ID__", "node-$($server.Port)")
-    & ssh -i $server.Key -p $server.Port @sshOpts $server.Target $start
-    if ($LASTEXITCODE -ne 0) {
+    $restartJobs += Start-Job -Name ("yue2-panel-" + $server.Port) -ScriptBlock $restartJob -ArgumentList @(
+        $server.Name, $server.Key, $server.Port, $server.Target, $start,
+        "BatchMode=yes", "StrictHostKeyChecking=no", "ConnectTimeout=8", "LogLevel=ERROR")
+}
+if ($restartJobs.Count -gt 0) { Wait-Job -Job $restartJobs | Out-Null }
+foreach ($server in $servers) {
+    if (-not $server.Sync) { continue }
+    $job = $restartJobs | Where-Object { $_.Name -eq ("yue2-panel-" + $server.Port) } | Select-Object -First 1
+    $received = @()
+    if ($job) { $received = @(Receive-Job -Job $job -ErrorAction Continue) }
+    $result = $received | Where-Object { $_ -and $_.PSObject.Properties.Name -contains "Code" } | Select-Object -Last 1
+    $code = 1
+    if ($result) { $code = [int]$result.Code }
+    if ($code -ne 0) {
         Write-Host "Panel restart failed on $($server.Name)" -ForegroundColor Red
     } else {
-        Write-Host "Panel started on $($server.Name)" -ForegroundColor Green
+        Write-Host "Panel started on $($server.Name) as node-$($server.Port)" -ForegroundColor Green
     }
 }
+if ($restartJobs.Count -gt 0) { Remove-Job -Job $restartJobs -Force }
 
 $listen = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty OwningProcess -Unique
