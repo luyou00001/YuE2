@@ -1,5 +1,24 @@
-之前的hk-train-02關閉了，裡面的checkpoints也全部消失了（基於5501steps的top-8續訓也不見了），請把hk-sun-dev-01設置為主機，放置到最頂，然後把hk-train-02放置到最底，並且加上新的服務器：
-hk-rl-develop-00
-10.155.175.163:36398
-秘鑰和其他的一樣
-感謝！另外請幫我看看目前的top-8續訓能否在v100多機多卡續訓了？如果可以，我就基於已經保存在服務器的5501步lora微調服務器進行一版多機多卡續訓，應該一天就能追上原來在單機的訓練。
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/v100_panel.py", line 3318, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/v100_panel.py", line 3303, in main
+    SERVER = PanelServer((HOST, PORT), Handler)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 452, in __init__
+    self.server_bind()
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/http/server.py", line 136, in server_bind
+    socketserver.TCPServer.server_bind(self)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 466, in server_bind
+    self.socket.bind(self.server_address)
+OSError: [Errno 98] Address already in use
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/v100_panel.py", line 9, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/panelapp/server.py", line 614, in main
+    STATE["server"] = PanelServer((HOST, PORT), Handler)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 452, in __init__
+    self.server_bind()
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/http/server.py", line 136, in server_bind
+    socketserver.TCPServer.server_bind(self)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 466, in server_bind
+    self.socket.bind(self.server_address)
+OSError: [Errno 98] Address already in use
