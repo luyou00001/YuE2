@@ -1564,6 +1564,7 @@ if (inferLoad) inferLoad.onclick = async function () {
   const ids = document.getElementById("infer-ids");
   if (ids) ids.value = "";
   songs.forEach(addInferSong);
+  applyInferSeeds();
   if (note) note.textContent = "已載入 " + songs.length + " 首";
 };
 const inferStart = document.getElementById("infer-start");
@@ -1589,27 +1590,30 @@ if (inferServer) inferServer.addEventListener("change", function () {
 });
 const inferAddCombo = document.getElementById("infer-add-combo");
 if (inferAddCombo) inferAddCombo.onclick = function () { addInferCombo(); };
-const abcGo = document.getElementById("abc-go");
-if (abcGo) abcGo.onclick = function () { startAbc(); };
-async function startAbc() {
-  const note = document.getElementById("infer-note");
-  const keys = ["a", "b", "c"].filter(key => {
-    const box = document.getElementById("abc-" + key);
-    return box && box.checked;
-  });
-  if (!keys.length) { if (note) note.textContent = "請勾 a、b 或 c"; return; }
-  const machine = (document.getElementById("infer-server") || {}).value || "";
-  if (!window.confirm("在所選服務器生成 " + keys.join("、") + "。a 用官方 decoder，b 和 c 用 v9 decoder。確定嗎？")) return;
-  if (note) note.textContent = "正在啟動 a b c";
-  const response = await fetch("/api/abc-listen", {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({machine, keys}),
-  });
-  let data = {};
-  try { data = await response.json(); } catch (error) { data = {}; }
-  if (note) note.textContent = response.ok ? "已開始，日誌在所選服務器" : (data.error || "無法啟動");
-  refresh();
+function inferSeedMode() {
+  const picked = document.querySelector('input[name="infer-seed-mode"]:checked');
+  return picked ? picked.value : "fixed";
 }
+function randomInferSeed() {
+  const buf = new Uint32Array(1);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+  else buf[0] = Math.floor(Math.random() * 2000000000);
+  return (buf[0] % 2000000000) + 1;
+}
+function applyInferSeeds() {
+  const mode = inferSeedMode();
+  const fixed = Number((document.getElementById("infer-seed-fixed") || {}).value || 831001);
+  document.querySelectorAll("#infer-songs .infer-seed").forEach(input => {
+    input.value = String(mode === "random" ? randomInferSeed() : (Number.isFinite(fixed) ? fixed : 831001));
+  });
+  const field = document.getElementById("infer-seed-fixed");
+  if (field) field.disabled = mode === "random";
+}
+document.querySelectorAll('input[name="infer-seed-mode"]').forEach(input => {
+  input.addEventListener("change", applyInferSeeds);
+});
+const inferSeedFill = document.getElementById("infer-seed-fill");
+if (inferSeedFill) inferSeedFill.onclick = function () { applyInferSeeds(); };
 const syncGo = document.getElementById("sync-go");
 if (syncGo) syncGo.onclick = function () { syncCodeNorth(); };
 const syncClose = document.getElementById("sync-close");
@@ -1699,7 +1703,11 @@ function inferSourcesFrom(data) {
   });
   if (inventory.merged) addBase("merged", "合併 L2", {kind: "base", model: "merged"});
   if (inventory.original) addBase("original", "原版 YuE2-3B", {kind: "base", model: "base"});
-  (inventory.merged_dirs || []).forEach(item => addBase(item.id, item.label, {kind: "base", model: item.id}));
+  (inventory.merged_dirs || []).forEach(item => {
+    const label = String(item.label || "");
+    if (inventory.merged && (label === "llm-v9code-l2-merged" || label.endsWith("/llm-v9code-l2-merged"))) return;
+    addBase(item.id, item.label, {kind: "base", model: item.id});
+  });
   (machine.steps || []).forEach(run => {
       const ckpts = (run.steps || run.ckpts || []).slice().sort((a, b) => a.step - b.step);
       if (!ckpts.length) return;
@@ -1778,7 +1786,7 @@ function paintInferCombos() {
   host.innerHTML = "";
   if (!inferCombos.length) {
     const empty = document.createElement("p");
-    empty.className = "meter";
+    empty.className = "combo-empty";
     empty.textContent = "還沒有組合";
     host.appendChild(empty);
     return;
@@ -1849,7 +1857,9 @@ function addInferSong(song) {
   card.querySelector(".infer-id").value = ident;
   card.querySelector(".infer-prompt").value = (song && (song.prompt || song.tags)) || "";
   card.querySelector(".infer-lyrics").value = (song && song.lyrics) || "";
-  card.querySelector(".infer-seed").value = String((song && song.seed) || 831001);
+  const fixedSeed = Number((document.getElementById("infer-seed-fixed") || {}).value || 831001);
+  const pickedSeed = song && song.seed != null && song.seed !== "" ? song.seed : (inferSeedMode() === "random" ? randomInferSeed() : fixedSeed);
+  card.querySelector(".infer-seed").value = String(pickedSeed);
   card.querySelector("button").onclick = function () { card.remove(); };
   host.appendChild(card);
 }
@@ -1944,12 +1954,12 @@ function applyStatus(data) {
   }
   if (note) note.textContent = data.copy_note || "";
   paintTrainServers(data.machines || []);
+  paintServers(data);
   paintTrain(data);
   paintInfer(data);
   paintListenProgress(data && data.train && data.train.listen, "infer-");
   paintH200(data.h200_run);
   lastStatus = data;
-  paintServers(data);
   if (data.worker_mark) workerMark = data.worker_mark;
   const board = document.getElementById("task-board");
   const pickedNow = retrainChecked();
@@ -2160,5 +2170,6 @@ if (closeDone) closeDone.onclick = function () {
 };
 pinSide();
 window.addEventListener("resize", pinSide);
+paintInferCombos();
 refresh();
 setInterval(refresh, 2000);

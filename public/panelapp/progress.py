@@ -329,6 +329,8 @@ def merged_bases():
             rel = folder.relative_to(root).as_posix()
         except ValueError:
             continue
+        if rel == "llm-v9code-l2-merged":
+            continue
         found.append({"id": "ckpt|" + rel, "label": rel})
     return found
 

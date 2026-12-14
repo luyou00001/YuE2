@@ -25,8 +25,10 @@ def test_base_inventory_lists_a_merged_directory(tmp_path, monkeypatch):
     merged.mkdir(parents=True)
     (merged / "config.json").write_text("{}", encoding="utf-8")
     (merged / "merge_info.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged").mkdir(parents=True)
-    (tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged" / "config.json").write_text("{}", encoding="utf-8")
+    canonical = tmp_path / "yue2_ckpts" / "llm-v9code-l2-merged"
+    canonical.mkdir(parents=True)
+    (canonical / "config.json").write_text("{}", encoding="utf-8")
+    (canonical / "merge_info.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
     found = progress.base_inventory()
     assert found["merged"] is True and found["original"] is False

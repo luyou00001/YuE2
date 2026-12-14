@@ -1,22 +1,19 @@
-推理區現在橫向分成四欄，中間是「加入組合」。
+合併 L2 就是 `llm-v9code-l2-merged`，同一個目錄。先前清單把它列了兩次：一次是固定名稱「合併 L2」，一次是掃到 `merge_info.json` 後用資料夾名再列一次。現在只留一顆「合併 L2」。
 
-1. 基模。清單跟所選服務器走：合併 L2、原版 YuE2-3B、帶 merge_info 的目錄，以及這台 `yue2_ckpts` 裡有 `adapter_step*.pt` 的訓練目錄。
-2. step。純基模只有「只用基模」。訓練目錄會列出每個存檔，點基模時預設停在最大的一步，也可以改選較小的 step，或改回「只用基模」。
-3. decoder。兩項：v9 decoder、官方 decoder。每點一次基模，decoder 都會回到 v9。
-4. 本輪選擇。顯示已加入的「基模 · step · decoder」，每一條可以刪。開始推理時只跑右邊這些組合，每條用自己的 decoder。
+另外兩顆不是它。`.../merged-step...` 是 5501 合併出來的另一個目錄。`llm-full-v100` 是訓練輸出，裡面有 LoRA 的 step，不是基模本身。
 
-a、b、c 仍是這四欄底下另外一排，不進組合。那一排的「生成 a b c」會在所選服務器上跑。
+a b c 那一排已拿掉。
 
-所選服務器要先跑到這次的面板，基模和 step 才會出現。還沒回報時，第一欄寫「尚未回報」。
+歌曲下面加了一行：固定全部 seed（旁邊的數字會寫進每一首），或全部隨機 seed（每首各一個）。載入歌詞、加一首、切換選項，以及按「自動填充」，都會照目前的選法寫進 seed。
+
+本輪選擇一開始就顯示置中的「還沒有組合」。刪到沒有的時候也是這句，位置一樣。
+
+任務和服務器標題列的倒三角補回來了。收起時卡片縮成標題，不再留半頁空白。按「展開」時，另一格會讓出來，這一格填滿整欄。服務器清單之前被同一個版面規則壓成高度 0，所以整塊空白；現在內容區會撐開並在裡面捲動。
 
 本次更新的文件：
 - `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
 - `public/panelapp/static/panel.js`
-- `public/panelapp/jobs.py`
 - `public/panelapp/progress.py`
-- `public/panelapp/fleet.py`
-- `public/panelapp/machines.py`
-- `public/train_step_listen.py`
-- `tests/panel/test_custom_listen.py`
+- `tests/panel/test_train_button.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

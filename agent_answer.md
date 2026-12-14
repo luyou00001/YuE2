@@ -1,3 +1,9 @@
+### [2026-12-14 17:00] 基模去重、seed 填充、修好折疊和服務器
+
+- **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、progress.py、tests/panel/test_train_button.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：合併 L2 與 llm-v9code-l2-merged 是同一個目錄，只留一顆。收起任務和服務器時卡片縮成標題。服務器內容區不再被壓成高度 0。
+- **AI 備註**：merged-step 和 llm-full-v100 不是合併 L2。a b c 列已刪。seed 可固定或每首隨機。
+
 ### [2026-12-14 16:28] 推理改成四欄組合
 
 - **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、jobs.py、progress.py、fleet.py、machines.py、public/train_step_listen.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md

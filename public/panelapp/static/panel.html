@@ -17,6 +17,7 @@
   <div class="task-slot">
   <details class="block" open data-fold="task">
     <summary>任務<button id="task-grow" class="ghost" type="button">展開</button></summary>
+    <div class="fold-body">
     <div class="task-scroll">
     <div class="task-pages">
     <nav class="task-nav" aria-label="任務">
@@ -91,27 +92,21 @@
     </div>
     </div>
     <p id="note"></p>
+    </div>
   </details>
   </div>
   <div class="infer-slot">
   <details class="block" id="infer-box" open data-fold="infer">
     <summary>推理</summary>
-    <p class="meter">勾選要對聽的基模和 step。prompt 是風格描述，可以是一句話，不只是逗號 tag；歌詞另外填。樂譜用合併 L2 先寫，各權重用同一份樂譜抽語意碼。</p>
+    <div class="fold-body">
+    <p class="meter">先點基模，再點 step 和 decoder，按加入組合。選基模時會停在最大的 step 和 v9 decoder。prompt 是風格描述，歌詞另外填。樂譜用合併 L2 先寫。</p>
     <label>服務器 server<select id="infer-server"></select></label>
-    <p class="meter">先點基模，再點 step 和 decoder，按加入組合。選基模時會自動停在最大的 step 和 v9 decoder。</p>
     <div class="infer-pick">
       <div class="infer-col"><p class="infer-head">基模</p><div id="infer-bases"></div></div>
       <div class="infer-col"><p class="infer-head">step</p><div id="infer-steps"></div></div>
       <div class="infer-col"><p class="infer-head">decoder</p><div id="infer-decoders"></div></div>
       <button id="infer-add-combo" type="button">加入組合</button>
-      <div class="infer-col"><p class="infer-head">本輪選擇</p><div id="infer-combos"></div></div>
-    </div>
-    <div class="train-row">
-      <span class="meter">a b c 對照</span>
-      <label class="pick"><input id="abc-a" type="checkbox"> a 官方 decoder</label>
-      <label class="pick"><input id="abc-b" type="checkbox"> b 另一 seed + v9</label>
-      <label class="pick"><input id="abc-c" type="checkbox"> c 合併 L2 + v9</label>
-      <button id="abc-go" class="ghost" type="button">生成 a b c</button>
+      <div class="infer-col pick-combos"><p class="infer-head">本輪選擇</p><div id="infer-combos"><p class="combo-empty">還沒有組合</p></div></div>
     </div>
     <label>輸出路徑 output
       <span class="train-out-line">
@@ -122,6 +117,12 @@
     <div class="train-row">
       <button id="infer-load-prompts" class="ghost" type="button">載入 test_prompts</button>
       <button id="infer-add-song" class="ghost" type="button">加一首</button>
+    </div>
+    <div class="train-row">
+      <label class="pick"><input type="radio" name="infer-seed-mode" value="fixed" checked> 固定全部 seed</label>
+      <input id="infer-seed-fixed" type="number" min="0" value="831001">
+      <label class="pick"><input type="radio" name="infer-seed-mode" value="random"> 全部隨機 seed</label>
+      <button id="infer-seed-fill" class="ghost" type="button">自動填充</button>
     </div>
     <div id="infer-songs"></div>
     <label>或用已有 prompt id，逗號分隔。有填就不用上面的歌詞<textarea id="infer-ids" rows="2" spellcheck="false" placeholder="suno_en_000001_0, suno_cn_000002_0"></textarea></label>
@@ -137,6 +138,7 @@
     <div id="infer-listen-progress"></div>
     <label>對聽輸出<select id="infer-listen-run"></select></label>
     <p class="meter"><a id="infer-listen-open" href="/infer-listen">打開這個輸出的對聽</a></p>
+    </div>
   </details>
   </div>
   <div class="col side">
@@ -163,8 +165,10 @@
   <div class="server-slot">
   <details class="block" open data-fold="gpu">
     <summary>服務器<button id="server-grow" class="ghost" type="button">展開</button></summary>
+    <div class="fold-body">
     <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button>__COPYALL__</div>
     <div class="server-board" id="servers"></div>
+    </div>
   </details>
   </div>
   </div>
