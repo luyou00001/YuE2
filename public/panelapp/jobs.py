@@ -1098,6 +1098,22 @@ def start_train_listen(out, step, gpu=0, machine="", songs=2, prompts=""):
     return 202, {"started": "train_listen", "note": note}
 
 
+def resolve_infer_out(raw):
+    """Inference audio is written only under data_root/yue2_inference_outputs."""
+    root = (data_root() / "yue2_inference_outputs").resolve()
+    text = str(raw or "").strip()
+    if not text:
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        return root / f"infer_{stamp}"
+    chosen = Path(text)
+    path = chosen.resolve() if chosen.is_absolute() else (root / chosen).resolve()
+    if path != root and root not in path.parents:
+        raise ValueError("輸出路徑要放在 yue2_inference_outputs 裡面")
+    if path == root:
+        raise ValueError("請寫到 yue2_inference_outputs 下面的一個新目錄")
+    return path
+
+
 def start_custom_listen(payload, machine=""):
     """Generate the same songs with each checked weight. Custom songs share one score."""
     if standalone():
@@ -1130,8 +1146,10 @@ def start_custom_listen(payload, machine=""):
         planner = targets[0]["model"]
     if not Path(planner).joinpath("config.json").is_file():
         planner = targets[0]["model"]
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    listen_out = data_root() / "yue2_listen" / "train_steps" / f"infer-{stamp}"
+    try:
+        listen_out = resolve_infer_out(payload.get("out"))
+    except ValueError as exc:
+        return 400, {"error": str(exc)}
     listen_out.mkdir(parents=True, exist_ok=True)
     spec = {"planner": planner, "songs": songs, "ids": idents, "targets": targets}
     (listen_out / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1178,8 +1196,9 @@ def start_custom_listen(payload, machine=""):
         CURRENT["proc"] = proc
         CURRENT["pid"] = proc.pid
     names = "、".join(item["name"] for item in targets)
-    note = f"已開始推理 {count} 首 × {len(targets)} 個權重（{names}）。樂譜用合併 L2 先寫，各權重用同一份樂譜抽語意碼。對聽頁 /train-listen?run={listen_out.name}"
-    return 202, {"started": "train_listen", "run": listen_out.name, "note": note}
+    note = (f"已開始推理 {count} 首 × {len(targets)} 個權重（{names}）。輸出 {listen_out}。"
+            f"對聽頁 /infer-listen?run={listen_out.name}")
+    return 202, {"started": "train_listen", "run": listen_out.name, "out": str(listen_out), "note": note}
 
 
 def _wait_listen(proc, handle):

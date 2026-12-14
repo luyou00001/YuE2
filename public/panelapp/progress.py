@@ -344,13 +344,32 @@ def _recipe(path):
     return kept
 
 
+def infer_outputs():
+    """Folders under yue2_inference_outputs, newest first."""
+    root = data_root() / "yue2_inference_outputs"
+    found = []
+    if not root.is_dir():
+        return found
+    for path in root.iterdir():
+        if not path.is_dir() or path.name.startswith("."):
+            continue
+        try:
+            found.append({"name": path.name, "ready": (path / "manifest.json").is_file(),
+                          "mtime": path.stat().st_mtime})
+        except OSError:
+            continue
+    found.sort(key=lambda item: item["mtime"], reverse=True)
+    return found
+
+
 def listen_progress():
     """How far the step-listening job has written. The newest progress file wins."""
-    root = data_root() / "yue2_listen" / "train_steps"
+    roots = [data_root() / "yue2_listen" / "train_steps", data_root() / "yue2_inference_outputs"]
     empty = {"done": 0, "total": 0, "gpus": []}
-    if not root.is_dir():
-        return empty
-    files = [path for path in root.glob("*/progress.json") if path.is_file()]
+    files = []
+    for root in roots:
+        if root.is_dir():
+            files.extend(path for path in root.glob("*/progress.json") if path.is_file())
     if not files:
         return empty
     path = max(files, key=lambda item: item.stat().st_mtime)

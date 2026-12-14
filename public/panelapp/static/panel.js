@@ -1554,6 +1554,24 @@ if (inferLoad) inferLoad.onclick = async function () {
 };
 const inferStart = document.getElementById("infer-start");
 if (inferStart) inferStart.onclick = function () { startInfer(); };
+const inferOut = document.getElementById("infer-out");
+if (inferOut) {
+  if (!/_20\d{6}-\d{6}$/.test(inferOut.value || "")) inferOut.value = "/cache/yue2_inference_outputs/infer_" + trainStamp();
+  inferOut.addEventListener("input", function () { inferOut.dataset.touched = "1"; });
+}
+const inferOutNow = document.getElementById("infer-out-now");
+if (inferOutNow) inferOutNow.onclick = function (event) {
+  event.preventDefault();
+  const field = document.getElementById("infer-out");
+  if (!field) return;
+  const stem = (field.value || "/cache/yue2_inference_outputs/infer").replace(/_20\d{6}-\d{6}$/, "").replace(/\/+$/, "");
+  field.value = stem + "_" + trainStamp();
+};
+const inferListenRun = document.getElementById("infer-listen-run");
+if (inferListenRun) inferListenRun.onchange = function () {
+  const link = document.getElementById("infer-listen-open");
+  if (link) link.href = inferListenRun.value ? ("/infer-listen?run=" + encodeURIComponent(inferListenRun.value)) : "/infer-listen";
+};
 document.querySelectorAll(".task-tab").forEach(button => {
   button.onclick = function () {
     document.querySelectorAll(".task-tab").forEach(item => item.classList.toggle("on", item === button));
@@ -1601,56 +1619,141 @@ function paintGitNotice(data) {
     if (button) button.hidden = false;
   }
 }
-function paintInfer(data) {
-  const host = document.getElementById("infer-models");
-  if (!host) return;
+let inferFolders = [];
+let inferFolderId = "";
+const inferChecked = new Map();
+function inferBaseFields(model) {
+  const text = String(model || "");
+  if (!text) return null;
+  if (text.endsWith("/llm-v9code-l2-merged")) return {kind: "base", model: "merged"};
+  if (text.endsWith("/YuE2-3B")) return {kind: "base", model: "base"};
+  const mark = "/yue2_ckpts/";
+  const at = text.indexOf(mark);
+  if (at >= 0) return {kind: "base", model: "ckpt|" + text.slice(at + mark.length)};
+  return null;
+}
+function inferCatalog(data) {
   const runs = (data && data.train && data.train.runs) || [];
   const bases = (data && data.train && data.train.bases) || [];
-  const mark = bases.map(item => item.id).join("|") + "||" + runs.map(item => {
-    return item.name + ":" + item.out + ":" + ((item.config && item.config.model) || "") + ":" + (item.ckpts || []).map(ckpt => ckpt.file).join(",");
-  }).join("|");
-  if (host.dataset.mark === mark) return;
-  const checked = new Set([...host.querySelectorAll("input:checked")].map(input => input.dataset.token));
-  host.dataset.mark = mark;
-  host.innerHTML = "";
-  const add = (list, token, label, fields) => {
-    const row = document.createElement("label");
-    row.className = "pick";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.dataset.token = token;
-    Object.keys(fields).forEach(key => { input.dataset[key] = fields[key]; });
-    if (checked.has(token)) input.checked = true;
-    row.appendChild(input);
-    row.appendChild(document.createTextNode(label));
-    list.appendChild(row);
-  };
-  const group = (text) => {
-    const box = document.createElement("div");
-    box.className = "infer-group";
-    const line = document.createElement("p");
-    line.className = "meter";
-    line.textContent = text;
-    const list = document.createElement("div");
-    list.className = "infer-checks";
-    box.appendChild(line);
-    box.appendChild(list);
-    host.appendChild(box);
-    return list;
-  };
-  const basesList = group("基模");
-  add(basesList, "base|merged", "合併 L2", {kind: "base", model: "merged"});
-  add(basesList, "base|base", "原版 YuE2-3B", {kind: "base", model: "base"});
-  bases.forEach(item => add(basesList, "base|" + item.id, item.label, {kind: "base", model: item.id}));
+  const folders = [{
+    id: "bases",
+    label: "基模",
+    note: "合併 L2、原版，以及合併過的目錄",
+    items: [
+      {token: "base|merged", label: "合併 L2", fields: {kind: "base", model: "merged"}},
+      {token: "base|base", label: "原版 YuE2-3B", fields: {kind: "base", model: "base"}},
+    ].concat(bases.map(item => ({token: "base|" + item.id, label: item.label, fields: {kind: "base", model: item.id}}))),
+  }];
   runs.forEach(run => {
     const ckpts = run.ckpts || [];
     if (!ckpts.length) return;
     const config = run.config || {};
     const top = Number(config.TOP_LAYERS) || 0;
-    const model = config.model || "";
-    const list = group(run.name + (top ? ("　最後 " + top + " 層") : "　LoRA") + (model ? ("　基於 " + model) : ""));
-    ckpts.forEach(ckpt => add(list, "step|" + run.out + "|" + ckpt.file, "step " + ckpt.step, {kind: "step", out: run.out || "", file: ckpt.file}));
+    const fields = inferBaseFields(config.model);
+    const items = [];
+    if (fields) items.push({token: "run-base|" + run.out, label: "基模", fields: fields});
+    ckpts.forEach(ckpt => items.push({
+      token: "step|" + run.out + "|" + ckpt.file,
+      label: "step " + ckpt.step,
+      fields: {kind: "step", out: run.out || "", file: ckpt.file},
+    }));
+    folders.push({
+      id: run.out || run.name,
+      label: run.name,
+      note: (top ? ("最後 " + top + " 層") : "LoRA") + (config.model ? ("　" + config.model) : ""),
+      items: items,
+    });
   });
+  return folders;
+}
+function paintInferPicked() {
+  const node = document.getElementById("infer-picked");
+  if (!node) return;
+  const names = [...inferChecked.values()].map(item => item.label);
+  node.textContent = names.length ? ("已勾 " + names.length + " 個：" + names.join("、")) : "還沒勾權重";
+}
+function paintInferSteps() {
+  const host = document.getElementById("infer-steps");
+  if (!host) return;
+  const folder = inferFolders.find(item => item.id === inferFolderId) || inferFolders[0];
+  host.innerHTML = "";
+  if (!folder) return;
+  folder.items.forEach(item => {
+    const row = document.createElement("label");
+    row.className = "infer-step";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = inferChecked.has(item.token);
+    input.onchange = function () {
+      if (input.checked) inferChecked.set(item.token, item);
+      else inferChecked.delete(item.token);
+      paintInferPicked();
+    };
+    row.appendChild(input);
+    row.appendChild(document.createTextNode(item.label));
+    host.appendChild(row);
+  });
+}
+function paintInferFolders() {
+  const host = document.getElementById("infer-folders");
+  if (!host) return;
+  const top = host.scrollTop;
+  host.innerHTML = "";
+  inferFolders.forEach(folder => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "infer-folder" + (folder.id === inferFolderId ? " on" : "");
+    button.innerHTML = "<b></b><small></small>";
+    button.querySelector("b").textContent = folder.label;
+    button.querySelector("small").textContent = folder.note || "";
+    button.onclick = function () {
+      inferFolderId = folder.id;
+      paintInferFolders();
+      paintInferSteps();
+    };
+    host.appendChild(button);
+  });
+  host.scrollTop = top;
+}
+function paintInferOuts(data) {
+  const pick = document.getElementById("infer-listen-run");
+  const link = document.getElementById("infer-listen-open");
+  if (!pick) return;
+  const outs = (data && data.train && data.train.infer_outs) || [];
+  const mark = outs.map(item => item.name + ":" + (item.ready ? 1 : 0)).join("|");
+  if (pick.dataset.mark !== mark) {
+    const current = pick.value;
+    pick.dataset.mark = mark;
+    pick.innerHTML = "";
+    if (!outs.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "還沒有推理輸出";
+      pick.appendChild(option);
+    }
+    outs.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.name;
+      option.textContent = item.name + (item.ready ? "" : "  生成中");
+      pick.appendChild(option);
+    });
+    if ([...pick.options].some(option => option.value === current)) pick.value = current;
+  }
+  if (link) link.href = pick.value ? ("/infer-listen?run=" + encodeURIComponent(pick.value)) : "/infer-listen";
+}
+function paintInfer(data) {
+  const folders = inferCatalog(data);
+  const mark = folders.map(folder => folder.id + ":" + folder.items.map(item => item.token).join(",")).join("|");
+  const host = document.getElementById("infer-folders");
+  if (host && host.dataset.mark !== mark) {
+    host.dataset.mark = mark;
+    inferFolders = folders;
+    if (!inferFolders.some(folder => folder.id === inferFolderId)) inferFolderId = (inferFolders[0] && inferFolders[0].id) || "";
+    paintInferFolders();
+    paintInferSteps();
+  }
+  paintInferPicked();
+  paintInferOuts(data);
 }
 let inferSongCount = 0;
 function addInferSong(song) {
@@ -1683,29 +1786,32 @@ function inferSongs() {
 }
 async function startInfer() {
   const note = document.getElementById("infer-note");
-  const picked = [...document.querySelectorAll("#infer-models input:checked")];
-  const targets = picked.map(input => ({
-    kind: input.dataset.kind || "", model: input.dataset.model || "",
-    out: input.dataset.out || "", file: input.dataset.file || "",
-  }));
+  const picked = [...inferChecked.values()];
+  const targets = picked.map(item => item.fields);
   const gpus = [...document.querySelectorAll("#infer-gpus input:checked")].map(input => Number(input.value));
   const ids = ((document.getElementById("infer-ids") || {}).value || "").trim();
   const songs = ids ? [] : inferSongs();
   if (!targets.length) { if (note) note.textContent = "請至少勾一個權重"; return; }
   if (!gpus.length) { if (note) note.textContent = "請至少選一張推理卡"; return; }
   if (!ids && !songs.length) { if (note) note.textContent = "請載入歌詞，或填 prompt id"; return; }
-  const names = picked.map(input => input.parentElement.textContent.trim()).join("、");
+  const names = picked.map(item => item.label).join("、");
   if (!window.confirm((ids ? "已有 prompt" : (songs.length + " 首歌詞")) + "，權重 " + names + "，GPU " + gpus.join("、") + "。確定嗎？")) return;
   if (note) note.textContent = "正在啟動推理";
   const response = await fetch("/api/custom-listen", {
     method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({targets, songs, ids, gpus, machine: (document.getElementById("infer-server") || {}).value || ""}),
+    body: JSON.stringify({
+      targets, songs, ids, gpus,
+      out: (document.getElementById("infer-out") || {}).value || "",
+      machine: (document.getElementById("infer-server") || {}).value || "",
+    }),
   });
   let data = {};
   try { data = await response.json(); } catch (error) { data = {}; }
   if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
   const link = document.getElementById("infer-link");
-  if (response.ok && data.run && link) link.href = "/train-listen?run=" + encodeURIComponent(data.run);
+  if (response.ok && data.run && link) link.href = "/infer-listen?run=" + encodeURIComponent(data.run);
+  const listenPick = document.getElementById("infer-listen-run");
+  if (response.ok && data.run && listenPick) listenPick.value = data.run;
   refresh();
 }
 async function refresh() {

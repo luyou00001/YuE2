@@ -65,7 +65,8 @@ def worker_logs_mark(rows):
 
 
 def _train_payload(run_name):
-    payload = {**progress.train_view(), "running": bool(procs.train_pids()), "listen": progress.listen_progress()}
+    payload = {**progress.train_view(), "running": bool(procs.train_pids()), "listen": progress.listen_progress(),
+               "infer_outs": progress.infer_outputs()}
     if run_name:
         focus = progress.train_detail(run_name)
         if focus:

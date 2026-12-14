@@ -1,16 +1,17 @@
-任務子頁拿掉藍底框，選中的只留一條左邊線。訓練表單也不再套「正在跑」的藍卡片。
+權重改成左右兩個固定欄。左邊點一個資料夾，右邊才列出那個資料夾的基模和 step，用勾選。換到另一個資料夾時，已經勾過的還在，下面會寫已勾了哪些。
 
-權重改成勾選列表，一組裡兩欄並排，勾在名字旁邊。GPU 排成一行，不再每個獨佔一行。
+每次推理有自己的輸出路徑，預設是 `/cache/yue2_inference_outputs/infer_時間`。路徑可以改。「最新時間」會把結尾換成現在的時間，格式像 `infer_20261214-113900`。路徑必須在 `yue2_inference_outputs` 裡面。
 
-版面改成左右各一半。左上是任務，右上是服務器，兩個都先只佔一半高，按鈕都叫「展開」，展開後佔滿那一欄。推理在左下，寬度和任務一樣。重訓對照、代碼樹、診斷、H200，還有本輪回答，都放到右下、服務器下面。
-
-YuE2 可以用 prompt。模型吃的是一段風格描述再加歌詞，風格描述可以是一句話，不只是逗號隔開的 tag。表單上的 prompt 就是這段描述。json 裡的 `prompt` 或 `tags` 都會填進去；如果只有 `raw_prompt`，會從裡面拆出 `[Tags]` 和後面的歌詞，不會把整段包裝原文直接送進模型。
+推理區塊下面有一個輸出資料夾選單。選好以後按「打開這個輸出的對聽」，會進 `/infer-listen?run=資料夾名`，只聽那一次生成的歌。
 
 本次更新的文件：
 - `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
 - `public/panelapp/static/panel.js`
 - `public/panelapp/jobs.py`
-- `tests/panel/browser_check.py`
+- `public/panelapp/progress.py`
+- `public/panelapp/status.py`
+- `public/panelapp/listen.py`
+- `public/panelapp/server.py`
 - `tests/panel/test_custom_listen.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

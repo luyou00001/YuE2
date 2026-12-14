@@ -1,3 +1,9 @@
+### [2026-12-14 11:39] 推理分欄選權重，輸出可對聽
+
+- **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、public/panelapp/jobs.py、progress.py、status.py、listen.py、server.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：左邊點權重資料夾，右邊勾基模和 step，換資料夾不會清掉已勾的。輸出在 /cache/yue2_inference_outputs/ 下面，最新時間按鈕換後綴。下面的選單按輸出資料夾打開對聽。
+- **AI 備註**：路徑必須在 yue2_inference_outputs 裡面。對聽頁是 /infer-listen?run=資料夾名。
+
 ### [2026-12-14 11:19] 版面改成左右各半，推理用 prompt
 
 - **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、public/panelapp/jobs.py、tests/panel/browser_check.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md

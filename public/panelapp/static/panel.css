@@ -80,11 +80,12 @@
   body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box, body[data-standalone="1"] #top-box, body[data-standalone="1"] #infer-box { display:none; }
   #infer-box > label, #infer-songs label { display:flex; flex-direction:column; gap:2px; margin:0 0 8px; font-size:13px; }
   #infer-box textarea, #infer-box input[type="text"], #infer-box input[type="number"], #infer-box select { width:100%; box-sizing:border-box; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; }
-  #infer-models { max-height:240px; overflow:auto; margin:0 0 8px; }
-  .infer-group { margin:0 0 8px; }
-  .infer-group .meter { margin:0 0 4px; color:#1c1915; font-weight:600; }
-  .infer-checks { display:grid; grid-template-columns:1fr 1fr; gap:2px 16px; }
-  #infer-models label.pick, #infer-gpus label.pick { display:flex; flex-direction:row; align-items:flex-start; gap:8px; margin:0; width:auto; font-size:13px; }
+  .infer-cols { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr); gap:8px; height:200px; margin:0 0 8px; }
+  .infer-col { border:1px solid var(--line); border-radius:8px; overflow:auto; background:#fff; min-width:0; }
+  .infer-folder, .infer-step { display:flex; gap:8px; align-items:flex-start; width:100%; margin:0; padding:6px 8px; border:0; border-radius:0; background:transparent; color:#1c1915; font:13px/1.35 sans-serif; text-align:left; cursor:pointer; }
+  .infer-folder small { display:block; color:#5c564c; font-weight:400; }
+  .infer-folder.on { background:#f3efe8; }
+  #infer-gpus label.pick { display:flex; flex-direction:row; align-items:flex-start; gap:8px; margin:0; width:auto; font-size:13px; }
   #infer-gpus { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; }
   .infer-song { border-top:1px solid var(--line); margin-top:8px; padding-top:8px; }
   .infer-song .train-row { justify-content:space-between; }

@@ -5,6 +5,18 @@ from panelapp import jobs
 from panelapp.config import CURRENT, LOCK
 
 
+def test_infer_out_stays_under_the_outputs_root(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    path = jobs.resolve_infer_out(str(tmp_path / "yue2_inference_outputs" / "rose_20261214-113600"))
+    assert path == (tmp_path / "yue2_inference_outputs" / "rose_20261214-113600").resolve()
+    try:
+        jobs.resolve_infer_out("/tmp/elsewhere")
+    except ValueError as exc:
+        assert "yue2_inference_outputs" in str(exc)
+    else:
+        raise AssertionError("expected a rejection")
+
+
 def test_raw_prompt_fills_missing_tags_and_lyrics():
     tags, lyrics = jobs.split_raw_prompt(
         "Generate music from the given user prompt.\n[Tags] 搞怪,Male Vocals\n[start_of_user_prompt]\n玫瑰开得")
@@ -81,7 +93,8 @@ def test_custom_listen_writes_the_spec(tmp_path, monkeypatch):
     assert spec["songs"][0]["id"] == "wsb_000"
     assert spec["targets"][0]["kind"] == "base"
     assert launched[0]["YUE2_WORK"] == "0:m00"
-    assert "infer-" in payload["run"]
+    assert payload["run"].startswith("infer_")
+    assert str(tmp_path / "yue2_inference_outputs") in payload["out"]
     with LOCK:
         CURRENT["job"] = None
         CURRENT["proc"] = None

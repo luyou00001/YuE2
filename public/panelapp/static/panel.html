@@ -98,8 +98,18 @@
     <summary>推理</summary>
     <p class="meter">勾選要對聽的基模和 step。prompt 是風格描述，可以是一句話，不只是逗號 tag；歌詞另外填。樂譜用合併 L2 先寫，各權重用同一份樂譜抽語意碼。</p>
     <label>服務器 server<select id="infer-server"></select></label>
-    <p class="meter">要比的權重</p>
-    <div id="infer-models"></div>
+    <p class="meter">要比的權重。先點左邊的資料夾，再勾右邊的基模和 step。換資料夾不會清掉已勾的。</p>
+    <div class="infer-cols">
+      <div id="infer-folders" class="infer-col"></div>
+      <div id="infer-steps" class="infer-col"></div>
+    </div>
+    <p id="infer-picked" class="meter"></p>
+    <label>輸出路徑 output
+      <span class="train-out-line">
+        <input id="infer-out" type="text" spellcheck="false" value="/cache/yue2_inference_outputs/infer">
+        <button id="infer-out-now" class="ghost" type="button">最新時間</button>
+      </span>
+    </label>
     <div class="train-row">
       <button id="infer-load-prompts" class="ghost" type="button">載入 test_prompts</button>
       <button id="infer-add-song" class="ghost" type="button">加一首</button>
@@ -112,10 +122,12 @@
     </div>
     <div class="train-row">
       <button id="infer-start" type="button">開始推理</button>
-      <a id="infer-link" href="/train-listen">對聽頁</a>
+      <a id="infer-link" href="/infer-listen">對聽頁</a>
     </div>
     <p id="infer-note" class="meter"></p>
     <div id="infer-listen-progress"></div>
+    <label>對聽輸出<select id="infer-listen-run"></select></label>
+    <p class="meter"><a id="infer-listen-open" href="/infer-listen">打開這個輸出的對聽</a></p>
   </details>
   </div>
   <div class="col side">

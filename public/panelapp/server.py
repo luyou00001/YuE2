@@ -320,6 +320,44 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.send_json(200, {"row": row})
             return
+        if path == "/infer-listen/pack.zip":
+            query = parse_qs(urlparse(self.path).query)
+            name = (query.get("run") or [""])[0]
+            root = listen.infer_run_dir(name)
+            if root is None:
+                self.send_json(404, {"error": "找不到這個輸出"})
+                return
+            dest = root / "_pack.zip"
+            count = listen.write_mp3_zip(root, dest)
+            if not count:
+                dest.unlink(missing_ok=True)
+                self.send_json(404, {"error": "還沒有 mp3"})
+                return
+            self.send_file(dest, "application/zip", name + ".zip")
+            return
+        if path == "/infer-listen":
+            query = parse_qs(urlparse(self.path).query)
+            name = (query.get("run") or [""])[0]
+            root = listen.infer_run_dir(name)
+            if root is None:
+                body = "<p>還沒有這次的推理輸出。</p>".encode("utf-8")
+            else:
+                body = listen.page_html(root, "/infer-listen/file/" + name, "推理對聽").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path.startswith("/infer-listen/file/"):
+            parts = path[len("/infer-listen/file/"):].split("/")
+            if len(parts) == 3:
+                root = listen.infer_run_dir(parts[0])
+                self.send_audio(listen.resolve_file(parts[1], parts[2], root) if root else None)
+            else:
+                self.send_json(404, {"error": "not found"})
+            return
         if path == "/train-listen/pack.zip":
             query = parse_qs(urlparse(self.path).query)
             name = (query.get("run") or [""])[0]

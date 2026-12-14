@@ -160,6 +160,22 @@ def train_steps_dir():
     return data_root() / "yue2_listen" / "train_steps"
 
 
+def infer_outputs_dir():
+    return data_root() / "yue2_inference_outputs"
+
+
+def infer_run_dir(name):
+    """One output folder under yue2_inference_outputs, or None."""
+    text = str(name or "")
+    if not text or "/" in text or "\\" in text or text in (".", ".."):
+        return None
+    root = infer_outputs_dir().resolve()
+    path = (root / text).resolve()
+    if path != root and root not in path.parents:
+        return None
+    return path if path.is_dir() else None
+
+
 def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
     data = collect(root)
     if data is None:
