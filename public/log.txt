@@ -1,684 +1,608 @@
-# yue2 train
-# gpus 0 1 2 3 4 5 6 7
-cd /home/ma-user/work/YuE2
-YUE2_MODEL=/cache/yue2_ckpts/llm-v9code-l2-merged \
-YUE2_CKPT=/cache/yue2_ckpts/llm-suno12w/full-20261209-183358 \
-YUE2_SUNO_JSONL=/cache/suno_12w/suno_12w.jsonl \
-YUE2_DATA=/cache \
-YUE2_EPOCHS=10 \
-YUE2_LORA_RANK=8 \
-YUE2_ALPHA=16 \
-YUE2_LR_LORA=0.0001 \
-YUE2_LR_CODEC=0.0005 \
-YUE2_MAX_LEN=14336 \
-YUE2_ACCUM=64 \
-YUE2_MICRO=4 \
-YUE2_HOLDOUT=320 \
-YUE2_EVAL_EVERY=500 \
-YUE2_SAVE_EVERY=500 \
-YUE2_WARMUP=20 \
-YUE2_SAVE_BEST=0 \
-YUE2_RESUME=adapter_step001000.pt \
-YUE2_WORLD=8 \
-YUE2_DIST_RANK=0 \
-YUE2_TRAIN_GPU=0 \
-YUE2_MASTER_PORT=29531 \
-CUDA_VISIBLE_DEVICES=0 \
-python public/h200_llm_train.py
+cp: cannot create regular file '/home/ma-user/modelarts/lib/': Not a directory
+[GCC 10.3.1]
+[GCC 10.3.1]
+[GCC 10.3.1]
+[yue2] modelarts lib = /home/ma-user/modelarts/lib
+==============================================================
+[yue2] weights_root = /home/ma-user/modelarts/inputs/weights_root_0/
+[yue2] model        = /home/ma-user/modelarts/inputs/weights_root_0/
+[yue2] train_data   = /home/ma-user/modelarts/inputs/train_data_1/
+[yue2] suno_jsonl   = /home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl
+[yue2] suno_read    = local /home/ma-user/modelarts/inputs/train_data_1 ; no mox and no cache copy
+[yue2] output       = /home/ma-user/modelarts/outputs/train_output_dir_0//llm-full-v100
+[yue2] codes        = v9
+[yue2] gpu          = one process per local GPU
+[yue2] accum        = 64
+[yue2] micro        = 1
+[yue2] holdout      = 320
+[yue2] eval_every   = 500
+[yue2] save_every   = 500
+[yue2] warmup       = 20
+==============================================================
+[yue2] modelarts lib = /home/ma-user/modelarts/lib
+[yue2] web node=0/8 local_gpus=8 world=64 master=modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d port=29520
+[yue2] web ranks on this node: 0,1,2,3,4,5,6,7
+[yue2] web ld_library_path = /usr/local/openmpi/lib:/usr/local/cuda/lib64:/usr/local/cuda/extras/CUPTI/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/lib/x86_64-linux-gnu/
+[yue2] web torchrun --nnodes=8 --node_rank=0 --master_addr=modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d --master_port=29520 --nproc_per_node=8 --no_python bash /home/ma-user/modelarts/user-job-dir/20261210_v4/public/run_yue2_train_web_rank.sh
+train_start rank=5 world=64 gpu=5
+train_start rank=6 world=64 gpu=6train_start rank=2 world=64 gpu=2
 
-job suno_train gpu=0 mode=full model=/cache/yue2_ckpts/llm-v9code-l2-merged
-train_start rank=0 world=8 gpu=0
-train_connected rank=0
-suno_obs usable=100339 no_abc=15783 songs_per_step=64 songs_per_forward=4 holdout=320 eval_every=500 save_every=500 save_best=0 jsonl=/cache/suno_12w/suno_12w.jsonl
+train_start rank=1 world=64 gpu=1
+train_start rank=0 world=64 gpu=0
+train_start rank=3 world=64 gpu=3
+train_start rank=7 world=64 gpu=7train_start rank=4 world=64 gpu=4
+
+train_connected rank=3
+train_connected rank=2
+train_connected rank=4
+train_connected rank=1
+train_connected rank=5train_connected rank=0
+
+train_connected rank=6
+train_connected rank=7
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+`torch_dtype` is deprecated! Use `dtype` instead!
+suno_local usable=100339 no_abc=15783 songs_per_step=64 songs_per_forward=1 holdout=320 eval_every=500 save_every=500 save_best=0 jsonl=/home/ma-user/modelarts/inputs/train_data_1//suno_12w.jsonl root=/home/ma-user/modelarts/inputs/train_data_1
 code_source=v9 songs=100339 train=100019 holdout=320 max_len=14336 cut_by_max_len=0 code_tokens_per_epoch=0
 `torch_dtype` is deprecated! Use `dtype` instead!
 
 Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
-Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  5.51it/s]
-Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.92it/s]
-resume file=adapter_step001000.pt step=1000 next=1001
-resume trimmed 16 curve points after step 1000
-peak_gb_before_training=7.7 static_gb=7.4
-step=1001/15630 loss=3.5053 lr=9.91e-05 gnorm=0.13 step_s=64.75 avg_s=0.06 songs=64 tokens=360804 peak_gb=17.8
-[2026-12-10 13:55:32] throughput per GPU (TFLOP/s/GPU): 20.35
-saved_step step=1001 path=adapter_step001001.pt
-step=1002/15630 loss=3.5346 lr=9.91e-05 gnorm=0.54 step_s=59.05 avg_s=0.13 songs=64 tokens=374556 peak_gb=20.3
-[2026-12-10 13:56:33] throughput per GPU (TFLOP/s/GPU): 18.77
-step=1003/15630 loss=3.4895 lr=9.91e-05 gnorm=0.16 step_s=57.35 avg_s=0.18 songs=64 tokens=385031 peak_gb=21.3
-[2026-12-10 13:57:31] throughput per GPU (TFLOP/s/GPU): 21.36
-step=1004/15630 loss=3.4920 lr=9.91e-05 gnorm=0.68 step_s=54.05 avg_s=0.24 songs=64 tokens=365933 peak_gb=21.8
-[2026-12-10 13:58:25] throughput per GPU (TFLOP/s/GPU): 19.75
-step=1005/15630 loss=3.5108 lr=9.91e-05 gnorm=0.29 step_s=70.83 avg_s=0.31 songs=64 tokens=383996 peak_gb=21.8
-[2026-12-10 13:59:35] throughput per GPU (TFLOP/s/GPU): 19.33
-step=1006/15630 loss=3.4734 lr=9.91e-05 gnorm=0.17 step_s=64.69 avg_s=0.37 songs=64 tokens=377925 peak_gb=21.8
-[2026-12-10 14:00:40] throughput per GPU (TFLOP/s/GPU): 22.18
-step=1007/15630 loss=3.4882 lr=9.91e-05 gnorm=0.32 step_s=61.49 avg_s=0.43 songs=64 tokens=382353 peak_gb=21.8
-[2026-12-10 14:01:42] throughput per GPU (TFLOP/s/GPU): 20.84
-step=1008/15630 loss=3.5027 lr=9.91e-05 gnorm=0.40 step_s=65.69 avg_s=0.50 songs=64 tokens=370704 peak_gb=21.9
-[2026-12-10 14:02:47] throughput per GPU (TFLOP/s/GPU): 19.47
-step=1009/15630 loss=3.4845 lr=9.91e-05 gnorm=0.25 step_s=62.79 avg_s=0.56 songs=64 tokens=379218 peak_gb=21.9
-[2026-12-10 14:03:50] throughput per GPU (TFLOP/s/GPU): 18.90
-step=1010/15630 loss=3.4844 lr=9.91e-05 gnorm=0.12 step_s=67.43 avg_s=0.62 songs=64 tokens=379521 peak_gb=21.9
-[2026-12-10 14:04:58] throughput per GPU (TFLOP/s/GPU): 18.87
-step=1011/15630 loss=3.5047 lr=9.91e-05 gnorm=0.26 step_s=66.83 avg_s=0.69 songs=64 tokens=386783 peak_gb=22.5
-[2026-12-10 14:06:04] throughput per GPU (TFLOP/s/GPU): 18.44
-step=1012/15630 loss=3.4815 lr=9.91e-05 gnorm=0.37 step_s=67.03 avg_s=0.75 songs=64 tokens=389594 peak_gb=22.5
-[2026-12-10 14:07:11] throughput per GPU (TFLOP/s/GPU): 20.71
-step=1013/15630 loss=3.4947 lr=9.91e-05 gnorm=0.26 step_s=66.44 avg_s=0.82 songs=64 tokens=390257 peak_gb=22.5
-[2026-12-10 14:08:18] throughput per GPU (TFLOP/s/GPU): 18.68
-step=1014/15630 loss=3.5173 lr=9.91e-05 gnorm=0.12 step_s=61.49 avg_s=0.88 songs=64 tokens=368718 peak_gb=22.5
-[2026-12-10 14:09:19] throughput per GPU (TFLOP/s/GPU): 20.49
-step=1015/15630 loss=3.4822 lr=9.91e-05 gnorm=0.16 step_s=57.86 avg_s=0.94 songs=64 tokens=369278 peak_gb=22.5
-[2026-12-10 14:10:17] throughput per GPU (TFLOP/s/GPU): 18.95
-step=1016/15630 loss=3.5168 lr=9.91e-05 gnorm=0.23 step_s=58.91 avg_s=0.99 songs=64 tokens=366917 peak_gb=22.5
-[2026-12-10 14:11:16] throughput per GPU (TFLOP/s/GPU): 21.28
-step=1017/15630 loss=3.4903 lr=9.91e-05 gnorm=0.23 step_s=61.73 avg_s=1.05 songs=64 tokens=375319 peak_gb=22.5
-[2026-12-10 14:12:18] throughput per GPU (TFLOP/s/GPU): 18.10
-step=1018/15630 loss=3.5296 lr=9.91e-05 gnorm=0.16 step_s=54.52 avg_s=1.11 songs=64 tokens=368439 peak_gb=22.5
-[2026-12-10 14:13:12] throughput per GPU (TFLOP/s/GPU): 21.76
-step=1019/15630 loss=3.4912 lr=9.91e-05 gnorm=0.12 step_s=73.48 avg_s=1.18 songs=64 tokens=382553 peak_gb=22.5
-[2026-12-10 14:14:26] throughput per GPU (TFLOP/s/GPU): 20.08
-step=1020/15630 loss=3.4957 lr=9.91e-05 gnorm=0.12 step_s=54.45 avg_s=1.23 songs=64 tokens=367982 peak_gb=22.5
-[2026-12-10 14:15:20] throughput per GPU (TFLOP/s/GPU): 21.14
-step=1021/15630 loss=3.5266 lr=9.91e-05 gnorm=0.17 step_s=56.74 avg_s=1.28 songs=64 tokens=364808 peak_gb=22.5
-[2026-12-10 14:16:17] throughput per GPU (TFLOP/s/GPU): 19.10
-step=1022/15630 loss=3.5162 lr=9.91e-05 gnorm=0.21 step_s=60.74 avg_s=1.34 songs=64 tokens=357915 peak_gb=22.5
-[2026-12-10 14:17:18] throughput per GPU (TFLOP/s/GPU): 18.80
-step=1023/15630 loss=3.5050 lr=9.91e-05 gnorm=0.20 step_s=61.02 avg_s=1.40 songs=64 tokens=348240 peak_gb=22.5
-[2026-12-10 14:18:19] throughput per GPU (TFLOP/s/GPU): 22.42
-step=1024/15630 loss=3.5365 lr=9.91e-05 gnorm=0.11 step_s=69.73 avg_s=1.47 songs=64 tokens=377350 peak_gb=22.5
-[2026-12-10 14:19:29] throughput per GPU (TFLOP/s/GPU): 17.22
-step=1025/15630 loss=3.5197 lr=9.91e-05 gnorm=0.13 step_s=61.96 avg_s=1.52 songs=64 tokens=360420 peak_gb=22.5
-[2026-12-10 14:20:31] throughput per GPU (TFLOP/s/GPU): 21.46
-step=1026/15630 loss=3.5079 lr=9.91e-05 gnorm=0.18 step_s=62.00 avg_s=1.58 songs=64 tokens=376161 peak_gb=22.5
-[2026-12-10 14:21:33] throughput per GPU (TFLOP/s/GPU): 21.12
-step=1027/15630 loss=3.5058 lr=9.91e-05 gnorm=0.20 step_s=58.15 avg_s=1.64 songs=64 tokens=366268 peak_gb=22.5
-[2026-12-10 14:22:31] throughput per GPU (TFLOP/s/GPU): 19.17
-step=1028/15630 loss=3.5126 lr=9.91e-05 gnorm=0.15 step_s=61.24 avg_s=1.70 songs=64 tokens=366821 peak_gb=22.5
-[2026-12-10 14:23:32] throughput per GPU (TFLOP/s/GPU): 22.09
-step=1029/15630 loss=3.4893 lr=9.91e-05 gnorm=0.11 step_s=58.00 avg_s=1.75 songs=64 tokens=372397 peak_gb=22.5
-[2026-12-10 14:24:30] throughput per GPU (TFLOP/s/GPU): 17.14
-step=1030/15630 loss=3.5316 lr=9.91e-05 gnorm=0.11 step_s=69.41 avg_s=1.82 songs=64 tokens=375857 peak_gb=22.5
-[2026-12-10 14:25:39] throughput per GPU (TFLOP/s/GPU): 19.41
-step=1031/15630 loss=3.5015 lr=9.91e-05 gnorm=0.18 step_s=62.85 avg_s=1.88 songs=64 tokens=378448 peak_gb=22.5
-[2026-12-10 14:26:42] throughput per GPU (TFLOP/s/GPU): 20.80
-step=1032/15630 loss=3.4919 lr=9.91e-05 gnorm=0.15 step_s=67.57 avg_s=1.94 songs=64 tokens=390744 peak_gb=22.5
-[2026-12-10 14:27:50] throughput per GPU (TFLOP/s/GPU): 21.60
-step=1033/15630 loss=3.5407 lr=9.91e-05 gnorm=0.12 step_s=52.35 avg_s=1.99 songs=64 tokens=356896 peak_gb=22.5
-[2026-12-10 14:28:42] throughput per GPU (TFLOP/s/GPU): 20.60
-step=1034/15630 loss=3.5194 lr=9.91e-05 gnorm=0.11 step_s=57.38 avg_s=2.04 songs=64 tokens=367464 peak_gb=22.5
-[2026-12-10 14:29:40] throughput per GPU (TFLOP/s/GPU): 20.96
-step=1035/15630 loss=3.4945 lr=9.91e-05 gnorm=0.11 step_s=71.23 avg_s=2.11 songs=64 tokens=384404 peak_gb=22.5
-[2026-12-10 14:30:51] throughput per GPU (TFLOP/s/GPU): 20.79
-step=1036/15630 loss=3.4949 lr=9.91e-05 gnorm=0.12 step_s=67.19 avg_s=2.17 songs=64 tokens=381334 peak_gb=22.5
-[2026-12-10 14:31:58] throughput per GPU (TFLOP/s/GPU): 19.00
-step=1037/15630 loss=3.5116 lr=9.91e-05 gnorm=0.12 step_s=59.22 avg_s=2.23 songs=64 tokens=370485 peak_gb=22.5
-[2026-12-10 14:32:57] throughput per GPU (TFLOP/s/GPU): 19.43
-step=1038/15630 loss=3.4831 lr=9.91e-05 gnorm=0.13 step_s=68.27 avg_s=2.29 songs=64 tokens=376912 peak_gb=23.0
-[2026-12-10 14:34:05] throughput per GPU (TFLOP/s/GPU): 16.73
-step=1039/15630 loss=3.4832 lr=9.91e-05 gnorm=0.10 step_s=64.40 avg_s=2.35 songs=64 tokens=364516 peak_gb=23.0
-[2026-12-10 14:35:10] throughput per GPU (TFLOP/s/GPU): 20.23
-step=1040/15630 loss=3.5161 lr=9.91e-05 gnorm=0.12 step_s=68.64 avg_s=2.41 songs=64 tokens=371923 peak_gb=23.0
-[2026-12-10 14:36:19] throughput per GPU (TFLOP/s/GPU): 19.99
-step=1041/15630 loss=3.4601 lr=9.91e-05 gnorm=0.13 step_s=55.64 avg_s=2.47 songs=64 tokens=369344 peak_gb=23.0
-[2026-12-10 14:37:14] throughput per GPU (TFLOP/s/GPU): 21.68
-step=1042/15630 loss=3.5204 lr=9.91e-05 gnorm=0.12 step_s=61.95 avg_s=2.52 songs=64 tokens=353942 peak_gb=23.0
-[2026-12-10 14:38:16] throughput per GPU (TFLOP/s/GPU): 20.24
-step=1043/15630 loss=3.5104 lr=9.91e-05 gnorm=0.11 step_s=59.49 avg_s=2.58 songs=64 tokens=366088 peak_gb=23.0
-[2026-12-10 14:39:16] throughput per GPU (TFLOP/s/GPU): 19.55
-step=1044/15630 loss=3.5299 lr=9.90e-05 gnorm=0.10 step_s=62.38 avg_s=2.63 songs=64 tokens=362212 peak_gb=23.0
-[2026-12-10 14:40:18] throughput per GPU (TFLOP/s/GPU): 20.64
-step=1045/15630 loss=3.4966 lr=9.90e-05 gnorm=0.12 step_s=56.61 avg_s=2.69 songs=64 tokens=377585 peak_gb=23.0
-[2026-12-10 14:41:15] throughput per GPU (TFLOP/s/GPU): 21.50
-step=1046/15630 loss=3.5200 lr=9.90e-05 gnorm=0.11 step_s=63.21 avg_s=2.74 songs=64 tokens=378746 peak_gb=23.0
-[2026-12-10 14:42:18] throughput per GPU (TFLOP/s/GPU): 19.21
-step=1047/15630 loss=3.4956 lr=9.90e-05 gnorm=0.15 step_s=59.33 avg_s=2.80 songs=64 tokens=367642 peak_gb=23.0
-[2026-12-10 14:43:17] throughput per GPU (TFLOP/s/GPU): 19.36
-step=1048/15630 loss=3.4699 lr=9.90e-05 gnorm=0.11 step_s=60.85 avg_s=2.85 songs=64 tokens=368838 peak_gb=23.0
-[2026-12-10 14:44:18] throughput per GPU (TFLOP/s/GPU): 18.29
-step=1049/15630 loss=3.4899 lr=9.90e-05 gnorm=0.12 step_s=60.71 avg_s=2.91 songs=64 tokens=371541 peak_gb=23.0
-[2026-12-10 14:45:19] throughput per GPU (TFLOP/s/GPU): 21.48
-step=1050/15630 loss=3.4725 lr=9.90e-05 gnorm=0.10 step_s=69.53 avg_s=2.97 songs=64 tokens=382289 peak_gb=23.0
-[2026-12-10 14:46:28] throughput per GPU (TFLOP/s/GPU): 20.97
-step=1051/15630 loss=3.4818 lr=9.90e-05 gnorm=0.11 step_s=72.41 avg_s=3.04 songs=64 tokens=385352 peak_gb=23.0
-[2026-12-10 14:47:41] throughput per GPU (TFLOP/s/GPU): 21.10
-step=1052/15630 loss=3.4878 lr=9.90e-05 gnorm=0.13 step_s=66.77 avg_s=3.10 songs=64 tokens=384261 peak_gb=23.0
-[2026-12-10 14:48:47] throughput per GPU (TFLOP/s/GPU): 20.02
-step=1053/15630 loss=3.5127 lr=9.90e-05 gnorm=0.12 step_s=70.33 avg_s=3.16 songs=64 tokens=370657 peak_gb=23.0
-[2026-12-10 14:49:58] throughput per GPU (TFLOP/s/GPU): 18.75
-step=1054/15630 loss=3.5183 lr=9.90e-05 gnorm=0.12 step_s=58.30 avg_s=3.21 songs=64 tokens=372297 peak_gb=23.0
-[2026-12-10 14:50:56] throughput per GPU (TFLOP/s/GPU): 21.52
-step=1055/15630 loss=3.4913 lr=9.90e-05 gnorm=0.11 step_s=56.72 avg_s=3.27 songs=64 tokens=369597 peak_gb=23.0
-[2026-12-10 14:51:53] throughput per GPU (TFLOP/s/GPU): 20.48
-step=1056/15630 loss=3.5069 lr=9.90e-05 gnorm=0.11 step_s=66.06 avg_s=3.33 songs=64 tokens=382199 peak_gb=23.0
-[2026-12-10 14:52:59] throughput per GPU (TFLOP/s/GPU): 19.06
-step=1057/15630 loss=3.5073 lr=9.90e-05 gnorm=0.11 step_s=70.70 avg_s=3.39 songs=64 tokens=363962 peak_gb=23.0
-[2026-12-10 14:54:10] throughput per GPU (TFLOP/s/GPU): 21.57
-step=1058/15630 loss=3.5166 lr=9.90e-05 gnorm=0.10 step_s=65.11 avg_s=3.45 songs=64 tokens=373476 peak_gb=23.0
-[2026-12-10 14:55:15] throughput per GPU (TFLOP/s/GPU): 18.88
-step=1059/15630 loss=3.4641 lr=9.90e-05 gnorm=0.11 step_s=61.09 avg_s=3.50 songs=64 tokens=379033 peak_gb=23.0
-[2026-12-10 14:56:16] throughput per GPU (TFLOP/s/GPU): 18.56
-step=1060/15630 loss=3.5184 lr=9.90e-05 gnorm=0.11 step_s=61.26 avg_s=3.56 songs=64 tokens=370287 peak_gb=23.0
-[2026-12-10 14:57:17] throughput per GPU (TFLOP/s/GPU): 21.62
-step=1061/15630 loss=3.4876 lr=9.90e-05 gnorm=0.12 step_s=62.67 avg_s=3.61 songs=64 tokens=382308 peak_gb=23.0
-[2026-12-10 14:58:20] throughput per GPU (TFLOP/s/GPU): 20.50
-step=1062/15630 loss=3.5025 lr=9.90e-05 gnorm=0.11 step_s=65.39 avg_s=3.67 songs=64 tokens=378149 peak_gb=23.0
-[2026-12-10 14:59:25] throughput per GPU (TFLOP/s/GPU): 20.54
-step=1063/15630 loss=3.4883 lr=9.90e-05 gnorm=0.10 step_s=63.13 avg_s=3.73 songs=64 tokens=378107 peak_gb=23.0
-[2026-12-10 15:00:28] throughput per GPU (TFLOP/s/GPU): 20.65
-step=1064/15630 loss=3.4879 lr=9.90e-05 gnorm=0.11 step_s=77.27 avg_s=3.80 songs=64 tokens=370944 peak_gb=24.8
-[2026-12-10 15:01:46] throughput per GPU (TFLOP/s/GPU): 15.03
-step=1065/15630 loss=3.4486 lr=9.90e-05 gnorm=0.12 step_s=59.26 avg_s=3.85 songs=64 tokens=376793 peak_gb=24.8
-[2026-12-10 15:02:45] throughput per GPU (TFLOP/s/GPU): 18.76
-step=1066/15630 loss=3.4661 lr=9.90e-05 gnorm=0.11 step_s=67.56 avg_s=3.91 songs=64 tokens=395177 peak_gb=24.8
-[2026-12-10 15:03:52] throughput per GPU (TFLOP/s/GPU): 21.50
-step=1067/15630 loss=3.5220 lr=9.90e-05 gnorm=0.09 step_s=71.89 avg_s=3.97 songs=64 tokens=363802 peak_gb=24.8
-[2026-12-10 15:05:04] throughput per GPU (TFLOP/s/GPU): 22.12
-step=1068/15630 loss=3.4739 lr=9.90e-05 gnorm=0.10 step_s=56.18 avg_s=4.02 songs=64 tokens=371190 peak_gb=24.8
-[2026-12-10 15:06:00] throughput per GPU (TFLOP/s/GPU): 22.56
-step=1069/15630 loss=3.4903 lr=9.90e-05 gnorm=0.12 step_s=69.93 avg_s=4.08 songs=64 tokens=368880 peak_gb=24.8
-[2026-12-10 15:07:10] throughput per GPU (TFLOP/s/GPU): 15.20
-step=1070/15630 loss=3.5239 lr=9.90e-05 gnorm=0.12 step_s=62.83 avg_s=4.14 songs=64 tokens=368515 peak_gb=24.8
-[2026-12-10 15:08:13] throughput per GPU (TFLOP/s/GPU): 19.36
-step=1071/15630 loss=3.4849 lr=9.90e-05 gnorm=0.12 step_s=68.31 avg_s=4.20 songs=64 tokens=381367 peak_gb=24.8
-[2026-12-10 15:09:21] throughput per GPU (TFLOP/s/GPU): 19.02
-step=1072/15630 loss=3.4799 lr=9.90e-05 gnorm=0.13 step_s=71.67 avg_s=4.26 songs=64 tokens=370020 peak_gb=24.8
-[2026-12-10 15:10:33] throughput per GPU (TFLOP/s/GPU): 21.30
-step=1073/15630 loss=3.5069 lr=9.90e-05 gnorm=0.11 step_s=59.41 avg_s=4.31 songs=64 tokens=369524 peak_gb=24.8
-[2026-12-10 15:11:33] throughput per GPU (TFLOP/s/GPU): 21.62
-step=1074/15630 loss=3.5147 lr=9.90e-05 gnorm=0.11 step_s=72.26 avg_s=4.37 songs=64 tokens=371798 peak_gb=24.8
-[2026-12-10 15:12:45] throughput per GPU (TFLOP/s/GPU): 17.02
-step=1075/15630 loss=3.5255 lr=9.90e-05 gnorm=0.11 step_s=68.02 avg_s=4.43 songs=64 tokens=364751 peak_gb=24.8
-[2026-12-10 15:13:53] throughput per GPU (TFLOP/s/GPU): 23.27
-step=1076/15630 loss=3.5067 lr=9.90e-05 gnorm=0.12 step_s=66.31 avg_s=4.49 songs=64 tokens=356785 peak_gb=24.8
-[2026-12-10 15:14:59] throughput per GPU (TFLOP/s/GPU): 21.09
-step=1077/15630 loss=3.5134 lr=9.90e-05 gnorm=0.11 step_s=60.27 avg_s=4.54 songs=64 tokens=368895 peak_gb=24.8
-[2026-12-10 15:15:59] throughput per GPU (TFLOP/s/GPU): 24.01
-step=1078/15630 loss=3.4971 lr=9.90e-05 gnorm=0.12 step_s=62.84 avg_s=4.60 songs=64 tokens=367079 peak_gb=24.8
-[2026-12-10 15:17:02] throughput per GPU (TFLOP/s/GPU): 20.06
-step=1079/15630 loss=3.4910 lr=9.90e-05 gnorm=0.12 step_s=54.47 avg_s=4.64 songs=64 tokens=350163 peak_gb=24.8
-[2026-12-10 15:17:57] throughput per GPU (TFLOP/s/GPU): 19.73
-step=1080/15630 loss=3.4908 lr=9.90e-05 gnorm=0.12 step_s=53.52 avg_s=4.69 songs=64 tokens=366449 peak_gb=24.8
-[2026-12-10 15:18:50] throughput per GPU (TFLOP/s/GPU): 20.33
-step=1081/15630 loss=3.4900 lr=9.90e-05 gnorm=0.13 step_s=62.62 avg_s=4.74 songs=64 tokens=385330 peak_gb=24.8
-[2026-12-10 15:19:53] throughput per GPU (TFLOP/s/GPU): 19.04
-step=1082/15630 loss=3.4872 lr=9.90e-05 gnorm=0.13 step_s=57.78 avg_s=4.79 songs=64 tokens=356217 peak_gb=24.8
-[2026-12-10 15:20:51] throughput per GPU (TFLOP/s/GPU): 19.81
-step=1083/15630 loss=3.4815 lr=9.90e-05 gnorm=0.13 step_s=60.79 avg_s=4.84 songs=64 tokens=386431 peak_gb=24.8
-[2026-12-10 15:21:51] throughput per GPU (TFLOP/s/GPU): 20.63
-step=1084/15630 loss=3.5357 lr=9.90e-05 gnorm=0.10 step_s=60.22 avg_s=4.89 songs=64 tokens=369590 peak_gb=24.8
-[2026-12-10 15:22:52] throughput per GPU (TFLOP/s/GPU): 22.51
-step=1085/15630 loss=3.4915 lr=9.90e-05 gnorm=0.13 step_s=62.84 avg_s=4.95 songs=64 tokens=383907 peak_gb=24.8
-[2026-12-10 15:23:55] throughput per GPU (TFLOP/s/GPU): 20.88
-step=1086/15630 loss=3.4983 lr=9.90e-05 gnorm=0.13 step_s=56.74 avg_s=4.99 songs=64 tokens=365165 peak_gb=24.8
-[2026-12-10 15:24:51] throughput per GPU (TFLOP/s/GPU): 19.86
-step=1087/15630 loss=3.5118 lr=9.90e-05 gnorm=0.11 step_s=65.09 avg_s=5.05 songs=64 tokens=364579 peak_gb=24.8
-[2026-12-10 15:25:56] throughput per GPU (TFLOP/s/GPU): 20.80
-step=1088/15630 loss=3.5211 lr=9.90e-05 gnorm=0.15 step_s=63.93 avg_s=5.10 songs=64 tokens=367208 peak_gb=24.8
-[2026-12-10 15:27:00] throughput per GPU (TFLOP/s/GPU): 19.31
-step=1089/15630 loss=3.4711 lr=9.90e-05 gnorm=0.16 step_s=65.27 avg_s=5.16 songs=64 tokens=371142 peak_gb=24.8
-[2026-12-10 15:28:06] throughput per GPU (TFLOP/s/GPU): 19.11
-step=1090/15630 loss=3.4889 lr=9.90e-05 gnorm=0.11 step_s=65.95 avg_s=5.21 songs=64 tokens=366337 peak_gb=24.8
-[2026-12-10 15:29:12] throughput per GPU (TFLOP/s/GPU): 19.68
-step=1091/15630 loss=3.4933 lr=9.90e-05 gnorm=0.12 step_s=64.68 avg_s=5.27 songs=64 tokens=386438 peak_gb=24.8
-[2026-12-10 15:30:16] throughput per GPU (TFLOP/s/GPU): 22.90
-step=1092/15630 loss=3.4943 lr=9.90e-05 gnorm=0.14 step_s=68.61 avg_s=5.33 songs=64 tokens=383272 peak_gb=24.8
-[2026-12-10 15:31:25] throughput per GPU (TFLOP/s/GPU): 21.28
-step=1093/15630 loss=3.4977 lr=9.90e-05 gnorm=0.12 step_s=67.53 avg_s=5.38 songs=64 tokens=370318 peak_gb=24.8
-[2026-12-10 15:32:32] throughput per GPU (TFLOP/s/GPU): 21.72
-step=1094/15630 loss=3.4965 lr=9.90e-05 gnorm=0.12 step_s=61.09 avg_s=5.44 songs=64 tokens=365272 peak_gb=24.8
-[2026-12-10 15:33:33] throughput per GPU (TFLOP/s/GPU): 20.81
-step=1095/15630 loss=3.4601 lr=9.90e-05 gnorm=0.15 step_s=66.38 avg_s=5.49 songs=64 tokens=379744 peak_gb=24.8
-[2026-12-10 15:34:40] throughput per GPU (TFLOP/s/GPU): 20.65
-step=1096/15630 loss=3.4759 lr=9.90e-05 gnorm=0.12 step_s=63.83 avg_s=5.54 songs=64 tokens=376058 peak_gb=24.8
-[2026-12-10 15:35:44] throughput per GPU (TFLOP/s/GPU): 18.27
-step=1097/15630 loss=3.5385 lr=9.89e-05 gnorm=0.13 step_s=72.72 avg_s=5.61 songs=64 tokens=359777 peak_gb=24.8
-[2026-12-10 15:36:56] throughput per GPU (TFLOP/s/GPU): 18.02
-step=1098/15630 loss=3.4962 lr=9.89e-05 gnorm=0.13 step_s=63.95 avg_s=5.66 songs=64 tokens=373440 peak_gb=24.8
-[2026-12-10 15:38:00] throughput per GPU (TFLOP/s/GPU): 20.31
-step=1099/15630 loss=3.4716 lr=9.89e-05 gnorm=0.12 step_s=64.88 avg_s=5.71 songs=64 tokens=382759 peak_gb=24.8
-[2026-12-10 15:39:05] throughput per GPU (TFLOP/s/GPU): 17.81
-step=1100/15630 loss=3.4873 lr=9.89e-05 gnorm=0.12 step_s=64.91 avg_s=5.77 songs=64 tokens=374057 peak_gb=24.8
-[2026-12-10 15:40:10] throughput per GPU (TFLOP/s/GPU): 20.42
-step=1101/15630 loss=3.4709 lr=9.89e-05 gnorm=0.13 step_s=61.73 avg_s=5.82 songs=64 tokens=360268 peak_gb=24.8
-[2026-12-10 15:41:12] throughput per GPU (TFLOP/s/GPU): 21.44
-step=1102/15630 loss=3.4980 lr=9.89e-05 gnorm=0.11 step_s=67.44 avg_s=5.87 songs=64 tokens=366923 peak_gb=24.8
-[2026-12-10 15:42:19] throughput per GPU (TFLOP/s/GPU): 19.39
-step=1103/15630 loss=3.4900 lr=9.89e-05 gnorm=0.11 step_s=61.11 avg_s=5.92 songs=64 tokens=361631 peak_gb=24.8
-[2026-12-10 15:43:20] throughput per GPU (TFLOP/s/GPU): 19.43
-step=1104/15630 loss=3.4474 lr=9.89e-05 gnorm=0.11 step_s=72.25 avg_s=5.98 songs=64 tokens=373074 peak_gb=24.8
-[2026-12-10 15:44:33] throughput per GPU (TFLOP/s/GPU): 22.29
-step=1105/15630 loss=3.4828 lr=9.89e-05 gnorm=0.12 step_s=59.73 avg_s=6.03 songs=64 tokens=372268 peak_gb=24.8
-[2026-12-10 15:45:32] throughput per GPU (TFLOP/s/GPU): 19.16
-step=1106/15630 loss=3.4991 lr=9.89e-05 gnorm=0.12 step_s=61.13 avg_s=6.08 songs=64 tokens=369119 peak_gb=24.8
-[2026-12-10 15:46:34] throughput per GPU (TFLOP/s/GPU): 20.46
-step=1107/15630 loss=3.4715 lr=9.89e-05 gnorm=0.13 step_s=65.44 avg_s=6.14 songs=64 tokens=378076 peak_gb=24.8
-[2026-12-10 15:47:39] throughput per GPU (TFLOP/s/GPU): 20.90
-step=1108/15630 loss=3.4953 lr=9.89e-05 gnorm=0.11 step_s=59.87 avg_s=6.18 songs=64 tokens=374994 peak_gb=24.8
-[2026-12-10 15:48:39] throughput per GPU (TFLOP/s/GPU): 21.76
-step=1109/15630 loss=3.5089 lr=9.89e-05 gnorm=0.10 step_s=61.47 avg_s=6.23 songs=64 tokens=361464 peak_gb=24.8
-[2026-12-10 15:49:40] throughput per GPU (TFLOP/s/GPU): 20.56
-step=1110/15630 loss=3.4821 lr=9.89e-05 gnorm=0.14 step_s=59.98 avg_s=6.28 songs=64 tokens=358916 peak_gb=24.8
-[2026-12-10 15:50:40] throughput per GPU (TFLOP/s/GPU): 21.65
-step=1111/15630 loss=3.4744 lr=9.89e-05 gnorm=0.11 step_s=59.13 avg_s=6.33 songs=64 tokens=370487 peak_gb=24.8
-[2026-12-10 15:51:39] throughput per GPU (TFLOP/s/GPU): 22.41
-step=1112/15630 loss=3.4956 lr=9.89e-05 gnorm=0.13 step_s=61.83 avg_s=6.38 songs=64 tokens=367842 peak_gb=24.8
-[2026-12-10 15:52:41] throughput per GPU (TFLOP/s/GPU): 21.57
-step=1113/15630 loss=3.4823 lr=9.89e-05 gnorm=0.14 step_s=73.39 avg_s=6.44 songs=64 tokens=375689 peak_gb=24.8
-[2026-12-10 15:53:55] throughput per GPU (TFLOP/s/GPU): 21.50
-step=1114/15630 loss=3.5126 lr=9.89e-05 gnorm=0.12 step_s=57.64 avg_s=6.49 songs=64 tokens=364812 peak_gb=24.8
-[2026-12-10 15:54:52] throughput per GPU (TFLOP/s/GPU): 19.09
-step=1115/15630 loss=3.4617 lr=9.89e-05 gnorm=0.19 step_s=71.35 avg_s=6.54 songs=64 tokens=371492 peak_gb=24.8
-[2026-12-10 15:56:04] throughput per GPU (TFLOP/s/GPU): 15.42
-step=1116/15630 loss=3.4699 lr=9.89e-05 gnorm=0.11 step_s=61.74 avg_s=6.59 songs=64 tokens=356859 peak_gb=24.8
-[2026-12-10 15:57:05] throughput per GPU (TFLOP/s/GPU): 24.07
-step=1117/15630 loss=3.4702 lr=9.89e-05 gnorm=0.12 step_s=67.55 avg_s=6.65 songs=64 tokens=376188 peak_gb=24.8
-[2026-12-10 15:58:13] throughput per GPU (TFLOP/s/GPU): 17.63
-step=1118/15630 loss=3.4845 lr=9.89e-05 gnorm=0.12 step_s=62.77 avg_s=6.70 songs=64 tokens=365733 peak_gb=24.8
-[2026-12-10 15:59:16] throughput per GPU (TFLOP/s/GPU): 18.42
-step=1119/15630 loss=3.5506 lr=9.89e-05 gnorm=0.12 step_s=61.12 avg_s=6.75 songs=64 tokens=360779 peak_gb=24.8
-[2026-12-10 16:00:17] throughput per GPU (TFLOP/s/GPU): 18.05
-step=1120/15630 loss=3.5208 lr=9.89e-05 gnorm=0.11 step_s=61.11 avg_s=6.80 songs=64 tokens=370439 peak_gb=24.8
-[2026-12-10 16:01:18] throughput per GPU (TFLOP/s/GPU): 21.00
-step=1121/15630 loss=3.4705 lr=9.89e-05 gnorm=0.15 step_s=56.47 avg_s=6.84 songs=64 tokens=368179 peak_gb=24.8
-[2026-12-10 16:02:15] throughput per GPU (TFLOP/s/GPU): 20.17
-step=1122/15630 loss=3.4933 lr=9.89e-05 gnorm=0.13 step_s=65.02 avg_s=6.89 songs=64 tokens=382645 peak_gb=24.8
-[2026-12-10 16:03:20] throughput per GPU (TFLOP/s/GPU): 16.52
-step=1123/15630 loss=3.4859 lr=9.89e-05 gnorm=0.11 step_s=57.41 avg_s=6.94 songs=64 tokens=371090 peak_gb=24.8
-[2026-12-10 16:04:17] throughput per GPU (TFLOP/s/GPU): 21.25
-step=1124/15630 loss=3.4777 lr=9.89e-05 gnorm=0.13 step_s=63.16 avg_s=6.99 songs=64 tokens=364144 peak_gb=24.8
-[2026-12-10 16:05:20] throughput per GPU (TFLOP/s/GPU): 19.85
-step=1125/15630 loss=3.4871 lr=9.89e-05 gnorm=0.12 step_s=63.46 avg_s=7.04 songs=64 tokens=370560 peak_gb=24.8
-[2026-12-10 16:06:24] throughput per GPU (TFLOP/s/GPU): 19.54
-step=1126/15630 loss=3.4837 lr=9.89e-05 gnorm=0.10 step_s=65.82 avg_s=7.09 songs=64 tokens=377348 peak_gb=24.8
-[2026-12-10 16:07:29] throughput per GPU (TFLOP/s/GPU): 16.98
-step=1127/15630 loss=3.4493 lr=9.89e-05 gnorm=0.15 step_s=66.67 avg_s=7.14 songs=64 tokens=377934 peak_gb=24.8
-[2026-12-10 16:08:36] throughput per GPU (TFLOP/s/GPU): 17.77
-step=1128/15630 loss=3.4940 lr=9.89e-05 gnorm=0.11 step_s=69.16 avg_s=7.20 songs=64 tokens=379580 peak_gb=24.8
-[2026-12-10 16:09:45] throughput per GPU (TFLOP/s/GPU): 23.12
-step=1129/15630 loss=3.4828 lr=9.89e-05 gnorm=0.12 step_s=64.64 avg_s=7.25 songs=64 tokens=364961 peak_gb=24.8
-[2026-12-10 16:10:50] throughput per GPU (TFLOP/s/GPU): 16.99
-step=1130/15630 loss=3.5158 lr=9.89e-05 gnorm=0.12 step_s=58.92 avg_s=7.29 songs=64 tokens=362578 peak_gb=24.8
-[2026-12-10 16:11:49] throughput per GPU (TFLOP/s/GPU): 18.39
-step=1131/15630 loss=3.4543 lr=9.89e-05 gnorm=0.10 step_s=67.80 avg_s=7.35 songs=64 tokens=373113 peak_gb=24.8
-[2026-12-10 16:12:57] throughput per GPU (TFLOP/s/GPU): 17.00
-step=1132/15630 loss=3.5234 lr=9.89e-05 gnorm=0.12 step_s=68.74 avg_s=7.40 songs=64 tokens=372581 peak_gb=24.8
-[2026-12-10 16:14:05] throughput per GPU (TFLOP/s/GPU): 22.40
-step=1133/15630 loss=3.4964 lr=9.89e-05 gnorm=0.12 step_s=58.63 avg_s=7.45 songs=64 tokens=359476 peak_gb=24.8
-[2026-12-10 16:15:04] throughput per GPU (TFLOP/s/GPU): 18.62
-step=1134/15630 loss=3.4857 lr=9.89e-05 gnorm=0.11 step_s=57.41 avg_s=7.49 songs=64 tokens=366178 peak_gb=24.8
-[2026-12-10 16:16:01] throughput per GPU (TFLOP/s/GPU): 22.86
-step=1135/15630 loss=3.5294 lr=9.89e-05 gnorm=0.13 step_s=73.50 avg_s=7.55 songs=64 tokens=371356 peak_gb=24.8
-[2026-12-10 16:17:15] throughput per GPU (TFLOP/s/GPU): 19.77
-step=1136/15630 loss=3.5210 lr=9.89e-05 gnorm=0.10 step_s=57.95 avg_s=7.59 songs=64 tokens=372352 peak_gb=24.8
-[2026-12-10 16:18:13] throughput per GPU (TFLOP/s/GPU): 21.56
-step=1137/15630 loss=3.4938 lr=9.89e-05 gnorm=0.12 step_s=62.92 avg_s=7.64 songs=64 tokens=377326 peak_gb=24.8
-[2026-12-10 16:19:16] throughput per GPU (TFLOP/s/GPU): 20.78
-step=1138/15630 loss=3.4880 lr=9.89e-05 gnorm=0.10 step_s=63.59 avg_s=7.69 songs=64 tokens=382691 peak_gb=24.8
-[2026-12-10 16:20:19] throughput per GPU (TFLOP/s/GPU): 21.47
-step=1139/15630 loss=3.4796 lr=9.89e-05 gnorm=0.11 step_s=74.94 avg_s=7.75 songs=64 tokens=357824 peak_gb=24.8
-[2026-12-10 16:21:34] throughput per GPU (TFLOP/s/GPU): 20.64
-step=1140/15630 loss=3.5096 lr=9.89e-05 gnorm=0.11 step_s=63.13 avg_s=7.80 songs=64 tokens=361508 peak_gb=24.8
-[2026-12-10 16:22:37] throughput per GPU (TFLOP/s/GPU): 21.93
-step=1141/15630 loss=3.4655 lr=9.89e-05 gnorm=0.12 step_s=58.54 avg_s=7.84 songs=64 tokens=380478 peak_gb=24.8
-[2026-12-10 16:23:36] throughput per GPU (TFLOP/s/GPU): 18.81
-step=1142/15630 loss=3.4862 lr=9.89e-05 gnorm=0.11 step_s=63.91 avg_s=7.89 songs=64 tokens=371561 peak_gb=24.8
-[2026-12-10 16:24:40] throughput per GPU (TFLOP/s/GPU): 18.98
-step=1143/15630 loss=3.4915 lr=9.89e-05 gnorm=0.10 step_s=62.18 avg_s=7.94 songs=64 tokens=360412 peak_gb=24.8
-[2026-12-10 16:25:42] throughput per GPU (TFLOP/s/GPU): 18.59
-step=1144/15630 loss=3.5113 lr=9.89e-05 gnorm=0.10 step_s=67.12 avg_s=7.99 songs=64 tokens=375654 peak_gb=24.8
-[2026-12-10 16:26:49] throughput per GPU (TFLOP/s/GPU): 22.48
-step=1145/15630 loss=3.4757 lr=9.89e-05 gnorm=0.10 step_s=65.71 avg_s=8.04 songs=64 tokens=368230 peak_gb=24.8
-[2026-12-10 16:27:55] throughput per GPU (TFLOP/s/GPU): 19.56
-step=1146/15630 loss=3.4338 lr=9.89e-05 gnorm=0.12 step_s=54.91 avg_s=8.08 songs=64 tokens=375051 peak_gb=24.8
-[2026-12-10 16:28:50] throughput per GPU (TFLOP/s/GPU): 19.64
-step=1147/15630 loss=3.5131 lr=9.88e-05 gnorm=0.13 step_s=64.22 avg_s=8.13 songs=64 tokens=367998 peak_gb=24.8
-[2026-12-10 16:29:54] throughput per GPU (TFLOP/s/GPU): 21.89
-step=1148/15630 loss=3.4915 lr=9.88e-05 gnorm=0.11 step_s=62.17 avg_s=8.18 songs=64 tokens=365475 peak_gb=24.8
-[2026-12-10 16:30:56] throughput per GPU (TFLOP/s/GPU): 17.08
-step=1149/15630 loss=3.4583 lr=9.88e-05 gnorm=0.11 step_s=62.49 avg_s=8.23 songs=64 tokens=380793 peak_gb=24.8
-[2026-12-10 16:31:59] throughput per GPU (TFLOP/s/GPU): 21.77
-step=1150/15630 loss=3.4873 lr=9.88e-05 gnorm=0.12 step_s=66.12 avg_s=8.28 songs=64 tokens=369552 peak_gb=24.8
-[2026-12-10 16:33:05] throughput per GPU (TFLOP/s/GPU): 21.24
-step=1151/15630 loss=3.4723 lr=9.88e-05 gnorm=0.13 step_s=58.19 avg_s=8.32 songs=64 tokens=369095 peak_gb=24.8
-[2026-12-10 16:34:03] throughput per GPU (TFLOP/s/GPU): 20.28
-step=1152/15630 loss=3.4958 lr=9.88e-05 gnorm=0.12 step_s=64.98 avg_s=8.37 songs=64 tokens=373321 peak_gb=24.8
-[2026-12-10 16:35:08] throughput per GPU (TFLOP/s/GPU): 19.87
-step=1153/15630 loss=3.5099 lr=9.88e-05 gnorm=0.10 step_s=64.29 avg_s=8.42 songs=64 tokens=365447 peak_gb=24.8
-[2026-12-10 16:36:12] throughput per GPU (TFLOP/s/GPU): 20.97
-step=1154/15630 loss=3.5008 lr=9.88e-05 gnorm=0.12 step_s=68.63 avg_s=8.47 songs=64 tokens=373181 peak_gb=24.8
-[2026-12-10 16:37:21] throughput per GPU (TFLOP/s/GPU): 20.96
-step=1155/15630 loss=3.5065 lr=9.88e-05 gnorm=0.11 step_s=54.06 avg_s=8.51 songs=64 tokens=365904 peak_gb=24.8
-[2026-12-10 16:38:15] throughput per GPU (TFLOP/s/GPU): 19.75
-step=1156/15630 loss=3.4958 lr=9.88e-05 gnorm=0.15 step_s=66.51 avg_s=8.56 songs=64 tokens=383416 peak_gb=24.8
-[2026-12-10 16:39:22] throughput per GPU (TFLOP/s/GPU): 22.57
-step=1157/15630 loss=3.5079 lr=9.88e-05 gnorm=0.13 step_s=63.57 avg_s=8.61 songs=64 tokens=353992 peak_gb=24.8
-[2026-12-10 16:40:25] throughput per GPU (TFLOP/s/GPU): 21.00
-step=1158/15630 loss=3.4816 lr=9.88e-05 gnorm=0.12 step_s=69.02 avg_s=8.66 songs=64 tokens=383423 peak_gb=24.8
-[2026-12-10 16:41:34] throughput per GPU (TFLOP/s/GPU): 18.17
-step=1159/15630 loss=3.5107 lr=9.88e-05 gnorm=0.10 step_s=60.37 avg_s=8.70 songs=64 tokens=370624 peak_gb=24.8
-[2026-12-10 16:42:34] throughput per GPU (TFLOP/s/GPU): 18.22
-step=1160/15630 loss=3.4812 lr=9.88e-05 gnorm=0.11 step_s=60.06 avg_s=8.75 songs=64 tokens=365699 peak_gb=24.8
-[2026-12-10 16:43:35] throughput per GPU (TFLOP/s/GPU): 20.28
-step=1161/15630 loss=3.4911 lr=9.88e-05 gnorm=0.11 step_s=61.87 avg_s=8.79 songs=64 tokens=374489 peak_gb=24.8
-[2026-12-10 16:44:36] throughput per GPU (TFLOP/s/GPU): 19.69
-step=1162/15630 loss=3.5084 lr=9.88e-05 gnorm=0.11 step_s=68.12 avg_s=8.84 songs=64 tokens=364206 peak_gb=24.8
-[2026-12-10 16:45:45] throughput per GPU (TFLOP/s/GPU): 18.92
-step=1163/15630 loss=3.4998 lr=9.88e-05 gnorm=0.11 step_s=68.93 avg_s=8.90 songs=64 tokens=384227 peak_gb=24.8
-[2026-12-10 16:46:53] throughput per GPU (TFLOP/s/GPU): 20.87
-step=1164/15630 loss=3.4930 lr=9.88e-05 gnorm=0.12 step_s=70.38 avg_s=8.95 songs=64 tokens=383825 peak_gb=24.8
-[2026-12-10 16:48:04] throughput per GPU (TFLOP/s/GPU): 20.76
-step=1165/15630 loss=3.5019 lr=9.88e-05 gnorm=0.10 step_s=59.17 avg_s=8.99 songs=64 tokens=365008 peak_gb=24.8
-[2026-12-10 16:49:03] throughput per GPU (TFLOP/s/GPU): 18.23
-step=1166/15630 loss=3.4709 lr=9.88e-05 gnorm=0.11 step_s=69.94 avg_s=9.04 songs=64 tokens=373411 peak_gb=24.8
-[2026-12-10 16:50:13] throughput per GPU (TFLOP/s/GPU): 16.29
-step=1167/15630 loss=3.4701 lr=9.88e-05 gnorm=0.12 step_s=70.08 avg_s=9.10 songs=64 tokens=367176 peak_gb=24.8
-[2026-12-10 16:51:23] throughput per GPU (TFLOP/s/GPU): 21.02
-step=1168/15630 loss=3.5063 lr=9.88e-05 gnorm=0.12 step_s=62.31 avg_s=9.14 songs=64 tokens=376389 peak_gb=24.8
-[2026-12-10 16:52:25] throughput per GPU (TFLOP/s/GPU): 19.65
-step=1169/15630 loss=3.4870 lr=9.88e-05 gnorm=0.11 step_s=65.61 avg_s=9.19 songs=64 tokens=380350 peak_gb=24.8
-[2026-12-10 16:53:31] throughput per GPU (TFLOP/s/GPU): 21.62
-step=1170/15630 loss=3.5042 lr=9.88e-05 gnorm=0.12 step_s=58.38 avg_s=9.23 songs=64 tokens=370004 peak_gb=24.8
-[2026-12-10 16:54:29] throughput per GPU (TFLOP/s/GPU): 20.11
-step=1171/15630 loss=3.5305 lr=9.88e-05 gnorm=0.10 step_s=59.98 avg_s=9.28 songs=64 tokens=358774 peak_gb=24.8
-[2026-12-10 16:55:29] throughput per GPU (TFLOP/s/GPU): 23.20
-step=1172/15630 loss=3.4825 lr=9.88e-05 gnorm=0.12 step_s=65.71 avg_s=9.32 songs=64 tokens=380470 peak_gb=24.8
-[2026-12-10 16:56:35] throughput per GPU (TFLOP/s/GPU): 17.06
-step=1173/15630 loss=3.4706 lr=9.88e-05 gnorm=0.11 step_s=76.51 avg_s=9.38 songs=64 tokens=363816 peak_gb=24.8
-[2026-12-10 16:57:52] throughput per GPU (TFLOP/s/GPU): 22.36
-step=1174/15630 loss=3.5092 lr=9.88e-05 gnorm=0.12 step_s=71.22 avg_s=9.43 songs=64 tokens=359973 peak_gb=24.8
-[2026-12-10 16:59:03] throughput per GPU (TFLOP/s/GPU): 21.65
-step=1175/15630 loss=3.4970 lr=9.88e-05 gnorm=0.11 step_s=66.24 avg_s=9.48 songs=64 tokens=364775 peak_gb=24.8
-[2026-12-10 17:00:09] throughput per GPU (TFLOP/s/GPU): 18.56
-step=1176/15630 loss=3.4588 lr=9.88e-05 gnorm=0.14 step_s=59.67 avg_s=9.52 songs=64 tokens=373805 peak_gb=24.8
-[2026-12-10 17:01:09] throughput per GPU (TFLOP/s/GPU): 19.90
-step=1177/15630 loss=3.5175 lr=9.88e-05 gnorm=0.12 step_s=64.10 avg_s=9.57 songs=64 tokens=356871 peak_gb=24.8
-[2026-12-10 17:02:13] throughput per GPU (TFLOP/s/GPU): 19.98
-step=1178/15630 loss=3.4887 lr=9.88e-05 gnorm=0.11 step_s=60.76 avg_s=9.61 songs=64 tokens=362752 peak_gb=24.8
-[2026-12-10 17:03:14] throughput per GPU (TFLOP/s/GPU): 21.02
-step=1179/15630 loss=3.4662 lr=9.88e-05 gnorm=0.13 step_s=60.41 avg_s=9.66 songs=64 tokens=368286 peak_gb=24.8
-[2026-12-10 17:04:14] throughput per GPU (TFLOP/s/GPU): 19.11
-step=1180/15630 loss=3.4912 lr=9.88e-05 gnorm=0.11 step_s=57.26 avg_s=9.70 songs=64 tokens=364692 peak_gb=24.8
-[2026-12-10 17:05:11] throughput per GPU (TFLOP/s/GPU): 19.79
-step=1181/15630 loss=3.5145 lr=9.88e-05 gnorm=0.11 step_s=58.44 avg_s=9.74 songs=64 tokens=365863 peak_gb=24.8
-[2026-12-10 17:06:10] throughput per GPU (TFLOP/s/GPU): 19.58
-step=1182/15630 loss=3.4994 lr=9.88e-05 gnorm=0.11 step_s=53.23 avg_s=9.78 songs=64 tokens=349852 peak_gb=24.8
-[2026-12-10 17:07:03] throughput per GPU (TFLOP/s/GPU): 20.84
-step=1183/15630 loss=3.4902 lr=9.88e-05 gnorm=0.15 step_s=58.24 avg_s=9.82 songs=64 tokens=382222 peak_gb=24.8
-[2026-12-10 17:08:01] throughput per GPU (TFLOP/s/GPU): 18.27
-step=1184/15630 loss=3.5040 lr=9.88e-05 gnorm=0.11 step_s=61.47 avg_s=9.86 songs=64 tokens=372973 peak_gb=24.8
-[2026-12-10 17:09:03] throughput per GPU (TFLOP/s/GPU): 20.39
-step=1185/15630 loss=3.5017 lr=9.88e-05 gnorm=0.14 step_s=58.58 avg_s=9.90 songs=64 tokens=363505 peak_gb=24.8
-[2026-12-10 17:10:01] throughput per GPU (TFLOP/s/GPU): 19.52
-step=1186/15630 loss=3.4686 lr=9.88e-05 gnorm=0.15 step_s=63.41 avg_s=9.95 songs=64 tokens=377061 peak_gb=24.8
-[2026-12-10 17:11:05] throughput per GPU (TFLOP/s/GPU): 18.37
-step=1187/15630 loss=3.4605 lr=9.88e-05 gnorm=0.11 step_s=59.98 avg_s=9.99 songs=64 tokens=380248 peak_gb=24.8
-[2026-12-10 17:12:05] throughput per GPU (TFLOP/s/GPU): 18.65
-step=1188/15630 loss=3.4917 lr=9.88e-05 gnorm=0.15 step_s=57.41 avg_s=10.03 songs=64 tokens=369400 peak_gb=24.8
-[2026-12-10 17:13:02] throughput per GPU (TFLOP/s/GPU): 17.75
-step=1189/15630 loss=3.4628 lr=9.88e-05 gnorm=0.12 step_s=60.46 avg_s=10.07 songs=64 tokens=370974 peak_gb=24.8
-[2026-12-10 17:14:03] throughput per GPU (TFLOP/s/GPU): 18.34
-step=1190/15630 loss=3.5001 lr=9.88e-05 gnorm=0.12 step_s=57.79 avg_s=10.11 songs=64 tokens=364102 peak_gb=24.8
-[2026-12-10 17:15:00] throughput per GPU (TFLOP/s/GPU): 17.14
-step=1191/15630 loss=3.4729 lr=9.88e-05 gnorm=0.13 step_s=67.34 avg_s=10.16 songs=64 tokens=378867 peak_gb=24.8
-[2026-12-10 17:16:08] throughput per GPU (TFLOP/s/GPU): 20.27
-step=1192/15630 loss=3.5127 lr=9.88e-05 gnorm=0.11 step_s=60.39 avg_s=10.20 songs=64 tokens=374913 peak_gb=24.8
-[2026-12-10 17:17:08] throughput per GPU (TFLOP/s/GPU): 22.20
-step=1193/15630 loss=3.4775 lr=9.88e-05 gnorm=0.12 step_s=67.30 avg_s=10.25 songs=64 tokens=376823 peak_gb=24.8
-[2026-12-10 17:18:15] throughput per GPU (TFLOP/s/GPU): 19.81
-step=1194/15630 loss=3.5051 lr=9.88e-05 gnorm=0.13 step_s=69.97 avg_s=10.30 songs=64 tokens=380012 peak_gb=24.8
-[2026-12-10 17:19:25] throughput per GPU (TFLOP/s/GPU): 20.20
-step=1195/15630 loss=3.4881 lr=9.87e-05 gnorm=0.13 step_s=78.05 avg_s=10.36 songs=64 tokens=383050 peak_gb=24.8
-[2026-12-10 17:20:43] throughput per GPU (TFLOP/s/GPU): 16.88
-step=1196/15630 loss=3.4848 lr=9.87e-05 gnorm=0.11 step_s=60.94 avg_s=10.40 songs=64 tokens=370366 peak_gb=24.8
-[2026-12-10 17:21:44] throughput per GPU (TFLOP/s/GPU): 18.06
-step=1197/15630 loss=3.4591 lr=9.87e-05 gnorm=0.12 step_s=62.27 avg_s=10.44 songs=64 tokens=374276 peak_gb=24.8
-[2026-12-10 17:22:47] throughput per GPU (TFLOP/s/GPU): 19.10
-step=1198/15630 loss=3.4533 lr=9.87e-05 gnorm=0.13 step_s=66.13 avg_s=10.49 songs=64 tokens=382902 peak_gb=24.8
-[2026-12-10 17:23:53] throughput per GPU (TFLOP/s/GPU): 20.36
-step=1199/15630 loss=3.4777 lr=9.87e-05 gnorm=0.14 step_s=68.50 avg_s=10.54 songs=64 tokens=375166 peak_gb=24.8
-[2026-12-10 17:25:01] throughput per GPU (TFLOP/s/GPU): 17.20
-step=1200/15630 loss=3.4683 lr=9.87e-05 gnorm=0.12 step_s=63.18 avg_s=10.58 songs=64 tokens=370558 peak_gb=24.8
-[2026-12-10 17:26:04] throughput per GPU (TFLOP/s/GPU): 20.10
-step=1201/15630 loss=3.4808 lr=9.87e-05 gnorm=0.14 step_s=63.66 avg_s=10.62 songs=64 tokens=380220 peak_gb=24.8
-[2026-12-10 17:27:08] throughput per GPU (TFLOP/s/GPU): 21.20
-step=1202/15630 loss=3.4499 lr=9.87e-05 gnorm=0.14 step_s=69.43 avg_s=10.67 songs=64 tokens=377282 peak_gb=24.8
-[2026-12-10 17:28:18] throughput per GPU (TFLOP/s/GPU): 19.55
-step=1203/15630 loss=3.4456 lr=9.87e-05 gnorm=0.14 step_s=68.62 avg_s=10.72 songs=64 tokens=388480 peak_gb=24.8
-[2026-12-10 17:29:26] throughput per GPU (TFLOP/s/GPU): 15.61
-step=1204/15630 loss=3.5255 lr=9.87e-05 gnorm=0.11 step_s=59.15 avg_s=10.76 songs=64 tokens=374204 peak_gb=24.8
-[2026-12-10 17:30:25] throughput per GPU (TFLOP/s/GPU): 19.26
-step=1205/15630 loss=3.5280 lr=9.87e-05 gnorm=0.11 step_s=66.86 avg_s=10.81 songs=64 tokens=360628 peak_gb=24.8
-[2026-12-10 17:31:32] throughput per GPU (TFLOP/s/GPU): 19.62
-step=1206/15630 loss=3.5060 lr=9.87e-05 gnorm=0.14 step_s=65.99 avg_s=10.85 songs=64 tokens=378905 peak_gb=24.8
-[2026-12-10 17:32:38] throughput per GPU (TFLOP/s/GPU): 19.63
-step=1207/15630 loss=3.5034 lr=9.87e-05 gnorm=0.11 step_s=59.89 avg_s=10.90 songs=64 tokens=358374 peak_gb=24.8
-[2026-12-10 17:33:38] throughput per GPU (TFLOP/s/GPU): 18.15
-step=1208/15630 loss=3.5003 lr=9.87e-05 gnorm=0.13 step_s=76.23 avg_s=10.95 songs=64 tokens=374515 peak_gb=24.8
-[2026-12-10 17:34:54] throughput per GPU (TFLOP/s/GPU): 17.65
-step=1209/15630 loss=3.4810 lr=9.87e-05 gnorm=0.12 step_s=67.53 avg_s=11.00 songs=64 tokens=371976 peak_gb=24.8
-[2026-12-10 17:36:02] throughput per GPU (TFLOP/s/GPU): 21.58
-step=1210/15630 loss=3.5060 lr=9.87e-05 gnorm=0.11 step_s=60.63 avg_s=11.04 songs=64 tokens=371469 peak_gb=24.8
-[2026-12-10 17:37:02] throughput per GPU (TFLOP/s/GPU): 20.41
-step=1211/15630 loss=3.5105 lr=9.87e-05 gnorm=0.12 step_s=60.30 avg_s=11.08 songs=64 tokens=359871 peak_gb=24.8
-[2026-12-10 17:38:03] throughput per GPU (TFLOP/s/GPU): 21.88
-step=1212/15630 loss=3.4875 lr=9.87e-05 gnorm=0.11 step_s=61.44 avg_s=11.12 songs=64 tokens=379851 peak_gb=24.8
-[2026-12-10 17:39:04] throughput per GPU (TFLOP/s/GPU): 17.91
-step=1213/15630 loss=3.4800 lr=9.87e-05 gnorm=0.11 step_s=58.07 avg_s=11.16 songs=64 tokens=370302 peak_gb=24.8
-[2026-12-10 17:40:02] throughput per GPU (TFLOP/s/GPU): 21.11
-step=1214/15630 loss=3.4767 lr=9.87e-05 gnorm=0.12 step_s=71.33 avg_s=11.21 songs=64 tokens=390748 peak_gb=24.8
-[2026-12-10 17:41:14] throughput per GPU (TFLOP/s/GPU): 19.34
-step=1215/15630 loss=3.4572 lr=9.87e-05 gnorm=0.11 step_s=61.57 avg_s=11.25 songs=64 tokens=394049 peak_gb=24.8
-[2026-12-10 17:42:15] throughput per GPU (TFLOP/s/GPU): 20.74
-step=1216/15630 loss=3.5185 lr=9.87e-05 gnorm=0.12 step_s=59.52 avg_s=11.29 songs=64 tokens=364272 peak_gb=24.8
-[2026-12-10 17:43:15] throughput per GPU (TFLOP/s/GPU): 19.24
-step=1217/15630 loss=3.4617 lr=9.87e-05 gnorm=0.12 step_s=58.32 avg_s=11.33 songs=64 tokens=379762 peak_gb=24.8
-[2026-12-10 17:44:13] throughput per GPU (TFLOP/s/GPU): 20.53
-step=1218/15630 loss=3.4689 lr=9.87e-05 gnorm=0.11 step_s=55.36 avg_s=11.36 songs=64 tokens=376427 peak_gb=24.8
-[2026-12-10 17:45:08] throughput per GPU (TFLOP/s/GPU): 19.68
-step=1219/15630 loss=3.4915 lr=9.87e-05 gnorm=0.11 step_s=64.91 avg_s=11.41 songs=64 tokens=372528 peak_gb=24.8
-[2026-12-10 17:46:13] throughput per GPU (TFLOP/s/GPU): 17.96
-step=1220/15630 loss=3.4813 lr=9.87e-05 gnorm=0.12 step_s=69.18 avg_s=11.45 songs=64 tokens=372510 peak_gb=24.8
-[2026-12-10 17:47:22] throughput per GPU (TFLOP/s/GPU): 19.91
-step=1221/15630 loss=3.4833 lr=9.87e-05 gnorm=0.12 step_s=70.24 avg_s=11.50 songs=64 tokens=373957 peak_gb=24.8
-[2026-12-10 17:48:33] throughput per GPU (TFLOP/s/GPU): 16.63
-step=1222/15630 loss=3.5022 lr=9.87e-05 gnorm=0.13 step_s=57.12 avg_s=11.54 songs=64 tokens=366650 peak_gb=24.8
-[2026-12-10 17:49:30] throughput per GPU (TFLOP/s/GPU): 20.67
-step=1223/15630 loss=3.4802 lr=9.87e-05 gnorm=0.12 step_s=61.75 avg_s=11.58 songs=64 tokens=375449 peak_gb=24.8
-[2026-12-10 17:50:32] throughput per GPU (TFLOP/s/GPU): 18.24
-step=1224/15630 loss=3.5220 lr=9.87e-05 gnorm=0.11 step_s=61.11 avg_s=11.62 songs=64 tokens=371300 peak_gb=24.8
-[2026-12-10 17:51:33] throughput per GPU (TFLOP/s/GPU): 18.77
-step=1225/15630 loss=3.4821 lr=9.87e-05 gnorm=0.12 step_s=65.83 avg_s=11.67 songs=64 tokens=382281 peak_gb=24.8
-[2026-12-10 17:52:39] throughput per GPU (TFLOP/s/GPU): 23.91
-step=1226/15630 loss=3.4914 lr=9.87e-05 gnorm=0.12 step_s=65.96 avg_s=11.71 songs=64 tokens=382752 peak_gb=24.8
-[2026-12-10 17:53:45] throughput per GPU (TFLOP/s/GPU): 19.55
-step=1227/15630 loss=3.5225 lr=9.87e-05 gnorm=0.13 step_s=60.90 avg_s=11.75 songs=64 tokens=370472 peak_gb=24.8
-[2026-12-10 17:54:45] throughput per GPU (TFLOP/s/GPU): 20.05
-step=1228/15630 loss=3.4911 lr=9.87e-05 gnorm=0.13 step_s=67.46 avg_s=11.80 songs=64 tokens=373962 peak_gb=24.8
-[2026-12-10 17:55:53] throughput per GPU (TFLOP/s/GPU): 21.81
-step=1229/15630 loss=3.4781 lr=9.87e-05 gnorm=0.13 step_s=58.41 avg_s=11.83 songs=64 tokens=364819 peak_gb=24.8
-[2026-12-10 17:56:51] throughput per GPU (TFLOP/s/GPU): 19.72
-step=1230/15630 loss=3.4731 lr=9.87e-05 gnorm=0.12 step_s=70.69 avg_s=11.88 songs=64 tokens=375138 peak_gb=24.8
-[2026-12-10 17:58:02] throughput per GPU (TFLOP/s/GPU): 17.98
-step=1231/15630 loss=3.4934 lr=9.87e-05 gnorm=0.13 step_s=54.41 avg_s=11.92 songs=64 tokens=366577 peak_gb=24.8
-[2026-12-10 17:58:56] throughput per GPU (TFLOP/s/GPU): 22.45
-step=1232/15630 loss=3.4912 lr=9.87e-05 gnorm=0.12 step_s=73.16 avg_s=11.97 songs=64 tokens=365000 peak_gb=24.8
-[2026-12-10 18:00:10] throughput per GPU (TFLOP/s/GPU): 21.70
-step=1233/15630 loss=3.4825 lr=9.87e-05 gnorm=0.12 step_s=57.51 avg_s=12.00 songs=64 tokens=369462 peak_gb=24.8
-[2026-12-10 18:01:07] throughput per GPU (TFLOP/s/GPU): 19.32
-step=1234/15630 loss=3.4935 lr=9.87e-05 gnorm=0.11 step_s=66.47 avg_s=12.05 songs=64 tokens=384742 peak_gb=24.8
-[2026-12-10 18:02:14] throughput per GPU (TFLOP/s/GPU): 20.73
-step=1235/15630 loss=3.4792 lr=9.87e-05 gnorm=0.12 step_s=62.93 avg_s=12.09 songs=64 tokens=369158 peak_gb=24.8
-[2026-12-10 18:03:16] throughput per GPU (TFLOP/s/GPU): 17.81
-step=1236/15630 loss=3.4761 lr=9.87e-05 gnorm=0.12 step_s=59.68 avg_s=12.13 songs=64 tokens=381395 peak_gb=24.8
-[2026-12-10 18:04:16] throughput per GPU (TFLOP/s/GPU): 20.76
-step=1237/15630 loss=3.4887 lr=9.87e-05 gnorm=0.11 step_s=58.98 avg_s=12.16 songs=64 tokens=376206 peak_gb=24.8
-[2026-12-10 18:05:15] throughput per GPU (TFLOP/s/GPU): 21.20
-step=1238/15630 loss=3.4695 lr=9.87e-05 gnorm=0.13 step_s=69.04 avg_s=12.21 songs=64 tokens=376285 peak_gb=24.8
-[2026-12-10 18:06:24] throughput per GPU (TFLOP/s/GPU): 21.87
-step=1239/15630 loss=3.4672 lr=9.87e-05 gnorm=0.12 step_s=67.69 avg_s=12.26 songs=64 tokens=380277 peak_gb=24.8
-[2026-12-10 18:07:32] throughput per GPU (TFLOP/s/GPU): 21.07
-step=1240/15630 loss=3.5056 lr=9.87e-05 gnorm=0.11 step_s=54.69 avg_s=12.29 songs=64 tokens=357130 peak_gb=24.8
-[2026-12-10 18:08:27] throughput per GPU (TFLOP/s/GPU): 21.81
-step=1241/15630 loss=3.4827 lr=9.87e-05 gnorm=0.12 step_s=70.58 avg_s=12.34 songs=64 tokens=378495 peak_gb=24.8
-[2026-12-10 18:09:37] throughput per GPU (TFLOP/s/GPU): 20.17
-step=1242/15630 loss=3.5012 lr=9.86e-05 gnorm=0.11 step_s=62.39 avg_s=12.38 songs=64 tokens=359267 peak_gb=24.8
-[2026-12-10 18:10:40] throughput per GPU (TFLOP/s/GPU): 20.51
-step=1243/15630 loss=3.4597 lr=9.86e-05 gnorm=0.11 step_s=63.21 avg_s=12.42 songs=64 tokens=369883 peak_gb=24.8
-[2026-12-10 18:11:43] throughput per GPU (TFLOP/s/GPU): 19.89
-step=1244/15630 loss=3.4676 lr=9.86e-05 gnorm=0.11 step_s=57.75 avg_s=12.45 songs=64 tokens=368050 peak_gb=24.8
-[2026-12-10 18:12:41] throughput per GPU (TFLOP/s/GPU): 21.66
-step=1245/15630 loss=3.4842 lr=9.86e-05 gnorm=0.14 step_s=59.03 avg_s=12.49 songs=64 tokens=356343 peak_gb=24.8
-[2026-12-10 18:13:40] throughput per GPU (TFLOP/s/GPU): 20.33
-step=1246/15630 loss=3.5074 lr=9.86e-05 gnorm=0.11 step_s=61.50 avg_s=12.53 songs=64 tokens=367946 peak_gb=24.8
-[2026-12-10 18:14:41] throughput per GPU (TFLOP/s/GPU): 19.31
-step=1247/15630 loss=3.4912 lr=9.86e-05 gnorm=0.14 step_s=66.63 avg_s=12.57 songs=64 tokens=376179 peak_gb=24.8
-[2026-12-10 18:15:48] throughput per GPU (TFLOP/s/GPU): 20.52
-step=1248/15630 loss=3.4774 lr=9.86e-05 gnorm=0.13 step_s=64.12 avg_s=12.62 songs=64 tokens=380750 peak_gb=24.8
-[2026-12-10 18:16:52] throughput per GPU (TFLOP/s/GPU): 19.59
-step=1249/15630 loss=3.4819 lr=9.86e-05 gnorm=0.14 step_s=65.70 avg_s=12.66 songs=64 tokens=368644 peak_gb=24.8
-[2026-12-10 18:17:58] throughput per GPU (TFLOP/s/GPU): 20.60
-step=1250/15630 loss=3.5036 lr=9.86e-05 gnorm=0.14 step_s=66.36 avg_s=12.70 songs=64 tokens=359910 peak_gb=24.8
-[2026-12-10 18:19:04] throughput per GPU (TFLOP/s/GPU): 19.47
-step=1251/15630 loss=3.4763 lr=9.86e-05 gnorm=0.15 step_s=68.91 avg_s=12.75 songs=64 tokens=375543 peak_gb=24.8
-[2026-12-10 18:20:13] throughput per GPU (TFLOP/s/GPU): 21.62
-step=1252/15630 loss=3.5056 lr=9.86e-05 gnorm=0.14 step_s=68.06 avg_s=12.79 songs=64 tokens=356693 peak_gb=24.8
-[2026-12-10 18:21:21] throughput per GPU (TFLOP/s/GPU): 18.62
-step=1253/15630 loss=3.4677 lr=9.86e-05 gnorm=0.13 step_s=63.32 avg_s=12.83 songs=64 tokens=372477 peak_gb=24.8
-[2026-12-10 18:22:24] throughput per GPU (TFLOP/s/GPU): 20.77
-step=1254/15630 loss=3.4967 lr=9.86e-05 gnorm=0.14 step_s=65.10 avg_s=12.87 songs=64 tokens=373631 peak_gb=24.8
-[2026-12-10 18:23:29] throughput per GPU (TFLOP/s/GPU): 19.00
-step=1255/15630 loss=3.4986 lr=9.86e-05 gnorm=0.12 step_s=64.46 avg_s=12.91 songs=64 tokens=360957 peak_gb=24.8
-[2026-12-10 18:24:34] throughput per GPU (TFLOP/s/GPU): 22.73
-step=1256/15630 loss=3.4866 lr=9.86e-05 gnorm=0.14 step_s=69.98 avg_s=12.96 songs=64 tokens=368097 peak_gb=24.8
-[2026-12-10 18:25:44] throughput per GPU (TFLOP/s/GPU): 20.67
-step=1257/15630 loss=3.4839 lr=9.86e-05 gnorm=0.13 step_s=71.63 avg_s=13.01 songs=64 tokens=386737 peak_gb=24.8
-[2026-12-10 18:26:55] throughput per GPU (TFLOP/s/GPU): 20.12
-step=1258/15630 loss=3.4463 lr=9.86e-05 gnorm=0.13 step_s=62.61 avg_s=13.04 songs=64 tokens=372362 peak_gb=24.8
-[2026-12-10 18:27:58] throughput per GPU (TFLOP/s/GPU): 22.86
-step=1259/15630 loss=3.4726 lr=9.86e-05 gnorm=0.14 step_s=69.81 avg_s=13.09 songs=64 tokens=380399 peak_gb=24.8
-[2026-12-10 18:29:08] throughput per GPU (TFLOP/s/GPU): 21.06
-step=1260/15630 loss=3.5159 lr=9.86e-05 gnorm=0.12 step_s=65.05 avg_s=13.13 songs=64 tokens=380051 peak_gb=24.8
-[2026-12-10 18:30:13] throughput per GPU (TFLOP/s/GPU): 20.04
-step=1261/15630 loss=3.4466 lr=9.86e-05 gnorm=0.15 step_s=63.88 avg_s=13.17 songs=64 tokens=379279 peak_gb=24.8
-[2026-12-10 18:31:17] throughput per GPU (TFLOP/s/GPU): 20.49
-step=1262/15630 loss=3.4617 lr=9.86e-05 gnorm=0.13 step_s=54.11 avg_s=13.20 songs=64 tokens=358377 peak_gb=24.8
-[2026-12-10 18:32:11] throughput per GPU (TFLOP/s/GPU): 17.91
-step=1263/15630 loss=3.4717 lr=9.86e-05 gnorm=0.13 step_s=57.90 avg_s=13.24 songs=64 tokens=364534 peak_gb=24.8
-[2026-12-10 18:33:09] throughput per GPU (TFLOP/s/GPU): 18.15
-step=1264/15630 loss=3.4694 lr=9.86e-05 gnorm=0.16 step_s=68.94 avg_s=13.28 songs=64 tokens=381233 peak_gb=24.8
-[2026-12-10 18:34:18] throughput per GPU (TFLOP/s/GPU): 18.69
-step=1265/15630 loss=3.5364 lr=9.86e-05 gnorm=0.11 step_s=51.53 avg_s=13.31 songs=64 tokens=365374 peak_gb=24.8
-[2026-12-10 18:35:09] throughput per GPU (TFLOP/s/GPU): 22.65
-step=1266/15630 loss=3.4599 lr=9.86e-05 gnorm=0.12 step_s=65.75 avg_s=13.36 songs=64 tokens=385020 peak_gb=24.8
-[2026-12-10 18:36:15] throughput per GPU (TFLOP/s/GPU): 19.58
-step=1267/15630 loss=3.4694 lr=9.86e-05 gnorm=0.15 step_s=68.87 avg_s=13.40 songs=64 tokens=374755 peak_gb=24.8
-[2026-12-10 18:37:24] throughput per GPU (TFLOP/s/GPU): 22.75
-step=1268/15630 loss=3.4996 lr=9.86e-05 gnorm=0.13 step_s=67.91 avg_s=13.44 songs=64 tokens=374090 peak_gb=24.8
-[2026-12-10 18:38:32] throughput per GPU (TFLOP/s/GPU): 22.27
-step=1269/15630 loss=3.4557 lr=9.86e-05 gnorm=0.13 step_s=61.13 avg_s=13.48 songs=64 tokens=376167 peak_gb=24.8
-[2026-12-10 18:39:33] throughput per GPU (TFLOP/s/GPU): 21.79
-step=1270/15630 loss=3.5081 lr=9.86e-05 gnorm=0.16 step_s=55.48 avg_s=13.51 songs=64 tokens=375642 peak_gb=24.8
-[2026-12-10 18:40:28] throughput per GPU (TFLOP/s/GPU): 20.33
-step=1271/15630 loss=3.4810 lr=9.86e-05 gnorm=0.11 step_s=54.90 avg_s=13.55 songs=64 tokens=355152 peak_gb=24.8
-[2026-12-10 18:41:23] throughput per GPU (TFLOP/s/GPU): 19.30
-step=1272/15630 loss=3.4948 lr=9.86e-05 gnorm=0.13 step_s=62.21 avg_s=13.58 songs=64 tokens=363924 peak_gb=24.8
-[2026-12-10 18:42:26] throughput per GPU (TFLOP/s/GPU): 21.03
-step=1273/15630 loss=3.5059 lr=9.86e-05 gnorm=0.11 step_s=56.76 avg_s=13.62 songs=64 tokens=363729 peak_gb=24.8
-[2026-12-10 18:43:22] throughput per GPU (TFLOP/s/GPU): 18.87
-step=1274/15630 loss=3.4743 lr=9.86e-05 gnorm=0.11 step_s=68.25 avg_s=13.66 songs=64 tokens=375041 peak_gb=24.8
-[2026-12-10 18:44:31] throughput per GPU (TFLOP/s/GPU): 17.60
-step=1275/15630 loss=3.5193 lr=9.86e-05 gnorm=0.12 step_s=60.76 avg_s=13.70 songs=64 tokens=367691 peak_gb=24.8
-[2026-12-10 18:45:31] throughput per GPU (TFLOP/s/GPU): 19.43
-step=1276/15630 loss=3.4913 lr=9.86e-05 gnorm=0.14 step_s=63.18 avg_s=13.74 songs=64 tokens=376634 peak_gb=24.8
-[2026-12-10 18:46:34] throughput per GPU (TFLOP/s/GPU): 21.28
-step=1277/15630 loss=3.4972 lr=9.86e-05 gnorm=0.11 step_s=56.58 avg_s=13.77 songs=64 tokens=370782 peak_gb=24.8
-[2026-12-10 18:47:31] throughput per GPU (TFLOP/s/GPU): 22.00
-step=1278/15630 loss=3.4754 lr=9.86e-05 gnorm=0.13 step_s=63.80 avg_s=13.81 songs=64 tokens=385758 peak_gb=24.8
-[2026-12-10 18:48:35] throughput per GPU (TFLOP/s/GPU): 19.95
-step=1279/15630 loss=3.4753 lr=9.86e-05 gnorm=0.12 step_s=60.29 avg_s=13.84 songs=64 tokens=373052 peak_gb=24.8
-[2026-12-10 18:49:35] throughput per GPU (TFLOP/s/GPU): 18.35
-step=1280/15630 loss=3.5059 lr=9.86e-05 gnorm=0.13 step_s=62.01 avg_s=13.88 songs=64 tokens=378290 peak_gb=24.8
-[2026-12-10 18:50:37] throughput per GPU (TFLOP/s/GPU): 20.61
-step=1281/15630 loss=3.5157 lr=9.86e-05 gnorm=0.13 step_s=61.22 avg_s=13.92 songs=64 tokens=361174 peak_gb=24.8
-[2026-12-10 18:51:38] throughput per GPU (TFLOP/s/GPU): 23.23
-step=1282/15630 loss=3.5104 lr=9.86e-05 gnorm=0.10 step_s=62.63 avg_s=13.96 songs=64 tokens=369281 peak_gb=24.8
-[2026-12-10 18:52:41] throughput per GPU (TFLOP/s/GPU): 21.39
-step=1283/15630 loss=3.4783 lr=9.86e-05 gnorm=0.11 step_s=59.29 avg_s=13.99 songs=64 tokens=378940 peak_gb=24.8
-[2026-12-10 18:53:40] throughput per GPU (TFLOP/s/GPU): 19.37
-step=1284/15630 loss=3.4871 lr=9.86e-05 gnorm=0.13 step_s=64.49 avg_s=14.03 songs=64 tokens=378188 peak_gb=24.8
-[2026-12-10 18:54:45] throughput per GPU (TFLOP/s/GPU): 18.45
-step=1285/15630 loss=3.4847 lr=9.86e-05 gnorm=0.11 step_s=70.30 avg_s=14.08 songs=64 tokens=385033 peak_gb=24.8
-[2026-12-10 18:55:55] throughput per GPU (TFLOP/s/GPU): 22.28
-step=1286/15630 loss=3.4800 lr=9.85e-05 gnorm=0.10 step_s=68.22 avg_s=14.12 songs=64 tokens=372835 peak_gb=24.8
-[2026-12-10 18:57:03] throughput per GPU (TFLOP/s/GPU): 20.51
-step=1287/15630 loss=3.4892 lr=9.85e-05 gnorm=0.10 step_s=56.13 avg_s=14.15 songs=64 tokens=364949 peak_gb=24.8
-[2026-12-10 18:57:59] throughput per GPU (TFLOP/s/GPU): 22.09
-step=1288/15630 loss=3.4622 lr=9.85e-05 gnorm=0.12 step_s=61.91 avg_s=14.19 songs=64 tokens=375812 peak_gb=24.8
-[2026-12-10 18:59:01] throughput per GPU (TFLOP/s/GPU): 18.28
-step=1289/15630 loss=3.4763 lr=9.85e-05 gnorm=0.14 step_s=58.35 avg_s=14.22 songs=64 tokens=375609 peak_gb=24.8
-[2026-12-10 19:00:00] throughput per GPU (TFLOP/s/GPU): 20.26
-step=1290/15630 loss=3.5206 lr=9.85e-05 gnorm=0.12 step_s=55.68 avg_s=14.25 songs=64 tokens=354395 peak_gb=24.8
-[2026-12-10 19:00:55] throughput per GPU (TFLOP/s/GPU): 19.01
-step=1291/15630 loss=3.4658 lr=9.85e-05 gnorm=0.11 step_s=62.65 avg_s=14.29 songs=64 tokens=382879 peak_gb=24.8
-[2026-12-10 19:01:58] throughput per GPU (TFLOP/s/GPU): 18.85
-step=1292/15630 loss=3.4527 lr=9.85e-05 gnorm=0.13 step_s=70.67 avg_s=14.34 songs=64 tokens=372669 peak_gb=24.8
-[2026-12-10 19:03:09] throughput per GPU (TFLOP/s/GPU): 19.23
-step=1293/15630 loss=3.4859 lr=9.85e-05 gnorm=0.13 step_s=60.28 avg_s=14.37 songs=64 tokens=372580 peak_gb=24.8
-[2026-12-10 19:04:09] throughput per GPU (TFLOP/s/GPU): 21.86
-step=1294/15630 loss=3.4868 lr=9.85e-05 gnorm=0.11 step_s=64.50 avg_s=14.41 songs=64 tokens=372764 peak_gb=24.8
-[2026-12-10 19:05:14] throughput per GPU (TFLOP/s/GPU): 18.78
-step=1295/15630 loss=3.4602 lr=9.85e-05 gnorm=0.14 step_s=61.72 avg_s=14.45 songs=64 tokens=386485 peak_gb=24.8
-[2026-12-10 19:06:15] throughput per GPU (TFLOP/s/GPU): 17.11
-step=1296/15630 loss=3.5186 lr=9.85e-05 gnorm=0.10 step_s=68.12 avg_s=14.49 songs=64 tokens=367039 peak_gb=24.8
-[2026-12-10 19:07:23] throughput per GPU (TFLOP/s/GPU): 15.07
-step=1297/15630 loss=3.4871 lr=9.85e-05 gnorm=0.11 step_s=68.03 avg_s=14.53 songs=64 tokens=377984 peak_gb=24.8
-[2026-12-10 19:08:31] throughput per GPU (TFLOP/s/GPU): 20.14
-step=1298/15630 loss=3.4710 lr=9.85e-05 gnorm=0.14 step_s=58.50 avg_s=14.56 songs=64 tokens=376820 peak_gb=24.8
-[2026-12-10 19:09:30] throughput per GPU (TFLOP/s/GPU): 18.91
-step=1299/15630 loss=3.4969 lr=9.85e-05 gnorm=0.11 step_s=70.62 avg_s=14.61 songs=64 tokens=375137 peak_gb=24.8
-[2026-12-10 19:10:41] throughput per GPU (TFLOP/s/GPU): 20.10
-step=1300/15630 loss=3.4716 lr=9.85e-05 gnorm=0.15 step_s=59.10 avg_s=14.64 songs=64 tokens=370975 peak_gb=24.8
-[2026-12-10 19:11:40] throughput per GPU (TFLOP/s/GPU): 17.38
-step=1301/15630 loss=3.4496 lr=9.85e-05 gnorm=0.11 step_s=67.98 avg_s=14.68 songs=64 tokens=377690 peak_gb=24.8
-[2026-12-10 19:12:48] throughput per GPU (TFLOP/s/GPU): 18.95
-step=1302/15630 loss=3.4766 lr=9.85e-05 gnorm=0.11 step_s=55.29 avg_s=14.71 songs=64 tokens=362710 peak_gb=24.8
-[2026-12-10 19:13:43] throughput per GPU (TFLOP/s/GPU): 21.48
-step=1303/15630 loss=3.4678 lr=9.85e-05 gnorm=0.14 step_s=59.78 avg_s=14.75 songs=64 tokens=373156 peak_gb=24.8
-[2026-12-10 19:14:43] throughput per GPU (TFLOP/s/GPU): 18.57
-step=1304/15630 loss=3.4843 lr=9.85e-05 gnorm=0.12 step_s=71.02 avg_s=14.79 songs=64 tokens=366124 peak_gb=24.8
-[2026-12-10 19:15:54] throughput per GPU (TFLOP/s/GPU): 21.03
-step=1305/15630 loss=3.5155 lr=9.85e-05 gnorm=0.13 step_s=56.21 avg_s=14.82 songs=64 tokens=361924 peak_gb=24.8
-[2026-12-10 19:16:50] throughput per GPU (TFLOP/s/GPU): 22.25
-step=1306/15630 loss=3.4943 lr=9.85e-05 gnorm=0.13 step_s=64.39 avg_s=14.86 songs=64 tokens=360933 peak_gb=24.8
-[2026-12-10 19:17:54] throughput per GPU (TFLOP/s/GPU): 23.65
-step=1307/15630 loss=3.4800 lr=9.85e-05 gnorm=0.15 step_s=65.64 avg_s=14.90 songs=64 tokens=366057 peak_gb=24.8
-[2026-12-10 19:19:00] throughput per GPU (TFLOP/s/GPU): 22.73
-step=1308/15630 loss=3.5203 lr=9.85e-05 gnorm=0.11 step_s=61.74 avg_s=14.93 songs=64 tokens=369212 peak_gb=24.8
-[2026-12-10 19:20:02] throughput per GPU (TFLOP/s/GPU): 19.75
-step=1309/15630 loss=3.4924 lr=9.85e-05 gnorm=0.14 step_s=61.16 avg_s=14.97 songs=64 tokens=363733 peak_gb=24.8
-[2026-12-10 19:21:03] throughput per GPU (TFLOP/s/GPU): 21.83
-step=1310/15630 loss=3.4795 lr=9.85e-05 gnorm=0.11 step_s=56.94 avg_s=15.00 songs=64 tokens=359458 peak_gb=24.8
-[2026-12-10 19:22:00] throughput per GPU (TFLOP/s/GPU): 20.68
-step=1311/15630 loss=3.4635 lr=9.85e-05 gnorm=0.20 step_s=54.87 avg_s=15.03 songs=64 tokens=354447 peak_gb=24.8
-[2026-12-10 19:22:55] throughput per GPU (TFLOP/s/GPU): 21.97
-step=1312/15630 loss=3.4535 lr=9.85e-05 gnorm=0.14 step_s=56.57 avg_s=15.06 songs=64 tokens=367880 peak_gb=24.8
-[2026-12-10 19:23:51] throughput per GPU (TFLOP/s/GPU): 18.38
-step=1313/15630 loss=3.4816 lr=9.85e-05 gnorm=0.17 step_s=64.96 avg_s=15.10 songs=64 tokens=370030 peak_gb=24.8
-[2026-12-10 19:24:56] throughput per GPU (TFLOP/s/GPU): 19.14
-step=1314/15630 loss=3.5056 lr=9.85e-05 gnorm=0.14 step_s=64.06 avg_s=15.14 songs=64 tokens=363717 peak_gb=24.8
-[2026-12-10 19:26:00] throughput per GPU (TFLOP/s/GPU): 20.77
-step=1315/15630 loss=3.4735 lr=9.85e-05 gnorm=0.13 step_s=81.56 avg_s=15.19 songs=64 tokens=394017 peak_gb=24.8
-[2026-12-10 19:27:22] throughput per GPU (TFLOP/s/GPU): 22.22
-step=1316/15630 loss=3.4701 lr=9.85e-05 gnorm=0.13 step_s=56.54 avg_s=15.22 songs=64 tokens=365359 peak_gb=24.8
-[2026-12-10 19:28:18] throughput per GPU (TFLOP/s/GPU): 19.09
-step=1317/15630 loss=3.4814 lr=9.85e-05 gnorm=0.14 step_s=65.98 avg_s=15.26 songs=64 tokens=381417 peak_gb=24.8
-[2026-12-10 19:29:24] throughput per GPU (TFLOP/s/GPU): 16.86
-step=1318/15630 loss=3.4773 lr=9.85e-05 gnorm=0.14 step_s=63.25 avg_s=15.30 songs=64 tokens=378682 peak_gb=24.8
-[2026-12-10 19:30:28] throughput per GPU (TFLOP/s/GPU): 20.83
-step=1319/15630 loss=3.4790 lr=9.85e-05 gnorm=0.13 step_s=67.99 avg_s=15.34 songs=64 tokens=381209 peak_gb=24.8
-[2026-12-10 19:31:36] throughput per GPU (TFLOP/s/GPU): 18.21
-step=1320/15630 loss=3.5270 lr=9.85e-05 gnorm=0.14 step_s=65.14 avg_s=15.37 songs=64 tokens=356790 peak_gb=24.8
-[2026-12-10 19:32:41] throughput per GPU (TFLOP/s/GPU): 23.39
-step=1321/15630 loss=3.4689 lr=9.85e-05 gnorm=0.13 step_s=58.25 avg_s=15.41 songs=64 tokens=365527 peak_gb=24.8
-[2026-12-10 19:33:39] throughput per GPU (TFLOP/s/GPU): 20.16
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.77it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.07it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  4.16it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.75it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  3.75it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.57it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.70it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.74it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.08it/s]
+
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  6.18it/s]
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.72it/s]
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  8.99it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  5.72it/s]
+
+
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 10.53it/s]
+
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]
+Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  6.01it/s]
+Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  9.62it/s]
+eval_begin rank=5 songs=320 mine=5
+eval_begin rank=4 songs=320 mine=5
+eval_begin rank=3 songs=320 mine=5
+eval_begin rank=0 songs=320 mine=5
+eval_progress rank=0 1/5
+eval_begin rank=1 songs=320 mine=5
+eval_begin rank=6 songs=320 mine=5
+eval_begin rank=7 songs=320 mine=5
+eval_begin rank=2 songs=320 mine=5
+eval_progress rank=0 5/5
+baseline holdout=3.9323 c0_500=3.7898 c500_2k=3.8631 c2k_5k=4.0018 c5k_up=3.9041 end=3.1153 load_eval_s=19.1
+peak_gb_before_training=7.9 static_gb=7.4
+step=1/15630 loss=3.9436 lr=5.00e-06 gnorm=0.13 step_s=13.91 avg_s=13.97 songs=64 tokens=379677 peak_gb=9.6
+[2026-12-11 20:29:37] throughput per GPU (TFLOP/s/GPU): 37.35
+saved_step step=1 path=adapter_step000001.pt
+step=2/15630 loss=3.9530 lr=1.00e-05 gnorm=0.16 step_s=13.72 avg_s=14.28 songs=64 tokens=376212 peak_gb=11.2
+[2026-12-11 20:29:52] throughput per GPU (TFLOP/s/GPU): 37.62
+step=3/15630 loss=3.9430 lr=1.50e-05 gnorm=0.13 step_s=13.46 avg_s=14.01 songs=64 tokens=364856 peak_gb=11.2
+[2026-12-11 20:30:06] throughput per GPU (TFLOP/s/GPU): 37.93
+step=4/15630 loss=3.9494 lr=2.00e-05 gnorm=0.13 step_s=12.52 avg_s=13.64 songs=64 tokens=357600 peak_gb=11.2
+[2026-12-11 20:30:18] throughput per GPU (TFLOP/s/GPU): 37.45
+step=5/15630 loss=3.9241 lr=2.50e-05 gnorm=0.13 step_s=13.29 avg_s=13.57 songs=64 tokens=373015 peak_gb=11.2
+[2026-12-11 20:30:31] throughput per GPU (TFLOP/s/GPU): 37.24
+step=6/15630 loss=3.9615 lr=3.00e-05 gnorm=0.13 step_s=13.68 avg_s=13.59 songs=64 tokens=359725 peak_gb=11.2
+[2026-12-11 20:30:45] throughput per GPU (TFLOP/s/GPU): 37.59
+step=7/15630 loss=3.9425 lr=3.50e-05 gnorm=0.15 step_s=12.90 avg_s=13.49 songs=64 tokens=373418 peak_gb=11.2
+[2026-12-11 20:30:58] throughput per GPU (TFLOP/s/GPU): 37.52
+step=8/15630 loss=3.9194 lr=4.00e-05 gnorm=0.13 step_s=13.65 avg_s=13.51 songs=64 tokens=387340 peak_gb=11.4
+[2026-12-11 20:31:12] throughput per GPU (TFLOP/s/GPU): 37.23
+step=9/15630 loss=3.9381 lr=4.50e-05 gnorm=0.12 step_s=12.53 avg_s=13.40 songs=64 tokens=365744 peak_gb=11.4
+[2026-12-11 20:31:24] throughput per GPU (TFLOP/s/GPU): 37.66
+step=10/15630 loss=3.8379 lr=5.00e-05 gnorm=0.12 step_s=13.25 avg_s=13.39 songs=64 tokens=373513 peak_gb=11.4
+[2026-12-11 20:31:37] throughput per GPU (TFLOP/s/GPU): 37.80
+step=11/15630 loss=3.8965 lr=5.50e-05 gnorm=0.12 step_s=13.39 avg_s=13.39 songs=64 tokens=378977 peak_gb=11.4
+[2026-12-11 20:31:51] throughput per GPU (TFLOP/s/GPU): 37.91
+step=12/15630 loss=3.8726 lr=6.00e-05 gnorm=0.12 step_s=13.46 avg_s=13.40 songs=64 tokens=373063 peak_gb=11.4
+[2026-12-11 20:32:04] throughput per GPU (TFLOP/s/GPU): 37.80
+step=13/15630 loss=3.9013 lr=6.50e-05 gnorm=0.12 step_s=12.97 avg_s=13.36 songs=64 tokens=364297 peak_gb=11.4
+[2026-12-11 20:32:17] throughput per GPU (TFLOP/s/GPU): 37.72
+step=14/15630 loss=3.8775 lr=7.00e-05 gnorm=0.12 step_s=13.95 avg_s=13.41 songs=64 tokens=368629 peak_gb=11.4
+[2026-12-11 20:32:31] throughput per GPU (TFLOP/s/GPU): 37.92
+step=15/15630 loss=3.8286 lr=7.50e-05 gnorm=0.12 step_s=13.18 avg_s=13.39 songs=64 tokens=367864 peak_gb=11.4
+[2026-12-11 20:32:44] throughput per GPU (TFLOP/s/GPU): 37.51
+step=16/15630 loss=3.8611 lr=8.00e-05 gnorm=0.13 step_s=13.48 avg_s=13.40 songs=64 tokens=363262 peak_gb=11.4
+[2026-12-11 20:32:58] throughput per GPU (TFLOP/s/GPU): 37.69
+step=17/15630 loss=3.8279 lr=8.50e-05 gnorm=0.13 step_s=12.73 avg_s=13.36 songs=64 tokens=366569 peak_gb=11.4
+[2026-12-11 20:33:11] throughput per GPU (TFLOP/s/GPU): 37.02
+step=18/15630 loss=3.8541 lr=9.00e-05 gnorm=0.13 step_s=13.75 avg_s=13.38 songs=64 tokens=371949 peak_gb=11.4
+[2026-12-11 20:33:24] throughput per GPU (TFLOP/s/GPU): 36.98
+step=19/15630 loss=3.7954 lr=9.50e-05 gnorm=0.13 step_s=13.81 avg_s=13.40 songs=64 tokens=374777 peak_gb=11.4
+[2026-12-11 20:33:38] throughput per GPU (TFLOP/s/GPU): 37.63
+step=20/15630 loss=3.8053 lr=1.00e-04 gnorm=0.13 step_s=13.73 avg_s=13.42 songs=64 tokens=389182 peak_gb=11.4
+[2026-12-11 20:33:52] throughput per GPU (TFLOP/s/GPU): 37.61
+step=21/15630 loss=3.7996 lr=1.00e-04 gnorm=0.12 step_s=13.67 avg_s=13.43 songs=64 tokens=376534 peak_gb=11.4
+[2026-12-11 20:34:06] throughput per GPU (TFLOP/s/GPU): 37.95
+step=22/15630 loss=3.8117 lr=1.00e-04 gnorm=0.12 step_s=13.29 avg_s=13.42 songs=64 tokens=367994 peak_gb=11.4
+[2026-12-11 20:34:19] throughput per GPU (TFLOP/s/GPU): 37.28
+step=23/15630 loss=3.8280 lr=1.00e-04 gnorm=0.12 step_s=13.63 avg_s=13.43 songs=64 tokens=363374 peak_gb=11.4
+[2026-12-11 20:34:32] throughput per GPU (TFLOP/s/GPU): 37.37
+step=24/15630 loss=3.7871 lr=1.00e-04 gnorm=0.11 step_s=14.40 avg_s=13.47 songs=64 tokens=371670 peak_gb=11.4
+[2026-12-11 20:34:47] throughput per GPU (TFLOP/s/GPU): 37.88
+step=25/15630 loss=3.7685 lr=1.00e-04 gnorm=0.11 step_s=13.66 avg_s=13.48 songs=64 tokens=373310 peak_gb=11.4
+[2026-12-11 20:35:01] throughput per GPU (TFLOP/s/GPU): 37.77
+step=26/15630 loss=3.7472 lr=1.00e-04 gnorm=0.11 step_s=13.38 avg_s=13.48 songs=64 tokens=370277 peak_gb=11.4
+[2026-12-11 20:35:14] throughput per GPU (TFLOP/s/GPU): 38.16
+step=27/15630 loss=3.7920 lr=1.00e-04 gnorm=0.10 step_s=13.75 avg_s=13.49 songs=64 tokens=366210 peak_gb=11.4
+[2026-12-11 20:35:28] throughput per GPU (TFLOP/s/GPU): 37.40
+step=28/15630 loss=3.7739 lr=1.00e-04 gnorm=0.10 step_s=13.61 avg_s=13.49 songs=64 tokens=375561 peak_gb=11.4
+[2026-12-11 20:35:41] throughput per GPU (TFLOP/s/GPU): 36.95
+step=29/15630 loss=3.7618 lr=1.00e-04 gnorm=0.11 step_s=13.35 avg_s=13.49 songs=64 tokens=373169 peak_gb=11.4
+[2026-12-11 20:35:55] throughput per GPU (TFLOP/s/GPU): 37.72
+step=30/15630 loss=3.7480 lr=1.00e-04 gnorm=0.11 step_s=14.33 avg_s=13.52 songs=64 tokens=376908 peak_gb=11.4
+[2026-12-11 20:36:09] throughput per GPU (TFLOP/s/GPU): 38.15
+step=31/15630 loss=3.7781 lr=1.00e-04 gnorm=0.11 step_s=13.23 avg_s=13.51 songs=64 tokens=374130 peak_gb=11.4
+[2026-12-11 20:36:22] throughput per GPU (TFLOP/s/GPU): 37.85
+step=32/15630 loss=3.7359 lr=1.00e-04 gnorm=0.11 step_s=13.87 avg_s=13.52 songs=64 tokens=367947 peak_gb=11.4
+[2026-12-11 20:36:36] throughput per GPU (TFLOP/s/GPU): 37.29
+step=33/15630 loss=3.7724 lr=1.00e-04 gnorm=0.10 step_s=13.75 avg_s=13.53 songs=64 tokens=374561 peak_gb=11.4
+[2026-12-11 20:36:50] throughput per GPU (TFLOP/s/GPU): 37.45
+step=34/15630 loss=3.6984 lr=1.00e-04 gnorm=0.10 step_s=14.49 avg_s=13.55 songs=64 tokens=370567 peak_gb=11.4
+[2026-12-11 20:37:04] throughput per GPU (TFLOP/s/GPU): 37.86
+step=35/15630 loss=3.7648 lr=1.00e-04 gnorm=0.10 step_s=12.79 avg_s=13.53 songs=64 tokens=362848 peak_gb=11.4
+[2026-12-11 20:37:17] throughput per GPU (TFLOP/s/GPU): 38.20
+step=36/15630 loss=3.7711 lr=1.00e-04 gnorm=0.10 step_s=12.86 avg_s=13.51 songs=64 tokens=360669 peak_gb=11.4
+[2026-12-11 20:37:30] throughput per GPU (TFLOP/s/GPU): 37.71
+step=37/15630 loss=3.7312 lr=1.00e-04 gnorm=0.11 step_s=13.67 avg_s=13.52 songs=64 tokens=379220 peak_gb=11.4
+[2026-12-11 20:37:44] throughput per GPU (TFLOP/s/GPU): 37.37
+step=38/15630 loss=3.7356 lr=1.00e-04 gnorm=0.09 step_s=13.49 avg_s=13.52 songs=64 tokens=368153 peak_gb=11.4
+[2026-12-11 20:37:57] throughput per GPU (TFLOP/s/GPU): 37.84
+step=39/15630 loss=3.7389 lr=1.00e-04 gnorm=0.10 step_s=14.26 avg_s=13.54 songs=64 tokens=379629 peak_gb=11.4
+[2026-12-11 20:38:11] throughput per GPU (TFLOP/s/GPU): 38.38
+step=40/15630 loss=3.7169 lr=1.00e-04 gnorm=0.09 step_s=13.33 avg_s=13.53 songs=64 tokens=365566 peak_gb=11.4
+[2026-12-11 20:38:25] throughput per GPU (TFLOP/s/GPU): 37.42
+step=41/15630 loss=3.7123 lr=1.00e-04 gnorm=0.09 step_s=13.88 avg_s=13.54 songs=64 tokens=377187 peak_gb=11.4
+[2026-12-11 20:38:39] throughput per GPU (TFLOP/s/GPU): 37.17
+step=42/15630 loss=3.7299 lr=1.00e-04 gnorm=0.08 step_s=12.44 avg_s=13.51 songs=64 tokens=370061 peak_gb=11.4
+[2026-12-11 20:38:51] throughput per GPU (TFLOP/s/GPU): 37.61
+step=43/15630 loss=3.7059 lr=1.00e-04 gnorm=0.08 step_s=13.19 avg_s=13.51 songs=64 tokens=374202 peak_gb=11.4
+[2026-12-11 20:39:04] throughput per GPU (TFLOP/s/GPU): 37.70
+...
+step=5354/15630 loss=3.3595 lr=7.65e-05 gnorm=0.13 step_s=12.99 avg_s=13.28 songs=64 tokens=374552 peak_gb=12.1
+[2026-12-12 16:14:07] throughput per GPU (TFLOP/s/GPU): 36.70
+step=5355/15630 loss=3.3683 lr=7.65e-05 gnorm=0.13 step_s=13.02 avg_s=13.28 songs=64 tokens=379242 peak_gb=12.1
+[2026-12-12 16:14:20] throughput per GPU (TFLOP/s/GPU): 37.64
+step=5356/15630 loss=3.3695 lr=7.65e-05 gnorm=0.13 step_s=13.65 avg_s=13.28 songs=64 tokens=383226 peak_gb=12.1
+[2026-12-12 16:14:33] throughput per GPU (TFLOP/s/GPU): 38.04
+step=5357/15630 loss=3.3807 lr=7.65e-05 gnorm=0.13 step_s=13.27 avg_s=13.28 songs=64 tokens=373938 peak_gb=12.1
+[2026-12-12 16:14:47] throughput per GPU (TFLOP/s/GPU): 37.99
+step=5358/15630 loss=3.3937 lr=7.64e-05 gnorm=0.13 step_s=13.10 avg_s=13.28 songs=64 tokens=373896 peak_gb=12.1
+[2026-12-12 16:15:00] throughput per GPU (TFLOP/s/GPU): 37.49
+step=5359/15630 loss=3.3404 lr=7.64e-05 gnorm=0.14 step_s=13.29 avg_s=13.28 songs=64 tokens=373378 peak_gb=12.1
+[2026-12-12 16:15:13] throughput per GPU (TFLOP/s/GPU): 37.78
+step=5360/15630 loss=3.3675 lr=7.64e-05 gnorm=0.13 step_s=13.70 avg_s=13.28 songs=64 tokens=374278 peak_gb=12.1
+[2026-12-12 16:15:27] throughput per GPU (TFLOP/s/GPU): 37.60
+step=5361/15630 loss=3.3630 lr=7.64e-05 gnorm=0.13 step_s=13.63 avg_s=13.28 songs=64 tokens=363521 peak_gb=12.1
+[2026-12-12 16:15:40] throughput per GPU (TFLOP/s/GPU): 37.18
+step=5362/15630 loss=3.3997 lr=7.64e-05 gnorm=0.11 step_s=13.57 avg_s=13.28 songs=64 tokens=380025 peak_gb=12.1
+[2026-12-12 16:15:54] throughput per GPU (TFLOP/s/GPU): 37.11
+step=5363/15630 loss=3.3957 lr=7.64e-05 gnorm=0.11 step_s=13.59 avg_s=13.28 songs=64 tokens=392470 peak_gb=12.1
+[2026-12-12 16:16:07] throughput per GPU (TFLOP/s/GPU): 37.52
+step=5364/15630 loss=3.4058 lr=7.64e-05 gnorm=0.12 step_s=13.96 avg_s=13.28 songs=64 tokens=382389 peak_gb=12.1
+[2026-12-12 16:16:21] throughput per GPU (TFLOP/s/GPU): 37.50
+step=5365/15630 loss=3.3871 lr=7.64e-05 gnorm=0.12 step_s=13.26 avg_s=13.28 songs=64 tokens=374825 peak_gb=12.1
+[2026-12-12 16:16:35] throughput per GPU (TFLOP/s/GPU): 37.01
+step=5366/15630 loss=3.3824 lr=7.64e-05 gnorm=0.11 step_s=13.20 avg_s=13.28 songs=64 tokens=379910 peak_gb=12.1
+[2026-12-12 16:16:48] throughput per GPU (TFLOP/s/GPU): 37.47
+step=5367/15630 loss=3.3685 lr=7.64e-05 gnorm=0.12 step_s=13.27 avg_s=13.28 songs=64 tokens=368249 peak_gb=12.1
+[2026-12-12 16:17:01] throughput per GPU (TFLOP/s/GPU): 37.58
+step=5368/15630 loss=3.3674 lr=7.64e-05 gnorm=0.13 step_s=12.83 avg_s=13.28 songs=64 tokens=371144 peak_gb=12.1
+[2026-12-12 16:17:14] throughput per GPU (TFLOP/s/GPU): 37.49
+step=5369/15630 loss=3.3764 lr=7.64e-05 gnorm=0.13 step_s=13.33 avg_s=13.28 songs=64 tokens=378284 peak_gb=12.1
+[2026-12-12 16:17:27] throughput per GPU (TFLOP/s/GPU): 37.65
+step=5370/15630 loss=3.3280 lr=7.63e-05 gnorm=0.13 step_s=12.90 avg_s=13.28 songs=64 tokens=379870 peak_gb=12.1
+[2026-12-12 16:17:40] throughput per GPU (TFLOP/s/GPU): 37.64
+step=5371/15630 loss=3.3475 lr=7.63e-05 gnorm=0.15 step_s=12.95 avg_s=13.28 songs=64 tokens=378280 peak_gb=12.1
+[2026-12-12 16:17:53] throughput per GPU (TFLOP/s/GPU): 37.80
+step=5372/15630 loss=3.3713 lr=7.63e-05 gnorm=0.12 step_s=12.73 avg_s=13.28 songs=64 tokens=370030 peak_gb=12.1
+[2026-12-12 16:18:06] throughput per GPU (TFLOP/s/GPU): 37.45
+step=5373/15630 loss=3.3788 lr=7.63e-05 gnorm=0.12 step_s=13.41 avg_s=13.28 songs=64 tokens=373962 peak_gb=12.1
+[2026-12-12 16:18:19] throughput per GPU (TFLOP/s/GPU): 37.46
+step=5374/15630 loss=3.3870 lr=7.63e-05 gnorm=0.12 step_s=13.37 avg_s=13.28 songs=64 tokens=368430 peak_gb=12.1
+[2026-12-12 16:18:33] throughput per GPU (TFLOP/s/GPU): 37.45
+step=5375/15630 loss=3.3532 lr=7.63e-05 gnorm=0.12 step_s=12.55 avg_s=13.28 songs=64 tokens=358421 peak_gb=12.1
+[2026-12-12 16:18:45] throughput per GPU (TFLOP/s/GPU): 37.01
+step=5376/15630 loss=3.3744 lr=7.63e-05 gnorm=0.12 step_s=13.10 avg_s=13.28 songs=64 tokens=366570 peak_gb=12.1
+[2026-12-12 16:18:58] throughput per GPU (TFLOP/s/GPU): 38.16
+step=5377/15630 loss=3.3676 lr=7.63e-05 gnorm=0.12 step_s=13.07 avg_s=13.28 songs=64 tokens=375742 peak_gb=12.1
+[2026-12-12 16:19:11] throughput per GPU (TFLOP/s/GPU): 37.50
+step=5378/15630 loss=3.3487 lr=7.63e-05 gnorm=0.12 step_s=12.84 avg_s=13.28 songs=64 tokens=376095 peak_gb=12.1
+[2026-12-12 16:19:24] throughput per GPU (TFLOP/s/GPU): 37.91
+step=5379/15630 loss=3.3721 lr=7.63e-05 gnorm=0.13 step_s=14.01 avg_s=13.28 songs=64 tokens=369811 peak_gb=12.1
+[2026-12-12 16:19:38] throughput per GPU (TFLOP/s/GPU): 37.11
+step=5380/15630 loss=3.3798 lr=7.63e-05 gnorm=0.12 step_s=13.44 avg_s=13.28 songs=64 tokens=370434 peak_gb=12.1
+[2026-12-12 16:19:52] throughput per GPU (TFLOP/s/GPU): 37.37
+step=5381/15630 loss=3.3446 lr=7.63e-05 gnorm=0.15 step_s=13.74 avg_s=13.28 songs=64 tokens=383237 peak_gb=12.1
+[2026-12-12 16:20:06] throughput per GPU (TFLOP/s/GPU): 37.82
+step=5382/15630 loss=3.3750 lr=7.63e-05 gnorm=0.12 step_s=12.59 avg_s=13.28 songs=64 tokens=365551 peak_gb=12.1
+[2026-12-12 16:20:18] throughput per GPU (TFLOP/s/GPU): 37.45
+step=5383/15630 loss=3.3865 lr=7.62e-05 gnorm=0.12 step_s=12.90 avg_s=13.28 songs=64 tokens=361182 peak_gb=12.1
+[2026-12-12 16:20:31] throughput per GPU (TFLOP/s/GPU): 37.44
+step=5384/15630 loss=3.3830 lr=7.62e-05 gnorm=0.12 step_s=13.35 avg_s=13.28 songs=64 tokens=378513 peak_gb=12.1
+[2026-12-12 16:20:44] throughput per GPU (TFLOP/s/GPU): 37.39
+step=5385/15630 loss=3.3711 lr=7.62e-05 gnorm=0.13 step_s=12.69 avg_s=13.28 songs=64 tokens=364563 peak_gb=12.1
+[2026-12-12 16:20:57] throughput per GPU (TFLOP/s/GPU): 37.23
+step=5386/15630 loss=3.3930 lr=7.62e-05 gnorm=0.13 step_s=12.65 avg_s=13.28 songs=64 tokens=365415 peak_gb=12.1
+[2026-12-12 16:21:10] throughput per GPU (TFLOP/s/GPU): 37.64
+step=5387/15630 loss=3.3786 lr=7.62e-05 gnorm=0.13 step_s=13.44 avg_s=13.28 songs=64 tokens=380252 peak_gb=12.1
+[2026-12-12 16:21:23] throughput per GPU (TFLOP/s/GPU): 37.34
+step=5388/15630 loss=3.3466 lr=7.62e-05 gnorm=0.12 step_s=13.27 avg_s=13.28 songs=64 tokens=375956 peak_gb=12.1
+[2026-12-12 16:21:36] throughput per GPU (TFLOP/s/GPU): 37.60
+step=5389/15630 loss=3.3779 lr=7.62e-05 gnorm=0.15 step_s=13.83 avg_s=13.28 songs=64 tokens=376331 peak_gb=12.1
+[2026-12-12 16:21:50] throughput per GPU (TFLOP/s/GPU): 37.52
+step=5390/15630 loss=3.3896 lr=7.62e-05 gnorm=0.13 step_s=12.49 avg_s=13.28 songs=64 tokens=369615 peak_gb=12.1
+[2026-12-12 16:22:03] throughput per GPU (TFLOP/s/GPU): 37.30
+step=5391/15630 loss=3.3238 lr=7.62e-05 gnorm=0.13 step_s=12.82 avg_s=13.28 songs=64 tokens=380685 peak_gb=12.1
+[2026-12-12 16:22:16] throughput per GPU (TFLOP/s/GPU): 37.92
+step=5392/15630 loss=3.3961 lr=7.62e-05 gnorm=0.12 step_s=13.30 avg_s=13.28 songs=64 tokens=381791 peak_gb=12.1
+[2026-12-12 16:22:29] throughput per GPU (TFLOP/s/GPU): 36.87
+step=5393/15630 loss=3.3663 lr=7.62e-05 gnorm=0.14 step_s=12.99 avg_s=13.28 songs=64 tokens=375953 peak_gb=12.1
+[2026-12-12 16:22:42] throughput per GPU (TFLOP/s/GPU): 37.46
+step=5394/15630 loss=3.3368 lr=7.62e-05 gnorm=0.16 step_s=12.81 avg_s=13.28 songs=64 tokens=375054 peak_gb=12.1
+[2026-12-12 16:22:55] throughput per GPU (TFLOP/s/GPU): 37.09
+step=5395/15630 loss=3.4146 lr=7.61e-05 gnorm=0.16 step_s=13.24 avg_s=13.28 songs=64 tokens=363555 peak_gb=12.1
+[2026-12-12 16:23:08] throughput per GPU (TFLOP/s/GPU): 37.95
+step=5396/15630 loss=3.3674 lr=7.61e-05 gnorm=0.12 step_s=13.09 avg_s=13.28 songs=64 tokens=358146 peak_gb=12.1
+[2026-12-12 16:23:21] throughput per GPU (TFLOP/s/GPU): 37.38
+step=5397/15630 loss=3.3692 lr=7.61e-05 gnorm=0.16 step_s=13.88 avg_s=13.28 songs=64 tokens=365116 peak_gb=12.1
+[2026-12-12 16:23:35] throughput per GPU (TFLOP/s/GPU): 37.43
+step=5398/15630 loss=3.3875 lr=7.61e-05 gnorm=0.15 step_s=13.22 avg_s=13.28 songs=64 tokens=364506 peak_gb=12.1
+[2026-12-12 16:23:48] throughput per GPU (TFLOP/s/GPU): 36.81
+step=5399/15630 loss=3.3450 lr=7.61e-05 gnorm=0.15 step_s=13.08 avg_s=13.28 songs=64 tokens=372971 peak_gb=12.1
+[2026-12-12 16:24:01] throughput per GPU (TFLOP/s/GPU): 37.06
+step=5400/15630 loss=3.3710 lr=7.61e-05 gnorm=0.15 step_s=14.00 avg_s=13.28 songs=64 tokens=380520 peak_gb=12.1
+[2026-12-12 16:24:15] throughput per GPU (TFLOP/s/GPU): 38.71
+step=5401/15630 loss=3.3539 lr=7.61e-05 gnorm=0.13 step_s=13.24 avg_s=13.28 songs=64 tokens=381896 peak_gb=12.1
+[2026-12-12 16:24:28] throughput per GPU (TFLOP/s/GPU): 37.43
+step=5402/15630 loss=3.3774 lr=7.61e-05 gnorm=0.16 step_s=13.36 avg_s=13.28 songs=64 tokens=375137 peak_gb=12.1
+[2026-12-12 16:24:42] throughput per GPU (TFLOP/s/GPU): 37.62
+step=5403/15630 loss=3.3830 lr=7.61e-05 gnorm=0.14 step_s=13.71 avg_s=13.28 songs=64 tokens=376301 peak_gb=12.1
+[2026-12-12 16:24:56] throughput per GPU (TFLOP/s/GPU): 37.45
+step=5404/15630 loss=3.4043 lr=7.61e-05 gnorm=0.14 step_s=12.79 avg_s=13.28 songs=64 tokens=362707 peak_gb=12.1
+[2026-12-12 16:25:08] throughput per GPU (TFLOP/s/GPU): 37.76
+step=5405/15630 loss=3.3550 lr=7.61e-05 gnorm=0.15 step_s=13.46 avg_s=13.28 songs=64 tokens=374128 peak_gb=12.1
+[2026-12-12 16:25:22] throughput per GPU (TFLOP/s/GPU): 37.80
+step=5406/15630 loss=3.3468 lr=7.61e-05 gnorm=0.14 step_s=13.26 avg_s=13.28 songs=64 tokens=361768 peak_gb=12.1
+[2026-12-12 16:25:35] throughput per GPU (TFLOP/s/GPU): 37.36
+step=5407/15630 loss=3.3443 lr=7.61e-05 gnorm=0.13 step_s=13.79 avg_s=13.28 songs=64 tokens=382961 peak_gb=12.1
+[2026-12-12 16:25:49] throughput per GPU (TFLOP/s/GPU): 37.29
+step=5408/15630 loss=3.3705 lr=7.60e-05 gnorm=0.13 step_s=13.39 avg_s=13.28 songs=64 tokens=369973 peak_gb=12.1
+[2026-12-12 16:26:02] throughput per GPU (TFLOP/s/GPU): 37.77
+step=5409/15630 loss=3.3600 lr=7.60e-05 gnorm=0.13 step_s=13.07 avg_s=13.28 songs=64 tokens=370198 peak_gb=12.1
+[2026-12-12 16:26:15] throughput per GPU (TFLOP/s/GPU): 37.34
+step=5410/15630 loss=3.3475 lr=7.60e-05 gnorm=0.12 step_s=13.71 avg_s=13.28 songs=64 tokens=385084 peak_gb=12.1
+[2026-12-12 16:26:29] throughput per GPU (TFLOP/s/GPU): 37.48
+step=5411/15630 loss=3.3690 lr=7.60e-05 gnorm=0.12 step_s=13.36 avg_s=13.28 songs=64 tokens=370972 peak_gb=12.1
+[2026-12-12 16:26:42] throughput per GPU (TFLOP/s/GPU): 37.52
+step=5412/15630 loss=3.3760 lr=7.60e-05 gnorm=0.14 step_s=12.77 avg_s=13.28 songs=64 tokens=373291 peak_gb=12.1
+[2026-12-12 16:26:55] throughput per GPU (TFLOP/s/GPU): 37.06
+step=5413/15630 loss=3.3595 lr=7.60e-05 gnorm=0.12 step_s=12.81 avg_s=13.28 songs=64 tokens=377450 peak_gb=12.1
+[2026-12-12 16:27:08] throughput per GPU (TFLOP/s/GPU): 37.84
+step=5414/15630 loss=3.3836 lr=7.60e-05 gnorm=0.15 step_s=13.10 avg_s=13.28 songs=64 tokens=356021 peak_gb=12.1
+[2026-12-12 16:27:21] throughput per GPU (TFLOP/s/GPU): 37.60
+step=5415/15630 loss=3.3824 lr=7.60e-05 gnorm=0.11 step_s=13.21 avg_s=13.28 songs=64 tokens=368380 peak_gb=12.1
+[2026-12-12 16:27:34] throughput per GPU (TFLOP/s/GPU): 37.42
+step=5416/15630 loss=3.3863 lr=7.60e-05 gnorm=0.14 step_s=13.29 avg_s=13.28 songs=64 tokens=371734 peak_gb=12.1
+[2026-12-12 16:27:48] throughput per GPU (TFLOP/s/GPU): 38.25
+step=5417/15630 loss=3.3826 lr=7.60e-05 gnorm=0.13 step_s=13.27 avg_s=13.28 songs=64 tokens=364430 peak_gb=12.1
+[2026-12-12 16:28:01] throughput per GPU (TFLOP/s/GPU): 37.71
+step=5418/15630 loss=3.3492 lr=7.60e-05 gnorm=0.15 step_s=13.59 avg_s=13.28 songs=64 tokens=376742 peak_gb=12.1
+[2026-12-12 16:28:14] throughput per GPU (TFLOP/s/GPU): 37.59
+step=5419/15630 loss=3.3664 lr=7.60e-05 gnorm=0.15 step_s=12.80 avg_s=13.28 songs=64 tokens=370678 peak_gb=12.1
+[2026-12-12 16:28:27] throughput per GPU (TFLOP/s/GPU): 37.56
+step=5420/15630 loss=3.3356 lr=7.59e-05 gnorm=0.11 step_s=13.69 avg_s=13.28 songs=64 tokens=383617 peak_gb=12.1
+[2026-12-12 16:28:41] throughput per GPU (TFLOP/s/GPU): 37.70
+step=5421/15630 loss=3.3753 lr=7.59e-05 gnorm=0.12 step_s=12.93 avg_s=13.28 songs=64 tokens=372724 peak_gb=12.1
+[2026-12-12 16:28:54] throughput per GPU (TFLOP/s/GPU): 37.80
+step=5422/15630 loss=3.3967 lr=7.59e-05 gnorm=0.18 step_s=13.26 avg_s=13.28 songs=64 tokens=365492 peak_gb=12.1
+[2026-12-12 16:29:07] throughput per GPU (TFLOP/s/GPU): 37.65
+step=5423/15630 loss=3.3961 lr=7.59e-05 gnorm=0.12 step_s=12.65 avg_s=13.28 songs=64 tokens=381873 peak_gb=12.1
+[2026-12-12 16:29:20] throughput per GPU (TFLOP/s/GPU): 37.85
+step=5424/15630 loss=3.3299 lr=7.59e-05 gnorm=0.13 step_s=14.31 avg_s=13.28 songs=64 tokens=378207 peak_gb=12.1
+[2026-12-12 16:29:34] throughput per GPU (TFLOP/s/GPU): 38.34
+step=5425/15630 loss=3.3710 lr=7.59e-05 gnorm=0.12 step_s=13.51 avg_s=13.28 songs=64 tokens=379254 peak_gb=12.1
+[2026-12-12 16:29:48] throughput per GPU (TFLOP/s/GPU): 37.83
+step=5426/15630 loss=3.3724 lr=7.59e-05 gnorm=0.15 step_s=13.14 avg_s=13.28 songs=64 tokens=371479 peak_gb=12.1
+[2026-12-12 16:30:01] throughput per GPU (TFLOP/s/GPU): 37.33
+step=5427/15630 loss=3.3512 lr=7.59e-05 gnorm=0.12 step_s=12.57 avg_s=13.28 songs=64 tokens=370078 peak_gb=12.1
+[2026-12-12 16:30:13] throughput per GPU (TFLOP/s/GPU): 36.97
+step=5428/15630 loss=3.3876 lr=7.59e-05 gnorm=0.12 step_s=13.09 avg_s=13.28 songs=64 tokens=375327 peak_gb=12.1
+[2026-12-12 16:30:26] throughput per GPU (TFLOP/s/GPU): 37.60
+step=5429/15630 loss=3.3392 lr=7.59e-05 gnorm=0.16 step_s=13.49 avg_s=13.28 songs=64 tokens=367198 peak_gb=12.1
+[2026-12-12 16:30:40] throughput per GPU (TFLOP/s/GPU): 37.73
+step=5430/15630 loss=3.3874 lr=7.59e-05 gnorm=0.13 step_s=13.50 avg_s=13.28 songs=64 tokens=370508 peak_gb=12.1
+[2026-12-12 16:30:53] throughput per GPU (TFLOP/s/GPU): 37.19
+step=5431/15630 loss=3.3675 lr=7.59e-05 gnorm=0.15 step_s=13.20 avg_s=13.28 songs=64 tokens=365186 peak_gb=12.1
+[2026-12-12 16:31:07] throughput per GPU (TFLOP/s/GPU): 37.43
+step=5432/15630 loss=3.3740 lr=7.59e-05 gnorm=0.13 step_s=12.55 avg_s=13.28 songs=64 tokens=373585 peak_gb=12.1
+[2026-12-12 16:31:19] throughput per GPU (TFLOP/s/GPU): 37.67
+step=5433/15630 loss=3.3584 lr=7.58e-05 gnorm=0.14 step_s=13.66 avg_s=13.28 songs=64 tokens=372487 peak_gb=12.1
+[2026-12-12 16:31:33] throughput per GPU (TFLOP/s/GPU): 37.96
+step=5434/15630 loss=3.3661 lr=7.58e-05 gnorm=0.14 step_s=13.36 avg_s=13.28 songs=64 tokens=369541 peak_gb=12.1
+[2026-12-12 16:31:46] throughput per GPU (TFLOP/s/GPU): 37.78
+step=5435/15630 loss=3.3461 lr=7.58e-05 gnorm=0.17 step_s=13.13 avg_s=13.28 songs=64 tokens=375824 peak_gb=12.1
+[2026-12-12 16:31:59] throughput per GPU (TFLOP/s/GPU): 37.35
+step=5436/15630 loss=3.3964 lr=7.58e-05 gnorm=0.13 step_s=13.14 avg_s=13.28 songs=64 tokens=362580 peak_gb=12.1
+[2026-12-12 16:32:13] throughput per GPU (TFLOP/s/GPU): 37.31
+step=5437/15630 loss=3.3908 lr=7.58e-05 gnorm=0.14 step_s=12.93 avg_s=13.28 songs=64 tokens=379007 peak_gb=12.1
+[2026-12-12 16:32:25] throughput per GPU (TFLOP/s/GPU): 37.83
+step=5438/15630 loss=3.3881 lr=7.58e-05 gnorm=0.16 step_s=13.57 avg_s=13.28 songs=64 tokens=377671 peak_gb=12.1
+[2026-12-12 16:32:39] throughput per GPU (TFLOP/s/GPU): 37.76
+step=5439/15630 loss=3.3664 lr=7.58e-05 gnorm=0.13 step_s=13.23 avg_s=13.28 songs=64 tokens=361668 peak_gb=12.1
+[2026-12-12 16:32:52] throughput per GPU (TFLOP/s/GPU): 37.39
+step=5440/15630 loss=3.3562 lr=7.58e-05 gnorm=0.18 step_s=12.56 avg_s=13.28 songs=64 tokens=374368 peak_gb=12.1
+[2026-12-12 16:33:05] throughput per GPU (TFLOP/s/GPU): 37.91
+step=5441/15630 loss=3.3385 lr=7.58e-05 gnorm=0.12 step_s=13.67 avg_s=13.28 songs=64 tokens=382479 peak_gb=12.1
+[2026-12-12 16:33:19] throughput per GPU (TFLOP/s/GPU): 36.87
+step=5442/15630 loss=3.3628 lr=7.58e-05 gnorm=0.13 step_s=13.60 avg_s=13.28 songs=64 tokens=391163 peak_gb=12.1
+[2026-12-12 16:33:32] throughput per GPU (TFLOP/s/GPU): 37.91
+step=5443/15630 loss=3.3440 lr=7.58e-05 gnorm=0.16 step_s=13.87 avg_s=13.28 songs=64 tokens=376861 peak_gb=12.1
+[2026-12-12 16:33:46] throughput per GPU (TFLOP/s/GPU): 37.44
+step=5444/15630 loss=3.3278 lr=7.58e-05 gnorm=0.14 step_s=13.29 avg_s=13.28 songs=64 tokens=378101 peak_gb=12.1
+[2026-12-12 16:33:59] throughput per GPU (TFLOP/s/GPU): 37.36
+step=5445/15630 loss=3.3780 lr=7.57e-05 gnorm=0.12 step_s=13.82 avg_s=13.28 songs=64 tokens=369912 peak_gb=12.1
+[2026-12-12 16:34:13] throughput per GPU (TFLOP/s/GPU): 37.85
+step=5446/15630 loss=3.3287 lr=7.57e-05 gnorm=0.14 step_s=13.16 avg_s=13.28 songs=64 tokens=371602 peak_gb=12.1
+[2026-12-12 16:34:26] throughput per GPU (TFLOP/s/GPU): 37.40
+step=5447/15630 loss=3.3877 lr=7.57e-05 gnorm=0.13 step_s=12.61 avg_s=13.28 songs=64 tokens=369888 peak_gb=12.1
+[2026-12-12 16:34:39] throughput per GPU (TFLOP/s/GPU): 37.64
+step=5448/15630 loss=3.3993 lr=7.57e-05 gnorm=0.15 step_s=14.23 avg_s=13.28 songs=64 tokens=375110 peak_gb=12.1
+[2026-12-12 16:34:53] throughput per GPU (TFLOP/s/GPU): 36.65
+step=5449/15630 loss=3.4066 lr=7.57e-05 gnorm=0.13 step_s=12.77 avg_s=13.28 songs=64 tokens=369106 peak_gb=12.1
+[2026-12-12 16:35:06] throughput per GPU (TFLOP/s/GPU): 37.68
+step=5450/15630 loss=3.3820 lr=7.57e-05 gnorm=0.13 step_s=12.45 avg_s=13.28 songs=64 tokens=366923 peak_gb=12.1
+[2026-12-12 16:35:18] throughput per GPU (TFLOP/s/GPU): 37.67
+step=5451/15630 loss=3.3774 lr=7.57e-05 gnorm=0.12 step_s=13.71 avg_s=13.28 songs=64 tokens=361097 peak_gb=12.1
+[2026-12-12 16:35:32] throughput per GPU (TFLOP/s/GPU): 37.74
+step=5452/15630 loss=3.3563 lr=7.57e-05 gnorm=0.17 step_s=13.35 avg_s=13.28 songs=64 tokens=381277 peak_gb=12.1
+[2026-12-12 16:35:45] throughput per GPU (TFLOP/s/GPU): 37.53
+step=5453/15630 loss=3.3819 lr=7.57e-05 gnorm=0.15 step_s=13.57 avg_s=13.28 songs=64 tokens=377463 peak_gb=12.1
+[2026-12-12 16:35:59] throughput per GPU (TFLOP/s/GPU): 37.53
+step=5454/15630 loss=3.3801 lr=7.57e-05 gnorm=0.13 step_s=12.63 avg_s=13.28 songs=64 tokens=368745 peak_gb=12.1
+[2026-12-12 16:36:12] throughput per GPU (TFLOP/s/GPU): 37.59
+step=5455/15630 loss=3.3642 lr=7.57e-05 gnorm=0.16 step_s=12.61 avg_s=13.28 songs=64 tokens=376038 peak_gb=12.1
+[2026-12-12 16:36:24] throughput per GPU (TFLOP/s/GPU): 37.62
+step=5456/15630 loss=3.3716 lr=7.57e-05 gnorm=0.12 step_s=12.67 avg_s=13.28 songs=64 tokens=365768 peak_gb=12.1
+[2026-12-12 16:36:37] throughput per GPU (TFLOP/s/GPU): 37.27
+step=5457/15630 loss=3.3863 lr=7.57e-05 gnorm=0.14 step_s=13.00 avg_s=13.28 songs=64 tokens=370185 peak_gb=12.1
+[2026-12-12 16:36:50] throughput per GPU (TFLOP/s/GPU): 37.84
+step=5458/15630 loss=3.3792 lr=7.56e-05 gnorm=0.15 step_s=13.69 avg_s=13.28 songs=64 tokens=367741 peak_gb=12.1
+[2026-12-12 16:37:04] throughput per GPU (TFLOP/s/GPU): 36.84
+step=5459/15630 loss=3.3556 lr=7.56e-05 gnorm=0.14 step_s=13.87 avg_s=13.28 songs=64 tokens=378363 peak_gb=12.1
+[2026-12-12 16:37:17] throughput per GPU (TFLOP/s/GPU): 37.77
+step=5460/15630 loss=3.3290 lr=7.56e-05 gnorm=0.14 step_s=12.87 avg_s=13.28 songs=64 tokens=376263 peak_gb=12.1
+[2026-12-12 16:37:30] throughput per GPU (TFLOP/s/GPU): 37.94
+step=5461/15630 loss=3.3532 lr=7.56e-05 gnorm=0.12 step_s=13.54 avg_s=13.28 songs=64 tokens=391458 peak_gb=12.1
+[2026-12-12 16:37:44] throughput per GPU (TFLOP/s/GPU): 37.57
+step=5462/15630 loss=3.3685 lr=7.56e-05 gnorm=0.14 step_s=13.24 avg_s=13.28 songs=64 tokens=379527 peak_gb=12.1
+[2026-12-12 16:37:57] throughput per GPU (TFLOP/s/GPU): 37.29
+step=5463/15630 loss=3.3731 lr=7.56e-05 gnorm=0.13 step_s=12.81 avg_s=13.28 songs=64 tokens=368978 peak_gb=12.1
+[2026-12-12 16:38:10] throughput per GPU (TFLOP/s/GPU): 37.70
+step=5464/15630 loss=3.3233 lr=7.56e-05 gnorm=0.14 step_s=13.85 avg_s=13.28 songs=64 tokens=368506 peak_gb=12.1
+[2026-12-12 16:38:24] throughput per GPU (TFLOP/s/GPU): 37.12
+step=5465/15630 loss=3.3559 lr=7.56e-05 gnorm=0.12 step_s=13.88 avg_s=13.28 songs=64 tokens=390703 peak_gb=12.1
+[2026-12-12 16:38:38] throughput per GPU (TFLOP/s/GPU): 38.03
+step=5466/15630 loss=3.3304 lr=7.56e-05 gnorm=0.13 step_s=13.60 avg_s=13.28 songs=64 tokens=381035 peak_gb=12.1
+[2026-12-12 16:38:51] throughput per GPU (TFLOP/s/GPU): 37.18
+step=5467/15630 loss=3.3517 lr=7.56e-05 gnorm=0.12 step_s=13.06 avg_s=13.28 songs=64 tokens=373958 peak_gb=12.1
+[2026-12-12 16:39:04] throughput per GPU (TFLOP/s/GPU): 37.58
+step=5468/15630 loss=3.3984 lr=7.56e-05 gnorm=0.13 step_s=13.72 avg_s=13.28 songs=64 tokens=381486 peak_gb=12.1
+[2026-12-12 16:39:18] throughput per GPU (TFLOP/s/GPU): 37.11
+step=5469/15630 loss=3.3652 lr=7.56e-05 gnorm=0.15 step_s=13.10 avg_s=13.28 songs=64 tokens=369953 peak_gb=12.1
+[2026-12-12 16:39:31] throughput per GPU (TFLOP/s/GPU): 37.79
+step=5470/15630 loss=3.3578 lr=7.55e-05 gnorm=0.11 step_s=13.03 avg_s=13.28 songs=64 tokens=371626 peak_gb=12.1
+[2026-12-12 16:39:44] throughput per GPU (TFLOP/s/GPU): 37.05
+step=5471/15630 loss=3.3541 lr=7.55e-05 gnorm=0.15 step_s=13.88 avg_s=13.28 songs=64 tokens=387955 peak_gb=12.1
+[2026-12-12 16:39:58] throughput per GPU (TFLOP/s/GPU): 38.14
+step=5472/15630 loss=3.4083 lr=7.55e-05 gnorm=0.11 step_s=13.16 avg_s=13.28 songs=64 tokens=356854 peak_gb=12.1
+[2026-12-12 16:40:11] throughput per GPU (TFLOP/s/GPU): 37.95
+step=5473/15630 loss=3.3785 lr=7.55e-05 gnorm=0.12 step_s=13.22 avg_s=13.28 songs=64 tokens=374969 peak_gb=12.1
+[2026-12-12 16:40:25] throughput per GPU (TFLOP/s/GPU): 36.94
+step=5474/15630 loss=3.3657 lr=7.55e-05 gnorm=0.13 step_s=13.31 avg_s=13.28 songs=64 tokens=385680 peak_gb=12.1
+[2026-12-12 16:40:38] throughput per GPU (TFLOP/s/GPU): 37.26
+step=5475/15630 loss=3.3878 lr=7.55e-05 gnorm=0.11 step_s=13.16 avg_s=13.28 songs=64 tokens=372761 peak_gb=12.1
+[2026-12-12 16:40:51] throughput per GPU (TFLOP/s/GPU): 36.92
+step=5476/15630 loss=3.3732 lr=7.55e-05 gnorm=0.11 step_s=13.06 avg_s=13.28 songs=64 tokens=377470 peak_gb=12.1
+[2026-12-12 16:41:04] throughput per GPU (TFLOP/s/GPU): 37.40
+step=5477/15630 loss=3.3419 lr=7.55e-05 gnorm=0.13 step_s=12.31 avg_s=13.28 songs=64 tokens=383740 peak_gb=12.1
+[2026-12-12 16:41:16] throughput per GPU (TFLOP/s/GPU): 37.22
+step=5478/15630 loss=3.3509 lr=7.55e-05 gnorm=0.13 step_s=13.65 avg_s=13.28 songs=64 tokens=372315 peak_gb=12.1
+[2026-12-12 16:41:30] throughput per GPU (TFLOP/s/GPU): 36.96
+step=5479/15630 loss=3.3544 lr=7.55e-05 gnorm=0.13 step_s=13.19 avg_s=13.28 songs=64 tokens=374537 peak_gb=12.1
+[2026-12-12 16:41:43] throughput per GPU (TFLOP/s/GPU): 37.17
+step=5480/15630 loss=3.3527 lr=7.55e-05 gnorm=0.13 step_s=13.08 avg_s=13.28 songs=64 tokens=367403 peak_gb=12.1
+[2026-12-12 16:41:56] throughput per GPU (TFLOP/s/GPU): 37.61
+step=5481/15630 loss=3.3377 lr=7.55e-05 gnorm=0.12 step_s=13.20 avg_s=13.28 songs=64 tokens=368639 peak_gb=12.1
+[2026-12-12 16:42:10] throughput per GPU (TFLOP/s/GPU): 37.09
+step=5482/15630 loss=3.4070 lr=7.54e-05 gnorm=0.12 step_s=13.50 avg_s=13.28 songs=64 tokens=372654 peak_gb=12.1
+[2026-12-12 16:42:23] throughput per GPU (TFLOP/s/GPU): 37.77
+step=5483/15630 loss=3.3628 lr=7.54e-05 gnorm=0.14 step_s=12.73 avg_s=13.28 songs=64 tokens=379831 peak_gb=12.1
+[2026-12-12 16:42:36] throughput per GPU (TFLOP/s/GPU): 37.62
+step=5484/15630 loss=3.3594 lr=7.54e-05 gnorm=0.14 step_s=13.49 avg_s=13.28 songs=64 tokens=372211 peak_gb=12.1
+[2026-12-12 16:42:49] throughput per GPU (TFLOP/s/GPU): 37.60
+step=5485/15630 loss=3.3539 lr=7.54e-05 gnorm=0.13 step_s=13.93 avg_s=13.28 songs=64 tokens=380615 peak_gb=12.1
+[2026-12-12 16:43:03] throughput per GPU (TFLOP/s/GPU): 37.68
+step=5486/15630 loss=3.3350 lr=7.54e-05 gnorm=0.14 step_s=14.25 avg_s=13.28 songs=64 tokens=370890 peak_gb=12.1
+[2026-12-12 16:43:17] throughput per GPU (TFLOP/s/GPU): 36.65
+step=5487/15630 loss=3.3367 lr=7.54e-05 gnorm=0.14 step_s=13.76 avg_s=13.28 songs=64 tokens=367819 peak_gb=12.1
+[2026-12-12 16:43:31] throughput per GPU (TFLOP/s/GPU): 37.41
+step=5488/15630 loss=3.3507 lr=7.54e-05 gnorm=0.14 step_s=14.47 avg_s=13.28 songs=64 tokens=387928 peak_gb=12.1
+[2026-12-12 16:43:46] throughput per GPU (TFLOP/s/GPU): 37.21
+step=5489/15630 loss=3.3687 lr=7.54e-05 gnorm=0.13 step_s=12.35 avg_s=13.28 songs=64 tokens=385785 peak_gb=12.1
+[2026-12-12 16:43:58] throughput per GPU (TFLOP/s/GPU): 38.18
+step=5490/15630 loss=3.3907 lr=7.54e-05 gnorm=0.12 step_s=13.23 avg_s=13.28 songs=64 tokens=365409 peak_gb=12.1
+[2026-12-12 16:44:11] throughput per GPU (TFLOP/s/GPU): 37.93
+step=5491/15630 loss=3.3798 lr=7.54e-05 gnorm=0.13 step_s=13.43 avg_s=13.28 songs=64 tokens=370856 peak_gb=12.1
+[2026-12-12 16:44:25] throughput per GPU (TFLOP/s/GPU): 37.44
+step=5492/15630 loss=3.3849 lr=7.54e-05 gnorm=0.14 step_s=12.53 avg_s=13.28 songs=64 tokens=370406 peak_gb=12.1
+[2026-12-12 16:44:37] throughput per GPU (TFLOP/s/GPU): 37.62
+step=5493/15630 loss=3.3434 lr=7.54e-05 gnorm=0.15 step_s=13.52 avg_s=13.28 songs=64 tokens=366687 peak_gb=12.1
+[2026-12-12 16:44:51] throughput per GPU (TFLOP/s/GPU): 37.55
+step=5494/15630 loss=3.3815 lr=7.54e-05 gnorm=0.12 step_s=12.54 avg_s=13.28 songs=64 tokens=353197 peak_gb=12.1
+[2026-12-12 16:45:03] throughput per GPU (TFLOP/s/GPU): 36.79
+step=5495/15630 loss=3.4169 lr=7.53e-05 gnorm=0.15 step_s=13.05 avg_s=13.28 songs=64 tokens=355646 peak_gb=12.1
+[2026-12-12 16:45:16] throughput per GPU (TFLOP/s/GPU): 36.91
+step=5496/15630 loss=3.3542 lr=7.53e-05 gnorm=0.14 step_s=13.23 avg_s=13.28 songs=64 tokens=376522 peak_gb=12.1
+[2026-12-12 16:45:30] throughput per GPU (TFLOP/s/GPU): 37.47
+step=5497/15630 loss=3.3778 lr=7.53e-05 gnorm=0.16 step_s=12.34 avg_s=13.28 songs=64 tokens=369736 peak_gb=12.1
+[2026-12-12 16:45:42] throughput per GPU (TFLOP/s/GPU): 37.99
+step=5498/15630 loss=3.3785 lr=7.53e-05 gnorm=0.12 step_s=13.54 avg_s=13.28 songs=64 tokens=380762 peak_gb=12.1
+[2026-12-12 16:45:56] throughput per GPU (TFLOP/s/GPU): 37.38
+step=5499/15630 loss=3.3840 lr=7.53e-05 gnorm=0.14 step_s=13.63 avg_s=13.28 songs=64 tokens=372654 peak_gb=12.1
+[2026-12-12 16:46:09] throughput per GPU (TFLOP/s/GPU): 38.00
+step=5500/15630 loss=3.3535 lr=7.53e-05 gnorm=0.12 step_s=12.88 avg_s=13.28 songs=64 tokens=375056 peak_gb=12.1
+[2026-12-12 16:46:22] throughput per GPU (TFLOP/s/GPU): 37.50
+eval_begin rank=3 songs=320 mine=5
+eval_begin rank=4 songs=320 mine=5
+eval_begin rank=2 songs=320 mine=5eval_begin rank=7 songs=320 mine=5
+
+eval_begin rank=1 songs=320 mine=5
+eval_begin rank=0 songs=320 mine=5
+eval_progress rank=0 1/5
+eval_begin rank=5 songs=320 mine=5
+eval_begin rank=6 songs=320 mine=5
+eval_progress rank=0 5/5
+eval step=5500 holdout=3.4146 c0_500=3.5723 c500_2k=3.5462 c2k_5k=3.3802 c5k_up=3.2306 end=1.2382
+holdout_best step=5500 holdout=3.4146
+step=5501/15630 loss=3.3533 lr=7.53e-05 gnorm=0.16 step_s=13.07 avg_s=13.28 songs=64 tokens=364400 peak_gb=12.1
+[2026-12-12 16:46:40] throughput per GPU (TFLOP/s/GPU): 37.73
+saved_step step=5501 path=adapter_step005501.pt
+step=5502/15630 loss=3.3977 lr=7.53e-05 gnorm=0.13 step_s=12.35 avg_s=13.28 songs=64 tokens=361097 peak_gb=12.1
+[2026-12-12 16:46:54] throughput per GPU (TFLOP/s/GPU): 37.60
+step=5503/15630 loss=3.3452 lr=7.53e-05 gnorm=0.19 step_s=13.31 avg_s=13.28 songs=64 tokens=362453 peak_gb=12.1
+[2026-12-12 16:47:07] throughput per GPU (TFLOP/s/GPU): 37.77
+step=5504/15630 loss=3.3614 lr=7.53e-05 gnorm=0.13 step_s=13.13 avg_s=13.28 songs=64 tokens=366579 peak_gb=12.1
+[2026-12-12 16:47:20] throughput per GPU (TFLOP/s/GPU): 37.59
+step=5505/15630 loss=3.3813 lr=7.53e-05 gnorm=0.13 step_s=12.30 avg_s=13.28 songs=64 tokens=366035 peak_gb=12.1
+[2026-12-12 16:47:32] throughput per GPU (TFLOP/s/GPU): 38.11
+step=5506/15630 loss=3.3574 lr=7.53e-05 gnorm=0.19 step_s=13.01 avg_s=13.28 songs=64 tokens=358808 peak_gb=12.1
+[2026-12-12 16:47:45] throughput per GPU (TFLOP/s/GPU): 37.18
+step=5507/15630 loss=3.3871 lr=7.52e-05 gnorm=0.13 step_s=13.62 avg_s=13.28 songs=64 tokens=372722 peak_gb=12.1
+[2026-12-12 16:47:59] throughput per GPU (TFLOP/s/GPU): 37.33
+step=5508/15630 loss=3.3731 lr=7.52e-05 gnorm=0.14 step_s=13.73 avg_s=13.28 songs=64 tokens=381785 peak_gb=12.1
+[2026-12-12 16:48:13] throughput per GPU (TFLOP/s/GPU): 37.17
+step=5509/15630 loss=3.3568 lr=7.52e-05 gnorm=0.16 step_s=13.35 avg_s=13.28 songs=64 tokens=369615 peak_gb=12.1
+[2026-12-12 16:48:26] throughput per GPU (TFLOP/s/GPU): 37.22
+step=5510/15630 loss=3.3725 lr=7.52e-05 gnorm=0.12 step_s=12.60 avg_s=13.28 songs=64 tokens=377070 peak_gb=12.1
+[2026-12-12 16:48:39] throughput per GPU (TFLOP/s/GPU): 36.91
+step=5511/15630 loss=3.3611 lr=7.52e-05 gnorm=0.14 step_s=13.02 avg_s=13.28 songs=64 tokens=377790 peak_gb=12.1
+[2026-12-12 16:48:52] throughput per GPU (TFLOP/s/GPU): 37.54
+step=5512/15630 loss=3.3558 lr=7.52e-05 gnorm=0.14 step_s=13.79 avg_s=13.28 songs=64 tokens=381297 peak_gb=12.1
+[2026-12-12 16:49:06] throughput per GPU (TFLOP/s/GPU): 37.78
+step=5513/15630 loss=3.4019 lr=7.52e-05 gnorm=0.12 step_s=13.65 avg_s=13.28 songs=64 tokens=363881 peak_gb=12.1
+[2026-12-12 16:49:19] throughput per GPU (TFLOP/s/GPU): 37.92
+step=5514/15630 loss=3.3532 lr=7.52e-05 gnorm=0.15 step_s=13.86 avg_s=13.28 songs=64 tokens=385016 peak_gb=12.1
+[2026-12-12 16:49:33] throughput per GPU (TFLOP/s/GPU): 37.99
+step=5515/15630 loss=3.3664 lr=7.52e-05 gnorm=nan step_s=12.89 avg_s=13.28 songs=64 tokens=354385 peak_gb=12.1
+[2026-12-12 16:49:46] throughput per GPU (TFLOP/s/GPU): 37.89
+stop_not_finite step=5515 loss=3.366403769911255 gnorm=nan
+training loss is not finite at step 5515
+training loss is not finite at step 5515
+training loss is not finite at step 5515
+training loss is not finite at step 5515
+training loss is not finite at step 5515
+training loss is not finite at step 5515training loss is not finite at step 5515
+
+training loss is not finite at step 5515
+E1212 16:49:51.270224 140663949743808 torch/distributed/elastic/multiprocessing/api.py:826] failed (exitcode: 1) local_rank: 0 (pid: 611) of binary: bash
+Traceback (most recent call last):
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/bin/torchrun", line 8, in <module>
+    sys.exit(main())
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 347, in wrapper
+    return f(*args, **kwargs)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/run.py", line 879, in main
+    run(args)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/run.py", line 870, in run
+    elastic_launch(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/launcher/api.py", line 132, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/torch/distributed/launcher/api.py", line 263, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+bash FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 1 (local_rank: 1)
+  exitcode  : 1 (pid: 612)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[2]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 2 (local_rank: 2)
+  exitcode  : 1 (pid: 613)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[3]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 3 (local_rank: 3)
+  exitcode  : 1 (pid: 614)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[4]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 4 (local_rank: 4)
+  exitcode  : 1 (pid: 615)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[5]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 5 (local_rank: 5)
+  exitcode  : 1 (pid: 616)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[6]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 6 (local_rank: 6)
+  exitcode  : 1 (pid: 617)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+[7]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 7 (local_rank: 7)
+  exitcode  : 1 (pid: 618)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-12_16:49:51
+  host      : modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d-worker-0.modelarts-job-0df838a9-de2c-4d35-9999-993edec74b4d.os-pool-train-v100-media-sh22.svc.cluster.local
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 611)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================
