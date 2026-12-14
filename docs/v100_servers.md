@@ -12,7 +12,7 @@ Each host uses `user@host` from the file. The repo on each machine is `/home/ma-
 | hk-jukebox-qwen-03 | 33496 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-33496` | Spare. |
 | hk-rl-develop-01 | 31134 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-31134` | Spare. |
 | hk-rl-develop-00 | 36398 | `C:/Users/c00871154/.ssh/hk-develop.pem` | `v100-36398` | Spare. |
-| hk-train-02 | 34456 | `C:/Users/c00871154/.ssh/Saxphone.pem` | `rl-node` | Spare. This machine was shut down; its `/cache` checkpoints are gone. |
+| hk-train-02 | 34456 | `C:/Users/c00871154/.ssh/Saxphone.pem` | `rl-node` | Spare, `sync` false. Shut down, so code sync and panel restart skip it. |
 
 SSH example:
 

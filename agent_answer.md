@@ -1,3 +1,9 @@
+### [2026-12-14 14:40] 同步跳過 hk-train-02，並給出合併與 top-8 命令
+
+- **修改的文件**：public/v100_servers.json、v100_servers.ps1、sync_to_linux.ps1、open_panel_tunnel.ps1、docs/v100_servers.md、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：hk-train-02 設 sync false，推送、面板重開和狀態列都跳過它，同步失敗就不會一直重試。5501 仍用 suno12w_merge_adapter.py 合併。網頁命令補上 top-layers、層學習率和 500 步暖身。
+- **AI 備註**：公司電腦要先拉到這次提交，正在跑的監視視窗要重開一次。表單的權重目錄必須是合併結果本身，不能是還套著 llm-v9code-l2-merged 的上層目錄。
+
 ### [2026-12-14 14:33] 主機改到 hk-sun-dev-01，並加上 36398
 
 - **修改的文件**：public/v100_servers.json、docs/v100_servers.md

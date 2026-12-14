@@ -118,7 +118,13 @@ if ($Dirty.Count -gt 0) {
 
 $failed = @()
 $changedFiles = @()
+$PushServers = @($Servers | Where-Object { $_.Sync })
 foreach ($server in $Servers) {
+    if (-not $server.Sync) {
+        Write-Host "-> Server $($server.Name) skipped (sync off)" -ForegroundColor Yellow
+    }
+}
+foreach ($server in $PushServers) {
     Write-Host "-> Server $($server.Name)" -ForegroundColor Cyan
     Write-RemoteSyncStatus "syncing" "repo"
     try {
@@ -151,7 +157,7 @@ if ($failed.Count -gt 0) {
     throw ("Push failed: " + ($failed -join ", "))
 }
 Write-RemoteSyncStatus "synced" "done" $changedFiles
-Write-Host "Done. Pushed to $($Servers.Count) servers." -ForegroundColor Green
+Write-Host "Done. Pushed to $($PushServers.Count) servers." -ForegroundColor Green
 Write-Host "-> Restarting panels and the local tunnel..." -ForegroundColor Cyan
 try {
     & (Join-Path $RepoDir "open_panel_tunnel.ps1") -RestartOnly

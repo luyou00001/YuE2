@@ -60,6 +60,7 @@
     "port": "34456",
     "key": "C:/Users/c00871154/.ssh/Saxphone.pem",
     "remote": "rl-node",
-    "role": "spare"
+    "role": "spare",
+    "sync": false
   }
 ]

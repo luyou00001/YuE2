@@ -23,6 +23,7 @@ function Get-V100Servers {
             UserName = $user
             Target = ($user + "@" + $hostName)
             Role = [string]$row.role
+            Sync = -not ($row.sync -eq $false)
         }
     }
 }

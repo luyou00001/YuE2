@@ -73,6 +73,10 @@ function Write-StatusBlock($Rows) {
 }
 
 foreach ($server in $servers) {
+    if (-not $server.Sync) {
+        Write-Host "Skipping panel restart on $($server.Name)" -ForegroundColor Yellow
+        continue
+    }
     Write-Host "Restarting panel on $($server.Name) as node-$($server.Port)..." -ForegroundColor Cyan
     $start = $startTemplate.Replace("__ID__", "node-$($server.Port)")
     & ssh -i $server.Key -p $server.Port @sshOpts $server.Target $start
@@ -118,6 +122,7 @@ try {
     while ($true) {
         $rows = New-Object System.Collections.Generic.List[object]
         foreach ($server in $servers) {
+            if (-not $server.Sync) { continue }
             $code = "fail"
             try {
                 $raw = & ssh -i $server.Key -p $server.Port @sshOpts $server.Target $probe 2>$null | Out-String
