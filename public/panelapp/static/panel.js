@@ -1904,6 +1904,40 @@ function paintInfer(data) {
     paintInferColumns();
   }
   paintInferOuts(data);
+  paintListenProgress(inferListenInfo(data), "infer-");
+}
+function inferSelectedMachine(data) {
+  const serverId = (document.getElementById("infer-server") || {}).value || "";
+  return ((data && data.machines) || []).find(item => item.id === serverId) || null;
+}
+function inferListenInfo(data) {
+  const machine = inferSelectedMachine(data);
+  if (machine && machine.listen && typeof machine.listen === "object") return machine.listen;
+  if (machine && machine.local && data && data.train) return data.train.listen;
+  return null;
+}
+function paintInferOuts(data) {
+  const pick = document.getElementById("infer-listen-run");
+  const link = document.getElementById("infer-listen-open");
+  const hint = document.getElementById("infer-out-note");
+  if (!pick) return;
+  const machine = inferSelectedMachine(data);
+  const published = machine && Array.isArray(machine.infer_outs);
+  const rows = published ? machine.infer_outs : ((machine && machine.local && data && data.train && data.train.infer_outs) || []);
+  const names = rows.map(item => item.name).filter(Boolean);
+  const mark = ((machine && machine.id) || "") + "|" + names.join(",");
+  if (pick.dataset.mark !== mark) {
+    const previous = pick.value;
+    pick.dataset.mark = mark;
+    if (!names.length) {
+      pick.innerHTML = '<option value="">' + (published || (machine && machine.local) ? "還沒有輸出" : "這台尚未回報輸出") + "</option>";
+    } else {
+      pick.innerHTML = names.map(name => '<option value="' + esc(name) + '">' + esc(name) + "</option>").join("");
+      pick.value = names.indexOf(previous) >= 0 ? previous : names[0];
+    }
+  }
+  if (link) link.href = pick.value ? ("/infer-listen?run=" + encodeURIComponent(pick.value)) : "/infer-listen";
+  if (hint) hint.textContent = machine && !machine.local ? "清單和進度來自這台服務器。對聽頁讀的是目前面板這台的磁碟，遠端的 mp3 要在那台自己的面板打開。" : "";
 }
 
 let inferSongCount = 0;
@@ -2022,8 +2056,11 @@ function applyStatus(data) {
   paintTrainServers(data.machines || []);
   paintServers(data);
   paintTrain(data);
-  paintInfer(data);
-  paintListenProgress(data && data.train && data.train.listen, "infer-");
+  try {
+    paintInfer(data);
+  } catch (error) {
+    document.getElementById("revision").textContent = "推理畫面填資料失敗：" + error;
+  }
   paintH200(data.h200_run);
   lastStatus = data;
   if (data.worker_mark) workerMark = data.worker_mark;

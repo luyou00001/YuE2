@@ -133,6 +133,8 @@ def machine_record(snapshot, catalog, local=False):
         "train_rows": snapshot.get("train") or [],
         "bases": snapshot.get("bases") or {},
         "steps": snapshot.get("steps") or [],
+        "listen": snapshot.get("listen") if isinstance(snapshot.get("listen"), dict) else None,
+        "infer_outs": snapshot.get("infer_outs") if isinstance(snapshot.get("infer_outs"), list) else None,
         "shell_cwd": snapshot.get("shell_cwd") or "",
         "repo": snapshot.get("repo") or "",
     }

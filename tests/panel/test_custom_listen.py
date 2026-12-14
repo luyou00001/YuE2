@@ -1,8 +1,22 @@
 """Custom lyrics can be compared across a LoRA step and a top-8 step."""
 import json
 
-from panelapp import jobs
+from panelapp import jobs, progress
 from panelapp.config import CURRENT, LOCK
+
+
+def test_infer_outputs_and_listen_progress_read_the_output_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
+    folder = tmp_path / "yue2_inference_outputs" / "infer_demo"
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text("{}", encoding="utf-8")
+    (folder / "progress.json").write_text(json.dumps({
+        "gpus": {"2": {"done": 1, "total": 4, "label": "song"}},
+    }), encoding="utf-8")
+    found = progress.infer_outputs()
+    assert found[0]["name"] == "infer_demo" and found[0]["ready"] is True
+    info = progress.listen_progress()
+    assert info["run"] == "infer_demo" and info["done"] == 1 and info["total"] == 4
 
 
 def test_infer_out_stays_under_the_outputs_root(tmp_path, monkeypatch):

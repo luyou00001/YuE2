@@ -1,3 +1,9 @@
+### [2026-12-14 17:36] 修好全部服務器沒日誌，推理進度改跟所選服務器
+
+- **修改的文件**：public/panelapp/static/panel.js、panel.html、fleet.py、machines.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：對聽選單的函數被刪掉後，每輪刷新拋錯，日誌填充被跳過。進度和輸出清單改讀所選服務器的回報。
+- **AI 備註**：rl-00 要跑到新面板才會回報進度和輸出名。對聽頁的 mp3 仍在那台磁碟上。
+
 ### [2026-12-14 17:23] 服務器日誌沿用上一輪的高度修復
 
 - **修改的文件**：無

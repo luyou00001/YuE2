@@ -24,6 +24,8 @@ def local_snapshot():
         "train": progress.train_view()["rows"],
         "bases": progress.base_inventory(),
         "steps": progress.step_runs(),
+        "listen": progress.listen_progress(),
+        "infer_outs": progress.infer_outputs()[:40],
         "shell_cwd": str(procs.read_shell_cwd()),
         "repo": str(ROOT),
         "logs": logs.log_entries(),
