@@ -1,17 +1,12 @@
-權重改成左右兩個固定欄。左邊點一個資料夾，右邊才列出那個資料夾的基模和 step，用勾選。換到另一個資料夾時，已經勾過的還在，下面會寫已勾了哪些。
+同步推送成功之後，會自己重開各台面板，並確認本機 `http://127.0.0.1:8765` 的隧道還在。8765 已經開著就沿用，沒開才補一條。然後同步腳本結束，不會停在狀態迴圈裡。
 
-每次推理有自己的輸出路徑，預設是 `/cache/yue2_inference_outputs/infer_時間`。路徑可以改。「最新時間」會把結尾換成現在的時間，格式像 `infer_20261214-113900`。路徑必須在 `yue2_inference_outputs` 裡面。
+所以不用再切到另一個終端重跑 `.\open_panel_tunnel.ps1`。那個視窗如果已經開著、在看每台的 GET，可以留著。想看狀態行時，仍然可以單獨跑它。
 
-推理區塊下面有一個輸出資料夾選單。選好以後按「打開這個輸出的對聽」，會進 `/infer-listen?run=資料夾名`，只聽那一次生成的歌。
+這只重開面板行程和隧道，不殺正在跑的生成或訓練。公司電腦要先拉到這次提交。正在跑的 `.\watch_sync_to_linux.ps1` 要重開一次，才會用到新的同步腳本。
 
 本次更新的文件：
-- `public/panelapp/static/panel.html`
-- `public/panelapp/static/panel.css`
-- `public/panelapp/static/panel.js`
-- `public/panelapp/jobs.py`
-- `public/panelapp/progress.py`
-- `public/panelapp/status.py`
-- `public/panelapp/listen.py`
-- `public/panelapp/server.py`
-- `tests/panel/test_custom_listen.py`
+- `sync_to_linux.ps1`
+- `open_panel_tunnel.ps1`
+- `watch_sync_to_linux.ps1`
+- `docs/v100_servers.md`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

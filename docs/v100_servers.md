@@ -31,14 +31,14 @@ Use `Saxphone.pem` only for port 34456.
 .\stop_panel_tunnels.ps1
 ```
 
-`open_panel_tunnel.ps1` restarts the panel on every server in the list and keeps one status line per server. The browser tunnel follows the server whose `role` is `view`, still `http://127.0.0.1:8765`.
+`open_panel_tunnel.ps1` restarts the panel on every server in the list and keeps one status line per server. The browser tunnel follows the server whose `role` is `view`, still `http://127.0.0.1:8765`. `sync_to_linux.ps1` runs that restart itself after a successful push (`-RestartOnly`, no status loop), so the sync window does not have to switch over and run it again. A window that is already showing the status lines can stay open.
 
 ## After a restart wiped /cache
 
 A panel names itself from `/cache/yue2_panel/machine_id` (`node-<port>`). If `/cache` is empty the file is gone, the panel calls itself `local`, and the view panel never receives its status or diagnostics (only hk-train-02 answers). Reconnect from the Windows PC, in this order:
 
-1. `.\sync_to_linux.ps1` (code to every server)
-2. `.\open_panel_tunnel.ps1` (writes `machine_id`, restarts the panel, opens the tunnel)
+1. `.\sync_to_linux.ps1` (code to every server, then restarts each panel and opens the tunnel)
+2. `.\open_panel_tunnel.ps1` only if you also want the status lines in a window. The sync already restarted the panels.
 3. In the panel, press "收集診斷". All six machines should answer.
 4. Press "新服務器複製 yue2_files" (fans out to the five generation machines) and wait for `copy_done` on all five.
    Or press "全部複製 yue2_files" in the 服務器 toolbar (next to 全部看進度 / 全部看日誌): it starts `python copy_files_from_s3_roma_sh.py` in `/home/ma-user/work/YuE2/` on every machine in the list, the view machine 34456 included. A machine that is already copying is left alone.

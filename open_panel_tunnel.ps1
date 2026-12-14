@@ -3,8 +3,15 @@
 # Ctrl+C stops this window only. The local tunnel and remote panels keep running.
 # Transcription is not stopped.
 #
+# -RestartOnly does the restart and the tunnel, then returns. sync_to_linux.ps1
+# uses that so a sync does not sit in this status loop.
+#
 # Remote commands stay on one line. A Windows checkout of this file uses CRLF,
 # and a multiline bash string would then contain \r (cd: YuE2\r).
+
+param(
+    [switch]$RestartOnly
+)
 
 $ErrorActionPreference = "Continue"
 $RepoDir = $PSScriptRoot
@@ -97,6 +104,11 @@ if ($listen) {
         throw "SSH tunnel exited immediately."
     }
     Write-Host "Tunnel pid $($proc.Id). Open http://127.0.0.1:8765" -ForegroundColor Green
+}
+
+if ($RestartOnly) {
+    Write-Host "Panels restarted. Tunnel is up. Status loop was not started." -ForegroundColor Green
+    return
 }
 
 Write-Host "One line per server. Ctrl+C leaves the tunnel and remote panels running." -ForegroundColor Cyan

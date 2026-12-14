@@ -152,3 +152,12 @@ if ($failed.Count -gt 0) {
 }
 Write-RemoteSyncStatus "synced" "done" $changedFiles
 Write-Host "Done. Pushed to $($Servers.Count) servers." -ForegroundColor Green
+Write-Host "-> Restarting panels and the local tunnel..." -ForegroundColor Cyan
+try {
+    & (Join-Path $RepoDir "open_panel_tunnel.ps1") -RestartOnly
+    Write-Host "   Panel tunnel restarted. http://127.0.0.1:8765" -ForegroundColor Green
+} catch {
+    Write-Host "   Panel tunnel restart failed: $($_.Exception.Message)" -ForegroundColor Yellow
+}
+$global:LASTEXITCODE = 0
+return

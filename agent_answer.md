@@ -1,3 +1,9 @@
+### [2026-12-14 11:47] 同步成功後自動重開面板隧道
+
+- **修改的文件**：sync_to_linux.ps1、open_panel_tunnel.ps1、watch_sync_to_linux.ps1、docs/v100_servers.md、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：推送成功後呼叫 open_panel_tunnel.ps1 -RestartOnly，重開各台面板並在 8765 沒開時補上隧道，然後回到同步腳本。不進入狀態迴圈，監視視窗不會被卡住。
+- **AI 備註**：已經開著的狀態視窗可以留著。這只重開面板行程和隧道，不殺生成或訓練。公司電腦要先拉到這次提交，正在跑的監視視窗要重開一次才會用到。
+
 ### [2026-12-14 11:39] 推理分欄選權重，輸出可對聽
 
 - **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、public/panelapp/jobs.py、progress.py、status.py、listen.py、server.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md

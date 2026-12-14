@@ -7,7 +7,8 @@
 # Every 10 seconds it fetches the upstream of the branch checked out in this
 # clone. A new local commit or a new upstream commit runs .\sync_to_linux.ps1
 # once. While nothing has moved, the status stays on one line and the clock
-# updates in place. Ctrl+C stops the loop. sync_to_linux.ps1 is not modified.
+# updates in place. Ctrl+C stops the loop. After a successful push,
+# sync_to_linux.ps1 restarts the panels and the local tunnel, then returns.
 # Uncommitted files are not treated as a change, because sync_to_linux.ps1
 # only pushes commits unless you pass -Commit yourself.
 
