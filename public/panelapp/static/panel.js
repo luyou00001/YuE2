@@ -1636,18 +1636,32 @@ document.querySelectorAll(".task-tab").forEach(button => {
   };
 });
 const taskGrow = document.getElementById("task-grow");
+const serverGrow = document.getElementById("server-grow");
+const inferGrow = document.getElementById("infer-grow");
+function syncGrowLabels() {
+  if (taskGrow) taskGrow.textContent = document.body.classList.contains("task-tall") ? "收回" : "展開";
+  if (serverGrow) serverGrow.textContent = document.body.classList.contains("server-tall") ? "收回" : "展開";
+  if (inferGrow) inferGrow.textContent = document.body.classList.contains("infer-tall") ? "收回" : "展開";
+}
 if (taskGrow) taskGrow.onclick = function (event) {
   event.preventDefault();
   event.stopPropagation();
   document.body.classList.toggle("task-tall");
-  taskGrow.textContent = document.body.classList.contains("task-tall") ? "收回" : "展開";
+  if (document.body.classList.contains("task-tall")) document.body.classList.remove("infer-tall");
+  syncGrowLabels();
 };
-const serverGrow = document.getElementById("server-grow");
 if (serverGrow) serverGrow.onclick = function (event) {
   event.preventDefault();
   event.stopPropagation();
   document.body.classList.toggle("server-tall");
-  serverGrow.textContent = document.body.classList.contains("server-tall") ? "收回" : "展開";
+  syncGrowLabels();
+};
+if (inferGrow) inferGrow.onclick = function (event) {
+  event.preventDefault();
+  event.stopPropagation();
+  document.body.classList.toggle("infer-tall");
+  if (document.body.classList.contains("infer-tall")) document.body.classList.remove("task-tall");
+  syncGrowLabels();
 };
 let gitPhase = "";
 function paintGitNotice(data) {
@@ -1673,8 +1687,10 @@ function paintGitNotice(data) {
     if (button) button.hidden = false;
   }
 }
-let inferSources = [];
-let inferSourceId = "";
+let inferBases = [];
+let inferLoras = [];
+let inferBaseId = "";
+let inferLoraId = "none";
 let inferStepId = "";
 let inferDecoder = "v9";
 let inferCombos = [];
@@ -1688,19 +1704,16 @@ function inferBaseFields(model) {
   if (at >= 0) return {kind: "base", model: "ckpt|" + text.slice(at + mark.length)};
   return null;
 }
-function inferSourcesFrom(data) {
+function inferCatalog(data) {
   const serverId = (document.getElementById("infer-server") || {}).value || "";
   const machine = ((data && data.machines) || []).find(item => item.id === serverId);
   const inventory = (machine && machine.bases) || {};
   const reported = machine && machine.job !== "尚未回報" && machine.bases;
-  const sources = [];
   if (!reported) {
-    sources.push({id: "missing", label: "尚未回報", note: "這台還沒回報基模", steps: []});
-    return sources;
+    return {bases: [{id: "missing", label: "尚未回報", note: "這台還沒回報基模", fields: null}], loras: []};
   }
-  const addBase = (id, label, fields) => sources.push({
-    id: id, label: label, note: "", steps: [{id: id + "|base", label: "只用基模", fields: fields}],
-  });
+  const bases = [];
+  const addBase = (id, label, fields) => bases.push({id: id, label: label, note: "", fields: fields});
   if (inventory.merged) addBase("merged", "合併 L2", {kind: "base", model: "merged"});
   if (inventory.original) addBase("original", "原版 YuE2-3B", {kind: "base", model: "base"});
   (inventory.merged_dirs || []).forEach(item => {
@@ -1708,44 +1721,79 @@ function inferSourcesFrom(data) {
     if (inventory.merged && (label === "llm-v9code-l2-merged" || label.endsWith("/llm-v9code-l2-merged"))) return;
     addBase(item.id, item.label, {kind: "base", model: item.id});
   });
+  const loras = [{id: "none", label: "不用 LoRA", note: "只用基模", baseModel: "", steps: []}];
   (machine.steps || []).forEach(run => {
-      const ckpts = (run.steps || run.ckpts || []).slice().sort((a, b) => a.step - b.step);
-      if (!ckpts.length) return;
-      const fields = inferBaseFields(run.model || "");
-      const steps = [];
-      if (fields) steps.push({id: "run-base|" + run.out, label: "只用基模", fields: fields});
-      ckpts.forEach(ckpt => steps.push({
+    const ckpts = (run.steps || run.ckpts || []).slice().sort((a, b) => a.step - b.step);
+    if (!ckpts.length) return;
+    const top = Number(run.top) || 0;
+    loras.push({
+      id: run.out || run.name,
+      label: run.name || run.rel || "LoRA",
+      note: top ? ("最後 " + top + " 層") : "LoRA",
+      title: run.rel || run.name || "",
+      baseModel: run.model || "",
+      steps: ckpts.map(ckpt => ({
         id: "step|" + run.out + "|" + ckpt.file,
         label: "step " + ckpt.step,
         step: ckpt.step,
         fields: {kind: "step", out: run.out || "", file: ckpt.file},
-      }));
-      const top = Number(run.top) || 0;
-      sources.push({
-        id: run.out || run.name,
-        label: run.name,
-        note: top ? ("最後 " + top + " 層") : "LoRA",
-        steps: steps,
-      });
+      })),
     });
-  if (!sources.length) sources.push({id: "empty", label: "這台沒有基模", note: "", steps: []});
-  return sources;
+  });
+  if (!bases.length) bases.push({id: "empty", label: "這台沒有基模", note: "", fields: null});
+  return {bases: bases, loras: loras};
 }
-function inferCurrentSource() {
-  return inferSources.find(item => item.id === inferSourceId) || inferSources[0] || null;
+function inferCurrentBase() {
+  return inferBases.find(item => item.id === inferBaseId) || inferBases[0] || null;
 }
-function inferCurrentStep(source) {
-  const steps = (source && source.steps) || [];
-  return steps.find(item => item.id === inferStepId) || steps[steps.length - 1] || null;
+function inferCurrentLora() {
+  return inferLoras.find(item => item.id === inferLoraId) || inferLoras[0] || null;
 }
-function chooseInferSource(id) {
-  inferSourceId = id;
-  const source = inferCurrentSource();
-  const steps = (source && source.steps) || [];
-  const numbered = steps.filter(item => item.step != null);
-  const pick = numbered.length ? numbered[numbered.length - 1] : steps[0];
+function loraEnabled(lora, base) {
+  if (!lora || lora.id === "none") return true;
+  if (!base || !base.fields) return false;
+  const fields = inferBaseFields(lora.baseModel);
+  if (fields && fields.model === base.fields.model) return true;
+  const text = String(lora.baseModel || "");
+  if (base.fields.model === "merged") return text.indexOf("llm-v9code-l2-merged") >= 0;
+  if (base.fields.model === "base") return text.indexOf("YuE2-3B") >= 0;
+  if (String(base.fields.model).indexOf("ckpt|") === 0) {
+    const rel = base.fields.model.slice("ckpt|".length);
+    return text.endsWith("/" + rel) || text.endsWith(rel);
+  }
+  return false;
+}
+function inferStepRows() {
+  const base = inferCurrentBase();
+  const lora = inferCurrentLora();
+  if (!lora || lora.id === "none" || !loraEnabled(lora, base)) {
+    if (!base || !base.fields) return [];
+    return [{id: base.id + "|base", label: "只用基模", fields: base.fields}];
+  }
+  return lora.steps || [];
+}
+function inferCurrentStep() {
+  const steps = inferStepRows();
+  return steps.find(item => item.id === inferStepId) || steps[steps.length - 1] || steps[0] || null;
+}
+function pickInferStep(steps) {
+  const numbered = (steps || []).filter(item => item.step != null);
+  const pick = numbered.length ? numbered[numbered.length - 1] : (steps || [])[0];
   inferStepId = pick ? pick.id : "";
+}
+function chooseInferBase(id) {
+  inferBaseId = id;
+  const base = inferCurrentBase();
+  if (!loraEnabled(inferCurrentLora(), base)) inferLoraId = "none";
   inferDecoder = "v9";
+  pickInferStep(inferStepRows());
+  paintInferColumns();
+}
+function chooseInferLora(id) {
+  const lora = inferLoras.find(item => item.id === id);
+  if (!loraEnabled(lora, inferCurrentBase())) return;
+  inferLoraId = id;
+  pickInferStep(inferStepRows());
   paintInferColumns();
 }
 function paintColumn(host, rows, selected, onpick) {
@@ -1756,19 +1804,27 @@ function paintColumn(host, rows, selected, onpick) {
   rows.forEach(row => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "infer-folder" + (row.id === selected ? " on" : "");
+    button.className = "infer-folder" + (row.disabled ? " off" : "") + (!row.disabled && row.id === selected ? " on" : "");
     button.innerHTML = "<b></b><small></small>";
+    const full = row.title || row.label || "";
+    button.title = full;
     button.querySelector("b").textContent = row.label;
+    button.querySelector("b").title = full;
     button.querySelector("small").textContent = row.note || "";
-    button.onclick = function () { onpick(row.id); };
+    button.onclick = function () { if (!row.disabled) onpick(row.id); };
     host.appendChild(button);
   });
   scroller.scrollTop = top;
 }
 function paintInferColumns() {
-  paintColumn(document.getElementById("infer-bases"), inferSources.map(item => ({id: item.id, label: item.label, note: item.note})), inferSourceId, chooseInferSource);
-  const source = inferCurrentSource();
-  paintColumn(document.getElementById("infer-steps"), ((source && source.steps) || []).map(item => ({id: item.id, label: item.label, note: ""})), inferStepId, function (id) {
+  const base = inferCurrentBase();
+  paintColumn(document.getElementById("infer-bases"), inferBases.map(item => ({id: item.id, label: item.label, note: item.note, title: item.label})), inferBaseId, chooseInferBase);
+  paintColumn(document.getElementById("infer-loras"), inferLoras.map(item => {
+    const enabled = loraEnabled(item, base);
+    const why = enabled ? (item.title || item.label) : ((item.title || item.label) + "（不是這個基模訓練的）");
+    return {id: item.id, label: item.label, note: item.note, title: why, disabled: !enabled};
+  }), inferLoraId, chooseInferLora);
+  paintColumn(document.getElementById("infer-steps"), inferStepRows().map(item => ({id: item.id, label: item.label, note: ""})), inferStepId, function (id) {
     inferStepId = id;
     paintInferColumns();
   });
@@ -1811,14 +1867,20 @@ function paintInferCombos() {
 }
 function addInferCombo() {
   const note = document.getElementById("infer-note");
-  const source = inferCurrentSource();
-  const step = inferCurrentStep(source);
-  if (!source || !step || !step.fields) {
+  const base = inferCurrentBase();
+  const lora = inferCurrentLora();
+  const step = inferCurrentStep();
+  if (!base || !base.fields || !step || !step.fields) {
     if (note) note.textContent = "請先選基模和 step";
     return;
   }
+  if (lora && lora.id !== "none" && !loraEnabled(lora, base)) {
+    if (note) note.textContent = "這個 LoRA 不是在目前基模上訓練的";
+    return;
+  }
   const decoderName = inferDecoder === "official" ? "官方 decoder" : "v9 decoder";
-  const label = source.label + " · " + step.label + " · " + decoderName;
+  const loraName = !lora || lora.id === "none" ? "" : (lora.label + " · ");
+  const label = base.label + " · " + loraName + step.label + " · " + decoderName;
   if (inferCombos.some(item => item.label === label)) {
     if (note) note.textContent = "這個組合已經在右邊";
     return;
@@ -1828,14 +1890,18 @@ function addInferCombo() {
   paintInferCombos();
 }
 function paintInfer(data) {
-  const sources = inferSourcesFrom(data);
-  const mark = sources.map(item => item.id + ":" + item.steps.map(step => step.id).join(",")).join("|");
+  const catalog = inferCatalog(data);
+  const mark = catalog.bases.map(item => item.id).join(",") + "#" + catalog.loras.map(item => item.id + ":" + (item.steps || []).map(step => step.id).join(",")).join("|");
   const host = document.getElementById("infer-bases");
   if (host && host.dataset.mark !== mark) {
     host.dataset.mark = mark;
-    inferSources = sources;
-    if (!inferSources.some(item => item.id === inferSourceId)) chooseInferSource((inferSources[0] && inferSources[0].id) || "");
-    else paintInferColumns();
+    inferBases = catalog.bases;
+    inferLoras = catalog.loras;
+    if (!inferBases.some(item => item.id === inferBaseId)) inferBaseId = (inferBases[0] && inferBases[0].id) || "";
+    if (!inferLoras.some(item => item.id === inferLoraId) || !loraEnabled(inferCurrentLora(), inferCurrentBase())) inferLoraId = "none";
+    inferDecoder = inferDecoder || "v9";
+    if (!inferStepRows().some(item => item.id === inferStepId)) pickInferStep(inferStepRows());
+    paintInferColumns();
   }
   paintInferOuts(data);
 }

@@ -14,6 +14,7 @@
     <div class="sync-bar"><span class="sync-label">同步：</span><ol class="sync-steps" id="sync-steps">__SYNCSTEPS__</ol></div>
   </div>
   <div class="layout">
+  <div class="layout-col">
   <div class="task-slot">
   <details class="block" open data-fold="task">
     <summary>任務<button id="task-grow" class="ghost" type="button">展開</button></summary>
@@ -97,12 +98,13 @@
   </div>
   <div class="infer-slot">
   <details class="block" id="infer-box" open data-fold="infer">
-    <summary>推理</summary>
+    <summary>推理<button id="infer-grow" class="ghost" type="button">展開</button></summary>
     <div class="fold-body">
-    <p class="meter">先點基模，再點 step 和 decoder，按加入組合。選基模時會停在最大的 step 和 v9 decoder。prompt 是風格描述，歌詞另外填。樂譜用合併 L2 先寫。</p>
+    <p class="meter">先點基模。對得上這個基模的 LoRA 才能選，其餘會置灰。再點 step 和 decoder，按加入組合。點基模會回到 v9 decoder。滑鼠停在長名稱上會看到全名。</p>
     <label>服務器 server<select id="infer-server"></select></label>
     <div class="infer-pick">
       <div class="infer-col"><p class="infer-head">基模</p><div id="infer-bases"></div></div>
+      <div class="infer-col"><p class="infer-head">lora</p><div id="infer-loras"></div></div>
       <div class="infer-col"><p class="infer-head">step</p><div id="infer-steps"></div></div>
       <div class="infer-col"><p class="infer-head">decoder</p><div id="infer-decoders"></div></div>
       <button id="infer-add-combo" type="button">加入組合</button>
@@ -141,6 +143,17 @@
     </div>
   </details>
   </div>
+  </div>
+  <div class="layout-col">
+  <div class="server-slot">
+  <details class="block" open data-fold="gpu">
+    <summary>服務器<button id="server-grow" class="ghost" type="button">展開</button></summary>
+    <div class="fold-body">
+    <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button>__COPYALL__</div>
+    <div class="server-board" id="servers"></div>
+    </div>
+  </details>
+  </div>
   <div class="col side">
   <details class="block" open data-fold="reply">
     <summary>本輪Agent回答</summary>
@@ -162,14 +175,6 @@
   __DIAG__
   __H200__
   </div>
-  <div class="server-slot">
-  <details class="block" open data-fold="gpu">
-    <summary>服務器<button id="server-grow" class="ghost" type="button">展開</button></summary>
-    <div class="fold-body">
-    <div class="server-tools"><button class="ghost" type="button" data-all-view="progress">全部看進度</button><button class="ghost" type="button" data-all-view="log">全部看日誌</button>__COPYALL__</div>
-    <div class="server-board" id="servers"></div>
-    </div>
-  </details>
   </div>
   </div>
 </main>

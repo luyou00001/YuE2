@@ -1,3 +1,9 @@
+### [2026-12-14 17:21] 推理加 LoRA 欄，折疊收回高度
+
+- **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：基模和 step 中間加 LoRA，只有對上目前基模的才能選。左右兩欄各自伸縮，折疊後高度交回同一欄的另一塊。推理展開向下加高一頁。
+- **AI 備註**：任務卡和兩個訓練表單都用藍底。長名稱用滑鼠提示看全名。「還沒有組合」是灰色置中。
+
 ### [2026-12-14 17:00] 基模去重、seed 填充、修好折疊和服務器
 
 - **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、progress.py、tests/panel/test_train_button.py、.cursor/skills/yue2-v100-panel/SKILL.md
