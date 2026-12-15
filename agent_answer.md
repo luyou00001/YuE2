@@ -1,3 +1,9 @@
+### [2026-12-15 15:01] 調查腳本加入 v210 canonical 文字索引
+
+- **修改的文件**：public/lisi_data_survey.py、panel.html、tests/retrain/test_lisi_survey.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：v210/canonical 的每個 txt 整份複製並數行。清單指向的音頻和向量不下載。mert、mhubert 先不當成 v9。
+- **AI 備註**：hk-rl-develop-00 先 git pull 再跑。面板數字等新的 SUMMARY.txt。
+
 ### [2026-12-15 14:47] suno_134w 已在調查清單，補上 filepath 音頻欄
 
 - **修改的文件**：public/lisi_data_survey.py、tests/retrain/test_lisi_survey.py

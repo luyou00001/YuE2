@@ -27,6 +27,7 @@ SOURCES = (
     ("wyy_tags_append", "s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini", "folder, lyrics and wav_path"),
     ("tidal_tags", "s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini", "folder, lyrics and wav_path"),
     ("tidal_tags_append", "s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini", "folder, lyrics and wav_path"),
+    ("v210_canonical", "s3://ttsingnorth/wdn967856/datasets/v210/canonical/", "text indexes"),
 )
 
 LYRIC_NAMES = ("lyrics", "lyric", "lyrics_text", "raw_lyrics", "raw_lyric", "lrc", "song_lyric")
@@ -330,6 +331,104 @@ def probe_relative_jsons(mox, index_uri, samples, dest_dir):
     return lines
 
 
+def text_index_names(names):
+    """Split a flat index folder into text lists and everything else."""
+    chosen = []
+    other = []
+    for name in names:
+        if Path(name).suffix.lower() in TEXT_SUFFIXES:
+            chosen.append(name)
+        else:
+            other.append(name)
+    return chosen, other
+
+
+def probe_exists_only(mox, index_uri, samples):
+    """Check a few non-text paths. Do not download them."""
+    parent = index_uri.rsplit("/", 1)[0]
+    bases = [parent]
+    if parent.count("/") > 3:
+        bases.append(parent.rsplit("/", 1)[0])
+    lines = []
+    seen = set()
+    for sample in samples:
+        target = sample.split()[0]
+        suffix = Path(target).suffix.lower() or "(none)"
+        if suffix in seen:
+            continue
+        seen.add(suffix)
+        for base in bases:
+            candidate = target if target.startswith("s3://") else join_uri(base, target)
+            exists = obs_exists(mox, candidate)
+            lines.append(f"exists only {candidate} exists={exists}")
+            if exists:
+                break
+    return lines
+
+
+def survey_text_indexes(mox, uri, dest_dir, max_copy, probe_n):
+    """Copy each text index in a flat folder and count its lines. Do not fetch the targets."""
+    lines = ["kind: text indexes"]
+    try:
+        entries, _assume = list_level(mox, uri)
+    except Exception as exc:
+        lines.append(f"list failed: {type(exc).__name__}: {exc}")
+        return lines
+    names = []
+    directories = []
+    for item in entries:
+        name, marked = entry_parts(item)
+        if not name or name in (".", ".."):
+            continue
+        if marked:
+            directories.append(name)
+            continue
+        names.append(name)
+    names.sort()
+    chosen, other = text_index_names(names)
+    lines.append(f"listed: {len(names)} text: {len(chosen)} other: {len(other)} dirs: {len(directories)}")
+    if directories:
+        lines.append("subdirectories not walked: " + ", ".join(directories[:20]))
+    if other:
+        lines.append("other names: " + ", ".join(other[:40]))
+    for name in chosen:
+        child = join_uri(uri.rstrip("/"), name)
+        size = object_size(mox, child)
+        lines.append(f"file: {name} size={size if size is not None else 'unknown'}")
+        if size is not None and size > max_copy:
+            lines.append(f"not copied: larger than {max_copy} bytes")
+            continue
+        dest = dest_dir / name
+        try:
+            copy_uri(mox, child, dest)
+        except Exception as exc:
+            lines.append(f"copy failed: {type(exc).__name__}: {exc}")
+            continue
+        lines.append(f"copied: {dest} bytes={dest.stat().st_size}")
+        try:
+            surveyed = survey_text(dest, lambda item: obs_exists(mox, item), probe_n)
+        except Exception as exc:
+            lines.append(f"read failed: {type(exc).__name__}: {exc}")
+            continue
+        lines.append(f"lines: {surveyed['lines']}")
+        lines.append("line kinds: " + format_counter(surveyed["kinds"]))
+        lines.append("prefixes: " + format_counter(surveyed["prefixes"]))
+        lines.append("sample lines:")
+        lines.extend("  " + item for item in surveyed["samples"])
+        if surveyed["probed"]:
+            lines.append("exists probe (objects were not downloaded):")
+            lines.extend("  " + item for item in surveyed["probed"])
+        relative = [item for item in surveyed["samples"] if item and not item.startswith("s3://") and "/" in item]
+        text_rel = [item for item in relative if Path(item.split()[0]).suffix.lower() in TEXT_SUFFIXES]
+        blob_rel = [item for item in relative if item not in text_rel]
+        if text_rel:
+            lines.extend(probe_relative_jsons(mox, child, text_rel, dest_dir / "probes"))
+        if blob_rel:
+            lines.append("blob paths were not downloaded:")
+            lines.extend(probe_exists_only(mox, child, blob_rel))
+    return lines
+
+
 def list_parent_names(mox, uri):
     parent = uri.rsplit("/", 1)[0]
     try:
@@ -411,6 +510,10 @@ def survey_one(mox, key, uri, note, out_dir, max_copy, max_nodes, max_depth, pro
             relative = [item for item in surveyed["samples"] if item and not item.startswith("s3://")]
             if relative:
                 lines.extend(probe_relative_jsons(mox, uri, relative, sample_root))
+        return lines
+
+    if note == "text indexes":
+        lines.extend(survey_text_indexes(mox, uri, local_root, max_copy, probe_n))
         return lines
 
     listing = list_tree(mox, uri, max_nodes, max_depth)

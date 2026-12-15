@@ -28,6 +28,26 @@ def test_lyric_and_wav_columns_are_recognized():
     assert suno == ["filepath"]
 
 
+def test_v210_folder_keeps_text_indexes_and_drops_blobs():
+    names = [
+        "200w-001.txt",
+        "failed_items.txt",
+        "mert_all.txt",
+        "mhubert_all.txt",
+        "pt_001.txt",
+        "pt_all.txt",
+        "rmvpe_all.txt",
+        "wav2len.txt",
+        "wav2len1.txt",
+        "song.wav",
+        "embed.npy",
+    ]
+    chosen, other = survey.text_index_names(names)
+    assert chosen == names[:9]
+    assert other == ["song.wav", "embed.npy"]
+    assert any(item[0] == "v210_canonical" and item[1].endswith("/canonical/") for item in survey.SOURCES)
+
+
 def test_text_list_counts_s3_lines_without_downloading(tmp_path):
     path = tmp_path / "pt_all.txt"
     path.write_text(
