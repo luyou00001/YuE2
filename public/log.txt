@@ -1,132 +1,359 @@
-lisi in-house data survey
-Copied indexes and a few small samples only. Audio and embedding blobs were not copied.
-Last-8 full-parameter training currently consumes style + lyrics + ABC + v9 semantic codes.
-A row that only has lyrics and wav_path still needs an encode step before that trainer can use it.
-output: /cache/lisi_data
-
-## pt_all
-uri: s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt
-note: path list
-kind: file size=110240932
-copied: /cache/lisi_data/indexes/pt_all/pt_all.txt bytes=110240932
-lines: 2388259
-line kinds: .json=2388259
-s3 prefixes: (none)
-sample lines:
-  wyy_json/wyy-554726658.json
-  tidal_json/tidal-17895627.json
-  tidal_json/tidal-439828909.json
-  suno_json/suno-eb6b4c88-d139-40ef-ba0c-cb8116d77d8d.json
-  wyy_json/wyy-2698016910.json
-  suno_json/suno-57cd196c-09a7-4fd0-93e6-d11a8350c3ef.json
-  suno_json/suno-264e0075-c0c9-4f60-85b4-5a9469894450.json
-  tidal_json/tidal-415012228.json
-  suno_json/suno-6eabdcc0-64cc-42dc-880b-c6dd75f58be6.json
-  suno_json/suno-6386f9a1-c336-4693-8fa5-3d2c104fca8e.json
-  tidal_json/tidal-104346852.json
-  wyy_json/wyy-26381908.json
-
-## cot_abc
-uri: s3://ttsingnorth/wdn967856/embeddings/cot/abc/
-note: folder
-kind: folder
-listed_files: 0 listed_dirs: 80000 truncated: True
-suffixes: (none)
-no small text sample was listed
-
-## canonical_94w
-uri: s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet
-note: parquet, lyrics and wav_path
-kind: file size=3133030994
-copied: /cache/lisi_data/indexes/canonical_94w/94w_400s_structured.parquet bytes=3133030994
-parquet read failed: ArrowNotImplementedError: Function 'not_equal' has no kernel matching input types (list<element: struct<beg: string, end: string, text: string>>, string)
-
-## suno_10w
-uri: s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet
-note: parquet
-kind: file size=32883309
-copied: /cache/lisi_data/indexes/suno_10w/music_10w_duration_aq.parquet bytes=32883309
-rows: 104363 row_groups: 1
-columns: id, input_tags, language, filepath, bgm_type, batch, readable, file_size_bytes, channels, duration, sr, br, bit_depth, real_sr, cut_off, cutoff_khz, spectral_flatness, full_caption_tags
-lyrics: column not found
-wav: column not found
-style: input_tags nonempty=104363; full_caption_tags nonempty=104163
-abc: column not found
-codes: column not found
-example values (truncated):
-  input_tags: rock reggae, carefree, acoustic strings, rolling bass, fuzzy, big drops, instrumental only, no vocals
-  full_caption_tags: Rock reggae with a sun-baked skank groove, laid-back offbeat guitar, rolling bass, and acoustic string accents; verse keeps the band light and fizzy, pre-drop strips to hand percussion and clipped chords, then the drop opens wide with crunc
-
-## suno_134w
-uri: s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet
-note: parquet
-kind: file size=-1
-copy failed: MoxFileNotExistsException: [Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': None, 'requestId': '000001A2781D7DEA8018002851F44C27', 'hostId': 'Kx1C8ZtNBGTix0v0daLmT/6X0hC/+kn5WFO+yh5YIUyHR9Rij3Bv7Xo73eaHpgqw', 'header': [('date', 'Tue, 15 Dec 2026 05:12:08 GMT'), ('content-type', 'application/xml'), ('content-length', '360'), ('connection', 'close'), ('x-reserved', 'amazon, aws and amazon web services are trademarks or registered trademarks of Amazon Technologies, Inc'), ('request-id', '000001A2781D7DEA8018002851F44C27'), ('id-2', '36AAAQAAEAABAAAQAAEAABAAAQAAEAABAAAaI=AAAAAAAAAAAAAAAAAAAAAAAAAA')]}] file or directory or bucket not found.
-
-## wyy_tags
-uri: s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini
-note: folder, lyrics and wav_path
-kind: folder
-listed_files: 80000 listed_dirs: 0 truncated: True
-suffixes: .json=80000
-sample copied: /cache/lisi_data/samples/wyy_tags/1000000.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000000.json bytes=201
-  sample text: {"audio_id": "1000000", "tags": "vocal.gender: male, vocal.singer_timbre: warm, clear, genre: pop, rock, latin pop, mood: reflective, energetic, sentimental, instrument: guitar, bass, drums, keyboard"}
-sample copied: /cache/lisi_data/samples/wyy_tags/100013.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/100013.json bytes=229
-  sample text: {"audio_id": "100013", "tags": "vocal.gender: male, vocal.singer_timbre: raw, forceful, genre: rock, punk rock, alternative rock, mood: energetic, rebellious, urgent, instrument: electric guitar, bass guitar, drums, synthesizer"}
-sample copied: /cache/lisi_data/samples/wyy_tags/1000403.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000403.json bytes=253
-  sample text: {"audio_id": "1000403", "tags": "vocal.gender: male, vocal.singer_timbre: earnest, clean, genre: alternative rock, indie rock, mood: earnest, yearning, reflective, anthemic, instrument: acoustic guitar, electric guitar, bass guitar, drums, synthesizer"}
-sample copied: /cache/lisi_data/samples/wyy_tags/1000503.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000503.json bytes=212
-  sample text: {"audio_id": "1000503", "tags": "vocal.gender: male, vocal.singer_timbre: bright, clear, genre: folk rock, celtic rock, mood: energetic, upbeat, anthemic, instrument: fiddle, acoustic guitar, bass guitar, drums"}
-sample copied: /cache/lisi_data/samples/wyy_tags/1000508.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000508.json bytes=234
-  sample text: {"audio_id": "1000508", "tags": "vocal.gender: male, vocal.singer_timbre: raw, earnest, genre: indie rock, folk rock, garage rock, mood: energetic, upbeat, anthemic, nostalgic, instrument: violin, electric guitar, drums, bass guitar"}
-
-## wyy_tags_append
-uri: s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini
-note: folder, lyrics and wav_path
-kind: folder
-listed_files: 80000 listed_dirs: 0 truncated: True
-suffixes: .json=80000
-sample copied: /cache/lisi_data/samples/wyy_tags_append/1000000.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000000.json bytes=217
-  sample text: {"audio_id": "1000000", "audio_caption": "A male vocalist with a warm, clear timbre delivers a reflective yet energetic and sentimental blend of pop, rock, and Latin pop, driven by guitar, bass, drums, and keyboard."}
-sample copied: /cache/lisi_data/samples/wyy_tags_append/100013.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/100013.json bytes=216
-  sample text: {"audio_id": "100013", "audio_caption": "A raw and forceful male vocal drives this energetic, rebellious, and urgent rock song, blending punk and alternative rock with electric guitar, bass, drums, and synthesizer."}
-sample copied: /cache/lisi_data/samples/wyy_tags_append/1000403.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000403.json bytes=251
-  sample text: {"audio_id": "1000403", "audio_caption": "The song features an earnest, clean male vocal, blending alternative and indie rock with acoustic and electric guitars, bass, drums, and synthesizer, while carrying a yearning, reflective, and anthemic mood."}
-sample copied: /cache/lisi_data/samples/wyy_tags_append/1000503.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000503.json bytes=261
-  sample text: {"audio_id": "1000503", "audio_caption": "The music features a male vocal with a bright, clear timbre, blending folk rock and celtic rock genres, with fiddle, acoustic guitar, bass guitar, and drums as the instruments, and an energetic, upbeat, anthemic mood."}
-sample copied: /cache/lisi_data/samples/wyy_tags_append/1000508.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000508.json bytes=256
-  sample text: {"audio_id": "1000508", "audio_caption": "The music features a raw and earnest male vocal, blending indie rock, folk rock, and garage rock with an energetic, upbeat, anthemic, and nostalgic mood, driven by violin, electric guitar, drums, and bass guitar."}
-
-## tidal_tags
-uri: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini
-note: folder, lyrics and wav_path
-kind: folder
-listed_files: 80000 listed_dirs: 0 truncated: True
-suffixes: .json=80000
-sample copied: /cache/lisi_data/samples/tidal_tags/10.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/10.json bytes=213
-  sample text: {"audio_id": "10", "tags": "vocal.gender: male, vocal.singer_timbre: raw, earnest, genre: indie rock, alternative rock, mood: driving, urgent, angsty, instrument: electric guitar, bass guitar, drums, synthesizer"}
-sample copied: /cache/lisi_data/samples/tidal_tags/100000182.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000182.json bytes=209
-  sample text: {"audio_id": "100000182", "tags": "vocal.gender: male, vocal.singer_timbre: raw, energetic, genre: funk, soul, rock, mood: energetic, urgent, political, instrument: bass, drums, guitar, saxophone, percussion"}
-sample copied: /cache/lisi_data/samples/tidal_tags/100000255.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000255.json bytes=213
-  sample text: {"audio_id": "100000255", "tags": "vocal.gender: male, vocal.singer_timbre: raw, rhythmic, genre: funk, rock, soul, mood: energetic, groovy, driving, instrument: bass, drums, electric guitar, horn section, organ"}
-sample copied: /cache/lisi_data/samples/tidal_tags/100000256.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000256.json bytes=200
-  sample text: {"audio_id": "100000256", "tags": "vocal.gender: male, vocal.singer_timbre: raw, energetic, genre: funk, rock, soul, mood: energetic, driving, urgent, instrument: bass, drums, electric guitar, organ"}
-sample copied: /cache/lisi_data/samples/tidal_tags/100000262.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000262.json bytes=252
-  sample text: {"audio_id": "100000262", "tags": "vocal.gender: male, vocal.singer_timbre: smooth, clear, genre: funk, disco, soul, mood: energetic, upbeat, feel-good, danceable, instrument: bass guitar, drums, electric guitar, synthesizer, percussion, horn section"}
-
-## tidal_tags_append
-uri: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini
-note: folder, lyrics and wav_path
-kind: folder
-listed_files: 80000 listed_dirs: 0 truncated: True
-suffixes: .json=80000
-sample copied: /cache/lisi_data/samples/tidal_tags_append/10.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/10.json bytes=197
-  sample text: {"audio_id": "10", "audio_caption": "A male vocal with a raw, earnest timbre drives this urgent, angsty indie and alternative rock track, powered by electric guitar, bass, drums, and synthesizer."}
-sample copied: /cache/lisi_data/samples/tidal_tags_append/100000182.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000182.json bytes=234
-  sample text: {"audio_id": "100000182", "audio_caption": "The music features a raw, energetic male vocal, blending funk, soul, and rock genres, with bass, drums, guitar, saxophone, and percussion as the instruments, and an urgent, political mood."}
-sample copied: /cache/lisi_data/samples/tidal_tags_append/100000255.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000255.json bytes=184
-  sample text: {"audio_id": "100000255", "audio_caption": "A raw male vocal drives this energetic, groovy funk-rock-soul track, propelled by bass, drums, electric guitar, a horn section, and organ."}
-sample copied: /cache/lisi_data/samples/tidal_tags_append/100000256.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000256.json bytes=186
-  sample text: {"audio_id": "100000256", "audio_caption": "A raw, energetic male vocal drives this urgent, energetic blend of funk, rock, and soul, powered by bass, drums, electric guitar, and organ."}
-sample copied: /cache/lisi_data/samples/tidal_tags_append/100000262.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000262.json bytes=281
-  sample text: {"audio_id": "100000262", "audio_caption": "This track features a clear, smooth male vocal over a funky, soulful disco blend, driven by bass guitar, drums, electric guitar, synthesizer, percussion, and a horn section, creating an energetic, upbeat, feel-good, and danceable mood."}
+job panel_shell
+cwd /home/ma-user/work/YuE2
+python public/lisi_data_survey.py
+---
+start pt_all s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt
+done pt_all
+start cot_abc s3://ttsingnorth/wdn967856/embeddings/cot/abc/
+INFO:root:Listing OBS: 1000
+INFO:root:Listing OBS: 2000
+INFO:root:Listing OBS: 3000
+INFO:root:Listing OBS: 4000
+INFO:root:Listing OBS: 5000
+INFO:root:Listing OBS: 6000
+INFO:root:Listing OBS: 7000
+INFO:root:Listing OBS: 8000
+INFO:root:Listing OBS: 9000
+INFO:root:Listing OBS: 10000
+INFO:root:Listing OBS: 11000
+INFO:root:Listing OBS: 12000
+INFO:root:Listing OBS: 13000
+INFO:root:Listing OBS: 14000
+INFO:root:Listing OBS: 15000
+INFO:root:Listing OBS: 16000
+INFO:root:Listing OBS: 17000
+INFO:root:Listing OBS: 18000
+INFO:root:Listing OBS: 19000
+INFO:root:Listing OBS: 20000
+INFO:root:Listing OBS: 21000
+INFO:root:Listing OBS: 22000
+INFO:root:Listing OBS: 23000
+INFO:root:Listing OBS: 24000
+INFO:root:Listing OBS: 25000
+INFO:root:Listing OBS: 26000
+INFO:root:Listing OBS: 27000
+INFO:root:Listing OBS: 28000
+INFO:root:Listing OBS: 29000
+INFO:root:Listing OBS: 30000
+INFO:root:Listing OBS: 31000
+INFO:root:Listing OBS: 32000
+INFO:root:Listing OBS: 33000
+INFO:root:Listing OBS: 34000
+INFO:root:Listing OBS: 35000
+INFO:root:Listing OBS: 36000
+INFO:root:Listing OBS: 37000
+INFO:root:Listing OBS: 38000
+INFO:root:Listing OBS: 39000
+INFO:root:Listing OBS: 40000
+INFO:root:Listing OBS: 41000
+INFO:root:Listing OBS: 42000
+INFO:root:Listing OBS: 43000
+INFO:root:Listing OBS: 44000
+INFO:root:Listing OBS: 45000
+INFO:root:Listing OBS: 46000
+INFO:root:Listing OBS: 47000
+INFO:root:Listing OBS: 48000
+INFO:root:Listing OBS: 49000
+INFO:root:Listing OBS: 50000
+INFO:root:Listing OBS: 51000
+INFO:root:Listing OBS: 52000
+INFO:root:Listing OBS: 53000
+INFO:root:Listing OBS: 54000
+INFO:root:Listing OBS: 55000
+INFO:root:Listing OBS: 56000
+INFO:root:Listing OBS: 57000
+INFO:root:Listing OBS: 58000
+INFO:root:Listing OBS: 59000
+INFO:root:Listing OBS: 60000
+INFO:root:Listing OBS: 61000
+INFO:root:Listing OBS: 62000
+INFO:root:Listing OBS: 63000
+INFO:root:Listing OBS: 64000
+INFO:root:Listing OBS: 65000
+INFO:root:Listing OBS: 66000
+INFO:root:Listing OBS: 67000
+INFO:root:Listing OBS: 68000
+INFO:root:Listing OBS: 69000
+INFO:root:Listing OBS: 70000
+INFO:root:Listing OBS: 71000
+INFO:root:Listing OBS: 72000
+INFO:root:Listing OBS: 73000
+INFO:root:Listing OBS: 74000
+INFO:root:Listing OBS: 75000
+INFO:root:Listing OBS: 76000
+INFO:root:Listing OBS: 77000
+INFO:root:Listing OBS: 78000
+INFO:root:Listing OBS: 79000
+INFO:root:Listing OBS: 80000
+INFO:root:Listing OBS: 81000
+INFO:root:Listing OBS: 82000
+INFO:root:Listing OBS: 83000
+INFO:root:Listing OBS: 84000
+INFO:root:Listing OBS: 85000
+INFO:root:Listing OBS: 86000
+INFO:root:Listing OBS: 87000
+INFO:root:Listing OBS: 88000
+INFO:root:Listing OBS: 89000
+INFO:root:Listing OBS: 90000
+INFO:root:Listing OBS: 91000
+INFO:root:Listing OBS: 92000
+INFO:root:Listing OBS: 93000
+INFO:root:Listing OBS: 94000
+INFO:root:Listing OBS: 95000
+INFO:root:Listing OBS: 96000
+INFO:root:Listing OBS: 97000
+INFO:root:Listing OBS: 98000
+INFO:root:Listing OBS: 99000
+INFO:root:Listing OBS: 100000
+INFO:root:Listing OBS: 101000
+INFO:root:Listing OBS: 102000
+INFO:root:Listing OBS: 103000
+INFO:root:Listing OBS: 104000
+INFO:root:Listing OBS: 105000
+INFO:root:Listing OBS: 106000
+INFO:root:Listing OBS: 107000
+INFO:root:Listing OBS: 108000
+INFO:root:Listing OBS: 109000
+INFO:root:Listing OBS: 110000
+INFO:root:Listing OBS: 111000
+INFO:root:Listing OBS: 112000
+INFO:root:Listing OBS: 113000
+INFO:root:Listing OBS: 114000
+INFO:root:Listing OBS: 115000
+INFO:root:Listing OBS: 116000
+INFO:root:Listing OBS: 117000
+INFO:root:Listing OBS: 118000
+INFO:root:Listing OBS: 119000
+INFO:root:Listing OBS: 120000
+INFO:root:Listing OBS: 121000
+INFO:root:Listing OBS: 122000
+INFO:root:Listing OBS: 123000
+INFO:root:Listing OBS: 124000
+INFO:root:Listing OBS: 125000
+INFO:root:Listing OBS: 126000
+INFO:root:Listing OBS: 127000
+INFO:root:Listing OBS: 128000
+INFO:root:Listing OBS: 129000
+INFO:root:Listing OBS: 130000
+INFO:root:Listing OBS: 131000
+INFO:root:Listing OBS: 132000
+INFO:root:Listing OBS: 133000
+INFO:root:Listing OBS: 134000
+INFO:root:Listing OBS: 135000
+INFO:root:Listing OBS: 136000
+INFO:root:Listing OBS: 137000
+INFO:root:Listing OBS: 138000
+INFO:root:Listing OBS: 139000
+INFO:root:Listing OBS: 140000
+INFO:root:Listing OBS: 141000
+INFO:root:Listing OBS: 142000
+INFO:root:Listing OBS: 143000
+INFO:root:Listing OBS: 144000
+INFO:root:Listing OBS: 145000
+INFO:root:Listing OBS: 146000
+WARNING:root:[MOX_PROFILE] PID 3964758: Exists called 4 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+INFO:root:Listing OBS: 147000
+INFO:root:Listing OBS: 148000
+...
+INFO:root:Listing OBS: 3449000
+INFO:root:Listing OBS: 3450000
+INFO:root:Listing OBS: 3451000
+INFO:root:Listing OBS: 3452000
+INFO:root:Listing OBS: 3453000
+INFO:root:Listing OBS: 1000
+INFO:root:Listing OBS: 2000
+INFO:root:Listing OBS: 3000
+INFO:root:Listing OBS: 4000
+INFO:root:Listing OBS: 5000
+INFO:root:Listing OBS: 6000
+INFO:root:Listing OBS: 7000
+INFO:root:Listing OBS: 8000
+INFO:root:Listing OBS: 9000
+INFO:root:Listing OBS: 10000
+INFO:root:Listing OBS: 11000
+INFO:root:Listing OBS: 12000
+...
+INFO:root:Listing OBS: 3451000
+INFO:root:Listing OBS: 3452000
+INFO:root:Listing OBS: 3453000
+done cot_abc
+start canonical_94w s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet
+done canonical_94w
+start suno_10w s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet
+WARNING:root:[MOX_PROFILE] PID 3964758: OBS getObject called 5 times, avg time used 246.598ms > threshold 60.000ms, log interval 300s.
+WARNING:root:[MOX_PROFILE] PID 3964758: Copy called 5 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+WARNING:root:[MOX_PROFILE] PID 3964758: Exists called 6 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+done suno_10w
+start suno_134w s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet
+done suno_134w
+start wyy_tags s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini
+INFO:root:Listing OBS: 1000
+INFO:root:Listing OBS: 2000
+INFO:root:Listing OBS: 3000
+INFO:root:Listing OBS: 4000
+INFO:root:Listing OBS: 5000
+INFO:root:Listing OBS: 6000
+INFO:root:Listing OBS: 7000
+INFO:root:Listing OBS: 8000
+...
+INFO:root:Listing OBS: 1073000
+INFO:root:Listing OBS: 1074000
+INFO:root:Listing OBS: 1075000
+INFO:root:Listing OBS: 1076000
+INFO:root:Listing OBS: 1077000
+INFO:root:Listing OBS: 1078000
+done wyy_tags
+start wyy_tags_append s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini
+INFO:root:Listing OBS: 1000
+INFO:root:Listing OBS: 2000
+INFO:root:Listing OBS: 3000
+INFO:root:Listing OBS: 4000
+INFO:root:Listing OBS: 5000
+INFO:root:Listing OBS: 6000
+INFO:root:Listing OBS: 7000
+INFO:root:Listing OBS: 8000
+INFO:root:Listing OBS: 9000
+INFO:root:Listing OBS: 10000
+INFO:root:Listing OBS: 11000
+INFO:root:Listing OBS: 12000
+INFO:root:Listing OBS: 13000
+INFO:root:Listing OBS: 14000
+INFO:root:Listing OBS: 15000
+INFO:root:Listing OBS: 16000
+INFO:root:Listing OBS: 17000
+INFO:root:Listing OBS: 18000
+INFO:root:Listing OBS: 19000
+INFO:root:Listing OBS: 20000
+INFO:root:Listing OBS: 21000
+INFO:root:Listing OBS: 22000
+INFO:root:Listing OBS: 23000
+INFO:root:Listing OBS: 24000
+INFO:root:Listing OBS: 25000
+INFO:root:Listing OBS: 26000
+INFO:root:Listing OBS: 27000
+INFO:root:Listing OBS: 28000
+INFO:root:Listing OBS: 29000
+INFO:root:Listing OBS: 30000
+...
+INFO:root:Listing OBS: 1067000
+INFO:root:Listing OBS: 1068000
+INFO:root:Listing OBS: 1069000
+INFO:root:Listing OBS: 1070000
+INFO:root:Listing OBS: 1071000
+INFO:root:Listing OBS: 1072000
+INFO:root:Listing OBS: 1073000
+INFO:root:Listing OBS: 1074000
+INFO:root:Listing OBS: 1075000
+INFO:root:Listing OBS: 1076000
+INFO:root:Listing OBS: 1077000
+INFO:root:Listing OBS: 1078000
+done wyy_tags_append
+start tidal_tags s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini
+INFO:root:Listing OBS: 1000
+INFO:root:Listing OBS: 2000
+INFO:root:Listing OBS: 3000
+INFO:root:Listing OBS: 4000
+INFO:root:Listing OBS: 5000
+INFO:root:Listing OBS: 6000
+INFO:root:Listing OBS: 7000
+INFO:root:Listing OBS: 8000
+INFO:root:Listing OBS: 9000
+INFO:root:Listing OBS: 10000
+INFO:root:Listing OBS: 11000
+INFO:root:Listing OBS: 12000
+INFO:root:Listing OBS: 13000
+INFO:root:Listing OBS: 14000
+INFO:root:Listing OBS: 15000
+INFO:root:Listing OBS: 16000
+INFO:root:Listing OBS: 17000
+INFO:root:Listing OBS: 18000
+INFO:root:Listing OBS: 19000
+INFO:root:Listing OBS: 20000
+INFO:root:Listing OBS: 21000
+INFO:root:Listing OBS: 22000
+INFO:root:Listing OBS: 23000
+...
+INFO:root:Listing OBS: 731000
+INFO:root:Listing OBS: 732000
+INFO:root:Listing OBS: 733000
+INFO:root:Listing OBS: 734000
+INFO:root:Listing OBS: 735000
+INFO:root:Listing OBS: 736000
+INFO:root:Listing OBS: 737000
+INFO:root:Listing OBS: 738000
+INFO:root:Listing OBS: 739000
+INFO:root:Listing OBS: 740000
+INFO:root:Listing OBS: 741000
+INFO:root:Listing OBS: 742000
+INFO:root:Listing OBS: 743000
+INFO:root:Listing OBS: 744000
+INFO:root:Listing OBS: 745000
+INFO:root:Listing OBS: 746000
+INFO:root:Listing OBS: 747000
+INFO:root:Listing OBS: 748000
+INFO:root:Listing OBS: 749000
+INFO:root:Listing OBS: 750000
+INFO:root:Listing OBS: 751000
+INFO:root:Listing OBS: 752000
+INFO:root:Listing OBS: 753000
+INFO:root:Listing OBS: 754000
+INFO:root:Listing OBS: 755000
+INFO:root:Listing OBS: 756000
+INFO:root:Listing OBS: 757000
+INFO:root:Listing OBS: 758000
+INFO:root:Listing OBS: 759000
+INFO:root:Listing OBS: 760000
+INFO:root:Listing OBS: 761000
+INFO:root:Listing OBS: 762000
+INFO:root:Listing OBS: 763000
+INFO:root:Listing OBS: 764000
+INFO:root:Listing OBS: 765000
+INFO:root:Listing OBS: 766000
+INFO:root:Listing OBS: 767000
+INFO:root:Listing OBS: 768000
+INFO:root:Listing OBS: 769000
+INFO:root:Listing OBS: 770000
+INFO:root:Listing OBS: 771000
+INFO:root:Listing OBS: 772000
+done tidal_tags
+start tidal_tags_append s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini
+INFO:root:Listing OBS: 1000
+INFO:root:Listing OBS: 2000
+INFO:root:Listing OBS: 3000
+INFO:root:Listing OBS: 4000
+INFO:root:Listing OBS: 5000
+INFO:root:Listing OBS: 6000
+INFO:root:Listing OBS: 7000
+INFO:root:Listing OBS: 8000
+INFO:root:Listing OBS: 9000
+INFO:root:Listing OBS: 10000
+INFO:root:Listing OBS: 11000
+INFO:root:Listing OBS: 12000
+INFO:root:Listing OBS: 13000
+INFO:root:Listing OBS: 14000
+INFO:root:Listing OBS: 15000
+INFO:root:Listing OBS: 16000
+INFO:root:Listing OBS: 17000
+INFO:root:Listing OBS: 18000
+INFO:root:Listing OBS: 19000
+INFO:root:Listing OBS: 20000
+INFO:root:Listing OBS: 21000
+INFO:root:Listing OBS: 22000
+INFO:root:Listing OBS: 23000
+...
+INFO:root:Listing OBS: 764000
+INFO:root:Listing OBS: 765000
+INFO:root:Listing OBS: 766000
+INFO:root:Listing OBS: 767000
+INFO:root:Listing OBS: 768000
+INFO:root:Listing OBS: 769000
+INFO:root:Listing OBS: 770000
+INFO:root:Listing OBS: 771000
+INFO:root:Listing OBS: 772000
+done tidal_tags_append
+start v210_canonical s3://ttsingnorth/wdn967856/datasets/v210/canonical/
+WARNING:root:[MOX_PROFILE] PID 3964758: OBS getObject called 1 times, avg time used 365.473ms > threshold 60.000ms, log interval 300s.
+WARNING:root:[MOX_PROFILE] PID 3964758: Copy called 1 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+WARNING:root:[MOX_PROFILE] PID 3964758: Exists called 2 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
+done v210_canonical
+summary /cache/lisi_data/SUMMARY.txt
