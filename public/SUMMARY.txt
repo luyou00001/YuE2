@@ -1,0 +1,422 @@
+lisi in-house data survey
+Copied indexes and a few small samples only. Audio and embedding blobs were not copied.
+Last-8 full-parameter training currently consumes style + lyrics + ABC + v9 semantic codes.
+A row that only has lyrics and wav_path still needs an encode step before that trainer can use it.
+output: /cache/lisi_data
+
+## pt_all
+uri: s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt
+note: path list
+kind: file size=110240932
+copied: /cache/lisi_data/indexes/pt_all/pt_all.txt bytes=110240932
+lines: 2388259
+line kinds: .json=2388259
+prefixes: suno_json=1449500, wyy_json=490545, tidal_json=448214
+sample lines:
+  wyy_json/wyy-554726658.json
+  tidal_json/tidal-17895627.json
+  tidal_json/tidal-439828909.json
+  suno_json/suno-eb6b4c88-d139-40ef-ba0c-cb8116d77d8d.json
+  wyy_json/wyy-2698016910.json
+  suno_json/suno-57cd196c-09a7-4fd0-93e6-d11a8350c3ef.json
+  suno_json/suno-264e0075-c0c9-4f60-85b4-5a9469894450.json
+  tidal_json/tidal-415012228.json
+  suno_json/suno-6eabdcc0-64cc-42dc-880b-c6dd75f58be6.json
+  suno_json/suno-6386f9a1-c336-4693-8fa5-3d2c104fca8e.json
+  tidal_json/tidal-104346852.json
+  wyy_json/wyy-26381908.json
+probe s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/wyy_json/wyy-554726658.json exists=True
+opened keys sample: {\n  "id": "wyy-554726658",\n  "duration": 156.36,\n  "caption": [\n    "vocal.gender: female, vocal.singer_timbre: breathy, soft, genre: pop, ballad, mood: melancholic, sad, reflective, instrument: piano, drums, bass",\n    "female, breathy, soft, pop, ballad, melancholic, sad, reflective, piano, drums, bass",\n    "A female vocalist with a breathy, soft timbre delivers a melancholic and reflective pop ballad, accompanied by piano, drums, and bass."\n  ],\n  "style_emb": "s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/muq_mulan/554726658.npy",\n  "lyric": [\n    {\n      "beg": "00:00.00",\n      "end": "00:12.48",\n      "text": "[intro]"\n    },\n    {\n      "beg": "00:12.48",\n      "end": "00:52.92",\n      "text": "[verse 1]"\n    },\n    {\n      "beg": "00:12.48",\n      "end": "00:17.99",\n
+probe s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/tidal_json/tidal-17895627.json exists=True
+opened keys sample: {\n  "id": "tidal-17895627",\n  "duration": 260.97333333333336,\n  "caption": [\n    "vocal.gender: male, vocal.singer_timbre: raw, emotional, genre: rock, alternative, indie, mood: passionate, melancholic, yearning, instrument: electric guitar, bass guitar, drums, synthesizer",\n    "male, raw, emotional, rock, alternative, indie, passionate, melancholic, yearning, electric guitar, bass guitar, drums, synthesizer",\n    "A raw, emotional male vocal drives this passionate, melancholic, and yearning rock song, blending alternative and indie elements with electric guitar, bass, drums, and synthesizer."\n  ],\n  "style_emb": "s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/muq_mulan/17895627.npy",\n  "lyric": [\n    {\n      "beg": "00:00.00",\n      "end": "00:18.36",\n      "text": "[intro]"\n    },
+probe s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/suno_json/suno-eb6b4c88-d139-40ef-ba0c-cb8116d77d8d.json exists=True
+opened keys sample: {\n  "id": "suno-eb6b4c88-d139-40ef-ba0c-cb8116d77d8d",\n  "duration": 255.96,\n  "caption": [\n    "Electronic folk with steady acoustic guitar strumming, soft sampler pulses, field recordings, and chopped vocal textures; 1990s-leaning groove with a loose mid-tempo sway. Intro opens on birds, wind, and tape hiss; verse 1 stays intimate and stripped; pre-chorus lifts with layered hums and rising vocal chops; chorus lands warm and embracing with stacked male vocals. Chorus 2 and 3 add fuller harmonies and sampler shimmer; bridge pulls back to a lone guitar and distant woods ambience, then the final choruses bloom. Warm close-mic male singing, gentle doubles, airy delay throws, and glowing lo-fi mix., folk, warm, vocal, theme, male vocals, electronic, acoustic"\n  ],\n  "style_emb": "s3://ttsingno
+
+## cot_abc
+uri: s3://ttsingnorth/wdn967856/embeddings/cot/abc/
+note: folder
+kind: folder
+listed_files: 3453213 listed_dirs: 3453140 truncated: True
+s3://ttsingnorth/wdn967856/embeddings/cot/abc entries=3453136 depth=0
+descend only the first 5 of 3453136 directories under s3://ttsingnorth/wdn967856/embeddings/cot/abc
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/_completed entries=3453134 depth=1
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/_cptest entries=1 depth=1
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/_cptest/aaa entries=1 depth=2
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10 entries=22 depth=1
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10/notation entries=5 depth=2
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10000 entries=22 depth=1
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10000/notation entries=5 depth=2
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-100000182 entries=22 depth=1
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-100000182/notation entries=5 depth=2
+suffixes: .done=3453134, .lab=27, .mid=18, .txt=16, .json=12, .tsv=3, .abc=3
+sample copied: /cache/lisi_data/samples/cot_abc/b.txt from s3://ttsingnorth/wdn967856/embeddings/cot/abc/_cptest/aaa/b.txt bytes=6
+  sample text: world\n
+sample copied: /cache/lisi_data/samples/cot_abc/events.json from s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10/events.json bytes=467049
+sample copied: /cache/lisi_data/samples/cot_abc/events.tsv from s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10/events.tsv bytes=64792
+sample copied: /cache/lisi_data/samples/cot_abc/playback.json from s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10/playback.json bytes=237201
+sample copied: /cache/lisi_data/samples/cot_abc/result.json from s3://ttsingnorth/wdn967856/embeddings/cot/abc/huawei_music-Tidal-10/result.json bytes=1368
+  sample text: {\n  "audio": "input.flac",\n  "duration_seconds": 257.74666666666667,\n  "prompts": [\n    "timestamp",\n    "downbeat_meter",\n    "structure",\n    "key",\n    "chord_full",\n    "melody_full"\n  ],\n  "preset": "default",\n  "melody_only": false,\n  "dtype": "fp32",\n  "window_seconds": 300.0,\n  "overlap_seconds": 200.0,\n  "lookahead_seconds": 100.0,\n  "windows": [\n    {\n      "start": 0.0,\n      "end": 257.74666666666667,\n      "accept_start": 0.0,\n      "accept_end": 257.74666666666667,\n      "prefix_en
+
+## canonical_94w
+uri: s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet
+note: parquet, lyrics and wav_path
+kind: file size=3133030994
+copied: /cache/lisi_data/indexes/canonical_94w/94w_400s_structured.parquet bytes=3133030994
+rows: 938761 row_groups: 1
+columns: id, filepath, readable, file_size_bytes, channels, duration, sr, br, bit_depth, real_sr, cutoff_khz, spectral_flatness, aq, song_url, music_name, main_artist, language, album_name, publish_time, song_tag, song_biz_tag, BPM, origin_lyrics, audio_path, tracks_id, album_id, duration_audio, isrc, album_artist, discnumber, copyright, tracktotal, upc, disctotal, tracknumber, unsyncedlyrics, audio_readable, cut_off, downsampling_path, language_json, pred_language, music_key, artist_key, album_key, canonical_id_maa, work_id, canonical_id_ma, clean_lyrics, tokens, cer, wer, per, length, length_dif, unusual, min_heartlib, max_heartlib, median_heartlib, structured_lyrics
+types: id:string | filepath:string | readable:bool | file_size_bytes:double | channels:double | duration:double | sr:double | br:double | bit_depth:double | real_sr:double | cutoff_khz:double | spectral_flatness:double | aq:string | song_url:string | music_name:string | main_artist:string | language:string | album_name:string | publish_time:string | song_tag:string | song_biz_tag:string | BPM:string | origin_lyrics:string | audio_path:string | tracks_id:string | album_id:string | duration_audio:double | isrc:string | album_artist:string | discnumber:string | copyright:string | tracktotal:string | upc:string | disctotal:string | tracknumber:string | unsyncedlyrics:string | audio_readable:bool | cut_off:double | downsampling_path:string | language_json:string | pred_language:string | music_key:string | artist_key:string | album_key:string | canonical_id_maa:string | work_id:string | canonical_id_ma:string | clean_lyrics:string | tokens:int64 | cer:double | wer:double | per:double | length:int64 | length_dif:int64 | unusual:bool | min_heartlib:double | max_heartlib:double | median_heartlib:double | structured_lyrics:list<element: struct<beg: string, end: string, text: string>>
+lyrics: origin_lyrics nonempty=938761; clean_lyrics nonempty=938761; structured_lyrics nonempty=938761
+wav: filepath nonempty=938761; song_url nonempty=937700; audio_path nonempty=448214; duration_audio nonempty=448214; audio_readable nonempty=448214; downsampling_path nonempty=448214
+style: song_tag nonempty=463101; song_biz_tag nonempty=178154
+abc: column not found
+codes: column not found
+example values (truncated):
+  origin_lyrics: [by:Lunacy-W]
+[00:00.630]詞：RYUICHI・SUGIZO
+[00:01.007]曲：RYUICHI・SUGIZO
+[00:18.577]迷いながら打ち開ける 半透明なその言葉
+[00:22.746]判決を待つ 処刑台を見上げている
+[00:27.293]拒否反応 愛情の骸
+[00:29.173]狂おしき 愛情の骸
+[00:31.290]拒否反応 愛情の骸
+[00:33.379]狂おしき 愛情
+[00:35.403]捻じ曲がる人格 見様見真似 喜怒哀楽
+  clean_lyrics: [00:00.63]詞：RYUICHI・SUGIZO
+[00:18.58]迷いながら打ち開ける 半透明なその言葉
+[00:22.75]判決を待つ 処刑台を見上げている
+[00:27.29]拒否反応 愛情の骸
+[00:29.17]狂おしき 愛情の骸
+[00:31.29]拒否反応 愛情の骸
+[00:33.38]狂おしき 愛情
+[00:35.40]捻じ曲がる人格 見様見真似 喜怒哀楽
+[00:40.17]絡み付く愛情 憎しみが粉々にする
+[00:44.40]拒否反応 愛情の骸
+[0
+  structured_lyrics: [intro]
+  filepath: s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/data3_100w_p2_20250530/ah/866883/866883.flac
+  song_url: https://music.163.com/#/song?id=866883
+  audio_path: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/Albums/75045095/75045104.flac
+  duration_audio: 207.87
+  audio_readable: True
+  downsampling_path: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/Albums/75045095/75045104.flac
+  song_tag: 流行-日本流行,摇滚-日系摇滚,流行-日本流行,摇滚-日系摇滚
+  song_biz_tag: 治愈
+
+## suno_10w
+uri: s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet
+note: parquet
+kind: file size=32883309
+copied: /cache/lisi_data/indexes/suno_10w/music_10w_duration_aq.parquet bytes=32883309
+rows: 104363 row_groups: 1
+columns: id, input_tags, language, filepath, bgm_type, batch, readable, file_size_bytes, channels, duration, sr, br, bit_depth, real_sr, cut_off, cutoff_khz, spectral_flatness, full_caption_tags
+types: id:string | input_tags:string | language:string | filepath:string | bgm_type:string | batch:int64 | readable:bool | file_size_bytes:int64 | channels:int64 | duration:double | sr:int64 | br:double | bit_depth:int64 | real_sr:int64 | cut_off:double | cutoff_khz:double | spectral_flatness:double | full_caption_tags:string
+lyrics: column not found
+wav: filepath nonempty=104363
+style: input_tags nonempty=104363; full_caption_tags nonempty=104163
+abc: column not found
+codes: column not found
+example values (truncated):
+  filepath: s3://ttsingnorth/AI_Music_Data_vUltra/SUNO-1M/audio_music/suno_bgm/any/0813_batch/musics/001b068f-81dd-4521-b399-04b3af14a25e.mp3
+  input_tags: rock reggae, carefree, acoustic strings, rolling bass, fuzzy, big drops, instrumental only, no vocals
+  full_caption_tags: Rock reggae with a sun-baked skank groove, laid-back offbeat guitar, rolling bass, and acoustic string accents; verse keeps the band light and fizzy, pre-drop strips to hand percussion and clipped chords, then the drop opens wide with crunc
+
+## suno_134w
+uri: s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet
+note: parquet
+kind: file size=2292811693
+copied: /cache/lisi_data/indexes/suno_134w/suno_134w.parquet bytes=2292811693
+rows: 1345137 row_groups: 2
+columns: id, task_id, full_caption_tags, major_model_version, cut_off, sr, media_urls, meta_duration, audio_url, real_sr, genre_category, spectral_flatness, image_large_url, song_id, cutoff_khz, batch_date, channels, br, file_size_bytes, aq_duration, readable, input_prompt, song_structure, model_name, bit_depth, filepath, input_tags, suno_title, suno_lyrics, image_url, language, language_confidence, vocal_activity_ratio, vocal_active_frames, vocal_total_frames, vocal_rms_db_min, vocal_rms_db_median, vocal_rms_db_max, vocal_avg_rms, inst_activity_ratio, inst_active_frames, inst_total_frames, inst_rms_db_min, inst_rms_db_median, inst_rms_db_max, inst_avg_rms, vocal_inst_db_diff, matched_style, tokens
+types: id:string | task_id:string | full_caption_tags:string | major_model_version:string | cut_off:double | sr:double | media_urls:string | meta_duration:double | audio_url:string | real_sr:double | genre_category:string | spectral_flatness:double | image_large_url:string | song_id:string | cutoff_khz:double | batch_date:string | channels:double | br:double | file_size_bytes:double | aq_duration:double | readable:bool | input_prompt:string | song_structure:string | model_name:string | bit_depth:double | filepath:string | input_tags:string | suno_title:string | suno_lyrics:string | image_url:string | language:string | language_confidence:double | vocal_activity_ratio:double | vocal_active_frames:int64 | vocal_total_frames:int64 | vocal_rms_db_min:double | vocal_rms_db_median:double | vocal_rms_db_max:double | vocal_avg_rms:double | inst_activity_ratio:double | inst_active_frames:int64 | inst_total_frames:int64 | inst_rms_db_min:double | inst_rms_db_median:double | inst_rms_db_max:double | inst_avg_rms:double | vocal_inst_db_diff:double | matched_style:string | tokens:int64
+lyrics: suno_lyrics nonempty=1345137
+wav: audio_url nonempty=1345137; image_large_url nonempty=1345137; filepath nonempty=1345137; image_url nonempty=1345137
+style: full_caption_tags nonempty=1345136; genre_category nonempty=1345137; input_prompt nonempty=1345137; input_tags nonempty=1345137; matched_style nonempty=1345137
+abc: column not found
+codes: column not found
+example values (truncated):
+  suno_lyrics: [Intro]
+
+[Verse 1]
+山坡上雾还没散
+母亲在井边轻轻唤
+麦秆擦过旧木门板
+风把牛铃摇得发颤
+我踩着泥路往前赶
+露水冷过脚踝和汗
+松针落进破草帽檐
+像谁低声说平安
+
+[Pre-Chorus 1]
+听啊，河水在绕
+绕过石头和祈祷
+听啊，林子在烧
+烧进胸口的草
+
+[Chorus 1]
+山啊，抱紧我
+抱紧我，别放手
+母亲的土，母亲的火
+都在这口旧井口
+山啊，抱紧我
+抱紧我，别放手
+我把名字交给春秋
+交给你这片厚
+
+[Verse 2]
+黄昏压弯了篱笆桩
+乌鸦停在晒谷场上
+  audio_url: https://cdn1.suno.ai/0007aee7-59b5-4fa1-b615-f4f1299b0eba.mp3
+  image_large_url: https://cdn2.suno.ai/image_0007aee7-59b5-4fa1-b615-f4f1299b0eba.jpeg
+  filepath: s3://ttsingnorth/AI_Music_Data_vUltra/suno_musics/folk/0727_batch/musics/0007aee7-59b5-4fa1-b615-f4f1299b0eba.mp3
+  image_url: https://cdn2.suno.ai/image_0007aee7-59b5-4fa1-b615-f4f1299b0eba.jpeg
+  full_caption_tags: Dark country folk with 1930s dust-kissed swing, high-energy pulse, soft acoustic guitar palm-muted under brassy accents and minimalist percussion; intro and outro stay open and eerie, verses ride sparse guitar and upright thump, pre-choruse
+  genre_category: must contain vocals
+  input_prompt: must contain vocals, Mandarin Chinese song lyrics, dark country folk, mother nature lyrics theme, rustic and pastoral wording lyrics writing style, high-energy mood, soft acoustic guitar, brassy, palm muting, minimalism, clear voices, 1930s
+  input_tags: must contain vocals, Mandarin Chinese song lyrics, dark country folk, mother nature lyrics theme, rustic and pastoral wording lyrics writing style, high-energy mood, soft acoustic guitar, brassy, palm muting, minimalism, clear voices, 1930s
+  matched_style: Folk/Country
+
+## wyy_tags
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 1078450 listed_dirs: 0 truncated: False
+s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini entries=1078450 depth=0
+suffixes: .json=1078448, .txt=2
+sample copied: /cache/lisi_data/samples/wyy_tags/1000000.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000000.json bytes=201
+  sample text: {"audio_id": "1000000", "tags": "vocal.gender: male, vocal.singer_timbre: warm, clear, genre: pop, rock, latin pop, mood: reflective, energetic, sentimental, instrument: guitar, bass, drums, keyboard"}
+sample copied: /cache/lisi_data/samples/wyy_tags/100013.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/100013.json bytes=229
+  sample text: {"audio_id": "100013", "tags": "vocal.gender: male, vocal.singer_timbre: raw, forceful, genre: rock, punk rock, alternative rock, mood: energetic, rebellious, urgent, instrument: electric guitar, bass guitar, drums, synthesizer"}
+sample copied: /cache/lisi_data/samples/wyy_tags/1000403.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000403.json bytes=253
+  sample text: {"audio_id": "1000403", "tags": "vocal.gender: male, vocal.singer_timbre: earnest, clean, genre: alternative rock, indie rock, mood: earnest, yearning, reflective, anthemic, instrument: acoustic guitar, electric guitar, bass guitar, drums, synthesizer"}
+sample copied: /cache/lisi_data/samples/wyy_tags/1000503.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000503.json bytes=212
+  sample text: {"audio_id": "1000503", "tags": "vocal.gender: male, vocal.singer_timbre: bright, clear, genre: folk rock, celtic rock, mood: energetic, upbeat, anthemic, instrument: fiddle, acoustic guitar, bass guitar, drums"}
+sample copied: /cache/lisi_data/samples/wyy_tags/1000508.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000508.json bytes=234
+  sample text: {"audio_id": "1000508", "tags": "vocal.gender: male, vocal.singer_timbre: raw, earnest, genre: indie rock, folk rock, garage rock, mood: energetic, upbeat, anthemic, nostalgic, instrument: violin, electric guitar, drums, bass guitar"}
+
+## wyy_tags_append
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 1078448 listed_dirs: 0 truncated: False
+s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini entries=1078448 depth=0
+suffixes: .json=1078448
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000000.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000000.json bytes=217
+  sample text: {"audio_id": "1000000", "audio_caption": "A male vocalist with a warm, clear timbre delivers a reflective yet energetic and sentimental blend of pop, rock, and Latin pop, driven by guitar, bass, drums, and keyboard."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/100013.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/100013.json bytes=216
+  sample text: {"audio_id": "100013", "audio_caption": "A raw and forceful male vocal drives this energetic, rebellious, and urgent rock song, blending punk and alternative rock with electric guitar, bass, drums, and synthesizer."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000403.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000403.json bytes=251
+  sample text: {"audio_id": "1000403", "audio_caption": "The song features an earnest, clean male vocal, blending alternative and indie rock with acoustic and electric guitars, bass, drums, and synthesizer, while carrying a yearning, reflective, and anthemic mood."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000503.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000503.json bytes=261
+  sample text: {"audio_id": "1000503", "audio_caption": "The music features a male vocal with a bright, clear timbre, blending folk rock and celtic rock genres, with fiddle, acoustic guitar, bass guitar, and drums as the instruments, and an energetic, upbeat, anthemic mood."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000508.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000508.json bytes=256
+  sample text: {"audio_id": "1000508", "audio_caption": "The music features a raw and earnest male vocal, blending indie rock, folk rock, and garage rock with an energetic, upbeat, anthemic, and nostalgic mood, driven by violin, electric guitar, drums, and bass guitar."}
+
+## tidal_tags
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 772706 listed_dirs: 0 truncated: False
+s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini entries=772706 depth=0
+suffixes: .json=772704, .txt=2
+sample copied: /cache/lisi_data/samples/tidal_tags/10.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/10.json bytes=213
+  sample text: {"audio_id": "10", "tags": "vocal.gender: male, vocal.singer_timbre: raw, earnest, genre: indie rock, alternative rock, mood: driving, urgent, angsty, instrument: electric guitar, bass guitar, drums, synthesizer"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000182.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000182.json bytes=209
+  sample text: {"audio_id": "100000182", "tags": "vocal.gender: male, vocal.singer_timbre: raw, energetic, genre: funk, soul, rock, mood: energetic, urgent, political, instrument: bass, drums, guitar, saxophone, percussion"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000255.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000255.json bytes=213
+  sample text: {"audio_id": "100000255", "tags": "vocal.gender: male, vocal.singer_timbre: raw, rhythmic, genre: funk, rock, soul, mood: energetic, groovy, driving, instrument: bass, drums, electric guitar, horn section, organ"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000256.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000256.json bytes=200
+  sample text: {"audio_id": "100000256", "tags": "vocal.gender: male, vocal.singer_timbre: raw, energetic, genre: funk, rock, soul, mood: energetic, driving, urgent, instrument: bass, drums, electric guitar, organ"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000262.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000262.json bytes=252
+  sample text: {"audio_id": "100000262", "tags": "vocal.gender: male, vocal.singer_timbre: smooth, clear, genre: funk, disco, soul, mood: energetic, upbeat, feel-good, danceable, instrument: bass guitar, drums, electric guitar, synthesizer, percussion, horn section"}
+
+## tidal_tags_append
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 772704 listed_dirs: 0 truncated: False
+s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini entries=772704 depth=0
+suffixes: .json=772704
+sample copied: /cache/lisi_data/samples/tidal_tags_append/10.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/10.json bytes=197
+  sample text: {"audio_id": "10", "audio_caption": "A male vocal with a raw, earnest timbre drives this urgent, angsty indie and alternative rock track, powered by electric guitar, bass, drums, and synthesizer."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000182.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000182.json bytes=234
+  sample text: {"audio_id": "100000182", "audio_caption": "The music features a raw, energetic male vocal, blending funk, soul, and rock genres, with bass, drums, guitar, saxophone, and percussion as the instruments, and an urgent, political mood."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000255.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000255.json bytes=184
+  sample text: {"audio_id": "100000255", "audio_caption": "A raw male vocal drives this energetic, groovy funk-rock-soul track, propelled by bass, drums, electric guitar, a horn section, and organ."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000256.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000256.json bytes=186
+  sample text: {"audio_id": "100000256", "audio_caption": "A raw, energetic male vocal drives this urgent, energetic blend of funk, rock, and soul, powered by bass, drums, electric guitar, and organ."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000262.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000262.json bytes=281
+  sample text: {"audio_id": "100000262", "audio_caption": "This track features a clear, smooth male vocal over a funky, soulful disco blend, driven by bass guitar, drums, electric guitar, synthesizer, percussion, and a horn section, creating an energetic, upbeat, feel-good, and danceable mood."}
+
+## v210_canonical
+uri: s3://ttsingnorth/wdn967856/datasets/v210/canonical/
+note: text indexes
+kind: text indexes
+listed: 9 text: 9 other: 0 dirs: 0
+file: 200w-001.txt size=2172243256
+copied: /cache/lisi_data/indexes/v210_canonical/200w-001.txt bytes=2172243256
+lines: 938755
+line kinds: other=938755
+prefixes: {"k": "huawei_music-wyy-1836007043", "v": {"lyric": "Every night gets worse\nIt's harder to control the urge\nMy blood rushes up\nAnd my judgement's on the way out\nIf you're asking me for closure\nJust know what'll happen if I come over\nIt's a symptom of your touch\nSymptom of your touch\nIf it feels so good\nWhy does it hurt so much?\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nOne too many mistakes\nYou're familiar so it makes it easy\nWhere did we go wrong?\nWho am I to say that I don't need you?\nIf you're asking me for closure\nDon't expect it to happen when I lose my composure\nIt's a symptom of your touch\nSymptom of your touch\nIf it feels so good\nWhy does it hurt so much?\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nWhy am I never capable\nOf doing the right thing just for once?\nWhy am I never capable\nOf doing the right thing just for once?\nWhy am I never capable?\nIt's just the symptom of us\nIt's just the symptom of us\nIt's a symptom of your touch\nSymptom of your touch\nIf it feels so good\nWhy does it hurt so much?\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh\nOoh, ooh, ooh, ooh", "mix_path": "s3:=1, {"k": "huawei_music-wyy-18745922", "v": {"lyric": "[intro]\n(Blues Before Sunrise)\n\n[verse 1]\nSend me your pillow baby,\nThat you been cryin' on\nPlease send me your pillow baby,\nThat you been cryin' on\nI have nothing left of you baby,\nJust your memories\nI wanna let you know baby,\nI'm lonely just like you\nI wanna let you know baby,\nOh, I'm lonely just like you\nAnd that's why I want you,\nTo mail me your pillow baby\nMail, mail me your pillow baby,\nYou been cryin' on\nYou won't call me,\nAnd neither send me,\nSend me no telegram\nOha, oha, you won't call me, baby,\nAnd neither, and neither send me no telegram\nJust watching you baby,\nPlease send me your pillow baby,\nThat you been cryin' on baby\nI just wanna let you know baby,\nI still think of you,\nOh yeah, oh yeah\nI been cryin' baby\n\n[outro]\nMy nights been so lonely\nOh yeah, that's why I'm begging you baby\nPlease send me your pillow baby\nPlease send me your pillow baby,\nYou been cryin' on,\nYou been cryin' on\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-Tidal-289963883", "v": {"lyric": "I must have met you in another life\nCause when I saw you see me you looked twice\nHey lets pull in here this motel looks nice\nI hear it's doors all lead to different times\nSo come on baby lets just stay a night\nAnd in the morning things will be just fine\nLook there's a phonebooth can I grab a dime?\nCause there's a ghost in it I wanna buy\nWell baby lay me down and soothe\nI'm only tryna melt your moon\nMy baby's naked skins' see through\nIm only tryna melt her moon\nHold me for a moment you're the one\nThat i've been praying to find\nDionysian winds are blowing through the\nForests growing out of my mind\nWheres that you said that you were going\nAs the universe explodes in your eyes?\nWell in the sweat heap of our lovin'\nI think you and I both tasted the wine\nO baby lay me down and soothe\nIm only tryna melt your moon\nMy baby's naked skins' see through\nIm only tryna melt her moon\nI don't want to fight with you\nI'm just here to melt your moon\nMelt the moon\nMelt the moon\nWell baby lay me down and soothe\nIm only tryna melt your moon\nMy baby's naked skins' see through\nIm only tryna melt your moon", "mix_path": "s3:=1, {"k": "huawei_music-Tidal-701077", "v": {"lyric": "[intro]\n\n[verse 1]\nTake me through the centuries to supersonic years\nElectrifying enemy is drowning in his tears\nAll I have to give you, a love that never dies\nSymptom of the universe is written in your eyes\n\n[inst]\n\n[verse 2]\nMother goose is calling me back to her silver womb\nFather of creation takes me from my stolen tomb\nSeventh hundred beauties waiting in the skies\nA symptom of the universe, a love that never dies\n\n[inst]\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-wyy-18047110", "v": {"lyric": "[intro]\n\n[verse 1]\nIndia Arie - ghetto\nThere are places in Havannah,\nThat remind me of Savannah.\nParts of West Virgina,\nThat might as well be Kenya.\nParts of New York City,\nParts of Mississippi.\nParts of Tennessee,\nLook like another world to me.\nOh, oh oh, Ghetto-o-o-o,\n\n[chorus]\nMight as well be another country.\nBarrio-o-o-o,\nMight as well be another country.\nWhen you look around,\nYou live in another country too (too).\nTo be hungry in L.A.\nIs just like starving in Bombay.\n\n[verse 2]\nHomeless in Moracco,\nIs a shelter in Chicago.\nRight around the corner,\nJust down the road.\nRight before your eyes,\nRight under your nose.\nHey, the ghetto-o-o-o\nMight as well be another country.\nBarrio-o-o-o,\nMight as well be another country.\nWhen you look around,\nYou live in another country too (too).\nNow the dictionary says,\n\n[chorus]\nThat the ghetto is a place\nOf minority, and poverty, and over population.\nWe live on this earth together,\nAin't no separation.\nWhen you're looking down,\nFrom outer space.\nWe're just a human race and the world is a\nGhetto-o-o-o,\nListen every place and every country.\nBarrio-o-o-o,\n\n[verse 3]\nIt's in every place and every country.\nWhen you look around,\nDo you see your brother when you\nLook around?\nIt's a small world after all.\nLook around,\nYou live in another country too.\n(Ghetto) Jamaica is a ghetto\n(Ghetto) Japan is a ghetto\n(Ghetto) America's a ghetto\n(Ghetto) Slovakia's a ghetto\n(Ghetto) South Africa's a ghetto\n(Ghetto) Brazil is a ghetto\n(Ghetto) Israel is a gheto\nGhetto\n\n[chorus]\n\n[outro]\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-wyy-2930618", "v": {"lyric": "[intro]\n\n[verse 1]\nHold up your hands,\nYou've got nothing to shield you\nThis one took all that you had\nIt's hard to say who's been wrestled\nOr willingly gave it all, gave it away\nAnd now we're left stumbling along\nWe are looking for something or someone to pay\n\n[chorus]\nAnd always assailants evade\nNever can turn searchlights their way\nBut take small solace in this\nIn everyone a summons awaits\nAnd for some of them briefly and some incompletely\nBut all of them all of them all\nAnd for some of them briefly and some incompletely\nall But of them all of them all\nBelieve me, time unwinds it unwinds it unwinds it\nBelieve me, time unwinds it unwinds it unwinds it\n\n[inst]\n\n[verse 2]\nSolo charade, barely backlit by TV\nHanging on tight by a thread\nSailing along on a sea of prescripted solutions for what's ailing them\n\n[chorus]\nAnd just like a black snake so low in the leaves only shows what it wants to be seen\nAnd just like a black snake so low in the leaves only shows what it wants to be seen\nBelieve me, time unwinds it unwinds it unwinds it\nBelieve me, time unwinds it unwinds it unwinds it\nBelieve me, time unwinds it unwinds it unwinds it\n\n[outro]\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-Tidal-75045104", "v": {"lyric": "[intro]\n\n[chorus]\n\n[inst]\n\n[verse 1]\nDon't admit you're sick\nLet your fit body bury it\nIs nothing permanent\nDon't buy the sickness on TV\nYou want your help they want the fee\nYou see the ads and start to think\n\"I feel it coming on\"\nNo, no target market television\nTelepharmevangelism\nSymptom finger\nI'm going to shut it off\nDown all the power\nI'm a doctor today\n\n[chorus]\nI'm curing viewers by thousands\n\n[verse 2]\nDon't admit you're sick\nLet your fit body bury it\nIs nothing permanent\nYou open up and let them in\nIt's nothing conscious\nWhat is this?\nI feel a burning in my eyes\nIt's from the television lights\nSlow, slow it down, wait, now decide\nI'm going to shut it off\nDown all the power\nI'm a doctor today\n\n[chorus]\nI'm curing viewers by thousands\n\n[inst]\n\n[verse 3]\nDon't admit you're sick\nLet your fit body bury it\nIs nothing permanent\nYou've got to get the shit they sell\nThe pills that fix the way you feel\nNow that they've shown you what to get\nYou feel it coming on\n\n[pre-chorus]\nLow, low, lowdown high paid\nPrime time time capsule maker\nSickness lover\nI'm going to shut it off\nDown all the power\nI'm a doctor today\nI'm curing viewers by thousands\n\n[chorus]\n\n[outro]\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-Tidal-26620573", "v": {"lyric": "You're such a bore\nI never saw it before\nYou pull the wool over my eyes\nand are surrounded\nYour gift is a curse\nand it makes this all worse\nFor holding you so high in\nBut the symptomatic dropped dead\nWhen the sun rises over your head\nAnd I don't even glance when you're around me\nNo I don't even glance when you're around me\nHey, what a world\nAnd while I use it in turn\nYou're running out of things\nto love and live for\nYou better not\nCause what you feel in your heart\nIs a needle in your vein\nYour poison lover\nBut the symptomatic dropped dead\nWhen the sun rises over your head\nAnd I don't even glance when you're around me\nNo I don't even glance when you're around me\nYeah you're such a whore,\nAnd while I hoped so before,\nYou're sipping on my drink\nI never offered\nYour dreams are dead\nThey're conjured up in your bed\nNow I don't even glance when you're around me\nNo I don't even glance when you're around me\nNo I don't even glance when you're around me", "mix_path": "s3:=1, {"k": "huawei_music-wyy-17673373", "v": {"lyric": "[intro]\n\n[verse 1]\nWe keep going\nDon't stop running\nThey keep selling\nWe don't want it\nSo close to it\nAlmost found a way\nTwo steps closer\nThey keep coming\nWe keep yelling\nWe don't want it\nAlmost fed-up\nThis thing's bound to break\nWhy don't you make yourself available\nSit back she told me that she wanted it free\nIt's easy\nOh no in love I'm just an animal\nYou said you want me but you want me to leave\nYou want me but you want you want me to leave\nUntil the end because\n\n[chorus]\nWe keep going\nDon't stop running\nThey keep selling\nWe don't want it\nSo close to it\nAlmost found a way\nAnd everyday they get\nTwo steps closer\nThey keep coming\nWe keep yelling\nWe don't want it\nAlmost fed-up\nThis thing's bound to break\n\n[bridge]\nAfter it all it's still repairable\nI know that I've forgotten my history\nIt's easy\n\n[verse 2]\nLet's wave goodbye to all the terrible\nI know that there's a million things we could be\nIf we could only dole it out and agree\nUntil the end because\n\n[chorus]\nWe keep going\nDon't stop running\nThey keep selling\nWe don't want it\nSo close to it\nAlmost found a way\nAnd everyday they get\nTwo steps closer\nThey keep coming\nWe keep yelling\nWe don't want it\nAlmost fed-up\nThis thing's bound to break\n\n[outro]\nThought it was a holiday\nAlways play and never work\nBut they sell us all the bait\nThe western way I go berserk I go\n(Go go go go)\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-wyy-812628", "v": {"lyric": "[intro]\nやかましい嬌声と喚声 生憎共生の観念は過去に置き去り\nListen、I have a dream 何も映さない鏡越し巻いてはTrip\nこの目の紅い内限定さ 下りた帳に隠れる炎天下\nほら本気で殺す夜 何時もよりも少しだけ楽しい一時に乾杯\n今宵もまた月は紅いのね？ 趣味悪いぜ 反比例、広げた羽\n\n[verse 1]\n腫れ上がる瞼燻るSmokeの奥 霞んだ眼で更に手伸ばす\n近付く意識 選択の多く 変えられず死に至るヴィジョン\n訳も分からず喚く諦観に 見せるのは並列のHierarchy\nそこらの雑魚と比べんなよ 運命一つ分先行くI have a dream\n未だ火は消えぬ不夜城 煮え立つBlood 無理な干渉\nプロパガンダ 我儘押し通すWonderful lifeの上\n腰下ろす風来坊 Betするプライド 反吐吐き地に這うのはどっち\n楽しめなければ下らんな 生半可な実力じゃくたばらず\n\n[chorus]\nDISだなんて滅相も無い 血走った眼つきで回り出すBrain\nトドメ刺す朝になる前に 詰める距離対角の煩悩を消す\n不退転の意思 探る手つき テクニック惜しみなくバラ撒きプレイ\n外界へ一瞥 睨み利かしたら運命へ赤目でアッカンベー\n\n[verse 2]\nまたシェイクする右左脳でDance 不可能が占めるパーセント裏返す\nギリギリ引き摺る土俵際 長丁場 返し刀でカウンター\nノトーリアス 一手先んじるカマドウマ 見た目だけで侮るなよ\n1分の1ブチ当てる 針の穴糸通す様に\nBad smell張り付く鼻腔 心地良い 燃やし尽くす灯火\n裏の裏掻こうが所詮表 浅はかな奴はどっち？Please stand up\nフェイクは消す 注意しろお前も カチ割る警鐘\n予告無しでBreak 前後上下左右 死角から穿つ欠点\n秒殺、家畜共の偏見通り\n\n[chorus]\nDISだなんて滅相も無い 血走った眼つきで回り出すBrain\nトドメ刺す朝になる前に 詰める距離対角の煩悩を消す\n不退転の意思 探る手つき テクニック惜しみなくバラ撒きプレイ\n外界へ一瞥 睨み利かしたら運命へ赤目でアッカンベー\n未知の領域土足で踏破 掴んだら離さず断ち切る琴線\n掻き鳴らす不協和音 聴覚犯す 幸か不幸か覚めずBlack out\nI done fucked off Rest In Peace\nYa know my steelo？中指立て戯け 紅く染まる宵の下闊歩\n\n[verse 3]\n訴え掛けるSensibility 疑問符も塗り替えExclamation\n叩き出す いつものこと I don't give a fuck 話しかける\n生きてるスケールが違う 曇天、空いた繋ぎ目にOne shot\n解明する為に解体するパーツ 原理迫る 先天性で蝕むセンテンス\n咳込んで拡散 誰の耳に入り夢中にさせる？\n感染、次元挟み向かい側 毒々しく届く独特のトーク\n解釈は自由 死ぬ気で聴きな お前の相手は狡猾なる首魁\n\n[chorus]\nDISだなんて滅相も無い 血走った眼つきで回り出すBrain\nトドメ刺す朝になる前に 詰める距離対角の煩悩を消す\n不退転の意思 探る手つき テクニック惜しみなくバラ撒きプレイ\n外界へ一瞥 睨み利かしたら運命へ赤目でアッカンベー\n\n[bridge]\n吐いて腐る程ある退屈 埋没した言の葉をDIG もっと深くへ\n息継ぎ無く行き摺りの不思議 不敵な笑み浮かべて引きずり出す\n際から外 勝利収める手中 濃霧晴れずエンドロール\n全てが繋がるラストオーダー覗く”重なるルーチン幾重にも”\n\n[verse 4]\n未知の領域土足で踏破 掴んだら離さず断ち切る琴線\n掻き鳴らす不協和音 聴覚犯す 幸か不幸か覚めずBlack out\nI done fucked off Rest In Peace\nYa know my steelo？中指立て戯け 紅く染まる宵の下闊歩\n\n[chorus]\nDISだなんて滅相も無い 血走った眼つきで回り出すBrain\nトドメ刺す朝になる前に 詰める距離対角の煩悩を消す\n不退転の意思 探る手つき テクニック惜しみなくバラ撒きプレイ\n外界へ一瞥 睨み利かしたら運命へ赤目でアッカンベー?\n\n[outro]\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-wyy-28306622", "v": {"lyric": "[intro]\n\n[verse 1]\nCome to me\nI'll believe in you\nI could never give it up\nI could never give it up now\nCome to me\nI'll believe in you\nI could never give it up\nI could never give it up now\nSawing these guys\nShaping and across to your eyes\nTo Rap their bride\nNow now now I appear now\n\n[chorus]\nDo do I dream to\nTell you I want to\nMaybe I horn you horn you I do\nDo Do I dream to\nTell you I want to\nMaybe I for you for you I do\n\n[verse 2]\nAll i have with you\nI got silent to the sun\nI got slient mind with me now\nAll I have with you\nI got silent to the sun\nI got slient mind with me now\n\n[pre-chorus]\nSawing these guys\nThey down my head on the stars\nTo Rap their bride\nNow now now I appear now\n\n[chorus]\nDo do I dream to\nTell you I want to\nMaybe I horn you horn you I do\nDo Do I dream to\nTell you I want to\nMaybe I for you for you I do\nDo do I dream to\nTell you I want to\nMaybe I horn you horn you I do\nDo Do I dream to\nTell you I want to\nMaybe I for you for you I do\n\n[inst]\n\n[chorus]\nDo do I dream to\nTell you I want to\nMaybe I horn you horn you I do\nDo Do I dream to\nTell you I want to\nMaybe I horn you horn you I do\n\n[outro]\n\n[silence]", "mix_path": "s3:=1, {"k": "huawei_music-wyy-16680219", "v": {"lyric": "[intro]\n\n[verse 1]\nNur ertraeumt Doch so oft\nVersaeumt Tief in mir\nSchreit es laut Nach dir\n\n[chorus]\nHoerst du nicht?\nIch rufe flehend dich!\nZu halten brenne ich !\nZu lieben lebe ich!\nNur für Dich!\nSiehst du nicht ?\nMein Herz erwartet dich!\nEs kam zu lieben dich!\nDoch jetzt verbrenne ich!\nSiehst du nicht ?\n\n[inst]\n\n[verse 2]\nHier in mir\nScheint die Nacht\nüber dir\nUnd der Traum zerbricht Wie so oft im Licht\n\n[chorus]\nHoerst du nicht?\nIch rufe flehend dich!\nZu halten brenne ich !\nZu lieben lebe ich!\nNur für Dich!\nSiehst du nicht ?\nMein Herz erwartet dich!\nEs kam zu lieben dich!\nDoch jetzt verbrenne ich!\nSiehst du nicht ?\n\n[inst]\n\n[bridge]\nIch glaube\nI habe Angst Vor dir - vor mir - vor uns\n\n[chorus]\nHoerst du nicht?\nIch rufe flehend dich!\nZu halten brenne ich !\nZu lieben lebe ich!\nNur für Dich!\nSiehst du nicht ?\nMein Herz erwartet dich!\nEs kam zu lieben dich!\nDoch jetzt verbrenne ich!\nSiehst du nicht ?\nHoerst du nicht?\nIch rufe flehend dich!\nZu halten brenne ich !\nZu lieben lebe ich!\nNur für Dich!\n\n[outro]\n\n[silence]", "mix_path": "s3:=1
+sample lines:
+  {"k": "huawei_music-wyy-1836007043", "v": {"lyric": "Every night gets worse\nIt's harder to control the urge\nMy blood rushes up\nAnd my judgement's on the way out\nIf you're asking me for closure\nJust know what'll happen if I come over\nIt's a symptom of your touch\nSymptom of your touch\nIf it fe
+  {"k": "huawei_music-wyy-18745922", "v": {"lyric": "[intro]\n(Blues Before Sunrise)\n\n[verse 1]\nSend me your pillow baby,\nThat you been cryin' on\nPlease send me your pillow baby,\nThat you been cryin' on\nI have nothing left of you baby,\nJust your memories\nI wanna let you know baby,\nI'm lonely
+  {"k": "huawei_music-Tidal-289963883", "v": {"lyric": "I must have met you in another life\nCause when I saw you see me you looked twice\nHey lets pull in here this motel looks nice\nI hear it's doors all lead to different times\nSo come on baby lets just stay a night\nAnd in the morning things will
+  {"k": "huawei_music-Tidal-701077", "v": {"lyric": "[intro]\n\n[verse 1]\nTake me through the centuries to supersonic years\nElectrifying enemy is drowning in his tears\nAll I have to give you, a love that never dies\nSymptom of the universe is written in your eyes\n\n[inst]\n\n[verse 2]\nMother goos
+  {"k": "huawei_music-wyy-18047110", "v": {"lyric": "[intro]\n\n[verse 1]\nIndia Arie - ghetto\nThere are places in Havannah,\nThat remind me of Savannah.\nParts of West Virgina,\nThat might as well be Kenya.\nParts of New York City,\nParts of Mississippi.\nParts of Tennessee,\nLook like another world
+  {"k": "huawei_music-wyy-2930618", "v": {"lyric": "[intro]\n\n[verse 1]\nHold up your hands,\nYou've got nothing to shield you\nThis one took all that you had\nIt's hard to say who's been wrestled\nOr willingly gave it all, gave it away\nAnd now we're left stumbling along\nWe are looking for somethin
+  {"k": "huawei_music-Tidal-75045104", "v": {"lyric": "[intro]\n\n[chorus]\n\n[inst]\n\n[verse 1]\nDon't admit you're sick\nLet your fit body bury it\nIs nothing permanent\nDon't buy the sickness on TV\nYou want your help they want the fee\nYou see the ads and start to think\n\"I feel it coming on\"\n
+  {"k": "huawei_music-Tidal-26620573", "v": {"lyric": "You're such a bore\nI never saw it before\nYou pull the wool over my eyes\nand are surrounded\nYour gift is a curse\nand it makes this all worse\nFor holding you so high in\nBut the symptomatic dropped dead\nWhen the sun rises over your head\nAnd
+  {"k": "huawei_music-wyy-17673373", "v": {"lyric": "[intro]\n\n[verse 1]\nWe keep going\nDon't stop running\nThey keep selling\nWe don't want it\nSo close to it\nAlmost found a way\nTwo steps closer\nThey keep coming\nWe keep yelling\nWe don't want it\nAlmost fed-up\nThis thing's bound to break\nWhy
+  {"k": "huawei_music-wyy-812628", "v": {"lyric": "[intro]\nやかましい嬌声と喚声 生憎共生の観念は過去に置き去り\nListen、I have a dream 何も映さない鏡越し巻いてはTrip\nこの目の紅い内限定さ 下りた帳に隠れる炎天下\nほら本気で殺す夜 何時もよりも少しだけ楽しい一時に乾杯\n今宵もまた月は紅いのね？ 趣味悪いぜ 反比例、広げた羽\n\n[verse 1]\n腫れ上がる瞼燻るSmokeの奥 霞んだ眼で更に手伸ばす\n近付く意識 選択の多く 変えられず死に至るヴィジョン\n訳も分からず喚く諦観に 見せるのは並列のH
+  {"k": "huawei_music-wyy-28306622", "v": {"lyric": "[intro]\n\n[verse 1]\nCome to me\nI'll believe in you\nI could never give it up\nI could never give it up now\nCome to me\nI'll believe in you\nI could never give it up\nI could never give it up now\nSawing these guys\nShaping and across to your eye
+  {"k": "huawei_music-wyy-16680219", "v": {"lyric": "[intro]\n\n[verse 1]\nNur ertraeumt Doch so oft\nVersaeumt Tief in mir\nSchreit es laut Nach dir\n\n[chorus]\nHoerst du nicht?\nIch rufe flehend dich!\nZu halten brenne ich !\nZu lieben lebe ich!\nNur für Dich!\nSiehst du nicht ?\nMein Herz erwartet
+file: failed_items.txt size=6500
+copied: /cache/lisi_data/indexes/v210_canonical/failed_items.txt bytes=6500
+lines: 6
+line kinds: other=6
+prefixes: wyy-1439268524	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey<=1, wyy-28029929	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey<=1, wyy-431534653	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey<=1, wyy-515647299	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey<=1, wyy-88476	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey<=1, wyy-21373948	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey<=1
+sample lines:
+  wyy-1439268524	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><RequestId>0000
+  wyy-28029929	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><RequestId>000001
+  wyy-431534653	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><RequestId>00000
+  wyy-515647299	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><RequestId>00000
+  wyy-88476	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><RequestId>000001A25
+  wyy-21373948	[Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><RequestId>000001
+blob paths were not downloaded:
+exists only s3://ttsingnorth/wdn967856/datasets/v210/canonical/wyy-1439268524 exists=False
+exists only s3://ttsingnorth/wdn967856/datasets/v210/wyy-1439268524 exists=False
+file: mert_all.txt size=92061721
+copied: /cache/lisi_data/indexes/v210_canonical/mert_all.txt bytes=92061721
+lines: 938755
+line kinds: other=938755
+prefixes: Tidal-280229814 s3:=1, Tidal-203126000 s3:=1, Tidal-108088265 s3:=1, wyy-2065483344 s3:=1, wyy-2601695112 s3:=1, wyy-19522196 s3:=1, wyy-1804864018 s3:=1, wyy-1940201050 s3:=1, wyy-16349086 s3:=1, Tidal-265922715 s3:=1, Tidal-222887824 s3:=1, wyy-1422800465 s3:=1
+sample lines:
+  Tidal-280229814 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/mix_mert/Tidal-280229814.npy
+  Tidal-203126000 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/mix_mert/Tidal-203126000.npy
+  Tidal-108088265 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/mix_mert/Tidal-108088265.npy
+  wyy-2065483344 s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/mix_mert/wyy-2065483344.npy
+  wyy-2601695112 s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/mix_mert/wyy-2601695112.npy
+  wyy-19522196 s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/mix_mert/wyy-19522196.npy
+  wyy-1804864018 s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/mix_mert/wyy-1804864018.npy
+  wyy-1940201050 s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/mix_mert/wyy-1940201050.npy
+  wyy-16349086 s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/mix_mert/wyy-16349086.npy
+  Tidal-265922715 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/mix_mert/Tidal-265922715.npy
+  Tidal-222887824 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/mix_mert/Tidal-222887824.npy
+  wyy-1422800465 s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/mix_mert/wyy-1422800465.npy
+blob paths were not downloaded:
+exists only s3://ttsingnorth/wdn967856/datasets/v210/canonical/Tidal-280229814 exists=False
+exists only s3://ttsingnorth/wdn967856/datasets/v210/Tidal-280229814 exists=False
+file: mhubert_all.txt size=95283873
+copied: /cache/lisi_data/indexes/v210_canonical/mhubert_all.txt bytes=95283873
+lines: 938755
+line kinds: other=938755
+prefixes: Tidal-280229814 s3:=1, Tidal-203126000 s3:=1, Tidal-108088265 s3:=1, wyy-2065483344 s3:=1, wyy-2601695112 s3:=1, wyy-19522196 s3:=1, wyy-1804864018 s3:=1, wyy-1940201050 s3:=1, wyy-16349086 s3:=1, Tidal-265922715 s3:=1, Tidal-222887824 s3:=1, wyy-1422800465 s3:=1
+sample lines:
+  Tidal-280229814 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_mhubert/Tidal-280229814.npy
+  Tidal-203126000 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_mhubert/Tidal-203126000.npy
+  Tidal-108088265 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_mhubert/Tidal-108088265.npy
+  wyy-2065483344 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_mhubert/wyy-2065483344.npy
+  wyy-2601695112 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_mhubert/wyy-2601695112.npy
+  wyy-19522196 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_mhubert/wyy-19522196.npy
+  wyy-1804864018 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_mhubert/wyy-1804864018.npy
+  wyy-1940201050 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_mhubert/wyy-1940201050.npy
+  wyy-16349086 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_mhubert/wyy-16349086.npy
+  Tidal-265922715 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_mhubert/Tidal-265922715.npy
+  Tidal-222887824 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_mhubert/Tidal-222887824.npy
+  wyy-1422800465 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_mhubert/wyy-1422800465.npy
+blob paths were not downloaded:
+exists only s3://ttsingnorth/wdn967856/datasets/v210/canonical/Tidal-280229814 exists=False
+exists only s3://ttsingnorth/wdn967856/datasets/v210/Tidal-280229814 exists=False
+file: pt_001.txt size=25784137
+copied: /cache/lisi_data/indexes/v210_canonical/pt_001.txt bytes=25784137
+lines: 938755
+line kinds: other=938755
+prefixes: (none)
+sample lines:
+  huawei_music-Tidal-280229814
+  huawei_music-Tidal-203126000
+  huawei_music-Tidal-108088265
+  huawei_music-wyy-2065483344
+  huawei_music-wyy-2601695112
+  huawei_music-wyy-19522196
+  huawei_music-wyy-1804864018
+  huawei_music-wyy-1940201050
+  huawei_music-wyy-16349086
+  huawei_music-Tidal-265922715
+  huawei_music-Tidal-222887824
+  huawei_music-wyy-1422800465
+file: pt_all.txt size=25784137
+copied: /cache/lisi_data/indexes/v210_canonical/pt_all.txt bytes=25784137
+lines: 938755
+line kinds: other=938755
+prefixes: (none)
+sample lines:
+  huawei_music-Tidal-64498145
+  huawei_music-wyy-830953
+  huawei_music-wyy-2658380280
+  huawei_music-Tidal-436829840
+  huawei_music-Tidal-223680403
+  huawei_music-wyy-22771489
+  huawei_music-wyy-21910315
+  huawei_music-Tidal-2837440
+  huawei_music-Tidal-195258278
+  huawei_music-Tidal-67524640
+  huawei_music-wyy-1406510028
+  huawei_music-wyy-4092022
+file: rmvpe_all.txt size=93406363
+copied: /cache/lisi_data/indexes/v210_canonical/rmvpe_all.txt bytes=93406363
+lines: 938755
+line kinds: other=938755
+prefixes: Tidal-280229814 s3:=1, Tidal-203126000 s3:=1, Tidal-108088265 s3:=1, wyy-2065483344 s3:=1, wyy-2601695112 s3:=1, wyy-19522196 s3:=1, wyy-1804864018 s3:=1, wyy-1940201050 s3:=1, wyy-16349086 s3:=1, Tidal-265922715 s3:=1, Tidal-222887824 s3:=1, wyy-1422800465 s3:=1
+sample lines:
+  Tidal-280229814 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_rmvpe/Tidal-280229814.npy
+  Tidal-203126000 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_rmvpe/Tidal-203126000.npy
+  Tidal-108088265 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_rmvpe/Tidal-108088265.npy
+  wyy-2065483344 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_rmvpe/wyy-2065483344.npy
+  wyy-2601695112 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_rmvpe/wyy-2601695112.npy
+  wyy-19522196 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_rmvpe/wyy-19522196.npy
+  wyy-1804864018 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_rmvpe/wyy-1804864018.npy
+  wyy-1940201050 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_rmvpe/wyy-1940201050.npy
+  wyy-16349086 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_rmvpe/wyy-16349086.npy
+  Tidal-265922715 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_rmvpe/Tidal-265922715.npy
+  Tidal-222887824 s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/vocal_rmvpe/Tidal-222887824.npy
+  wyy-1422800465 s3://bucket-5315/AI_Music_Data_vUltra/Release/WYY-M9Pro/vocal_rmvpe/wyy-1422800465.npy
+blob paths were not downloaded:
+exists only s3://ttsingnorth/wdn967856/datasets/v210/canonical/Tidal-280229814 exists=False
+exists only s3://ttsingnorth/wdn967856/datasets/v210/Tidal-280229814 exists=False
+file: wav2len.txt size=20850501
+copied: /cache/lisi_data/indexes/v210_canonical/wav2len.txt bytes=20850501
+lines: 938755
+line kinds: other=938755
+prefixes: (none)
+sample lines:
+  wyy-1836007043 195.0
+  wyy-18745922 145.41
+  Tidal-289963883 228.29
+  Tidal-701077 254.8
+  wyy-18047110 263.07
+  wyy-2930618 282.57
+  Tidal-75045104 207.86666666666667
+  Tidal-26620573 191.21
+  wyy-17673373 170.74
+  wyy-812628 329.14
+  wyy-28306622 231.58
+  wyy-16680219 290.55
+file: wav2len1.txt size=20850502
+copied: /cache/lisi_data/indexes/v210_canonical/wav2len1.txt bytes=20850502
+lines: 938755
+line kinds: other=938755
+prefixes: (none)
+sample lines:
+  wyy-1836007043 195.0
+  wyy-18745922 145.41
+  Tidal-289963883 228.29
+  Tidal-701077 254.8
+  wyy-18047110 263.07
+  wyy-2930618 282.57
+  Tidal-75045104 207.86666666666667
+  Tidal-26620573 191.21
+  wyy-17673373 170.74
+  wyy-812628 329.14
+  wyy-28306622 231.58
+  wyy-16680219 290.55
