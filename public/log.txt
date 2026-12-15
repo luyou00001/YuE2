@@ -1,24 +1,132 @@
-Traceback (most recent call last):
-  File "/home/ma-user/work/YuE2/public/v100_panel.py", line 3318, in <module>
-    main()
-  File "/home/ma-user/work/YuE2/public/v100_panel.py", line 3303, in main
-    SERVER = PanelServer((HOST, PORT), Handler)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 452, in __init__
-    self.server_bind()
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/http/server.py", line 136, in server_bind
-    socketserver.TCPServer.server_bind(self)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 466, in server_bind
-    self.socket.bind(self.server_address)
-OSError: [Errno 98] Address already in use
-Traceback (most recent call last):
-  File "/home/ma-user/work/YuE2/public/v100_panel.py", line 9, in <module>
-    main()
-  File "/home/ma-user/work/YuE2/public/panelapp/server.py", line 614, in main
-    STATE["server"] = PanelServer((HOST, PORT), Handler)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 452, in __init__
-    self.server_bind()
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/http/server.py", line 136, in server_bind
-    socketserver.TCPServer.server_bind(self)
-  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/socketserver.py", line 466, in server_bind
-    self.socket.bind(self.server_address)
-OSError: [Errno 98] Address already in use
+lisi in-house data survey
+Copied indexes and a few small samples only. Audio and embedding blobs were not copied.
+Last-8 full-parameter training currently consumes style + lyrics + ABC + v9 semantic codes.
+A row that only has lyrics and wav_path still needs an encode step before that trainer can use it.
+output: /cache/lisi_data
+
+## pt_all
+uri: s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt
+note: path list
+kind: file size=110240932
+copied: /cache/lisi_data/indexes/pt_all/pt_all.txt bytes=110240932
+lines: 2388259
+line kinds: .json=2388259
+s3 prefixes: (none)
+sample lines:
+  wyy_json/wyy-554726658.json
+  tidal_json/tidal-17895627.json
+  tidal_json/tidal-439828909.json
+  suno_json/suno-eb6b4c88-d139-40ef-ba0c-cb8116d77d8d.json
+  wyy_json/wyy-2698016910.json
+  suno_json/suno-57cd196c-09a7-4fd0-93e6-d11a8350c3ef.json
+  suno_json/suno-264e0075-c0c9-4f60-85b4-5a9469894450.json
+  tidal_json/tidal-415012228.json
+  suno_json/suno-6eabdcc0-64cc-42dc-880b-c6dd75f58be6.json
+  suno_json/suno-6386f9a1-c336-4693-8fa5-3d2c104fca8e.json
+  tidal_json/tidal-104346852.json
+  wyy_json/wyy-26381908.json
+
+## cot_abc
+uri: s3://ttsingnorth/wdn967856/embeddings/cot/abc/
+note: folder
+kind: folder
+listed_files: 0 listed_dirs: 80000 truncated: True
+suffixes: (none)
+no small text sample was listed
+
+## canonical_94w
+uri: s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet
+note: parquet, lyrics and wav_path
+kind: file size=3133030994
+copied: /cache/lisi_data/indexes/canonical_94w/94w_400s_structured.parquet bytes=3133030994
+parquet read failed: ArrowNotImplementedError: Function 'not_equal' has no kernel matching input types (list<element: struct<beg: string, end: string, text: string>>, string)
+
+## suno_10w
+uri: s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet
+note: parquet
+kind: file size=32883309
+copied: /cache/lisi_data/indexes/suno_10w/music_10w_duration_aq.parquet bytes=32883309
+rows: 104363 row_groups: 1
+columns: id, input_tags, language, filepath, bgm_type, batch, readable, file_size_bytes, channels, duration, sr, br, bit_depth, real_sr, cut_off, cutoff_khz, spectral_flatness, full_caption_tags
+lyrics: column not found
+wav: column not found
+style: input_tags nonempty=104363; full_caption_tags nonempty=104163
+abc: column not found
+codes: column not found
+example values (truncated):
+  input_tags: rock reggae, carefree, acoustic strings, rolling bass, fuzzy, big drops, instrumental only, no vocals
+  full_caption_tags: Rock reggae with a sun-baked skank groove, laid-back offbeat guitar, rolling bass, and acoustic string accents; verse keeps the band light and fizzy, pre-drop strips to hand percussion and clipped chords, then the drop opens wide with crunc
+
+## suno_134w
+uri: s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet
+note: parquet
+kind: file size=-1
+copy failed: MoxFileNotExistsException: [Errno {'status': 404, 'reason': 'Not Found', 'errorCode': 'NoSuchKey', 'errorMessage': 'The specified key does not exist.', 'body': None, 'requestId': '000001A2781D7DEA8018002851F44C27', 'hostId': 'Kx1C8ZtNBGTix0v0daLmT/6X0hC/+kn5WFO+yh5YIUyHR9Rij3Bv7Xo73eaHpgqw', 'header': [('date', 'Tue, 15 Dec 2026 05:12:08 GMT'), ('content-type', 'application/xml'), ('content-length', '360'), ('connection', 'close'), ('x-reserved', 'amazon, aws and amazon web services are trademarks or registered trademarks of Amazon Technologies, Inc'), ('request-id', '000001A2781D7DEA8018002851F44C27'), ('id-2', '36AAAQAAEAABAAAQAAEAABAAAQAAEAABAAAaI=AAAAAAAAAAAAAAAAAAAAAAAAAA')]}] file or directory or bucket not found.
+
+## wyy_tags
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 80000 listed_dirs: 0 truncated: True
+suffixes: .json=80000
+sample copied: /cache/lisi_data/samples/wyy_tags/1000000.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000000.json bytes=201
+  sample text: {"audio_id": "1000000", "tags": "vocal.gender: male, vocal.singer_timbre: warm, clear, genre: pop, rock, latin pop, mood: reflective, energetic, sentimental, instrument: guitar, bass, drums, keyboard"}
+sample copied: /cache/lisi_data/samples/wyy_tags/100013.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/100013.json bytes=229
+  sample text: {"audio_id": "100013", "tags": "vocal.gender: male, vocal.singer_timbre: raw, forceful, genre: rock, punk rock, alternative rock, mood: energetic, rebellious, urgent, instrument: electric guitar, bass guitar, drums, synthesizer"}
+sample copied: /cache/lisi_data/samples/wyy_tags/1000403.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000403.json bytes=253
+  sample text: {"audio_id": "1000403", "tags": "vocal.gender: male, vocal.singer_timbre: earnest, clean, genre: alternative rock, indie rock, mood: earnest, yearning, reflective, anthemic, instrument: acoustic guitar, electric guitar, bass guitar, drums, synthesizer"}
+sample copied: /cache/lisi_data/samples/wyy_tags/1000503.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000503.json bytes=212
+  sample text: {"audio_id": "1000503", "tags": "vocal.gender: male, vocal.singer_timbre: bright, clear, genre: folk rock, celtic rock, mood: energetic, upbeat, anthemic, instrument: fiddle, acoustic guitar, bass guitar, drums"}
+sample copied: /cache/lisi_data/samples/wyy_tags/1000508.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/1000508.json bytes=234
+  sample text: {"audio_id": "1000508", "tags": "vocal.gender: male, vocal.singer_timbre: raw, earnest, genre: indie rock, folk rock, garage rock, mood: energetic, upbeat, anthemic, nostalgic, instrument: violin, electric guitar, drums, bass guitar"}
+
+## wyy_tags_append
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 80000 listed_dirs: 0 truncated: True
+suffixes: .json=80000
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000000.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000000.json bytes=217
+  sample text: {"audio_id": "1000000", "audio_caption": "A male vocalist with a warm, clear timbre delivers a reflective yet energetic and sentimental blend of pop, rock, and Latin pop, driven by guitar, bass, drums, and keyboard."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/100013.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/100013.json bytes=216
+  sample text: {"audio_id": "100013", "audio_caption": "A raw and forceful male vocal drives this energetic, rebellious, and urgent rock song, blending punk and alternative rock with electric guitar, bass, drums, and synthesizer."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000403.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000403.json bytes=251
+  sample text: {"audio_id": "1000403", "audio_caption": "The song features an earnest, clean male vocal, blending alternative and indie rock with acoustic and electric guitars, bass, drums, and synthesizer, while carrying a yearning, reflective, and anthemic mood."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000503.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000503.json bytes=261
+  sample text: {"audio_id": "1000503", "audio_caption": "The music features a male vocal with a bright, clear timbre, blending folk rock and celtic rock genres, with fiddle, acoustic guitar, bass guitar, and drums as the instruments, and an energetic, upbeat, anthemic mood."}
+sample copied: /cache/lisi_data/samples/wyy_tags_append/1000508.json from s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/1000508.json bytes=256
+  sample text: {"audio_id": "1000508", "audio_caption": "The music features a raw and earnest male vocal, blending indie rock, folk rock, and garage rock with an energetic, upbeat, anthemic, and nostalgic mood, driven by violin, electric guitar, drums, and bass guitar."}
+
+## tidal_tags
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 80000 listed_dirs: 0 truncated: True
+suffixes: .json=80000
+sample copied: /cache/lisi_data/samples/tidal_tags/10.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/10.json bytes=213
+  sample text: {"audio_id": "10", "tags": "vocal.gender: male, vocal.singer_timbre: raw, earnest, genre: indie rock, alternative rock, mood: driving, urgent, angsty, instrument: electric guitar, bass guitar, drums, synthesizer"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000182.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000182.json bytes=209
+  sample text: {"audio_id": "100000182", "tags": "vocal.gender: male, vocal.singer_timbre: raw, energetic, genre: funk, soul, rock, mood: energetic, urgent, political, instrument: bass, drums, guitar, saxophone, percussion"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000255.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000255.json bytes=213
+  sample text: {"audio_id": "100000255", "tags": "vocal.gender: male, vocal.singer_timbre: raw, rhythmic, genre: funk, rock, soul, mood: energetic, groovy, driving, instrument: bass, drums, electric guitar, horn section, organ"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000256.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000256.json bytes=200
+  sample text: {"audio_id": "100000256", "tags": "vocal.gender: male, vocal.singer_timbre: raw, energetic, genre: funk, rock, soul, mood: energetic, driving, urgent, instrument: bass, drums, electric guitar, organ"}
+sample copied: /cache/lisi_data/samples/tidal_tags/100000262.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/100000262.json bytes=252
+  sample text: {"audio_id": "100000262", "tags": "vocal.gender: male, vocal.singer_timbre: smooth, clear, genre: funk, disco, soul, mood: energetic, upbeat, feel-good, danceable, instrument: bass guitar, drums, electric guitar, synthesizer, percussion, horn section"}
+
+## tidal_tags_append
+uri: s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini
+note: folder, lyrics and wav_path
+kind: folder
+listed_files: 80000 listed_dirs: 0 truncated: True
+suffixes: .json=80000
+sample copied: /cache/lisi_data/samples/tidal_tags_append/10.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/10.json bytes=197
+  sample text: {"audio_id": "10", "audio_caption": "A male vocal with a raw, earnest timbre drives this urgent, angsty indie and alternative rock track, powered by electric guitar, bass, drums, and synthesizer."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000182.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000182.json bytes=234
+  sample text: {"audio_id": "100000182", "audio_caption": "The music features a raw, energetic male vocal, blending funk, soul, and rock genres, with bass, drums, guitar, saxophone, and percussion as the instruments, and an urgent, political mood."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000255.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000255.json bytes=184
+  sample text: {"audio_id": "100000255", "audio_caption": "A raw male vocal drives this energetic, groovy funk-rock-soul track, propelled by bass, drums, electric guitar, a horn section, and organ."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000256.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000256.json bytes=186
+  sample text: {"audio_id": "100000256", "audio_caption": "A raw, energetic male vocal drives this urgent, energetic blend of funk, rock, and soul, powered by bass, drums, electric guitar, and organ."}
+sample copied: /cache/lisi_data/samples/tidal_tags_append/100000262.json from s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/100000262.json bytes=281
+  sample text: {"audio_id": "100000262", "audio_caption": "This track features a clear, smooth male vocal over a funky, soulful disco blend, driven by bass guitar, drums, electric guitar, synthesizer, percussion, and a horn section, creating an energetic, upbeat, feel-good, and danceable mood."}
