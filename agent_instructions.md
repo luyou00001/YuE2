@@ -1,11 +1,14 @@
-對聽輸出選的服務器不是本機時，不再顯示「打開這個輸出的對聽」。那一頁只讀目前這台面板的磁碟，遠端的資料夾開了也是空的。選回本機、而且有輸出資料夾時，連結才出現。
+腳本在 public/lisi_data_survey.py。請在 hk-rl-develop-00 上跑，這邊沒有那些 OBS 桶，也沒有把資料拷下來。
 
-右下角本輪回答、重訓對照這些區塊之間補了 16px 間距。這一欄不再自己捲，整頁改由視窗最右邊的捲軸往下看，一開始內容超出畫面就能滑。
+    cd /home/ma-user/work/YuE2
+    python public/lisi_data_survey.py
 
-任務、服務器、推理的展開不再把下面的區塊藏起來或蓋住。展開只是把那一塊加高到約一頁，下面的內容還在，用整頁捲軸往下就能看到。
+它只做三件事：parquet 索引和 pt_all.txt 拷到 /cache/lisi_data/indexes/；每個資料夾最多抽 5 個小文本樣本到 /cache/lisi_data/samples/；wav、mp3、npy、pt 本體不拷。目錄列舉超過 8 萬個名字或深度 3 層會停，摘要裡會寫 truncated。
+
+統計寫在 /cache/lisi_data/SUMMARY.txt。請把這份全文貼回來。裡面有每個來源的欄位、列數、歌詞／wav_path／風格／ABC／語意碼各有多少非空，以及路徑清單的抽樣。
+
+最後 8 層全參目前吃的是風格文字、歌詞、ABC 和 v9 語意碼。只有歌詞加 wav_path 還不能直接開訓，要先編成語意碼。摘要就是用來對這四項。
 
 本次更新的文件：
-- `public/panelapp/static/panel.css`
-- `public/panelapp/static/panel.js`
-- `tests/panel/browser_check.py`
-- `.cursor/skills/yue2-v100-panel/SKILL.md`
+- `public/lisi_data_survey.py`
+- `tests/retrain/test_lisi_survey.py`

@@ -1,3 +1,9 @@
+### [2026-12-15 10:58] 自家數據只抽樣調查，不整包複製
+
+- **修改的文件**：public/lisi_data_survey.py、tests/retrain/test_lisi_survey.py
+- **核心邏輯**：在 hk-rl-develop-00 用 moxing 讀 9 個 OBS 來源，只拷索引和少量小文本，統計寫進 /cache/lisi_data/SUMMARY.txt。
+- **AI 備註**：最後 8 層要風格、歌詞、ABC、v9 碼。只有歌詞和 wav 還要先編碼。摘要貼回來再判斷夠不夠。
+
 ### [2026-12-15 10:28] 展開不再蓋住下方，整頁用右邊捲軸
 
 - **修改的文件**：public/panelapp/static/panel.css、panel.js、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
