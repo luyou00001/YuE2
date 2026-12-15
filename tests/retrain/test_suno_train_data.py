@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "public"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from suno12w_train_data import (
-    copy_or_skip, list_suno_songs, load_local_arrays, load_suno_arrays, local_song_paths, missing_abc_ids,
+    copy_or_skip, data_source, list_suno_songs, load_local_arrays, load_suno_arrays, local_song_paths, missing_abc_ids,
 )
 from yue2.protocol import ABC_END, EOD, MUSIC_START
 
@@ -17,6 +17,19 @@ from yue2.protocol import ABC_END, EOD, MUSIC_START
 class Tok:
     def encode(self, text):
         return [1, 2, 3]
+
+
+def test_data_source_is_mox_on_one_machine_and_local_on_the_web(monkeypatch):
+    monkeypatch.delenv("YUE2_DATA_SOURCE", raising=False)
+    monkeypatch.delenv("YUE2_LAUNCH_MODE", raising=False)
+    assert data_source() == "mox"
+    monkeypatch.setenv("YUE2_LAUNCH_MODE", "web")
+    assert data_source() == "local"
+    monkeypatch.setenv("YUE2_DATA_SOURCE", "mox")
+    assert data_source() == "mox"
+    monkeypatch.setenv("YUE2_DATA_SOURCE", "local")
+    monkeypatch.delenv("YUE2_LAUNCH_MODE", raising=False)
+    assert data_source() == "local"
 
 
 def test_index_points_at_the_obs_abc_and_codes(tmp_path):

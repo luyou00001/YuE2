@@ -1,14 +1,13 @@
-腳本在 public/lisi_data_survey.py。請在 hk-rl-develop-00 上跑，這邊沒有那些 OBS 桶，也沒有把資料拷下來。
+這批資料現在還不能拿去跑最後 8 層全參。訓練迴圈要的是每一首同時有風格、歌詞、ABC 和 v9 語意碼。摘要裡對得上的很少。
 
-    cd /home/ma-user/work/YuE2
-    python public/lisi_data_survey.py
+pt_all.txt 有 2,388,259 行，都是相對路徑，例如 wyy_json/wyy-554726658.json、tidal_json/…、suno_json/…，不是 s3 網址，檔案本身也沒有歌詞。cot_abc 那層在列到 8 萬個目錄時還沒看到任何檔案，所以還不知道底下是 ABC 文本還是向量。94 萬那份 parquet 已經拷到本機，但統計在歌詞欄停住了：那一欄是帶 beg、end、text 的列表，不是一段字串，所以歌詞和 wav_path 各有多少筆這次沒數出來。suno_10w 有 104,363 列，input_tags 和 full_caption_tags 幾乎都有，filepath 也在，但沒有歌詞欄、沒有 ABC、沒有語意碼。suno_134w 那個路徑不存在，回 404。網易雲和 Tidal 抽到的 json 只有 audio_id 加 tags，或 audio_id 加 audio_caption，沒有歌詞，也沒有 wav_path。這四個資料夾都在 8 萬個檔就停了，實際更多，但抽樣格式是這樣。
 
-它只做三件事：parquet 索引和 pt_all.txt 拷到 /cache/lisi_data/indexes/；每個資料夾最多抽 5 個小文本樣本到 /cache/lisi_data/samples/；wav、mp3、npy、pt 本體不拷。目錄列舉超過 8 萬個名字或深度 3 層會停，摘要裡會寫 truncated。
+所以訓練本體先不要改去吃這些 json 或 parquet。缺的是把每首歌對上 ABC 和 v9 碼；只有標籤或 wav 路徑還要先編碼。
 
-統計寫在 /cache/lisi_data/SUMMARY.txt。請把這份全文貼回來。裡面有每個來源的欄位、列數、歌詞／wav_path／風格／ABC／語意碼各有多少非空，以及路徑清單的抽樣。
-
-最後 8 層全參目前吃的是風格文字、歌詞、ABC 和 v9 語意碼。只有歌詞加 wav_path 還不能直接開訓，要先編成語意碼。摘要就是用來對這四項。
+讀資料的方式已經從啟動模式裡拆出來。單機預設 YUE2_DATA_SOURCE=mox，每一步用 moxing 從 S3 拿那一首的 ABC 和 v9 碼。多機網頁任務預設 local，讀 jsonl 旁邊已經在磁碟上的檔，不再每步打 S3。要反過來就自己設：單機讀磁碟加 YUE2_DATA_SOURCE=local，多機仍走 S3 就設 mox。這只切現有 Suno 索引的讀法，不會把上面那 240 萬首自動變成訓練集。
 
 本次更新的文件：
-- `public/lisi_data_survey.py`
-- `tests/retrain/test_lisi_survey.py`
+- `public/suno12w_train_data.py`
+- `public/h200_llm_train.py`
+- `public/run_yue2_train.sh`
+- `tests/retrain/test_suno_train_data.py`

@@ -1,3 +1,9 @@
+### [2026-12-15 14:05] 數據還不能開最後 8 層，讀檔改由 mox 或本機切換
+
+- **修改的文件**：public/suno12w_train_data.py、h200_llm_train.py、run_yue2_train.sh、tests/retrain/test_suno_train_data.py
+- **核心邏輯**：單機預設 moxing 讀 S3，多機預設讀本機檔。YUE2_DATA_SOURCE 可以覆寫。這批索引缺 ABC 和 v9 碼，先不接進訓練。
+- **AI 備註**：238 萬是 json 路徑清單。標籤 json 沒有歌詞。suno_134w 路徑 404。94 萬 parquet 的歌詞是時間片段列表，這次沒數完。
+
 ### [2026-12-15 10:58] 自家數據只抽樣調查，不整包複製
 
 - **修改的文件**：public/lisi_data_survey.py、tests/retrain/test_lisi_survey.py

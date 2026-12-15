@@ -57,6 +57,25 @@ def local_song_paths(data_root, index, song_id, track):
     return root / "suno_abc" / f"{nested}.abc", root / "suno_sem" / f"{nested}.sem.npy"
 
 
+def data_source():
+    """Where each song's ABC and v9 codes are read.
+
+    mox: this process copies that song from S3 during the step. Use this on one machine.
+    local: the files are already on disk. Use this when several machines train together.
+    YUE2_DATA_SOURCE=mox or local overrides the default. The default is local for a web
+    multi-node launch, and mox otherwise.
+    """
+    import os
+    chosen = os.environ.get("YUE2_DATA_SOURCE", "").strip().lower()
+    if chosen in ("mox", "s3", "obs"):
+        return "mox"
+    if chosen == "local":
+        return "local"
+    if os.environ.get("YUE2_LAUNCH_MODE", "").strip() == "web":
+        return "local"
+    return "mox"
+
+
 def list_suno_songs(jsonl_path, drop_ids=None, local_root=None):
     """Jsonl rows that have style and lyrics. OBS is not touched here.
     local_root set: paths under that directory. local_root empty: S3 URIs for the V100 mox fetch."""

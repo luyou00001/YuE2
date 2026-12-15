@@ -212,11 +212,14 @@ def list_songs():
     import numpy as np
     suno_jsonl = os.environ.get("YUE2_SUNO_JSONL", "").strip()
     if suno_jsonl:
-        from suno12w_train_data import list_suno_songs, missing_abc_ids
+        from suno12w_train_data import data_source, list_suno_songs, missing_abc_ids
         missing_path = os.environ.get("YUE2_SUNO_MISSING", "").strip() or str(ROOT / "suno12w_obs_missing.tsv")
+        source = data_source()
         local_root = os.environ.get("YUE2_SUNO_LOCAL", "").strip()
-        if os.environ.get("YUE2_LAUNCH_MODE") == "web" and not local_root:
-            raise SystemExit("web suno training needs YUE2_SUNO_LOCAL, the mounted train_data directory")
+        if source == "mox":
+            local_root = ""
+        elif not local_root:
+            raise SystemExit("local read needs YUE2_SUNO_LOCAL, the directory that contains the jsonl, abc and sem.npy")
         songs, no_abc = list_suno_songs(
             suno_jsonl, missing_abc_ids(missing_path), local_root=local_root or None)
         kind = "suno_local" if local_root else "suno_obs"

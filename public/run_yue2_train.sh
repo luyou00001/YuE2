@@ -193,11 +193,25 @@ echo "[yue2] model        = $MODEL"
 echo "[yue2] train_data   = ${TRAIN_DATA:-<unused>}"
 if [ -n "$SUNO_JSONL" ]; then
   echo "[yue2] suno_jsonl   = $SUNO_JSONL"
-  if [ "${YUE2_LAUNCH_MODE:-local}" = "web" ]; then
-    echo "[yue2] suno_read    = local $(dirname "$SUNO_JSONL") ; no mox and no cache copy"
-  else
-    echo "[yue2] suno_obs     = abc + sem.npy per song, missing ABC is skipped"
+  if [ -z "${YUE2_DATA_SOURCE:-}" ]; then
+    if [ "${YUE2_LAUNCH_MODE:-local}" = "web" ]; then
+      YUE2_DATA_SOURCE=local
+    else
+      YUE2_DATA_SOURCE=mox
+    fi
   fi
+  case "$YUE2_DATA_SOURCE" in
+    local)
+      echo "[yue2] suno_read    = local $(dirname "$SUNO_JSONL") ; no mox and no cache copy"
+      ;;
+    mox|s3|obs)
+      echo "[yue2] suno_obs     = abc + sem.npy per song, missing ABC is skipped"
+      ;;
+    *)
+      echo "[yue2] FATAL: YUE2_DATA_SOURCE must be local or mox, not $YUE2_DATA_SOURCE" >&2
+      exit 1
+      ;;
+  esac
 fi
 echo "[yue2] output       = $CKPT"
 echo "[yue2] codes        = $CODES"
@@ -274,10 +288,13 @@ export YUE2_MODEL="$MODEL"
 export YUE2_TREE="${TRAIN_DATA:-/cache/yue2_retrain}"
 if [ -n "$SUNO_JSONL" ]; then
   export YUE2_SUNO_JSONL="$SUNO_JSONL"
-  if [ "${YUE2_LAUNCH_MODE:-local}" = "web" ]; then
+  if [ "${YUE2_DATA_SOURCE}" = "local" ]; then
     export YUE2_SUNO_LOCAL="$(cd "$(dirname "$SUNO_JSONL")" && pwd)"
     unset YUE2_SUNO_CACHE
+  else
+    unset YUE2_SUNO_LOCAL
   fi
+  export YUE2_DATA_SOURCE
 fi
 export YUE2_CKPT="$CKPT"
 export YUE2_TB="$TB"
