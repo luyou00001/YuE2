@@ -1,3 +1,9 @@
+### [2026-12-15 17:30] 自家數據改成第二次調查，這批還不能開訓
+
+- **修改的文件**：public/panelapp/static/panel.html、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：v210 的 938,755 和 94 萬的 938,761 是同一批。訓練仍只讀 Suno jsonl 加 .abc 和 .sem.npy，這批缺 v9，ABC 正文也還沒打開。
+- **AI 備註**：suno_134w 是另一批 1,345,137，不要和 94 萬相加。訓練迴圈這次沒改。
+
 ### [2026-12-15 15:01] 調查腳本加入 v210 canonical 文字索引
 
 - **修改的文件**：public/lisi_data_survey.py、panel.html、tests/retrain/test_lisi_survey.py、.cursor/skills/yue2-v100-panel/SKILL.md
