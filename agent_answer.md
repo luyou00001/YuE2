@@ -1,3 +1,9 @@
+### [2026-12-15 14:35] 推理下加自家數據，調查腳本補讀缺項
+
+- **修改的文件**：public/lisi_data_survey.py、panel.html、panel.css、tests/retrain/test_lisi_survey.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：面板左下用表格放這輪已確認的對照。腳本改為讀完 94 萬的結構歌詞、試開 pt_all 的 json、往下走進 cot_abc，並列出 134 萬的上層目錄。
+- **AI 備註**：仍不拷音頻。要在 hk-rl-develop-00 再跑，把新的 SUMMARY.txt 貼回來。
+
 ### [2026-12-15 14:18] 回答改成表格，並可複製 Markdown
 
 - **修改的文件**：public/panelapp/content.py、server.py、static/panel.html、panel.js、panel.css、.cursor/skills/yue2-v100-panel/SKILL.md

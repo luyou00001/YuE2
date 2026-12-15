@@ -7,6 +7,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "public"))
 import lisi_data_survey as survey
 
 
+def test_a_list_of_lyric_structs_counts_as_present():
+    import pyarrow as pa
+    values = pa.array([[{"beg": "0", "end": "1", "text": "hello"}], []], pa.list_(pa.struct([
+        ("beg", pa.string()), ("end", pa.string()), ("text", pa.string()),
+    ])))
+    assert survey.nonempty_count(values) == 1
+    assert survey.example_value([{"beg": "0", "end": "1", "text": "hello"}]) == "hello"
+
+
 def test_lyric_and_wav_columns_are_recognized():
     roles_lyric = survey.role_names(["song_id", "lyrics", "wav_path"], survey.LYRIC_NAMES)
     roles_wav = survey.role_names(["song_id", "lyrics", "wav_path"], survey.WAV_NAMES)

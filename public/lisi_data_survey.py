@@ -104,14 +104,32 @@ def role_names(columns, aliases):
 
 
 def nonempty_count(array):
+    """Non-null values. Strings must be non-blank. Lists must contain an element."""
     import pyarrow.compute as pc
-    if array.null_count == len(array):
+    if len(array) == 0 or array.null_count == len(array):
         return 0
     kind = str(array.type)
+    if kind.startswith("list") or kind.startswith("large_list"):
+        lengths = pc.list_value_length(array)
+        mask = pc.and_(pc.invert(pc.is_null(lengths)), pc.greater(lengths, 0))
+        return int(pc.sum(mask).as_py() or 0)
     if "string" in kind or kind in ("large_string", "utf8", "large_utf8"):
         mask = pc.and_(pc.invert(pc.is_null(array)), pc.not_equal(array, ""))
         return int(pc.sum(mask).as_py() or 0)
     return int(len(array) - array.null_count)
+
+
+def example_value(value):
+    if value in (None, ""):
+        return ""
+    if isinstance(value, list):
+        if not value:
+            return ""
+        first = value[0]
+        if isinstance(first, dict) and "text" in first:
+            return str(first.get("text") or "")[:240]
+        return str(first)[:240]
+    return str(value)[:240]
 
 
 def scan_table(path):
@@ -132,21 +150,23 @@ def scan_table(path):
     filled = {name: 0 for name in wanted}
     example = {}
     rows = opened.metadata.num_rows if opened.metadata is not None else 0
+    types = [f"{field.name}:{field.type}" for field in opened.schema_arrow]
     if wanted:
         for batch in opened.iter_batches(batch_size=65536, columns=wanted):
             for name in wanted:
                 column = batch.column(name)
                 filled[name] += nonempty_count(column)
                 if name not in example:
-                    values = column.to_pylist()
-                    for value in values:
-                        if value not in (None, ""):
-                            example[name] = str(value)[:240]
+                    for value in column.to_pylist():
+                        shown = example_value(value)
+                        if shown:
+                            example[name] = shown
                             break
     return {
         "rows": rows,
         "row_groups": opened.num_row_groups,
         "columns": columns,
+        "types": types,
         "roles": roles,
         "filled": filled,
         "example": example,
@@ -179,6 +199,8 @@ def survey_text(path, probe, limit_probe):
             if stripped.startswith("s3://"):
                 parts = stripped.split("/")
                 prefixes["/".join(parts[:4])] += 1
+            elif "/" in stripped:
+                prefixes[stripped.split("/")[0]] += 1
             if len(samples) < 12 and stripped:
                 samples.append(stripped[:300])
     probed = []
@@ -188,18 +210,49 @@ def survey_text(path, probe, limit_probe):
     return {"lines": total, "kinds": counts, "prefixes": prefixes, "samples": samples, "probed": probed}
 
 
+def classify_entry(mox, name, marked, child, assume_dirs):
+    if marked:
+        return True
+    suffix = Path(name).suffix.lower()
+    if suffix:
+        return False
+    if assume_dirs is not None:
+        return assume_dirs
+    return is_directory(mox, child)
+
+
+def list_level(mox, uri):
+    entries = list(mox.file.list_directory(uri.rstrip("/")))
+    names = []
+    marked_dirs = 0
+    dotted = 0
+    for item in entries[:30]:
+        name, marked = entry_parts(item)
+        if not name:
+            continue
+        names.append(name)
+        if marked or not Path(name).suffix:
+            marked_dirs += 1
+        else:
+            dotted += 1
+    assume_dirs = True if marked_dirs >= 20 and dotted == 0 else None
+    return entries, assume_dirs
+
+
 def list_tree(mox, uri, max_nodes, max_depth):
+    """Count a folder. A single listing is counted in full. Only deeper branches are capped."""
     histogram = Counter()
     directories = 0
     files = 0
     samples = []
     truncated = False
-    seen = 0
+    notes = []
     stack = [(uri.rstrip("/"), 0)]
+    visited = 0
     while stack:
         current, depth = stack.pop()
         try:
-            entries = list(mox.file.list_directory(current))
+            entries, assume_dirs = list_level(mox, current)
         except Exception as exc:
             return {
                 "error": f"{type(exc).__name__}: {exc}",
@@ -208,35 +261,84 @@ def list_tree(mox, uri, max_nodes, max_depth):
                 "histogram": histogram,
                 "samples": samples,
                 "truncated": truncated,
+                "notes": notes,
             }
+        notes.append(f"{current} entries={len(entries)} depth={depth}")
+        children = []
         for item in entries:
-            seen += 1
-            if seen > max_nodes:
-                truncated = True
-                stack.clear()
-                break
             name, marked = entry_parts(item)
             if not name or name in (".", ".."):
                 continue
             child = join_uri(current, name)
-            suffix = Path(name).suffix.lower()
-            directory = marked or (not suffix and depth < 2 and is_directory(mox, child))
-            if directory:
+            if classify_entry(mox, name, marked, child, assume_dirs):
                 directories += 1
-                if depth + 1 <= max_depth:
-                    stack.append((child, depth + 1))
+                children.append(child)
                 continue
             files += 1
+            suffix = Path(name).suffix.lower()
             histogram[suffix or "(none)"] += 1
             if len(samples) < 8 and suffix in TEXT_SUFFIXES:
                 samples.append(child)
+        if depth < max_depth and children:
+            if len(children) > 5:
+                truncated = True
+                notes.append(f"descend only the first 5 of {len(children)} directories under {current}")
+                children = children[:5]
+            if visited > max_nodes:
+                truncated = True
+                children = []
+            visited += len(children)
+            for child in reversed(children):
+                stack.append((child, depth + 1))
     return {
         "files": files,
         "directories": directories,
         "histogram": histogram,
         "samples": samples,
         "truncated": truncated,
+        "notes": notes,
     }
+
+
+def probe_relative_jsons(mox, index_uri, samples, dest_dir):
+    """pt_all lines are relative. Try the index directory and its parent."""
+    parent = index_uri.rsplit("/", 1)[0]
+    bases = [parent]
+    if parent.count("/") > 3:
+        bases.append(parent.rsplit("/", 1)[0])
+    lines = []
+    seen = set()
+    for sample in samples:
+        prefix = sample.split("/")[0]
+        if prefix in seen:
+            continue
+        seen.add(prefix)
+        for base in bases:
+            candidate = join_uri(base, sample)
+            exists = obs_exists(mox, candidate)
+            lines.append(f"probe {candidate} exists={exists}")
+            if not exists:
+                continue
+            dest = dest_dir / (prefix + "_" + Path(sample).name)
+            try:
+                copy_uri(mox, candidate, dest)
+                text = dest.read_text(encoding="utf-8", errors="replace")[:800].replace("\n", "\\n")
+                lines.append(f"opened keys sample: {text}")
+            except Exception as exc:
+                lines.append(f"open failed: {type(exc).__name__}: {exc}")
+            break
+    return lines
+
+
+def list_parent_names(mox, uri):
+    parent = uri.rsplit("/", 1)[0]
+    try:
+        entries = list(mox.file.list_directory(parent))
+    except Exception as exc:
+        return [f"parent list failed: {parent} {type(exc).__name__}: {exc}"]
+    names = [entry_parts(item)[0] for item in entries[:40]]
+    more = f" total={len(entries)}" if len(entries) > 40 else ""
+    return [f"parent {parent}{more}: " + ", ".join(names)]
 
 
 def write_block(handle, title, lines):
@@ -273,6 +375,7 @@ def survey_one(mox, key, uri, note, out_dir, max_copy, max_nodes, max_depth, pro
             copy_uri(mox, uri, dest)
         except Exception as exc:
             lines.append(f"copy failed: {type(exc).__name__}: {exc}")
+            lines.extend(list_parent_names(mox, uri))
             return lines
         lines.append(f"copied: {dest} bytes={dest.stat().st_size}")
         suffix = dest.suffix.lower()
@@ -284,6 +387,7 @@ def survey_one(mox, key, uri, note, out_dir, max_copy, max_nodes, max_depth, pro
                 return lines
             lines.append(f"rows: {scanned['rows']} row_groups: {scanned['row_groups']}")
             lines.append("columns: " + ", ".join(scanned["columns"]))
+            lines.append("types: " + " | ".join(scanned["types"]))
             for role, names in scanned["roles"].items():
                 if not names:
                     lines.append(f"{role}: column not found")
@@ -298,12 +402,15 @@ def survey_one(mox, key, uri, note, out_dir, max_copy, max_nodes, max_depth, pro
             surveyed = survey_text(dest, lambda item: obs_exists(mox, item), probe_n)
             lines.append(f"lines: {surveyed['lines']}")
             lines.append("line kinds: " + format_counter(surveyed["kinds"]))
-            lines.append("s3 prefixes: " + format_counter(surveyed["prefixes"]))
+            lines.append("prefixes: " + format_counter(surveyed["prefixes"]))
             lines.append("sample lines:")
             lines.extend("  " + item for item in surveyed["samples"])
             if surveyed["probed"]:
                 lines.append("exists probe (objects were not downloaded):")
                 lines.extend("  " + item for item in surveyed["probed"])
+            relative = [item for item in surveyed["samples"] if item and not item.startswith("s3://")]
+            if relative:
+                lines.extend(probe_relative_jsons(mox, uri, relative, sample_root))
         return lines
 
     listing = list_tree(mox, uri, max_nodes, max_depth)
@@ -314,6 +421,7 @@ def survey_one(mox, key, uri, note, out_dir, max_copy, max_nodes, max_depth, pro
     lines.append(
         f"listed_files: {listing['files']} listed_dirs: {listing['directories']} truncated: {listing['truncated']}"
     )
+    lines.extend(listing.get("notes") or [])
     lines.append("suffixes: " + format_counter(listing["histogram"], 20))
     copied = 0
     for sample in listing["samples"]:

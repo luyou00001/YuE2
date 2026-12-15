@@ -12,6 +12,10 @@
   .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start; width:100%; height:auto; min-height:calc(100vh - var(--side-top, 64px) - 16px); }
   .layout-col { min-width:0; display:flex; flex-direction:column; gap:12px; }
   .layout-col > .task-slot, .layout-col > .infer-slot, .layout-col > .server-slot { flex:none; width:100%; height:calc((100vh - var(--side-top, 64px) - 28px) / 2); min-height:240px; display:flex; }
+  .layout-col > .lisi-slot { flex:none; height:auto; display:block; }
+  #lisi-box .md-table { overflow-x:auto; margin:0 0 8px; }
+  #lisi-box table.cmp { font-size:13px; }
+  #lisi-box table.cmp td:first-child { white-space:nowrap; }
   .layout-col > .task-slot:has(> details:not([open])), .layout-col > .infer-slot:has(> details:not([open])), .layout-col > .server-slot:has(> details:not([open])) { height:auto; min-height:0; }
   .task-slot, .server-slot, .infer-slot { min-width:0; min-height:0; display:flex; }
   .task-slot > details.block, .server-slot > details.block, .infer-slot > details.block { flex:1 1 auto; width:100%; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
@@ -81,7 +85,7 @@
   .retrain-pick .pick, .retrain-pick .pick-label { font-size:13px; white-space:nowrap; }
   #done-ids-wrap { padding:0 14px 12px; }
   #done-ids { width:100%; box-sizing:border-box; min-height:96px; margin:0 0 8px; font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box, body[data-standalone="1"] #top-box, body[data-standalone="1"] #infer-box { display:none; }
+  body[data-standalone="1"] #done-ids-wrap, body[data-standalone="1"] #train-box, body[data-standalone="1"] #top-box, body[data-standalone="1"] #infer-box, body[data-standalone="1"] #lisi-box { display:none; }
   #infer-box > label, #infer-songs label { display:flex; flex-direction:column; gap:2px; margin:0 0 8px; font-size:13px; }
   #infer-box textarea, #infer-box input[type="text"], #infer-box input[type="number"], #infer-box select { width:100%; box-sizing:border-box; font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; }
   .infer-pick { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)) 52px minmax(0,1fr); gap:8px; height:220px; min-height:220px; max-height:220px; margin:0 0 8px; align-items:stretch; }

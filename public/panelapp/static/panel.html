@@ -155,6 +155,27 @@
     </div>
   </details>
   </div>
+  <div class="lisi-slot">
+  <details class="block" id="lisi-box" open>
+    <summary>自家數據</summary>
+    <p class="meter">這是 2026-12-15 的抽樣。沒打開的 json、沒掃完的目錄，不當成已經有的路徑。重新跑 <code>public/lisi_data_survey.py</code> 之後，把新的 SUMMARY.txt 貼回來再更新這塊。</p>
+    <div class="md-table"><table class="cmp">
+      <thead><tr><th>數據集</th><th>總數</th><th>音頻</th><th>ABC</th><th>v9</th><th>prompt</th></tr></thead>
+      <tbody>
+        <tr><td>pt_all.txt</td><td>2,388,259 行 json 路徑</td><td>清單裡沒有</td><td>沒有</td><td>沒有</td><td>json 沒打開</td></tr>
+        <tr><td>cot_abc</td><td>至少 80,000 個目錄，檔案未看到</td><td>沒看到</td><td>目錄名是 abc，格式未看到</td><td>沒看到</td><td>沒看到</td></tr>
+        <tr><td>94 萬 parquet</td><td>檔案在，列數未印出</td><td>wav_path 未數完</td><td>沒看到欄</td><td>沒看到欄</td><td>歌詞是 beg/end/text 列表，未數完</td></tr>
+        <tr><td>suno_10w</td><td>104,363 列</td><td>filepath</td><td>沒有欄</td><td>沒有欄</td><td>input_tags 全有；full_caption_tags 104,163；無歌詞</td></tr>
+        <tr><td>suno_134w</td><td>0，路徑 404</td><td>沒有</td><td>沒有</td><td>沒有</td><td>沒有</td></tr>
+        <tr><td>網易雲 tags</td><td>至少 80,000 json</td><td>沒有 wav_path</td><td>沒有</td><td>沒有</td><td>audio_id + tags</td></tr>
+        <tr><td>網易雲補述</td><td>至少 80,000 json</td><td>沒有</td><td>沒有</td><td>沒有</td><td>audio_id + audio_caption</td></tr>
+        <tr><td>Tidal tags</td><td>至少 80,000 json</td><td>沒有</td><td>沒有</td><td>沒有</td><td>audio_id + tags</td></tr>
+        <tr><td>Tidal 補述</td><td>至少 80,000 json</td><td>沒有</td><td>沒有</td><td>沒有</td><td>audio_id + audio_caption</td></tr>
+      </tbody>
+    </table></div>
+    <p class="meter">現成 v9 和 ABC 文本都還沒看到。實時提取要先有讀得到的音頻；目前只有 suno_10w 的 filepath 確定是音頻欄。pt_all 的 2,388,259 已經含 wyy、tidal、suno，不要和其他表相加。</p>
+  </details>
+  </div>
   </div>
   <div class="layout-col">
   <div class="server-slot">
