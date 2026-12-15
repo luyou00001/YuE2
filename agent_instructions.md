@@ -1,14 +1,11 @@
-推理上面的標題改成「服務器及輸出路徑」。服務器選單和輸出路徑（含最新時間）並排，各佔一半。對聽輸出也是服務器加輸出資料夾並排，各佔一半。上面那組決定這次在哪台、寫到哪個新目錄。下面那組用來查看：換服務器就列出那台回報的輸出資料夾，換資料夾就顯示那一份的生成進度。進度放在對聽輸出下面。
+對聽輸出選的服務器不是本機時，不再顯示「打開這個輸出的對聽」。那一頁只讀目前這台面板的磁碟，遠端的資料夾開了也是空的。選回本機、而且有輸出資料夾時，連結才出現。
 
-遠端那台生成完成後，會出現「同步到本機」。它請對方把該資料夾打包，再拉回這台面板的 /cache/yue2_inference_outputs/同一個名字，之後就可以在這裡打開對聽。本機的輸出不用同步。對方要先跑到這次的面板，打包才會開始。
+右下角本輪回答、重訓對照這些區塊之間補了 16px 間距。這一欄不再自己捲，整頁改由視窗最右邊的捲軸往下看，一開始內容超出畫面就能滑。
+
+任務、服務器、推理的展開不再把下面的區塊藏起來或蓋住。展開只是把那一塊加高到約一頁，下面的內容還在，用整頁捲軸往下就能看到。
 
 本次更新的文件：
-- `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.css`
 - `public/panelapp/static/panel.js`
-- `public/panelapp/progress.py`
-- `public/panelapp/jobs.py`
-- `public/panelapp/status.py`
-- `public/panelapp/server.py`
-- `tests/panel/test_custom_listen.py`
+- `tests/panel/browser_check.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

@@ -139,7 +139,8 @@ def run(shot=None):
           return {sh: slot.height, lh: layout.height, open: document.querySelector("[data-fold=task]").open};
         }""")
         assert tall["open"] is True
-        assert abs(tall["sh"] - tall["lh"]) < 8
+        assert page.locator(".infer-slot").is_visible()
+        assert tall["lh"] > tall["sh"] + 20
         page.locator("#task-grow").click()
         assert page.locator("#copy-task-log").count() == 0
         assert page.locator("#train-mode").input_value() == "full"

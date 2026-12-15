@@ -9,10 +9,10 @@
   .topbar .sync-steps { margin:0; width:auto; flex:1; }
   .brand { width:36px; height:36px; display:block; flex:none; }
   .topbar .sub { margin:0; font-size:14px; font-weight:400; }
-  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:12px; align-items:stretch; width:100%; height:calc(100vh - var(--side-top, 64px) - 16px); }
-  .layout-col { min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; }
-  .layout-col > .task-slot, .layout-col > .infer-slot, .layout-col > .server-slot, .layout-col > .side { flex:1 1 0; min-width:0; min-height:0; display:flex; }
-  .layout-col > .task-slot:has(> details:not([open])), .layout-col > .infer-slot:has(> details:not([open])), .layout-col > .server-slot:has(> details:not([open])) { flex:0 0 auto; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start; width:100%; height:auto; min-height:calc(100vh - var(--side-top, 64px) - 16px); }
+  .layout-col { min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .layout-col > .task-slot, .layout-col > .infer-slot, .layout-col > .server-slot { flex:none; width:100%; height:calc((100vh - var(--side-top, 64px) - 28px) / 2); min-height:240px; display:flex; }
+  .layout-col > .task-slot:has(> details:not([open])), .layout-col > .infer-slot:has(> details:not([open])), .layout-col > .server-slot:has(> details:not([open])) { height:auto; min-height:0; }
   .task-slot, .server-slot, .infer-slot { min-width:0; min-height:0; display:flex; }
   .task-slot > details.block, .server-slot > details.block, .infer-slot > details.block { flex:1 1 auto; width:100%; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
   .task-slot > details.block:not([open]), .server-slot > details.block:not([open]), .infer-slot > details.block:not([open]) { flex:0 0 auto; height:auto; overflow:visible; }
@@ -26,15 +26,10 @@
   details.block[open] > summary::before { border-width:7px 5px 0 5px; border-color:currentColor transparent transparent transparent; }
   #task-grow, #server-grow, #infer-grow { height:32px; padding:0 12px; font-size:13px; margin-left:auto; }
   #train-listen-link, #infer-link { color:var(--accent); font-weight:700; }
-  body.task-tall .infer-slot { display:none; }
-  body.server-tall .side { display:none; }
-  body.task-tall .task-slot > details.block[open], body.server-tall .server-slot > details.block[open] { height:100%; }
-  body.infer-tall .layout { height:auto; min-height:calc(100vh - var(--side-top, 64px) - 16px); }
-  body.infer-tall .task-slot:not(:has(> details:not([open]))) { flex:0 0 auto; height:calc((100vh - var(--side-top, 64px) - 28px) / 2); }
-  body.infer-tall .infer-slot:not(:has(> details:not([open]))) { flex:0 0 auto; height:calc(100vh - var(--side-top, 64px) - 16px); }
+  body.task-tall .task-slot, body.server-tall .server-slot, body.infer-tall .infer-slot { height:calc(100vh - var(--side-top, 64px) - 16px); }
   .col { min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; }
-  .layout-col > .side { height:auto; overflow:auto; display:block; }
-  .side > details.block { flex:none; height:auto; margin:0; overflow:visible; }
+  .layout-col > .side { height:auto; overflow:visible; display:flex; flex-direction:column; gap:16px; }
+  .side > details.block, .side > section, .side > div { flex:none; height:auto; margin:0; overflow:visible; }
   .side .reply.md { max-height:280px; overflow:auto; }
   .server-slot .fold-body > .server-board { flex:1 1 auto; min-height:160px; }
   .pager, .copy-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
@@ -45,9 +40,8 @@
   #copy-note { margin:0; }
   @media (max-width: 900px) {
     .layout { grid-template-columns:1fr; height:auto; }
-    .layout-col > .task-slot, .layout-col > .infer-slot, .layout-col > .server-slot, .layout-col > .side { flex:none; height:auto; }
-    body.task-tall .infer-slot, body.server-tall .side { display:flex; }
-    body.task-tall .task-slot, body.server-tall .server-slot, body.infer-tall .infer-slot { height:100vh; flex:none; }
+    .layout-col > .task-slot, .layout-col > .infer-slot, .layout-col > .server-slot { height:auto; min-height:240px; }
+    body.task-tall .task-slot, body.server-tall .server-slot, body.infer-tall .infer-slot { height:100vh; }
     .server-row { display:flex; flex-direction:column; align-items:stretch; }
     .server-row .pager { flex-wrap:wrap; }
     .side, .server-slot { overflow:visible; height:auto; }

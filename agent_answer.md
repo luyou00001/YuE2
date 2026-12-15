@@ -1,3 +1,9 @@
+### [2026-12-15 10:28] 展開不再蓋住下方，整頁用右邊捲軸
+
+- **修改的文件**：public/panelapp/static/panel.css、panel.js、tests/panel/browser_check.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：展開只加高那一塊，不藏起下面的區塊。右下角取消自己的捲軸，改由整頁最右邊捲動。遠端對聽不顯示打開連結。
+- **AI 備註**：區塊之間補了間距。本機有輸出資料夾時才顯示對聽連結。
+
 ### [2026-12-15 10:16] 推理服務器與輸出並排，完成後可同步回本機
 
 - **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、progress.py、jobs.py、status.py、server.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md

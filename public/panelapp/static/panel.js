@@ -2009,7 +2009,11 @@ function paintInferOuts(data) {
     sync.disabled = Boolean(fetching);
     sync.textContent = fetching && fetch.run === pick.value ? "正在同步" : "同步到本機";
   }
-  if (link) link.href = pick.value ? ("/infer-listen?run=" + encodeURIComponent(pick.value)) : "/infer-listen";
+  if (link) {
+    const here = Boolean(machine && machine.local && pick.value);
+    link.hidden = !here;
+    if (here) link.href = "/infer-listen?run=" + encodeURIComponent(pick.value);
+  }
   if (hint) {
     if (fetch.note && fetch.run === pick.value) hint.textContent = fetch.note;
     else if (machine && !machine.local) hint.textContent = "生成完成後可同步到本機 /cache，再打開對聽。";
