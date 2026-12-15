@@ -1,3 +1,9 @@
+### [2026-12-15 10:16] 推理服務器與輸出並排，完成後可同步回本機
+
+- **修改的文件**：public/panelapp/static/panel.html、panel.css、panel.js、progress.py、jobs.py、status.py、server.py、tests/panel/test_custom_listen.py、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：生成用的服務器和輸出路徑並排。對聽另選服務器和資料夾，進度跟那一份走。遠端完成後可把資料夾複製到本機 /cache。
+- **AI 備註**：同步是對方打包再拉回本機。對方面板要是這次的代碼。
+
 ### [2026-12-14 18:09] 對聽頁加圖，推理改成五欄等寬
 
 - **修改的文件**：public/panelapp/listen.py、static/panel.html、panel.css、panel.js、progress.py、jobs.py、tests/panel/test_train_button.py、.cursor/skills/yue2-v100-panel/SKILL.md

@@ -101,6 +101,8 @@
   .infer-col.pick-combos #infer-combos { flex:1 1 auto; min-height:0; overflow:auto; display:flex; flex-direction:column; }
   #infer-combos .combo-empty { margin:auto; text-align:center; color:#a39e94; }
   #infer-box #infer-seed-fixed { width:140px; flex:none; }
+  .infer-half { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:end; margin:0 0 8px; }
+  .infer-half label { min-width:0; margin:0; }
   .infer-folder { display:grid; grid-template-columns:148px minmax(0,1fr); gap:8px; align-items:center; height:36px; min-height:36px; max-height:36px; width:100%; margin:0; padding:0 8px; border:0; border-radius:0; background:transparent; color:#1c1915; font:13px/1.35 sans-serif; text-align:left; cursor:pointer; overflow:hidden; }
   .infer-folder b, .infer-folder small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .infer-folder small { color:#5c564c; font-weight:400; }

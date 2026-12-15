@@ -101,7 +101,16 @@
     <summary>推理<button id="infer-grow" class="ghost" type="button">展開</button></summary>
     <div class="fold-body">
     <p class="meter">先點基模。基模 STEP 是這份基模的存檔，LORA STEP 是所選 LoRA 的存檔。對不上的 LoRA 會置灰。點基模會回到 v9 decoder，並停在最大的 step。滑鼠停在長名稱上會看到全名。</p>
-    <label>服務器 server<select id="infer-server"></select></label>
+    <p class="meter">服務器及輸出路徑</p>
+    <div class="infer-half">
+      <label>服務器<select id="infer-server"></select></label>
+      <label>輸出路徑
+        <span class="train-out-line">
+          <input id="infer-out" type="text" spellcheck="false" value="/cache/yue2_inference_outputs/infer">
+          <button id="infer-out-now" class="ghost" type="button">最新時間</button>
+        </span>
+      </label>
+    </div>
     <div class="infer-pick">
       <div class="infer-col"><p class="infer-head">基模</p><div id="infer-bases"></div></div>
       <div class="infer-col"><p class="infer-head">基模 STEP</p><div id="infer-base-steps"></div></div>
@@ -111,12 +120,6 @@
       <button id="infer-add-combo" type="button">加入</button>
       <div class="infer-col pick-combos"><p class="infer-head">本輪選擇</p><div id="infer-combos"><p class="combo-empty">還沒有組合</p></div></div>
     </div>
-    <label>輸出路徑 output
-      <span class="train-out-line">
-        <input id="infer-out" type="text" spellcheck="false" value="/cache/yue2_inference_outputs/infer">
-        <button id="infer-out-now" class="ghost" type="button">最新時間</button>
-      </span>
-    </label>
     <div class="train-row">
       <button id="infer-load-prompts" class="ghost" type="button">載入 test_prompts</button>
       <button id="infer-add-song" class="ghost" type="button">加一首</button>
@@ -138,10 +141,17 @@
       <a id="infer-link" href="/infer-listen">對聽頁</a>
     </div>
     <p id="infer-note" class="meter"></p>
-    <div id="infer-listen-progress"></div>
-    <label>對聽輸出<select id="infer-listen-run"></select></label>
+    <p class="meter">對聽輸出</p>
+    <div class="infer-half">
+      <label>服務器<select id="infer-listen-server"></select></label>
+      <label>輸出路徑<select id="infer-listen-run"></select></label>
+    </div>
+    <div class="train-row">
+      <button id="infer-sync" class="ghost" type="button" hidden>同步到本機</button>
+      <a id="infer-listen-open" href="/infer-listen">打開這個輸出的對聽</a>
+    </div>
     <p class="meter" id="infer-out-note"></p>
-    <p class="meter"><a id="infer-listen-open" href="/infer-listen">打開這個輸出的對聽</a></p>
+    <div id="infer-listen-progress"></div>
     </div>
   </details>
   </div>

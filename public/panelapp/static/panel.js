@@ -138,7 +138,7 @@ function paintRetrain(info) {
   paintMeter("retrain-bar", info, "推理");
 }
 function paintTrainServers(machines) {
-  ["train-server", "top-server", "infer-server"].forEach(id => paintOneTrainServer(machines, id));
+  ["train-server", "top-server", "infer-server", "infer-listen-server"].forEach(id => paintOneTrainServer(machines, id));
 }
 function paintOneTrainServer(machines, id) {
   const pick = document.getElementById(id);
@@ -1623,8 +1623,28 @@ if (syncClose) syncClose.onclick = function () {
 };
 const inferListenRun = document.getElementById("infer-listen-run");
 if (inferListenRun) inferListenRun.onchange = function () {
-  const link = document.getElementById("infer-listen-open");
-  if (link) link.href = inferListenRun.value ? ("/infer-listen?run=" + encodeURIComponent(inferListenRun.value)) : "/infer-listen";
+  if (lastStatus) paintInferOuts(lastStatus);
+};
+const inferListenServer = document.getElementById("infer-listen-server");
+if (inferListenServer) inferListenServer.addEventListener("change", function () {
+  const pick = document.getElementById("infer-listen-run");
+  if (pick) pick.dataset.mark = "";
+  if (lastStatus) paintInferOuts(lastStatus);
+});
+const inferSync = document.getElementById("infer-sync");
+if (inferSync) inferSync.onclick = async function () {
+  const hint = document.getElementById("infer-out-note");
+  const machine = (document.getElementById("infer-listen-server") || {}).value || "";
+  const run = (document.getElementById("infer-listen-run") || {}).value || "";
+  if (hint) hint.textContent = "正在請對方打包";
+  const response = await fetch("/api/infer-sync", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({machine, run}),
+  });
+  let data = {};
+  try { data = await response.json(); } catch (error) { data = {}; }
+  if (hint) hint.textContent = data.note || data.error || (response.ok ? "已開始同步" : "無法同步");
+  refresh();
 };
 document.querySelectorAll(".task-tab").forEach(button => {
   button.onclick = function () {
@@ -1950,24 +1970,22 @@ function paintInfer(data) {
     paintInferColumns();
   }
   paintInferOuts(data);
-  paintListenProgress(inferListenInfo(data), "infer-");
 }
 function inferSelectedMachine(data) {
   const serverId = (document.getElementById("infer-server") || {}).value || "";
   return ((data && data.machines) || []).find(item => item.id === serverId) || null;
 }
-function inferListenInfo(data) {
-  const machine = inferSelectedMachine(data);
-  if (machine && machine.listen && typeof machine.listen === "object") return machine.listen;
-  if (machine && machine.local && data && data.train) return data.train.listen;
-  return null;
+function inferListenMachine(data) {
+  const serverId = (document.getElementById("infer-listen-server") || {}).value || "";
+  return ((data && data.machines) || []).find(item => item.id === serverId) || null;
 }
 function paintInferOuts(data) {
   const pick = document.getElementById("infer-listen-run");
   const link = document.getElementById("infer-listen-open");
   const hint = document.getElementById("infer-out-note");
+  const sync = document.getElementById("infer-sync");
   if (!pick) return;
-  const machine = inferSelectedMachine(data);
+  const machine = inferListenMachine(data);
   const published = machine && Array.isArray(machine.infer_outs);
   const rows = published ? machine.infer_outs : ((machine && machine.local && data && data.train && data.train.infer_outs) || []);
   const names = rows.map(item => item.name).filter(Boolean);
@@ -1982,8 +2000,22 @@ function paintInferOuts(data) {
       pick.value = names.indexOf(previous) >= 0 ? previous : names[0];
     }
   }
+  const chosen = rows.find(item => item.name === pick.value) || null;
+  const complete = Boolean(chosen && chosen.complete);
+  const fetch = (data && data.infer_fetch) || {};
+  const fetching = fetch.state === "packing" || fetch.state === "downloading";
+  if (sync) {
+    sync.hidden = !(machine && !machine.local && complete && pick.value);
+    sync.disabled = Boolean(fetching);
+    sync.textContent = fetching && fetch.run === pick.value ? "正在同步" : "同步到本機";
+  }
   if (link) link.href = pick.value ? ("/infer-listen?run=" + encodeURIComponent(pick.value)) : "/infer-listen";
-  if (hint) hint.textContent = machine && !machine.local ? "清單和進度來自這台服務器。對聽頁讀的是目前面板這台的磁碟，遠端的 mp3 要在那台自己的面板打開。" : "";
+  if (hint) {
+    if (fetch.note && fetch.run === pick.value) hint.textContent = fetch.note;
+    else if (machine && !machine.local) hint.textContent = "生成完成後可同步到本機 /cache，再打開對聽。";
+    else hint.textContent = "";
+  }
+  paintListenProgress(chosen && chosen.total ? {done: chosen.done, total: chosen.total, gpus: chosen.gpus || []} : null, "infer-");
 }
 
 let inferSongCount = 0;

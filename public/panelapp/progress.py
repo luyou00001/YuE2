@@ -435,8 +435,32 @@ def _recipe(path):
     return kept
 
 
+def folder_progress(path):
+    """done/total/gpus from one progress.json. Missing or broken files count as empty."""
+    empty = {"done": 0, "total": 0, "gpus": []}
+    file = path / "progress.json"
+    if not file.is_file():
+        return empty
+    try:
+        payload = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return empty
+    rows = []
+    done = total = 0
+    for gpu, row in (payload.get("gpus") or {}).items():
+        if not str(gpu).isdigit() or not isinstance(row, dict):
+            continue
+        g_done = int(row.get("done") or 0)
+        g_total = int(row.get("total") or 0)
+        done += g_done
+        total += g_total
+        rows.append({"gpu": int(gpu), "done": g_done, "total": g_total, "label": str(row.get("label") or "")})
+    rows.sort(key=lambda item: item["gpu"])
+    return {"done": done, "total": total, "gpus": rows}
+
+
 def infer_outputs():
-    """Folders under yue2_inference_outputs, newest first."""
+    """Folders under yue2_inference_outputs, newest first, each with its own progress."""
     root = data_root() / "yue2_inference_outputs"
     found = []
     if not root.is_dir():
@@ -445,8 +469,18 @@ def infer_outputs():
         if not path.is_dir() or path.name.startswith("."):
             continue
         try:
-            found.append({"name": path.name, "ready": (path / "manifest.json").is_file(),
-                          "mtime": path.stat().st_mtime})
+            info = folder_progress(path)
+            manifest = (path / "manifest.json").is_file()
+            finished = (info["total"] > 0 and info["done"] >= info["total"]) or (manifest and info["total"] == 0)
+            found.append({
+                "name": path.name,
+                "ready": manifest,
+                "complete": finished,
+                "mtime": path.stat().st_mtime,
+                "done": info["done"],
+                "total": info["total"],
+                "gpus": info["gpus"],
+            })
         except OSError:
             continue
     found.sort(key=lambda item: item["mtime"], reverse=True)
@@ -464,22 +498,10 @@ def listen_progress():
     if not files:
         return empty
     path = max(files, key=lambda item: item.stat().st_mtime)
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    info = folder_progress(path.parent)
+    if not info["gpus"] and not (path.parent / "progress.json").is_file():
         return empty
-    rows = []
-    done = total = 0
-    for gpu, row in (payload.get("gpus") or {}).items():
-        if not str(gpu).isdigit() or not isinstance(row, dict):
-            continue
-        g_done = int(row.get("done") or 0)
-        g_total = int(row.get("total") or 0)
-        done += g_done
-        total += g_total
-        rows.append({"gpu": int(gpu), "done": g_done, "total": g_total, "label": str(row.get("label") or "")})
-    rows.sort(key=lambda item: item["gpu"])
-    return {"done": done, "total": total, "gpus": rows, "run": path.parent.name}
+    return {**info, "run": path.parent.name}
 
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 
-from . import content, fleet, h200, logs, procs, progress, system, views
+from . import content, fleet, h200, jobs, logs, procs, progress, system, views
 from .config import CURRENT, JOBS, LOCK, standalone
 
 
@@ -107,6 +107,7 @@ def status_payload(known=None):
             "finished_title": "" if running else titles.get(info["finished_id"], ""),
             "finished_exit": None if running else info["finished_exit"],
             "finished_log": info["finished_log"],
+            "infer_fetch": jobs.infer_fetch_view(),
         }
         if known.get("tree") != tree_mark:
             payload["tree_html"] = tree_html

@@ -8,6 +8,7 @@ import re
 import signal
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from datetime import datetime
@@ -514,6 +515,9 @@ def apply_remote_command():
         start_upload_local(int(payload.get("shard") or 0))
     elif job == "retrain_ids" and action == "ids":
         publish_done_ids()
+    elif job == "sync_infer_out" and action == "start":
+        run_name = str(payload.get("run") or "")
+        threading.Thread(target=pack_infer_out, args=(run_name,), daemon=True).start()
     elif job == "custom_listen":
         if action == "stop":
             stop_train_listen()
@@ -1144,6 +1148,147 @@ def resolve_infer_out(raw):
     if path == root:
         raise ValueError("請寫到 yue2_inference_outputs 下面的一個新目錄")
     return path
+
+
+INFER_FETCH = {"run": "", "machine": "", "state": "idle", "note": ""}
+_FETCH_LOCK = threading.Lock()
+
+
+def infer_fetch_view():
+    with _FETCH_LOCK:
+        return dict(INFER_FETCH)
+
+
+def safe_infer_name(name):
+    text = str(name or "")
+    if not text or text in (".", "..") or "/" in text or "\\" in text or ".." in text:
+        return ""
+    return text
+
+
+def extract_infer_archive(archive, name):
+    """Unpack a listen folder into data_root/yue2_inference_outputs/<name>."""
+    folder_name = safe_infer_name(name)
+    if not folder_name:
+        raise ValueError("輸出名稱不對")
+    dest = (data_root() / "yue2_inference_outputs" / folder_name).resolve()
+    root = (data_root() / "yue2_inference_outputs").resolve()
+    if dest != root and root not in dest.parents:
+        raise ValueError("輸出路徑要放在 yue2_inference_outputs 裡面")
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "r:gz") as handle:
+        for member in handle.getmembers():
+            if not member.isfile():
+                continue
+            relative = Path(member.name)
+            if relative.is_absolute() or ".." in relative.parts:
+                continue
+            target = (dest / relative).resolve()
+            if target != dest and dest not in target.parents:
+                continue
+            source = handle.extractfile(member)
+            if source is None:
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read())
+    return dest
+
+
+def _set_fetch(**fields):
+    with _FETCH_LOCK:
+        INFER_FETCH.update(fields)
+
+
+def pack_infer_out(run):
+    """Tar this machine's listen folder and upload it for the view panel to pull."""
+    name = safe_infer_name(run)
+    folder = data_root() / "yue2_inference_outputs" / name if name else None
+    if folder is None or not folder.is_dir():
+        return
+    try:
+        import moxing as mox
+    except Exception:
+        return
+    pack_dir = panel_path("infer_pack")
+    pack_dir.mkdir(parents=True, exist_ok=True)
+    archive = pack_dir / f"{name}.tar.gz"
+    marker = pack_dir / f"{name}.json"
+    try:
+        with tarfile.open(archive, "w:gz") as handle:
+            for path in sorted(folder.rglob("*")):
+                if path.is_file():
+                    handle.add(path, arcname=path.relative_to(folder).as_posix())
+        uri = f"{machines.OBS_MACHINES}/{machines.machine_id()}/infer_out/{name}.tar.gz"
+        mox.file.copy(str(archive), uri)
+        marker.write_text(json.dumps({"run": name, "bytes": archive.stat().st_size}, ensure_ascii=False), encoding="utf-8")
+        mox.file.copy(str(marker), f"{machines.OBS_MACHINES}/{machines.machine_id()}/infer_out/{name}.json")
+    except Exception as exc:
+        try:
+            marker.write_text(json.dumps({"run": name, "error": str(exc)}, ensure_ascii=False), encoding="utf-8")
+            mox.file.copy(str(marker), f"{machines.OBS_MACHINES}/{machines.machine_id()}/infer_out/{name}.json")
+        except Exception:
+            pass
+
+
+def _fetch_infer(machine, run):
+    name = safe_infer_name(run)
+    try:
+        import moxing as mox
+    except Exception as exc:
+        _set_fetch(state="error", note="這台沒有 mox，拉不回檔案：" + str(exc))
+        return
+    prefix = f"{machines.OBS_MACHINES}/{machine}/infer_out/{name}"
+    local_dir = panel_path("infer_pack")
+    local_dir.mkdir(parents=True, exist_ok=True)
+    marker = local_dir / f"{name}.json"
+    archive = local_dir / f"{name}.tar.gz"
+    deadline = time.time() + 30 * 60
+    while time.time() < deadline:
+        try:
+            if logs.obs_exists(mox, prefix + ".json") is not False:
+                mox.file.copy(prefix + ".json", str(marker))
+                payload = json.loads(marker.read_text(encoding="utf-8"))
+                if payload.get("error"):
+                    _set_fetch(state="error", note="對方打包失敗：" + str(payload.get("error")))
+                    return
+                if payload.get("bytes"):
+                    _set_fetch(state="downloading", note="正在下載到本機 /cache")
+                    mox.file.copy(prefix + ".tar.gz", str(archive))
+                    if archive.stat().st_size != int(payload["bytes"]):
+                        _set_fetch(state="error", note="下載的大小和對方記錄不一致")
+                        return
+                    extract_infer_archive(archive, name)
+                    _set_fetch(state="done", note=f"已複製到 /cache/yue2_inference_outputs/{name}")
+                    return
+        except Exception as exc:
+            _set_fetch(state="error", note="同步失敗：" + str(exc))
+            return
+        time.sleep(5)
+    _set_fetch(state="error", note="等對方打包超過 30 分鐘")
+
+
+def start_infer_sync(machine, run):
+    """Ask another server to pack a finished listen folder, then copy it onto this machine."""
+    if standalone():
+        return 409, {"error": "同步只在 V100 面板上用"}
+    name = safe_infer_name(run)
+    target = str(machine or "")
+    if not name:
+        return 400, {"error": "請先選一個輸出資料夾"}
+    if not logs.safe_log_part(target):
+        return 400, {"error": "服務器不對"}
+    if target == machines.machine_id():
+        return 400, {"error": "這份已經在本機"}
+    with _FETCH_LOCK:
+        if INFER_FETCH.get("state") in ("packing", "downloading"):
+            return 409, {"error": "已經有一份在同步"}
+        INFER_FETCH.update({"run": name, "machine": target, "state": "packing", "note": "已請對方打包"})
+    code, payload = fleet.send_remote_command("start", "sync_infer_out", target, {"run": name})
+    if code != 202:
+        _set_fetch(state="error", note=payload.get("error") or "送不到對方")
+        return code, payload
+    threading.Thread(target=_fetch_infer, args=(target, name), daemon=True).start()
+    return 202, {"note": "已請對方打包，完成後會複製到本機 /cache"}
 
 
 def start_custom_listen(payload, machine=""):

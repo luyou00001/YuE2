@@ -15,8 +15,24 @@ def test_infer_outputs_and_listen_progress_read_the_output_folder(tmp_path, monk
     }), encoding="utf-8")
     found = progress.infer_outputs()
     assert found[0]["name"] == "infer_demo" and found[0]["ready"] is True
+    assert found[0]["done"] == 1 and found[0]["total"] == 4 and found[0]["complete"] is False
     info = progress.listen_progress()
     assert info["run"] == "infer_demo" and info["done"] == 1 and info["total"] == 4
+
+
+def test_extract_infer_archive_stays_inside_the_output_root(tmp_path, monkeypatch):
+    import tarfile
+    monkeypatch.setattr(jobs, "data_root", lambda: tmp_path)
+    archive = tmp_path / "pack.tar.gz"
+    with tarfile.open(archive, "w:gz") as handle:
+        payload = tmp_path / "a.mp3"
+        payload.write_bytes(b"mp3")
+        handle.add(payload, arcname="01_song/a.mp3")
+        handle.add(payload, arcname="../outside.mp3")
+    dest = jobs.extract_infer_archive(archive, "infer_demo")
+    assert (dest / "01_song" / "a.mp3").read_bytes() == b"mp3"
+    assert not (tmp_path / "yue2_inference_outputs" / "outside.mp3").exists()
+    assert not (tmp_path / "outside.mp3").exists()
 
 
 def test_infer_out_stays_under_the_outputs_root(tmp_path, monkeypatch):

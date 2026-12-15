@@ -524,6 +524,20 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/prompt-files":
             self.send_json(200, {"songs": jobs.read_prompt_dir()})
             return
+        if path == "/api/infer-sync":
+            body = self.raw_text()
+            if body is None:
+                self.send_json(400, {"error": "內容太長"})
+                return
+            try:
+                data = json.loads(body) if body else {}
+            except json.JSONDecodeError:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
+            code, payload = jobs.start_infer_sync(data.get("machine") or "", data.get("run") or "")
+            self.send_json(code, payload)
+            return
         if path == "/api/custom-listen":
             body = self.raw_text(limit=200000)
             if body is None:
