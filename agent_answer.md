@@ -1,3 +1,9 @@
+### [2026-12-15 14:12] 九個數據集的音頻、ABC、v9、prompt 對照
+
+- **修改的文件**：無
+- **核心邏輯**：只列摘要裡看到的欄位。2,388,259 是 json 路徑行數。確定的音頻欄只有 suno_10w 的 filepath。v9 和 ABC 文本都還沒看到。
+- **AI 備註**：標籤 json 沒有歌詞和 wav。94 萬歌詞是時間片段，列數沒印出。suno_134w 是 404。各表會和 pt_all 重疊，不能相加。
+
 ### [2026-12-15 14:05] 數據還不能開最後 8 層，讀檔改由 mox 或本機切換
 
 - **修改的文件**：public/suno12w_train_data.py、h200_llm_train.py、run_yue2_train.sh、tests/retrain/test_suno_train_data.py

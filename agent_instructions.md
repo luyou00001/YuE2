@@ -1,13 +1,80 @@
-這批資料現在還不能拿去跑最後 8 層全參。訓練迴圈要的是每一首同時有風格、歌詞、ABC 和 v9 語意碼。摘要裡對得上的很少。
+下面每一項都只寫這次摘要裡實際看到的欄位。沒打開過的 json、沒掃完的目錄，不把路徑補成猜測。
 
-pt_all.txt 有 2,388,259 行，都是相對路徑，例如 wyy_json/wyy-554726658.json、tidal_json/…、suno_json/…，不是 s3 網址，檔案本身也沒有歌詞。cot_abc 那層在列到 8 萬個目錄時還沒看到任何檔案，所以還不知道底下是 ABC 文本還是向量。94 萬那份 parquet 已經拷到本機，但統計在歌詞欄停住了：那一欄是帶 beg、end、text 的列表，不是一段字串，所以歌詞和 wav_path 各有多少筆這次沒數出來。suno_10w 有 104,363 列，input_tags 和 full_caption_tags 幾乎都有，filepath 也在，但沒有歌詞欄、沒有 ABC、沒有語意碼。suno_134w 那個路徑不存在，回 404。網易雲和 Tidal 抽到的 json 只有 audio_id 加 tags，或 audio_id 加 audio_caption，沒有歌詞，也沒有 wav_path。這四個資料夾都在 8 萬個檔就停了，實際更多，但抽樣格式是這樣。
+1. pt_all.txt
+s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt
+總數：2,388,259 行，全部是相對路徑 .json。抽樣是 wyy_json/wyy-….json、tidal_json/tidal-….json、suno_json/suno-….json。
+音頻：這份清單裡沒有。
+ABC：沒有。
+v9：沒有。
+prompt：清單只指向 json，那份 json 這次沒打開，所以不知道裡面是歌詞、標籤，還是音頻路徑。相對路徑前面的桶也沒寫出來。
 
-所以訓練本體先不要改去吃這些 json 或 parquet。缺的是把每首歌對上 ABC 和 v9 碼；只有標籤或 wav 路徑還要先編碼。
+2. cot_abc
+s3://ttsingnorth/wdn967856/embeddings/cot/abc/
+總數：列到 80,000 個目錄就停了，檔案數是 0。真正的檔在更裡面。
+音頻：沒看到。
+ABC：目錄名是 abc，但是文本還是向量這次沒看到。
+v9：沒看到。
+prompt：沒看到。
 
-讀資料的方式已經從啟動模式裡拆出來。單機預設 YUE2_DATA_SOURCE=mox，每一步用 moxing 從 S3 拿那一首的 ABC 和 v9 碼。多機網頁任務預設 local，讀 jsonl 旁邊已經在磁碟上的檔，不再每步打 S3。要反過來就自己設：單機讀磁碟加 YUE2_DATA_SOURCE=local，多機仍走 S3 就設 mox。這只切現有 Suno 索引的讀法，不會把上面那 240 萬首自動變成訓練集。
+3. 94w parquet
+s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet
+檔案在，3.13 GB。列數這次沒印出來，檔名是 94 萬，不是數過的總數。
+音頻：你說有 wav_path，程式在歌詞欄就停了，所以 wav_path 填了多少沒數到。
+ABC：沒看到這個欄。
+v9：沒看到這個欄。
+prompt：歌詞欄的型別是 list，每個元素是 beg、end、text。這是帶時間的歌詞，不是一段字串。填了多少筆沒數完。
 
-本次更新的文件：
-- `public/suno12w_train_data.py`
-- `public/h200_llm_train.py`
-- `public/run_yue2_train.sh`
-- `tests/retrain/test_suno_train_data.py`
+4. suno_10w parquet
+s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet
+總數：104,363 列。
+音頻：欄位 filepath。內容長什麼樣這次沒印出來。
+ABC：沒有這個欄。
+v9：沒有這個欄。
+prompt：input_tags 104,363 筆都有；full_caption_tags 104,163 筆有。沒有歌詞欄。
+
+5. suno_134w parquet
+s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet
+總數：0。這個 key 不存在，回 404。
+音頻、ABC、v9、prompt 都沒有。
+
+6. 網易雲 tags
+s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini/
+總數：至少 80,000 個 json，列舉在這裡停了，實際更多。
+音頻：抽到的 json 沒有 wav_path。
+ABC：沒有。
+v9：沒有。
+prompt：json 裡是 audio_id 和 tags。tags 是聲線、曲風、心情、樂器。
+
+7. 網易雲 tags 補述
+s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini/
+總數：同樣至少 80,000 個 json。
+音頻、ABC、v9：沒有。
+prompt：audio_id 和 audio_caption。caption 是把 tags 寫成一句話，不是歌詞。
+
+8. Tidal tags
+s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini/
+總數：至少 80,000 個 json。
+音頻、ABC、v9：沒有。
+prompt：audio_id 和 tags，格式和網易雲那份一樣。
+
+9. Tidal tags 補述
+s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini/
+總數：至少 80,000 個 json。
+音頻、ABC、v9：沒有。
+prompt：audio_id 和 audio_caption。
+
+實時提 v9、先試實時提 ABC，這兩件現在都還沒有現成檔可以對上。v9 在這 9 個來源裡都沒看到。ABC 文本也沒看到；cot_abc 只證明有一棵很深的目錄。實時提取要先有讀得到的音頻。目前只有 suno_10w 的 filepath 確定是音頻欄。94 萬那份的 wav_path 還沒數。pt_all 的 json 和四個標籤目錄都還沒對到音頻檔。
+
+還缺這些：
+- pt_all 每一行 json 的桶前綴，以及 json 裡面有沒有音頻路徑、歌詞。
+- 94 萬 parquet 的實際列數、wav_path 非空數、歌詞非空數。
+- suno_134w 的正確路徑。
+- cot_abc 目錄再往裡的檔名和格式。
+- 四個標籤目錄的真實檔數，以及 audio_id 要接到哪一份音頻。
+- 全部來源都沒有現成 v9。
+- 全部來源都還沒確認有 ABC 文本。
+- suno_10w 和標籤 json 沒有歌詞。94 萬可能有，但是時間片段，這次沒數完。
+
+總數不要加總。2,388,259 是 pt_all 的 json 路徑行數，裡面已經同時有 wyy、tidal、suno。suno_10w 是另外 104,363 列。94 萬、134 萬、四個標籤目錄和 cot_abc 都還沒有數完的歌曲數，和 pt_all 也會重疊。
+
+本次沒有更新任何文件。
