@@ -1,3 +1,9 @@
+### [2026-12-15 14:47] suno_134w 已在調查清單，補上 filepath 音頻欄
+
+- **修改的文件**：public/lisi_data_survey.py、tests/retrain/test_lisi_survey.py
+- **核心邏輯**：134 萬 parquet 的路徑本來就在來源清單。上次 404 沒留下本地檔，重跑會複製並掃描。filepath 現在算音頻欄。
+- **AI 備註**：hk-rl-develop-00 要先 git pull 再跑。面板數字等新的 SUMMARY.txt。
+
 ### [2026-12-15 14:35] 推理下加自家數據，調查腳本補讀缺項
 
 - **修改的文件**：public/lisi_data_survey.py、panel.html、panel.css、tests/retrain/test_lisi_survey.py、.cursor/skills/yue2-v100-panel/SKILL.md

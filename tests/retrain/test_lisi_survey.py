@@ -21,6 +21,11 @@ def test_lyric_and_wav_columns_are_recognized():
     roles_wav = survey.role_names(["song_id", "lyrics", "wav_path"], survey.WAV_NAMES)
     assert roles_lyric == ["lyrics"]
     assert roles_wav == ["wav_path"]
+    suno = survey.role_names(
+        ["id", "filepath", "input_tags", "file_size_bytes"],
+        survey.WAV_NAMES,
+    )
+    assert suno == ["filepath"]
 
 
 def test_text_list_counts_s3_lines_without_downloading(tmp_path):

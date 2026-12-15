@@ -30,7 +30,7 @@ SOURCES = (
 )
 
 LYRIC_NAMES = ("lyrics", "lyric", "lyrics_text", "raw_lyrics", "raw_lyric", "lrc", "song_lyric")
-WAV_NAMES = ("wav_path", "audio_path", "wav", "mp3_path", "audio", "path", "url", "obs_path")
+WAV_NAMES = ("wav_path", "audio_path", "filepath", "file_path", "wav", "mp3_path", "audio", "path", "url", "obs_path")
 STYLE_NAMES = ("style", "tags", "tag", "prompt", "caption", "description", "genre")
 ABC_NAMES = ("abc", "abc_path", "abc_text", "sheet")
 CODE_NAMES = ("sem", "semantic", "v9", "npy", "code_path", "codec", "token")
