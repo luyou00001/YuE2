@@ -259,14 +259,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, status.status_payload(known))
             return
         if path == "/api/replies":
-            self.send_json(200, {"times": content.reply_times(), "stamp": content.reply_stamp(), "latest_html": content.reply_html(-1)})
+            latest_text, latest_html = content.reply_at(-1)
+            self.send_json(200, {"times": content.reply_times(), "stamp": content.reply_stamp(),
+                                 "latest_html": latest_html, "latest_text": latest_text})
             return
         if path.startswith("/api/reply/"):
             tail = path[len("/api/reply/"):]
             if not tail.isdigit():
                 self.send_json(404, {"error": "bad index"})
                 return
-            self.send_json(200, {"html": content.reply_html(int(tail))})
+            text, rendered = content.reply_at(int(tail))
+            self.send_json(200, {"html": rendered, "text": text})
             return
         if path.startswith("/static/"):
             self.send_static(path[len("/static/"):])

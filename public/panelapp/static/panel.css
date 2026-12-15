@@ -61,6 +61,7 @@
   pre { white-space:pre-wrap; word-break:break-word; max-height:520px; overflow:auto; background:#1c1915; color:#f7f4ee; border-radius:12px; padding:14px; font:13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .reply.md { max-height:70vh; overflow:auto; background:#fffdf9; color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:8px 16px 16px; }
   .reply.md strong { font-weight:700; }
+  .reply.md h1 { font-size:22px; margin:8px 0 10px; }
   .reply.md h2 { font-size:20px; margin:16px 0 8px; }
   .reply.md h3 { font-size:17px; margin:12px 0 6px; }
   .reply.md p { margin:0 0 10px; }

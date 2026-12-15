@@ -1,3 +1,9 @@
+### [2026-12-15 14:18] 回答改成表格，並可複製 Markdown
+
+- **修改的文件**：public/panelapp/content.py、server.py、static/panel.html、panel.js、panel.css、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：九個數據集改成標題加表格，面板才會分段。複製按鈕拷的是 Markdown 原文。
+- **AI 備註**：上一則把換行黏成一段，是因為連續行會併成一個段落。表格和清單中間要空行。
+
 ### [2026-12-15 14:12] 九個數據集的音頻、ABC、v9、prompt 對照
 
 - **修改的文件**：無

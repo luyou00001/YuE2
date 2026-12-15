@@ -1031,8 +1031,13 @@ let replyTimes = [];
 let replyIndex = -1;
 let replyStamp = (document.getElementById("reply") || { dataset: {} }).dataset.stamp || "";
 const replyCache = {};
+const replyText = {};
 function replyCurrent() {
   return replyIndex < 0 ? replyTimes.length - 1 : replyIndex;
+}
+function storeReply(index, data) {
+  replyCache[index] = data.html || "";
+  replyText[index] = data.text || "";
 }
 async function showReply() {
   const box = document.getElementById("reply");
@@ -1043,7 +1048,7 @@ async function showReply() {
   if (replyCache[index] === undefined) {
     try {
       const response = await fetch("/api/reply/" + index);
-      replyCache[index] = (await response.json()).html || "";
+      storeReply(index, await response.json());
     } catch (error) {
       return;
     }
@@ -1074,7 +1079,7 @@ async function loadReplies() {
   replyTimes = data.times || [];
   replyStamp = data.stamp || replyStamp;
   Object.keys(replyCache).forEach(key => { delete replyCache[key]; });
-  replyCache[replyTimes.length - 1] = data.latest_html || "";
+  storeReply(replyTimes.length - 1, {html: data.latest_html || "", text: data.latest_text || ""});
   fillReplyPick();
   showReply();
 }
@@ -1084,6 +1089,23 @@ if (replyPrev) replyPrev.onclick = function () { goReply(replyCurrent() - 1); };
 if (replyNext) replyNext.onclick = function () { goReply(replyCurrent() + 1); };
 const replyLatest = document.getElementById("reply-latest");
 if (replyLatest) replyLatest.onclick = function () { goReply(replyTimes.length - 1); };
+const replyCopy = document.getElementById("reply-copy");
+if (replyCopy) replyCopy.onclick = async function () {
+  const note = document.getElementById("reply-copy-note");
+  const text = replyText[replyCurrent()] || "";
+  if (!text) { if (note) note.textContent = "沒有回答"; return; }
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  if (note) note.textContent = "已複製 " + text.length + " 字";
+};
 function paintReplies(stamp) {
   if (stamp && stamp !== replyStamp) loadReplies();
 }

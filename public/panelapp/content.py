@@ -355,15 +355,20 @@ def reply_items():
     return items
 
 
-def reply_html(index):
-    """Rendered html of one reply. index -1 is the latest. Rendered on demand and cached."""
+def reply_at(index):
+    """(text, html) of one reply. index -1 is the latest."""
     items = reply_items()
     index = len(items) - 1 if index < 0 or index >= len(items) else index
     cached = REPLY_CACHE["html"].get(index)
     if cached is None:
         cached = render_markdown(items[index]["text"])
         REPLY_CACHE["html"][index] = cached
-    return cached
+    return items[index]["text"], cached
+
+
+def reply_html(index):
+    """Rendered html of one reply. index -1 is the latest. Rendered on demand and cached."""
+    return reply_at(index)[1]
 
 
 def reply_times():
