@@ -158,23 +158,20 @@
   <div class="lisi-slot">
   <details class="block" id="lisi-box" open>
     <summary>自家數據</summary>
-    <p class="meter">2026-12-15 第二次調查。v210 的 938,755 行和 94 萬的 938,761 列是同一批，差 6 筆失敗。不要和 pt_all 的 2,388,259、suno_134w 的 1,345,137 相加。</p>
+    <p class="meter">ABC 和 v9 改為線上批量提取。這裡的 prompt 指風格或歌詞。音頻和歌詞同時在的是兩份索引：94 萬 938,761 列，suno_134w 1,345,137 列。兩份來源不同，列數沒有做 id 去重。</p>
     <div class="md-table"><table class="cmp">
-      <thead><tr><th>數據集</th><th>總數</th><th>音頻</th><th>ABC</th><th>v9</th><th>歌詞與風格</th></tr></thead>
+      <thead><tr><th>數據集</th><th>音頻</th><th>prompt</th><th>兩者都有</th><th>索引路徑</th></tr></thead>
       <tbody>
-        <tr><td>pt_all.txt</td><td>2,388,259 行。suno 1,449,500、網易雲 490,545、Tidal 448,214</td><td>json 沒有音頻路徑。style_emb 是 muq_mulan 的 npy</td><td>沒有</td><td>沒有</td><td>已打開。caption 三段。網易雲和 Tidal 的 lyric 是 beg/end/text</td></tr>
-        <tr><td>cot_abc</td><td>第一層 3,453,136 個目錄。_completed 有 3,453,134 個 .done</td><td>result.json 寫 input.flac，音頻未下</td><td>只下探 5 個歌曲目錄，掃到 3 個 .abc。notation/ 有 5 個檔，正文未開</td><td>沒有</td><td>result.json 的項目是 timestamp、downbeat、structure、key、chord、melody</td></tr>
-        <tr><td>94 萬 parquet</td><td>938,761 列</td><td>filepath 938,761，例子是 flac。audio_path 只有 448,214</td><td>沒有欄</td><td>沒有欄</td><td>origin、clean、structured 歌詞都是 938,761。song_tag 463,101</td></tr>
-        <tr><td>suno_10w</td><td>104,363 列</td><td>filepath 全有，mp3</td><td>沒有欄</td><td>沒有欄</td><td>input_tags 全有。沒有歌詞</td></tr>
-        <tr><td>suno_134w</td><td>1,345,137 列</td><td>filepath 全有，s3 的 mp3。audio_url 是 CDN</td><td>沒有欄</td><td>沒有欄</td><td>suno_lyrics、input_tags、input_prompt 都是 1,345,137</td></tr>
-        <tr><td>網易雲 tags</td><td>1,078,448 json</td><td>沒有</td><td>沒有</td><td>沒有</td><td>audio_id + tags</td></tr>
-        <tr><td>網易雲補述</td><td>1,078,448 json</td><td>沒有</td><td>沒有</td><td>沒有</td><td>audio_id + audio_caption</td></tr>
-        <tr><td>Tidal tags</td><td>772,704 json</td><td>沒有</td><td>沒有</td><td>沒有</td><td>audio_id + tags</td></tr>
-        <tr><td>Tidal 補述</td><td>772,704 json</td><td>沒有</td><td>沒有</td><td>沒有</td><td>audio_id + audio_caption</td></tr>
-        <tr><td>v210 canonical</td><td>9 個 txt。除失敗清單外都是 938,755 行。失敗 6 行</td><td>wav2len 是秒數。200w-001 有 mix_path，完整網址這次沒印出</td><td>不在這 9 個檔。目錄名和 cot_abc 的 huawei_music- 對得上</td><td>mert、mhubert、rmvpe 是 npy，不是 v9</td><td>200w-001 有歌詞。pt_all 和 pt_001 只有 id</td></tr>
+        <tr><td>94 萬 parquet</td><td>有。filepath 938,761，s3 flac</td><td>歌詞有，938,761。風格 song_tag 只有 463,101</td><td>音頻加歌詞 938,761</td><td>s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet</td></tr>
+        <tr><td>suno_134w</td><td>有。filepath 1,345,137，s3 mp3。audio_url 是 CDN</td><td>歌詞、input_tags、input_prompt 都是 1,345,137</td><td>1,345,137</td><td>s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet</td></tr>
+        <tr><td>suno_10w</td><td>有。filepath 104,363，s3 mp3</td><td>有風格，沒有歌詞</td><td>音頻加風格 104,363，無歌詞。可能和 134w 重疊</td><td>s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet</td></tr>
+        <tr><td>v210 canonical</td><td>200w-001 有 mix_path，完整網址沒印出。wav2len 只是秒數</td><td>200w-001 有歌詞 938,755。pt 檔只有 id</td><td>和 94 萬同一批，不要另加</td><td>s3://ttsingnorth/wdn967856/datasets/v210/canonical/200w-001.txt</td></tr>
+        <tr><td>pt_all.txt</td><td>沒有。style_emb 是 npy</td><td>有。caption，以及 lyric 的 beg/end/text</td><td>0</td><td>s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt</td></tr>
+        <tr><td>網易雲 / Tidal 標籤</td><td>沒有</td><td>只有 tags 或一句 caption</td><td>0</td><td>WYYSongs/feature_dev 與 Tidal/features 下的 tags、append_tags</td></tr>
+        <tr><td>cot_abc</td><td>沒有可用音頻路徑</td><td>不是歌詞或風格</td><td>0</td><td>s3://ttsingnorth/wdn967856/embeddings/cot/abc/</td></tr>
       </tbody>
     </table></div>
-    <p class="meter">現在的訓練只讀 Suno jsonl，再配 .abc 和 .sem.npy。這批沒有 v9 語義碼，ABC 正文也還沒打開，所以還不能把訓練按鈕指過來。mert、mhubert、rmvpe、muq_mulan 都不是 v9。</p>
+    <p class="meter">94 萬的音頻欄用 filepath。audio_path 只有 448,214，不能當全集。suno 的音頻欄也用 filepath，不要用 CDN 的 audio_url。</p>
   </details>
   </div>
   </div>

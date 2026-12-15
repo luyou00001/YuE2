@@ -1,3 +1,9 @@
+### [2026-12-15 17:46] 整理有音頻又有 prompt 的兩份索引
+
+- **修改的文件**：public/panelapp/static/panel.html、.cursor/skills/yue2-v100-panel/SKILL.md
+- **核心邏輯**：ABC 和 v9 改為線上抽。音頻加歌詞同時在的是 94 萬 filepath 938,761 列，以及 suno_134w filepath 1,345,137 列。
+- **AI 備註**：兩份來源不同，沒有去重。v210 和 94 萬是同一批。suno_10w 沒有歌詞。
+
 ### [2026-12-15 17:30] 自家數據改成第二次調查，這批還不能開訓
 
 - **修改的文件**：public/panelapp/static/panel.html、.cursor/skills/yue2-v100-panel/SKILL.md
