@@ -149,8 +149,9 @@ def load_mert():
     return processor, model
 
 
-def song_features(processor, model, mono):
+def song_features(processor, model, mono, dtype=None):
     import torch
+    cast = torch.bfloat16 if dtype is None else dtype
     samples = mono.numpy()
     chunk = 24000 * 30
     pieces = []
@@ -172,7 +173,7 @@ def song_features(processor, model, mono):
         for group in groups:
             batch = processor(group, sampling_rate=24000, return_tensors="pt")
             batch = {key: value.cuda() for key, value in batch.items()}
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with torch.autocast("cuda", dtype=cast):
                 hidden = model(**batch, output_hidden_states=True).hidden_states[20]
             pieces.append(hidden.reshape(-1, 1024).float())
     frames = torch.cat(pieces, dim=0)

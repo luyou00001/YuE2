@@ -278,8 +278,9 @@ class SemanticHead:
         self.model.load_state_dict(weights, strict=True)
         self.model.eval().cuda()
 
-    def codes(self, features):
+    def codes(self, features, dtype=None):
         torch = self.torch
+        cast = torch.bfloat16 if dtype is None else dtype
         length = len(features)
         output = torch.empty(length, dtype=torch.int64)
         with torch.inference_mode():
@@ -287,7 +288,7 @@ class SemanticHead:
                 count = min(WINDOW, length - start)
                 window = torch.zeros(1, WINDOW, 1024, device="cuda")
                 window[0, :count] = torch.tensor(features[start:start + count], device="cuda")
-                with torch.autocast("cuda", dtype=torch.bfloat16):
+                with torch.autocast("cuda", dtype=cast):
                     hidden = self.model.inp(window) + self.model.pos
                     logits = self.model.head(self.model.norm(self.model.enc(hidden)))
                 pred = logits[0, :count].float().argmax(dim=-1).cpu()

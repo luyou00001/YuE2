@@ -1,3 +1,9 @@
+### [2026-12-15 18:02] 64 卡網頁提取 94 萬、134 萬、10 萬的 ABC 和 v9
+
+- **修改的文件**：public/lisi_abc_v9.py、run_lisi_abc_v9_web.sh、run_lisi_abc_v9_rank.sh、suno12w_semantic.py、suno12w_v9_one.py、panel.html、tests/retrain/test_lisi_abc_v9.py、面板 skill
+- **核心邏輯**：網頁命令只有 bash public/run_lisi_abc_v9_web.sh。8 台 8 卡，每卡一首。順序是 94 萬、suno_134w、suno_10w。v9 用 fp16。
+- **AI 備註**：表單填 weights_root 和 train_output_dir。train_data 可留空。suno_10w 不對舊 12 萬去重，只是排最後。
+
 ### [2026-12-15 17:46] 整理有音頻又有 prompt 的兩份索引
 
 - **修改的文件**：public/panelapp/static/panel.html、.cursor/skills/yue2-v100-panel/SKILL.md
