@@ -38,3 +38,19 @@ function Get-V100View($Servers) {
         return $server
     }
 }
+
+function Test-V100Ssh($Server) {
+    & ssh -i $Server.Key -p $Server.Port -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o LogLevel=ERROR $Server.Target "echo ok" 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Get-V100Host($Servers) {
+    foreach ($server in @($Servers)) {
+        if (Test-V100Ssh $server) {
+            Write-Host "Host is $($server.Name) $($server.Port)." -ForegroundColor Green
+            return $server
+        }
+        Write-Host "Host $($server.Name) $($server.Port) is down. Trying the next server." -ForegroundColor Yellow
+    }
+    throw "No server in public/v100_servers.json accepted SSH."
+}

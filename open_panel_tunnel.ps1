@@ -19,7 +19,7 @@ Set-Location $RepoDir
 
 . (Join-Path $RepoDir "v100_servers.ps1")
 $servers = @(Get-V100Servers)
-$view = Get-V100View $servers
+$view = Get-V100Host $servers
 $sshOpts = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=8", "-o", "LogLevel=ERROR")
 # __ID__ becomes node-<port>. The panel reads its name from /cache/yue2_panel/machine_id.
 # Without that file a wiped /cache makes the panel call itself "local", and the view
@@ -81,7 +81,7 @@ $restartJob = {
 }
 $restartJobs = @()
 foreach ($server in $servers) {
-    if (-not $server.Sync) {
+    if ((-not $server.Sync) -and ($server.Port -ne $view.Port)) {
         Write-Host "Skipping panel restart on $($server.Name)" -ForegroundColor Yellow
         continue
     }
@@ -92,7 +92,7 @@ foreach ($server in $servers) {
 }
 if ($restartJobs.Count -gt 0) { Wait-Job -Job $restartJobs | Out-Null }
 foreach ($server in $servers) {
-    if (-not $server.Sync) { continue }
+    if ((-not $server.Sync) -and ($server.Port -ne $view.Port)) { continue }
     $job = $restartJobs | Where-Object { $_.Name -eq ("yue2-panel-" + $server.Port) } | Select-Object -First 1
     $received = @()
     if ($job) { $received = @(Receive-Job -Job $job -ErrorAction Continue) }
@@ -109,25 +109,56 @@ if ($restartJobs.Count -gt 0) { Remove-Job -Job $restartJobs -Force }
 
 $listen = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty OwningProcess -Unique
+$panelUp = $false
 if ($listen) {
+    $localCode = ""
+    try {
+        $localCode = (& curl.exe -s -o NUL -w "%{http_code}" --max-time 3 http://127.0.0.1:8765/ 2>$null | Out-String).Trim()
+    } catch {
+        $localCode = ""
+    }
+    if ($localCode -eq "200") { $panelUp = $true }
+}
+if ($panelUp) {
     $tunnelPid = $listen | Select-Object -First 1
     Write-Host "127.0.0.1:8765 is already open, pid $tunnelPid" -ForegroundColor Green
 } else {
-    $proc = Start-Process -FilePath ssh -WindowStyle Hidden -PassThru -ArgumentList @(
-        "-i", $view.Key,
-        "-p", $view.Port,
-        "-N",
-        "-o", "ExitOnForwardFailure=yes",
-        "-o", "BatchMode=yes",
-        "-o", "StrictHostKeyChecking=no",
-        "-L", "8765:127.0.0.1:8765",
-        $view.Target
-    )
-    Start-Sleep -Seconds 1
-    if ($proc.HasExited) {
+    if ($listen) {
+        foreach ($procId in $listen) {
+            Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+            Write-Host "Stopped dead local tunnel pid $procId" -ForegroundColor Yellow
+        }
+        Start-Sleep -Seconds 1
+    }
+    $opened = $null
+    foreach ($server in $servers) {
+        if (-not (Test-V100Ssh $server)) {
+            Write-Host "Tunnel skip $($server.Name). SSH failed." -ForegroundColor Yellow
+            continue
+        }
+        $proc = Start-Process -FilePath ssh -WindowStyle Hidden -PassThru -ArgumentList @(
+            "-i", $server.Key,
+            "-p", $server.Port,
+            "-N",
+            "-o", "ExitOnForwardFailure=yes",
+            "-o", "BatchMode=yes",
+            "-o", "StrictHostKeyChecking=no",
+            "-o", "ConnectTimeout=8",
+            "-L", "8765:127.0.0.1:8765",
+            $server.Target
+        )
+        Start-Sleep -Seconds 1
+        if ($proc.HasExited) {
+            Write-Host "Tunnel to $($server.Name) exited. Trying the next server." -ForegroundColor Yellow
+            continue
+        }
+        $opened = $server
+        Write-Host "Tunnel pid $($proc.Id) to $($server.Name) $($server.Port). Open http://127.0.0.1:8765" -ForegroundColor Green
+        break
+    }
+    if (-not $opened) {
         throw "SSH tunnel exited immediately."
     }
-    Write-Host "Tunnel pid $($proc.Id). Open http://127.0.0.1:8765" -ForegroundColor Green
 }
 
 if ($RestartOnly) {

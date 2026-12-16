@@ -1,20 +1,16 @@
-# OBS 上的 5 萬首是齊的
+# 主機連不上就換下一台
 
-這份輸出是齊的。計畫 50000 首，檔案齊全 50000 首，缺檔 0，放錯 batch 資料夾 0，名單以外的檔 0。
+`hk-sun-dev-01` 是清單第一台，也是現在瀏覽器隧道的主機。它連不上時，同步會在開面板之前停掉，所以整個頁面打不開。
 
-六個資料夾的檔案數正好對上每首 9 個檔：
+現在 `watch_sync_to_linux.ps1` 會按 `public/v100_servers.json` 的順序試 SSH。第一台沒反應就印一行，改用下一台當主機，本機仍然開 `http://127.0.0.1:8765`。關掉的那台不推送，其他台照樣更新。面板也會在這台新主機上起來。
 
-| 資料夾 | 檔案數 | 對應 |
-| --- | --- | --- |
-| audio | 100000 | 每首 mp3 + flac |
-| prompt | 50000 | 每首 1 個 json |
-| abc | 50000 | 每首 1 個 abc |
-| token | 150000 | 每首 semantic、abc_tokens、prefix |
-| latent | 50000 | 每首 1 個 npy |
-| meta | 50000 | 每首 1 個 result.json |
+下一台是 `hk-jukebox-qwen-01`（39404）。它也關了就再往下，依序是 `hk-jukebox-qwen-02`、`hk-jukebox-qwen-03`、`hk-rl-develop-00`、`hk-rl-develop-01`、`hk-train-02`。
 
-500 個 `batch_YYYYY` 子目錄，每個 100 首，也是 50000。第一首是 `suno_cn_000110_0`，最後一首是 `suno_en_014497_0`。
+公司電腦要先停掉正在跑的 watch 視窗，手動拉一次新腳本，再重開 watch。舊的 watch 連不上第一台時會在 `git pull` 之前停住，所以不會自己換到新邏輯。
 
-jsonl 已寫到 `/cache/yue2_retrain/yue2_retrain.jsonl`（50000 行），並上傳到 `s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain/yue2_retrain.jsonl`。
+```
+git pull
+.\watch_sync_to_linux.ps1
+```
 
-本次沒有更新任何文件。
+本次更新的文件：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`

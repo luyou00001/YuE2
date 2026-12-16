@@ -1,3 +1,9 @@
+### [2026-12-16 17:00] 主機連不上就換下一台
+
+- **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：watch sync 和開面板按清單順序找第一台能 SSH 的機器當主機。hk-sun-dev-01 關掉時用下一台開 8765，其他台照樣推送。
+- **AI 備註**：公司電腦先 Ctrl+C，手動 git pull，再重開 watch。舊腳本連不上第一台時不會自己更新。瀏覽器仍是 http://127.0.0.1:8765。
+
 ### [2026-12-16 16:32] OBS 上的 5 萬首是齊的
 
 - **修改的文件**：無
