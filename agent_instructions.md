@@ -1,28 +1,20 @@
-# 核對 OBS 上的 5 萬首並寫 jsonl
+# OBS 上的 5 萬首是齊的
 
-OBS 的 `yue2_retrain` 裡只有 `audio`、`prompt`、`abc`、`token`、`latent`、`meta`。沒有 jsonl 是當初的上傳方式，不是漏傳。每首的路徑是：
+這份輸出是齊的。計畫 50000 首，檔案齊全 50000 首，缺檔 0，放錯 batch 資料夾 0，名單以外的檔 0。
 
-```
-<kind>/batch_XXXXX/batch_YYYYY/<id>.<ext>
-```
+六個資料夾的檔案數正好對上每首 9 個檔：
 
-`XXXXX` 是這首歌在 5 萬首名單裡的序號，每 10000 一首一層；`YYYYY` 是每 100 首一層。一首齊全要有 9 個檔：mp3、flac、prompt json、abc、semantic.npy、abc_tokens.npy、prefix.npy、latent 的 npy、result.json。
+| 資料夾 | 檔案數 | 對應 |
+| --- | --- | --- |
+| audio | 100000 | 每首 mp3 + flac |
+| prompt | 50000 | 每首 1 個 json |
+| abc | 50000 | 每首 1 個 abc |
+| token | 150000 | 每首 semantic、abc_tokens、prefix |
+| latent | 50000 | 每首 1 個 npy |
+| meta | 50000 | 每首 1 個 result.json |
 
-`prompt/*.json` 裡是生成當下的 style 字串和整段歌詞，沒有 suno 的 sections。完整 jsonl 要用 OBS 上的 `suno_12w.jsonl`，按當初挑 5 萬首的同一套規則還原 style 和 sections，再寫上 batch 路徑。
+500 個 `batch_YYYYY` 子目錄，每個 100 首，也是 50000。第一首是 `suno_cn_000110_0`，最後一首是 `suno_en_014497_0`。
 
-在任意一台有 moxing 的機器上：
+jsonl 已寫到 `/cache/yue2_retrain/yue2_retrain.jsonl`（50000 行），並上傳到 `s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain/yue2_retrain.jsonl`。
 
-```
-cd /home/ma-user/work/YuE2
-python public/yue2_retrain_audit.py
-```
-
-它會先印齊全幾首、缺哪一種檔、有沒有放錯資料夾。然後把 `yue2_retrain.jsonl` 寫到 `/cache/yue2_retrain/yue2_retrain.jsonl`，並上傳到
-
-```
-s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain/yue2_retrain.jsonl
-```
-
-只要本地檢查、不上傳時加 `--no-upload`。`/cache` 被清掉沒關係，腳本會自己把 `suno_12w.jsonl` 從 OBS 拉一份回來。
-
-本次更新的文件：`public/yue2_retrain_audit.py`
+本次沒有更新任何文件。

@@ -1,3 +1,9 @@
+### [2026-12-16 16:32] OBS 上的 5 萬首是齊的
+
+- **修改的文件**：無
+- **核心邏輯**：核對腳本輸出：50000 首檔案齊全、缺檔 0、放錯資料夾 0、多出來的檔 0。六個資料夾的檔案數正好是 9×50000。
+- **AI 備註**：jsonl 已寫到 /cache/yue2_retrain/yue2_retrain.jsonl，並上傳到 yue2_retrain/yue2_retrain.jsonl。
+
 ### [2026-12-16 16:24] 核對 OBS 上的 5 萬首並寫 jsonl
 
 - **修改的文件**：`public/yue2_retrain_audit.py`
