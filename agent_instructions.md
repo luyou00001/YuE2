@@ -1,49 +1,28 @@
-## 命令
+# 核對 OBS 上的 5 萬首並寫 jsonl
 
-網頁端執行命令只留這一行，前面不要加 cp、conda，也不要寫 OBS 路徑：
+OBS 的 `yue2_retrain` 裡只有 `audio`、`prompt`、`abc`、`token`、`latent`、`meta`。沒有 jsonl 是當初的上傳方式，不是漏傳。每首的路徑是：
 
 ```
-bash public/run_lisi_abc_v9_web.sh
+<kind>/batch_XXXXX/batch_YYYYY/<id>.<ext>
 ```
 
-機器用 8 台、每台 8 卡，一共 64 卡。每張卡一個行程。順序是 94 萬、suno_134w、最後才是 suno_10w。suno_10w 不會自動對舊的 Suno 12 萬 ABC 去重，只是排在最後。
+`XXXXX` 是這首歌在 5 萬首名單裡的序號，每 10000 一首一層；`YYYYY` 是每 100 首一層。一首齊全要有 9 個檔：mp3、flac、prompt json、abc、semantic.npy、abc_tokens.npy、prefix.npy、latent 的 npy、result.json。
 
-## 表單
+`prompt/*.json` 裡是生成當下的 style 字串和整段歌詞，沒有 suno 的 sections。完整 jsonl 要用 OBS 上的 `suno_12w.jsonl`，按當初挑 5 萬首的同一套規則還原 style 和 sections，再寫上 batch 路徑。
 
-| 欄位 | 填什麼 |
-| --- | --- |
-| weights_root | `/ttsingsh/sun_data_processing/yue2_files/` |
-| train_data | 留空。留空時腳本用 mox 複製三份 parquet |
-| train_output_dir | `/ttsingsh/sun_data_processing/yue2_lisi_abc_v9/` |
-| songbench_files | 不填 |
+在任意一台有 moxing 的機器上：
 
-weights_root 裡面要有這三個：
+```
+cd /home/ma-user/work/YuE2
+python public/yue2_retrain_audit.py
+```
 
-- `MERT-v2-FullSong`
-- `SheetSage2`
-- `yue2-mothersuperior-realaudio-tokenizer-v4/tokenizer_head_joint_v9.safetensors`
+它會先印齊全幾首、缺哪一種檔、有沒有放錯資料夾。然後把 `yue2_retrain.jsonl` 寫到 `/cache/yue2_retrain/yue2_retrain.jsonl`，並上傳到
 
-缺一個會在開跑前停下來。若這三個不在 `yue2_files` 這個 OBS 目錄，把 weights_root 改成實際那一層。
+```
+s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain/yue2_retrain.jsonl
+```
 
-train_data 如果已經放了 `94w_400s_structured.parquet`、`suno_134w.parquet`、`music_10w_duration_aq.parquet`，就直接讀，不再從 s3 複製。
+只要本地檢查、不上傳時加 `--no-upload`。`/cache` 被清掉沒關係，腳本會自己把 `suno_12w.jsonl` 從 OBS 拉一份回來。
 
-## 怎麼跑
-
-音頻只用每份 parquet 的 `filepath`。一首抓一次，抽出後刪掉暫存音頻。ABC 沿用 SheetSage，fp32。v9 用 fp16，這樣 V100 跑得了。寫出的是：
-
-- `<輸出>/<數據集>/abc/batch_XXXXX/batch_YYYYY/<行號>_<id>.abc`
-- `<輸出>/<數據集>/v9/batch_XXXXX/batch_YYYYY/<行號>_<id>.sem.npy`
-
-94 萬 938,761 首，suno_134w 1,345,137 首，suno_10w 104,363 首。已經有這兩個檔的會跳過。跳過只看這次掛上的 train_output_dir。同一個 OBS 目錄重跑時，平台要先把已寫出的檔掛回來，才接得上。
-
-網頁任務的代碼要包含這次提交，不然找不到 `public/run_lisi_abc_v9_web.sh`。訓練按鈕這次沒有指到這兩份 parquet。
-
-本次更新的文件：
-- `public/lisi_abc_v9.py`
-- `public/run_lisi_abc_v9_web.sh`
-- `public/run_lisi_abc_v9_rank.sh`
-- `public/suno12w_semantic.py`
-- `public/suno12w_v9_one.py`
-- `public/panelapp/static/panel.html`
-- `tests/retrain/test_lisi_abc_v9.py`
-- `.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：`public/yue2_retrain_audit.py`

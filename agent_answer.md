@@ -1,3 +1,9 @@
+### [2026-12-16 16:24] 核對 OBS 上的 5 萬首並寫 jsonl
+
+- **修改的文件**：`public/yue2_retrain_audit.py`
+- **核心邏輯**：在任意有 moxing 的機器上列出 yue2_retrain 六個資料夾，按生成時同一份 5 萬首順序核對 batch_XXXXX/batch_YYYYY 下的 9 個檔。再用 suno_12w.jsonl 寫出 yue2_retrain.jsonl 並上傳。
+- **AI 備註**：OBS 上本來就沒有 jsonl。prompt json 只有生成用的 style 和歌詞字串，段落歌詞要從 suno_12w.jsonl 還原。
+
 ### [2026-12-15 18:02] 64 卡網頁提取 94 萬、134 萬、10 萬的 ABC 和 v9
 
 - **修改的文件**：public/lisi_abc_v9.py、run_lisi_abc_v9_web.sh、run_lisi_abc_v9_rank.sh、suno12w_semantic.py、suno12w_v9_one.py、panel.html、tests/retrain/test_lisi_abc_v9.py、面板 skill
