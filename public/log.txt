@@ -1,86 +1,105 @@
-(PyTorch-2.0.0) [ma-user YuE2]$python public/yue2_retrain_audit.py
-INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
-INFO:root:Using OBS-Python-SDK-3.20.9.1
-INFO:root:Using OBS-C-SDK-2.23.1
-jsonl_copy_start
-jsonl_bytes=271357806
-plan_rows=50000 first=suno_cn_000110_0 last=suno_en_014497_0
-listed audio folders=50 files=10000
-listed audio folders=100 files=20000
-listed audio folders=150 files=30000
-listed audio folders=200 files=40000
-listed audio folders=250 files=50000
-listed audio folders=300 files=60000
-listed audio folders=350 files=70000
-listed audio folders=400 files=80000
-listed audio folders=450 files=90000
-listed audio folders=500 files=100000
-listed audio folders=500 files=100000
-listed prompt folders=50 files=5000
-listed prompt folders=100 files=10000
-listed prompt folders=150 files=15000
-listed prompt folders=200 files=20000
-listed prompt folders=250 files=25000
-listed prompt folders=300 files=30000
-listed prompt folders=350 files=35000
-listed prompt folders=400 files=40000
-listed prompt folders=450 files=45000
-listed prompt folders=500 files=50000
-listed prompt folders=500 files=50000
-listed abc folders=50 files=5000
-listed abc folders=100 files=10000
-listed abc folders=150 files=15000
-listed abc folders=200 files=20000
-listed abc folders=250 files=25000
-listed abc folders=300 files=30000
-listed abc folders=350 files=35000
-listed abc folders=400 files=40000
-listed abc folders=450 files=45000
-listed abc folders=500 files=50000
-listed abc folders=500 files=50000
-listed token folders=50 files=15000
-listed token folders=100 files=30000
-listed token folders=150 files=45000
-listed token folders=200 files=60000
-listed token folders=250 files=75000
-listed token folders=300 files=90000
-listed token folders=350 files=105000
-listed token folders=400 files=120000
-listed token folders=450 files=135000
-listed token folders=500 files=150000
-listed token folders=500 files=150000
-listed latent folders=50 files=5000
-listed latent folders=100 files=10000
-listed latent folders=150 files=15000
-listed latent folders=200 files=20000
-listed latent folders=250 files=25000
-listed latent folders=300 files=30000
-listed latent folders=350 files=35000
-listed latent folders=400 files=40000
-listed latent folders=450 files=45000
-listed latent folders=500 files=50000
-listed latent folders=500 files=50000
-listed meta folders=50 files=5000
-listed meta folders=100 files=10000
-listed meta folders=150 files=15000
-listed meta folders=200 files=20000
-listed meta folders=250 files=25000
-listed meta folders=300 files=30000
-listed meta folders=350 files=35000
-listed meta folders=400 files=40000
-listed meta folders=450 files=45000
-listed meta folders=500 files=50000
-listed meta folders=500 files=50000
-
-===== yue2_retrain OBS =====
-位置 s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain
-OBS 上的資料夾是 audio、prompt、abc、token、latent、meta。沒有 jsonl 是原本的上傳方式，不是漏傳。
-計畫 50000 首。檔案齊全 50000 首。缺檔 0 首。
-每首應有 9 個檔：mp3、flac、prompt json、abc、semantic.npy、abc_tokens.npy、prefix.npy、latent npy、result.json。
-放錯 batch 資料夾的歌：0
-不在這 50000 首名單裡的檔：0
-jsonl 已寫到 /cache/yue2_retrain/yue2_retrain.jsonl  （152983676 bytes，50000 行）
-每一行是 suno_12w 的 song_id、track_index、style、sections，加上 batch 和 9 個相對路徑。
-jsonl_upload s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain/yue2_retrain.jsonl
-jsonl_upload_done
-===== end =====
+(base) PS D:\linux_output\AI_MUSIC\YuE2> .\watch_sync_to_linux.ps1
+[2026-12-16 17:01:23] watching agent-auto-draft every 10s. Ctrl+C to stop.
+[2026-12-16 17:01:24] change detected local=b29e932 upstream=b29e932; running sync_to_linux.ps1
+-> (1/8) Picking the first server that accepts SSH...
+Host hk-sun-dev-01 34178 is down. Trying the next server.
+Host is hk-jukebox-qwen-01 39404.
+(base) PS D:\linux_output\AI_MUSIC\YuE2> ^C
+(base) PS D:\linux_output\AI_MUSIC\YuE2> ^C
+(base) PS D:\linux_output\AI_MUSIC\YuE2> .\watch_sync_to_linux.ps1
+[2026-12-16 17:01:59] watching agent-auto-draft every 10s. Ctrl+C to stop.
+[2026-12-16 17:02:01] change detected local=b29e932 upstream=b29e932; running sync_to_linux.ps1
+-> (1/8) Picking the first server that accepts SSH...
+Host hk-sun-dev-01 34178 is down. Trying the next server.
+Host is hk-jukebox-qwen-01 39404.
+   SSH OK on hk-jukebox-qwen-01
+-> (2/8) Pulling latest from origin once...
+Already up to date.
+   pull OK
+-> (3/8) Checking uncommitted local changes...
+   Uncommitted changes (will NOT be synced unless -Commit):
+     ?? "agent_instructions copy 2.md"
+     ?? "agent_instructions copy.md"
+-> Server hk-train-02 skipped (sync off)
+-> (4/8) Pushing 6 servers at the same time...
+-> Server hk-sun-dev-01
+   hk-sun-dev-01 FAILED: SSH init failed
+   hk-sun-dev-01 is down. The others still sync.
+-> Server hk-jukebox-qwen-01
+## main
+-> Server update: b4a372f -> b29e932
+   Files changed in this sync (10):
+   M    .cursor/skills/yue2-v100-panel/SKILL.md
+   M    agent_answer.md
+   M    agent_instructions.md
+   M    docs/v100_servers.md
+   M    open_panel_tunnel.ps1
+   M    public/log.txt
+   M    public/panel_replies.jsonl
+   A    public/yue2_retrain_audit.py
+   M    sync_to_linux.ps1
+   M    v100_servers.ps1
+   hk-jukebox-qwen-01 OK
+-> Server hk-jukebox-qwen-02
+## main
+-> Server update: b4a372f -> b29e932
+   Files changed in this sync (10):
+   M    .cursor/skills/yue2-v100-panel/SKILL.md
+   M    agent_answer.md
+   M    agent_instructions.md
+   M    docs/v100_servers.md
+   M    open_panel_tunnel.ps1
+   M    public/log.txt
+   M    public/panel_replies.jsonl
+   A    public/yue2_retrain_audit.py
+   M    sync_to_linux.ps1
+   M    v100_servers.ps1
+   hk-jukebox-qwen-02 OK
+-> Server hk-jukebox-qwen-03
+## main
+-> Server update: b4a372f -> b29e932
+   Files changed in this sync (10):
+   M    .cursor/skills/yue2-v100-panel/SKILL.md
+   M    agent_answer.md
+   M    agent_instructions.md
+   M    docs/v100_servers.md
+   M    open_panel_tunnel.ps1
+   M    public/log.txt
+   M    public/panel_replies.jsonl
+   A    public/yue2_retrain_audit.py
+   M    sync_to_linux.ps1
+   M    v100_servers.ps1
+   hk-jukebox-qwen-03 OK
+-> Server hk-rl-develop-00
+   hk-rl-develop-00 FAILED: git push failed error: Untracked working tree file 'public/yue2_retrain_audit.py' would be overwritten by merge. To ssh://10.155.175.163:36398/home/ma-user/work/YuE2  ! [remote rejected] HEAD -> main (Could not update working tree to new HEAD) error: failed to push some refs to 'ssh://10.155.175.163:36398/home/ma-user/work/YuE2'
+-> Server hk-rl-develop-01
+## main
+-> Server update: b4a372f -> b29e932
+   Files changed in this sync (10):
+   M    .cursor/skills/yue2-v100-panel/SKILL.md
+   M    agent_answer.md
+   M    agent_instructions.md
+   M    docs/v100_servers.md
+   M    open_panel_tunnel.ps1
+   M    public/log.txt
+   M    public/panel_replies.jsonl
+   A    public/yue2_retrain_audit.py
+   M    sync_to_linux.ps1
+   M    v100_servers.ps1
+   hk-rl-develop-01 OK
+-> Restarting panels and the local tunnel...
+Host hk-sun-dev-01 34178 is down. Trying the next server.
+Host is hk-jukebox-qwen-01 39404.
+Restarting panels on every synced server at the same time...
+Skipping panel restart on hk-train-02
+Panel restart failed on hk-sun-dev-01
+Panel started on hk-jukebox-qwen-01 as node-39404
+Panel started on hk-jukebox-qwen-02 as node-38337
+Panel started on hk-jukebox-qwen-03 as node-33496
+Panel started on hk-rl-develop-00 as node-36398
+Panel started on hk-rl-develop-01 as node-31134
+Tunnel skip hk-sun-dev-01. SSH failed.
+Tunnel pid 1904 to hk-jukebox-qwen-01 39404. Open http://127.0.0.1:8765
+Panels restarted. Tunnel is up. Status loop was not started.
+   Panel tunnel restarted. http://127.0.0.1:8765
+[2026-12-16 17:02:18] sync failed: Push failed: hk-rl-develop-00; will retry
