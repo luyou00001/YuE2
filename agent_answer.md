@@ -1,3 +1,9 @@
+### [2026-12-16 17:37] 沒開的服務器跳過，面板標未開啟
+
+- **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panelapp/machines.py`、`public/panelapp/fleet.py`、`public/panelapp/static/panel.js`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：SSH 連不上的機器不推送、不重開面板，也不讓整次同步失敗。名單寫到主機的 down_hosts.json，面板標題顯示未開啟。
+- **AI 備註**：hk-rl-develop-00 是開著的，推送被未追蹤檔擋住，不是關機。這次起它不再讓 watch 一直重試。公司電腦要先手動 git pull 再重開 watch。
+
 ### [2026-12-16 17:00] 主機連不上就換下一台
 
 - **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`

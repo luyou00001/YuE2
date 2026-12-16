@@ -74,6 +74,7 @@ function Show-UpdatedFiles([string]$Before, [string]$After) {
 Set-Location $RepoDir
 Write-Host "-> (1/8) Picking the first server that accepts SSH..." -ForegroundColor Cyan
 $View = Get-V100Host $Servers
+Publish-V100Down $View
 Write-RemoteSyncStatus "syncing" "ssh"
 Invoke-Ssh $View "echo ok > /dev/null"
 Write-Host "   SSH OK on $($View.Name)" -ForegroundColor Green
@@ -156,6 +157,10 @@ $pushJob = {
 }
 $jobs = @()
 foreach ($server in $PushServers) {
+    if (Test-V100Down $server) {
+        Write-Host "-> Server $($server.Name) is off. Skipped." -ForegroundColor Yellow
+        continue
+    }
     $jobs += Start-Job -Name ("yue2-sync-" + $server.Port) -ScriptBlock $pushJob -ArgumentList @(
         $server.Name, $server.Key, $server.Port, $server.Target,
         $server.UserName, $server.HostName, $RemoteDir, [bool]$Force, $RepoDir)
@@ -163,6 +168,7 @@ foreach ($server in $PushServers) {
 if ($jobs.Count -gt 0) { Wait-Job -Job $jobs | Out-Null }
 $after = (git rev-parse HEAD).Trim()
 foreach ($server in $PushServers) {
+    if (Test-V100Down $server) { continue }
     $job = $jobs | Where-Object { $_.Name -eq ("yue2-sync-" + $server.Port) } | Select-Object -First 1
     $received = @()
     if ($job) { $received = @(Receive-Job -Job $job -ErrorAction Continue) }
@@ -193,7 +199,8 @@ foreach ($server in $PushServers) {
 if ($jobs.Count -gt 0) { Remove-Job -Job $jobs -Force }
 
 if ($failed.Count -gt 0) {
-    Write-RemoteSyncStatus "syncing" "push"
+    Write-Host ("Some servers were not updated: " + ($failed -join ", ")) -ForegroundColor Yellow
+    Write-Host "Those servers stay as they are. The panel stays open." -ForegroundColor Yellow
 }
 Write-Host "-> Restarting panels and the local tunnel..." -ForegroundColor Cyan
 try {
@@ -201,9 +208,6 @@ try {
     Write-Host "   Panel tunnel restarted. http://127.0.0.1:8765" -ForegroundColor Green
 } catch {
     Write-Host "   Panel tunnel restart failed: $($_.Exception.Message)" -ForegroundColor Yellow
-}
-if ($failed.Count -gt 0) {
-    throw ("Push failed: " + ($failed -join ", "))
 }
 Write-RemoteSyncStatus "synced" "done" $changedFiles
 Write-Host "Done. Pushed to $($PushServers.Count) servers." -ForegroundColor Green

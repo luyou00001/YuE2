@@ -106,10 +106,13 @@ def machine_record(snapshot, catalog, local=False):
         "train_listen": "權重對聽",
         "panel_shell": "執行指令",
         "尚未回報": "尚未回報",
+        "未開啟": "未開啟",
     }.get(job, job)
     label = catalog.get("label") or snapshot.get("label") or snapshot.get("id") or "machine"
     if gpus:
         gpu_html = gpuview.render_gpus(gpus) + gpuview.render_ram(snapshot.get("memory"))
+    elif snapshot.get("job") == "未開啟":
+        gpu_html = '<p class="meter">未開啟</p>'
     elif local:
         gpu_html = '<p class="meter">沒有讀到 nvidia-smi</p>'
     else:
@@ -138,6 +141,17 @@ def machine_record(snapshot, catalog, local=False):
         "shell_cwd": snapshot.get("shell_cwd") or "",
         "repo": snapshot.get("repo") or "",
     }
+
+
+def down_host_ids():
+    path = Path("/cache/yue2_panel/down_hosts.json")
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    if not isinstance(rows, list):
+        return set()
+    return {str(item) for item in rows}
 
 
 def remote_snapshots():

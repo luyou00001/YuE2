@@ -20,6 +20,7 @@ Set-Location $RepoDir
 . (Join-Path $RepoDir "v100_servers.ps1")
 $servers = @(Get-V100Servers)
 $view = Get-V100Host $servers
+Publish-V100Down $view
 $sshOpts = @("-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=8", "-o", "LogLevel=ERROR")
 # __ID__ becomes node-<port>. The panel reads its name from /cache/yue2_panel/machine_id.
 # Without that file a wiped /cache makes the panel call itself "local", and the view
@@ -81,6 +82,10 @@ $restartJob = {
 }
 $restartJobs = @()
 foreach ($server in $servers) {
+    if (Test-V100Down $server) {
+        Write-Host "Skipping $($server.Name). It is off." -ForegroundColor Yellow
+        continue
+    }
     if ((-not $server.Sync) -and ($server.Port -ne $view.Port)) {
         Write-Host "Skipping panel restart on $($server.Name)" -ForegroundColor Yellow
         continue
@@ -92,6 +97,7 @@ foreach ($server in $servers) {
 }
 if ($restartJobs.Count -gt 0) { Wait-Job -Job $restartJobs | Out-Null }
 foreach ($server in $servers) {
+    if (Test-V100Down $server) { continue }
     if ((-not $server.Sync) -and ($server.Port -ne $view.Port)) { continue }
     $job = $restartJobs | Where-Object { $_.Name -eq ("yue2-panel-" + $server.Port) } | Select-Object -First 1
     $received = @()

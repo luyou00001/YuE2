@@ -1,16 +1,24 @@
-# 主機連不上就換下一台
+# 沒開的服務器跳過，面板標未開啟
 
-`hk-sun-dev-01` 是清單第一台，也是現在瀏覽器隧道的主機。它連不上時，同步會在開面板之前停掉，所以整個頁面打不開。
+這次同步其實已經把面板開在 `hk-jukebox-qwen-01`。看著像結束不了，是因為後面 `hk-rl-develop-00` 推送失敗，watch 就每 10 秒整段重跑，面板也被反覆重開。
 
-現在 `watch_sync_to_linux.ps1` 會按 `public/v100_servers.json` 的順序試 SSH。第一台沒反應就印一行，改用下一台當主機，本機仍然開 `http://127.0.0.1:8765`。關掉的那台不推送，其他台照樣更新。面板也會在這台新主機上起來。
+`hk-sun-dev-01` 是確認沒開的。它會被跳過，不再參加推送，也不再拖住結束。面板保持開著，瀏覽器仍是 `http://127.0.0.1:8765`。
 
-下一台是 `hk-jukebox-qwen-01`（39404）。它也關了就再往下，依序是 `hk-jukebox-qwen-02`、`hk-jukebox-qwen-03`、`hk-rl-develop-00`、`hk-rl-develop-01`、`hk-train-02`。
+沒開的機器會寫進主機的 `/cache/yue2_panel/down_hosts.json`。頁面上那一列變成：
 
-公司電腦要先停掉正在跑的 watch 視窗，手動拉一次新腳本，再重開 watch。舊的 watch 連不上第一台時會在 `git pull` 之前停住，所以不會自己換到新邏輯。
+```
+10.155.175.163:34178 hk-sun-dev-01 未開啟
+```
+
+按鈕也是不能按的「未開啟」。它重新開機之後，下一次 watch 連得上，這行會恢復成實際任務。
+
+`hk-rl-develop-00` 不是關機。它的推送被工作目錄裡未追蹤的 `public/yue2_retrain_audit.py` 擋住。這次起這種失敗只印警告，不再讓整次同步失敗、也不再把面板關掉。那台要等目錄清掉或改掉那個檔，下一次同步才會更新到。
+
+公司電腦先停掉 watch，手動拉一次，再重開：
 
 ```
 git pull
 .\watch_sync_to_linux.ps1
 ```
 
-本次更新的文件：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panelapp/machines.py`、`public/panelapp/fleet.py`、`public/panelapp/static/panel.js`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`
