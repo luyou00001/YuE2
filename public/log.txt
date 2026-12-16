@@ -1,359 +1,86 @@
-job panel_shell
-cwd /home/ma-user/work/YuE2
-python public/lisi_data_survey.py
----
-start pt_all s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt
-done pt_all
-start cot_abc s3://ttsingnorth/wdn967856/embeddings/cot/abc/
-INFO:root:Listing OBS: 1000
-INFO:root:Listing OBS: 2000
-INFO:root:Listing OBS: 3000
-INFO:root:Listing OBS: 4000
-INFO:root:Listing OBS: 5000
-INFO:root:Listing OBS: 6000
-INFO:root:Listing OBS: 7000
-INFO:root:Listing OBS: 8000
-INFO:root:Listing OBS: 9000
-INFO:root:Listing OBS: 10000
-INFO:root:Listing OBS: 11000
-INFO:root:Listing OBS: 12000
-INFO:root:Listing OBS: 13000
-INFO:root:Listing OBS: 14000
-INFO:root:Listing OBS: 15000
-INFO:root:Listing OBS: 16000
-INFO:root:Listing OBS: 17000
-INFO:root:Listing OBS: 18000
-INFO:root:Listing OBS: 19000
-INFO:root:Listing OBS: 20000
-INFO:root:Listing OBS: 21000
-INFO:root:Listing OBS: 22000
-INFO:root:Listing OBS: 23000
-INFO:root:Listing OBS: 24000
-INFO:root:Listing OBS: 25000
-INFO:root:Listing OBS: 26000
-INFO:root:Listing OBS: 27000
-INFO:root:Listing OBS: 28000
-INFO:root:Listing OBS: 29000
-INFO:root:Listing OBS: 30000
-INFO:root:Listing OBS: 31000
-INFO:root:Listing OBS: 32000
-INFO:root:Listing OBS: 33000
-INFO:root:Listing OBS: 34000
-INFO:root:Listing OBS: 35000
-INFO:root:Listing OBS: 36000
-INFO:root:Listing OBS: 37000
-INFO:root:Listing OBS: 38000
-INFO:root:Listing OBS: 39000
-INFO:root:Listing OBS: 40000
-INFO:root:Listing OBS: 41000
-INFO:root:Listing OBS: 42000
-INFO:root:Listing OBS: 43000
-INFO:root:Listing OBS: 44000
-INFO:root:Listing OBS: 45000
-INFO:root:Listing OBS: 46000
-INFO:root:Listing OBS: 47000
-INFO:root:Listing OBS: 48000
-INFO:root:Listing OBS: 49000
-INFO:root:Listing OBS: 50000
-INFO:root:Listing OBS: 51000
-INFO:root:Listing OBS: 52000
-INFO:root:Listing OBS: 53000
-INFO:root:Listing OBS: 54000
-INFO:root:Listing OBS: 55000
-INFO:root:Listing OBS: 56000
-INFO:root:Listing OBS: 57000
-INFO:root:Listing OBS: 58000
-INFO:root:Listing OBS: 59000
-INFO:root:Listing OBS: 60000
-INFO:root:Listing OBS: 61000
-INFO:root:Listing OBS: 62000
-INFO:root:Listing OBS: 63000
-INFO:root:Listing OBS: 64000
-INFO:root:Listing OBS: 65000
-INFO:root:Listing OBS: 66000
-INFO:root:Listing OBS: 67000
-INFO:root:Listing OBS: 68000
-INFO:root:Listing OBS: 69000
-INFO:root:Listing OBS: 70000
-INFO:root:Listing OBS: 71000
-INFO:root:Listing OBS: 72000
-INFO:root:Listing OBS: 73000
-INFO:root:Listing OBS: 74000
-INFO:root:Listing OBS: 75000
-INFO:root:Listing OBS: 76000
-INFO:root:Listing OBS: 77000
-INFO:root:Listing OBS: 78000
-INFO:root:Listing OBS: 79000
-INFO:root:Listing OBS: 80000
-INFO:root:Listing OBS: 81000
-INFO:root:Listing OBS: 82000
-INFO:root:Listing OBS: 83000
-INFO:root:Listing OBS: 84000
-INFO:root:Listing OBS: 85000
-INFO:root:Listing OBS: 86000
-INFO:root:Listing OBS: 87000
-INFO:root:Listing OBS: 88000
-INFO:root:Listing OBS: 89000
-INFO:root:Listing OBS: 90000
-INFO:root:Listing OBS: 91000
-INFO:root:Listing OBS: 92000
-INFO:root:Listing OBS: 93000
-INFO:root:Listing OBS: 94000
-INFO:root:Listing OBS: 95000
-INFO:root:Listing OBS: 96000
-INFO:root:Listing OBS: 97000
-INFO:root:Listing OBS: 98000
-INFO:root:Listing OBS: 99000
-INFO:root:Listing OBS: 100000
-INFO:root:Listing OBS: 101000
-INFO:root:Listing OBS: 102000
-INFO:root:Listing OBS: 103000
-INFO:root:Listing OBS: 104000
-INFO:root:Listing OBS: 105000
-INFO:root:Listing OBS: 106000
-INFO:root:Listing OBS: 107000
-INFO:root:Listing OBS: 108000
-INFO:root:Listing OBS: 109000
-INFO:root:Listing OBS: 110000
-INFO:root:Listing OBS: 111000
-INFO:root:Listing OBS: 112000
-INFO:root:Listing OBS: 113000
-INFO:root:Listing OBS: 114000
-INFO:root:Listing OBS: 115000
-INFO:root:Listing OBS: 116000
-INFO:root:Listing OBS: 117000
-INFO:root:Listing OBS: 118000
-INFO:root:Listing OBS: 119000
-INFO:root:Listing OBS: 120000
-INFO:root:Listing OBS: 121000
-INFO:root:Listing OBS: 122000
-INFO:root:Listing OBS: 123000
-INFO:root:Listing OBS: 124000
-INFO:root:Listing OBS: 125000
-INFO:root:Listing OBS: 126000
-INFO:root:Listing OBS: 127000
-INFO:root:Listing OBS: 128000
-INFO:root:Listing OBS: 129000
-INFO:root:Listing OBS: 130000
-INFO:root:Listing OBS: 131000
-INFO:root:Listing OBS: 132000
-INFO:root:Listing OBS: 133000
-INFO:root:Listing OBS: 134000
-INFO:root:Listing OBS: 135000
-INFO:root:Listing OBS: 136000
-INFO:root:Listing OBS: 137000
-INFO:root:Listing OBS: 138000
-INFO:root:Listing OBS: 139000
-INFO:root:Listing OBS: 140000
-INFO:root:Listing OBS: 141000
-INFO:root:Listing OBS: 142000
-INFO:root:Listing OBS: 143000
-INFO:root:Listing OBS: 144000
-INFO:root:Listing OBS: 145000
-INFO:root:Listing OBS: 146000
-WARNING:root:[MOX_PROFILE] PID 3964758: Exists called 4 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-INFO:root:Listing OBS: 147000
-INFO:root:Listing OBS: 148000
-...
-INFO:root:Listing OBS: 3449000
-INFO:root:Listing OBS: 3450000
-INFO:root:Listing OBS: 3451000
-INFO:root:Listing OBS: 3452000
-INFO:root:Listing OBS: 3453000
-INFO:root:Listing OBS: 1000
-INFO:root:Listing OBS: 2000
-INFO:root:Listing OBS: 3000
-INFO:root:Listing OBS: 4000
-INFO:root:Listing OBS: 5000
-INFO:root:Listing OBS: 6000
-INFO:root:Listing OBS: 7000
-INFO:root:Listing OBS: 8000
-INFO:root:Listing OBS: 9000
-INFO:root:Listing OBS: 10000
-INFO:root:Listing OBS: 11000
-INFO:root:Listing OBS: 12000
-...
-INFO:root:Listing OBS: 3451000
-INFO:root:Listing OBS: 3452000
-INFO:root:Listing OBS: 3453000
-done cot_abc
-start canonical_94w s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet
-done canonical_94w
-start suno_10w s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet
-WARNING:root:[MOX_PROFILE] PID 3964758: OBS getObject called 5 times, avg time used 246.598ms > threshold 60.000ms, log interval 300s.
-WARNING:root:[MOX_PROFILE] PID 3964758: Copy called 5 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-WARNING:root:[MOX_PROFILE] PID 3964758: Exists called 6 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-done suno_10w
-start suno_134w s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet
-done suno_134w
-start wyy_tags s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/tags_qwen_omini
-INFO:root:Listing OBS: 1000
-INFO:root:Listing OBS: 2000
-INFO:root:Listing OBS: 3000
-INFO:root:Listing OBS: 4000
-INFO:root:Listing OBS: 5000
-INFO:root:Listing OBS: 6000
-INFO:root:Listing OBS: 7000
-INFO:root:Listing OBS: 8000
-...
-INFO:root:Listing OBS: 1073000
-INFO:root:Listing OBS: 1074000
-INFO:root:Listing OBS: 1075000
-INFO:root:Listing OBS: 1076000
-INFO:root:Listing OBS: 1077000
-INFO:root:Listing OBS: 1078000
-done wyy_tags
-start wyy_tags_append s3://ttsingnorth/AI_Music_Data_vUltra/WYYSongs/feature_dev/append_tags_qwen_omini
-INFO:root:Listing OBS: 1000
-INFO:root:Listing OBS: 2000
-INFO:root:Listing OBS: 3000
-INFO:root:Listing OBS: 4000
-INFO:root:Listing OBS: 5000
-INFO:root:Listing OBS: 6000
-INFO:root:Listing OBS: 7000
-INFO:root:Listing OBS: 8000
-INFO:root:Listing OBS: 9000
-INFO:root:Listing OBS: 10000
-INFO:root:Listing OBS: 11000
-INFO:root:Listing OBS: 12000
-INFO:root:Listing OBS: 13000
-INFO:root:Listing OBS: 14000
-INFO:root:Listing OBS: 15000
-INFO:root:Listing OBS: 16000
-INFO:root:Listing OBS: 17000
-INFO:root:Listing OBS: 18000
-INFO:root:Listing OBS: 19000
-INFO:root:Listing OBS: 20000
-INFO:root:Listing OBS: 21000
-INFO:root:Listing OBS: 22000
-INFO:root:Listing OBS: 23000
-INFO:root:Listing OBS: 24000
-INFO:root:Listing OBS: 25000
-INFO:root:Listing OBS: 26000
-INFO:root:Listing OBS: 27000
-INFO:root:Listing OBS: 28000
-INFO:root:Listing OBS: 29000
-INFO:root:Listing OBS: 30000
-...
-INFO:root:Listing OBS: 1067000
-INFO:root:Listing OBS: 1068000
-INFO:root:Listing OBS: 1069000
-INFO:root:Listing OBS: 1070000
-INFO:root:Listing OBS: 1071000
-INFO:root:Listing OBS: 1072000
-INFO:root:Listing OBS: 1073000
-INFO:root:Listing OBS: 1074000
-INFO:root:Listing OBS: 1075000
-INFO:root:Listing OBS: 1076000
-INFO:root:Listing OBS: 1077000
-INFO:root:Listing OBS: 1078000
-done wyy_tags_append
-start tidal_tags s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/tags_qwen_omini
-INFO:root:Listing OBS: 1000
-INFO:root:Listing OBS: 2000
-INFO:root:Listing OBS: 3000
-INFO:root:Listing OBS: 4000
-INFO:root:Listing OBS: 5000
-INFO:root:Listing OBS: 6000
-INFO:root:Listing OBS: 7000
-INFO:root:Listing OBS: 8000
-INFO:root:Listing OBS: 9000
-INFO:root:Listing OBS: 10000
-INFO:root:Listing OBS: 11000
-INFO:root:Listing OBS: 12000
-INFO:root:Listing OBS: 13000
-INFO:root:Listing OBS: 14000
-INFO:root:Listing OBS: 15000
-INFO:root:Listing OBS: 16000
-INFO:root:Listing OBS: 17000
-INFO:root:Listing OBS: 18000
-INFO:root:Listing OBS: 19000
-INFO:root:Listing OBS: 20000
-INFO:root:Listing OBS: 21000
-INFO:root:Listing OBS: 22000
-INFO:root:Listing OBS: 23000
-...
-INFO:root:Listing OBS: 731000
-INFO:root:Listing OBS: 732000
-INFO:root:Listing OBS: 733000
-INFO:root:Listing OBS: 734000
-INFO:root:Listing OBS: 735000
-INFO:root:Listing OBS: 736000
-INFO:root:Listing OBS: 737000
-INFO:root:Listing OBS: 738000
-INFO:root:Listing OBS: 739000
-INFO:root:Listing OBS: 740000
-INFO:root:Listing OBS: 741000
-INFO:root:Listing OBS: 742000
-INFO:root:Listing OBS: 743000
-INFO:root:Listing OBS: 744000
-INFO:root:Listing OBS: 745000
-INFO:root:Listing OBS: 746000
-INFO:root:Listing OBS: 747000
-INFO:root:Listing OBS: 748000
-INFO:root:Listing OBS: 749000
-INFO:root:Listing OBS: 750000
-INFO:root:Listing OBS: 751000
-INFO:root:Listing OBS: 752000
-INFO:root:Listing OBS: 753000
-INFO:root:Listing OBS: 754000
-INFO:root:Listing OBS: 755000
-INFO:root:Listing OBS: 756000
-INFO:root:Listing OBS: 757000
-INFO:root:Listing OBS: 758000
-INFO:root:Listing OBS: 759000
-INFO:root:Listing OBS: 760000
-INFO:root:Listing OBS: 761000
-INFO:root:Listing OBS: 762000
-INFO:root:Listing OBS: 763000
-INFO:root:Listing OBS: 764000
-INFO:root:Listing OBS: 765000
-INFO:root:Listing OBS: 766000
-INFO:root:Listing OBS: 767000
-INFO:root:Listing OBS: 768000
-INFO:root:Listing OBS: 769000
-INFO:root:Listing OBS: 770000
-INFO:root:Listing OBS: 771000
-INFO:root:Listing OBS: 772000
-done tidal_tags
-start tidal_tags_append s3://ttsingnorth/AI_Music_Data_vUltra/Tidal/features/append_tags_qwen_omini
-INFO:root:Listing OBS: 1000
-INFO:root:Listing OBS: 2000
-INFO:root:Listing OBS: 3000
-INFO:root:Listing OBS: 4000
-INFO:root:Listing OBS: 5000
-INFO:root:Listing OBS: 6000
-INFO:root:Listing OBS: 7000
-INFO:root:Listing OBS: 8000
-INFO:root:Listing OBS: 9000
-INFO:root:Listing OBS: 10000
-INFO:root:Listing OBS: 11000
-INFO:root:Listing OBS: 12000
-INFO:root:Listing OBS: 13000
-INFO:root:Listing OBS: 14000
-INFO:root:Listing OBS: 15000
-INFO:root:Listing OBS: 16000
-INFO:root:Listing OBS: 17000
-INFO:root:Listing OBS: 18000
-INFO:root:Listing OBS: 19000
-INFO:root:Listing OBS: 20000
-INFO:root:Listing OBS: 21000
-INFO:root:Listing OBS: 22000
-INFO:root:Listing OBS: 23000
-...
-INFO:root:Listing OBS: 764000
-INFO:root:Listing OBS: 765000
-INFO:root:Listing OBS: 766000
-INFO:root:Listing OBS: 767000
-INFO:root:Listing OBS: 768000
-INFO:root:Listing OBS: 769000
-INFO:root:Listing OBS: 770000
-INFO:root:Listing OBS: 771000
-INFO:root:Listing OBS: 772000
-done tidal_tags_append
-start v210_canonical s3://ttsingnorth/wdn967856/datasets/v210/canonical/
-WARNING:root:[MOX_PROFILE] PID 3964758: OBS getObject called 1 times, avg time used 365.473ms > threshold 60.000ms, log interval 300s.
-WARNING:root:[MOX_PROFILE] PID 3964758: Copy called 1 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-WARNING:root:[MOX_PROFILE] PID 3964758: Exists called 2 times, cache hit rate 0.0% (threshold 10.0%), metadata cache hit rate 0.0% (threshold 10.0%), log interval 300s.
-done v210_canonical
-summary /cache/lisi_data/SUMMARY.txt
+(PyTorch-2.0.0) [ma-user YuE2]$python public/yue2_retrain_audit.py
+INFO:root:Using MoXing-v2.2.3.2c7f2141-2c7f2141
+INFO:root:Using OBS-Python-SDK-3.20.9.1
+INFO:root:Using OBS-C-SDK-2.23.1
+jsonl_copy_start
+jsonl_bytes=271357806
+plan_rows=50000 first=suno_cn_000110_0 last=suno_en_014497_0
+listed audio folders=50 files=10000
+listed audio folders=100 files=20000
+listed audio folders=150 files=30000
+listed audio folders=200 files=40000
+listed audio folders=250 files=50000
+listed audio folders=300 files=60000
+listed audio folders=350 files=70000
+listed audio folders=400 files=80000
+listed audio folders=450 files=90000
+listed audio folders=500 files=100000
+listed audio folders=500 files=100000
+listed prompt folders=50 files=5000
+listed prompt folders=100 files=10000
+listed prompt folders=150 files=15000
+listed prompt folders=200 files=20000
+listed prompt folders=250 files=25000
+listed prompt folders=300 files=30000
+listed prompt folders=350 files=35000
+listed prompt folders=400 files=40000
+listed prompt folders=450 files=45000
+listed prompt folders=500 files=50000
+listed prompt folders=500 files=50000
+listed abc folders=50 files=5000
+listed abc folders=100 files=10000
+listed abc folders=150 files=15000
+listed abc folders=200 files=20000
+listed abc folders=250 files=25000
+listed abc folders=300 files=30000
+listed abc folders=350 files=35000
+listed abc folders=400 files=40000
+listed abc folders=450 files=45000
+listed abc folders=500 files=50000
+listed abc folders=500 files=50000
+listed token folders=50 files=15000
+listed token folders=100 files=30000
+listed token folders=150 files=45000
+listed token folders=200 files=60000
+listed token folders=250 files=75000
+listed token folders=300 files=90000
+listed token folders=350 files=105000
+listed token folders=400 files=120000
+listed token folders=450 files=135000
+listed token folders=500 files=150000
+listed token folders=500 files=150000
+listed latent folders=50 files=5000
+listed latent folders=100 files=10000
+listed latent folders=150 files=15000
+listed latent folders=200 files=20000
+listed latent folders=250 files=25000
+listed latent folders=300 files=30000
+listed latent folders=350 files=35000
+listed latent folders=400 files=40000
+listed latent folders=450 files=45000
+listed latent folders=500 files=50000
+listed latent folders=500 files=50000
+listed meta folders=50 files=5000
+listed meta folders=100 files=10000
+listed meta folders=150 files=15000
+listed meta folders=200 files=20000
+listed meta folders=250 files=25000
+listed meta folders=300 files=30000
+listed meta folders=350 files=35000
+listed meta folders=400 files=40000
+listed meta folders=450 files=45000
+listed meta folders=500 files=50000
+listed meta folders=500 files=50000
+
+===== yue2_retrain OBS =====
+位置 s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain
+OBS 上的資料夾是 audio、prompt、abc、token、latent、meta。沒有 jsonl 是原本的上傳方式，不是漏傳。
+計畫 50000 首。檔案齊全 50000 首。缺檔 0 首。
+每首應有 9 個檔：mp3、flac、prompt json、abc、semantic.npy、abc_tokens.npy、prefix.npy、latent npy、result.json。
+放錯 batch 資料夾的歌：0
+不在這 50000 首名單裡的檔：0
+jsonl 已寫到 /cache/yue2_retrain/yue2_retrain.jsonl  （152983676 bytes，50000 行）
+每一行是 suno_12w 的 song_id、track_index、style、sections，加上 batch 和 9 個相對路徑。
+jsonl_upload s3://bucket-1857/z60109380/sun_data_processing/yue2_retrain/yue2_retrain.jsonl
+jsonl_upload_done
+===== end =====
