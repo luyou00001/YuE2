@@ -81,12 +81,8 @@ def render_gpu_progress(gpus, progress, catalog, label="生成"):
             total = int(item.get("total") or 0)
             done = int(item.get("done") or 0)
             failed = int(item.get("failed") or 0)
-            if total > 0:
-                pct = max(0.0, min(100.0, 100.0 * done / total))
-                text = f"GPU {index}　{label} {done} / {total}（{pct:.1f}%）"
-            else:
-                pct = 0.0
-                text = f"GPU {index}　{label} {done}"
+            pct = max(0.0, min(100.0, 100.0 * done / total)) if total > 0 else 0.0
+            text = f"GPU {index}　{label} {done} / {total}　{pct:.1f}%"
             if failed:
                 text += f"　失敗 {failed}"
         else:
@@ -103,7 +99,8 @@ def progress_note(progress, catalog, label="生成"):
         done = sum(int(item.get("done") or 0) for item in rows)
         total = sum(int(item.get("total") or 0) for item in rows)
         failed = sum(int(item.get("failed") or 0) for item in rows)
-        text = f"提取 {done}/{total}" if total else f"提取 {done}"
+        pct = (100.0 * done / total) if total else 0.0
+        text = f"提取 {done} / {total}　{pct:.1f}%"
         if failed:
             text += f"　失敗 {failed}"
         return text

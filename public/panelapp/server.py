@@ -301,7 +301,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_audio(listen.resolve_file(folder, name, listen.abc_dir()))
             return
         if path == "/suno-check/pack.zip":
-            self.send_file(listen.suno_pack(), "application/zip", "yue2_suno_check.zip")
+            packed = listen.suno_pack()
+            if packed is not None:
+                self.send_file(packed, "application/zip", "yue2_suno_check.zip")
+                return
+            root = listen.suno_check_dir()
+            dest = root / "_pack.zip"
+            count = listen.write_mp3_zip(root, dest) if root.is_dir() else 0
+            if not count:
+                dest.unlink(missing_ok=True)
+                self.send_json(404, {"error": "還沒有 mp3"})
+                return
+            self.send_file(dest, "application/zip", "suno-check.zip")
             return
         if path == "/suno-check":
             body = listen.page_html(listen.suno_check_dir(), "/suno-check/file").encode("utf-8")
@@ -404,6 +415,26 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_audio(listen.resolve_file(parts[0], parts[1], listen.train_steps_dir()))
             else:
                 self.send_json(404, {"error": "not found"})
+            return
+        if path == "/listen/pack.zip":
+            root = listen.sets_dir()
+            dest = root / "_pack.zip"
+            count = listen.write_mp3_zip(root, dest) if root.is_dir() else 0
+            if not count:
+                dest.unlink(missing_ok=True)
+                self.send_json(404, {"error": "還沒有 mp3"})
+                return
+            self.send_file(dest, "application/zip", "listen.zip")
+            return
+        if path == "/abc/pack.zip":
+            root = listen.abc_dir()
+            dest = root / "_pack.zip"
+            count = listen.write_mp3_zip(root, dest) if root.is_dir() else 0
+            if not count:
+                dest.unlink(missing_ok=True)
+                self.send_json(404, {"error": "還沒有 mp3"})
+                return
+            self.send_file(dest, "application/zip", "abc.zip")
             return
         if path == "/listen":
             body = listen.page_html().encode("utf-8")

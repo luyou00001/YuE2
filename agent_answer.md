@@ -1,3 +1,9 @@
+### [2026-12-17 16:07] GPU 同時顯示總數和百分比，對聽頁首加批量下載
+
+- **修改的文件**：gpuview.py、listen.py、server.py、panel.css、test_jobs.py、test_listen.py、面板 skill
+- **核心邏輯**：每張 GPU 固定寫「完成 / 總數　百分比」。推理對聽頁首加藍色「批量下載全部 mp3」，其餘對聽頁同一顆按鈕。
+- **AI 備註**：舊提取進程沒有每卡總數，同步後重跑才有分母。公司電腦 pull 再同步，重整後頁首才看得到按鈕。
+
 ### [2026-12-17 15:54] 右邊 GPU 進度改成 240 萬提取
 
 - **修改的文件**：public/lisi_abc_v9.py、progress.py、gpuview.py、machines.py、兩份測試、面板 skill

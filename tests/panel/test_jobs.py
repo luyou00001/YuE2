@@ -99,7 +99,7 @@ def test_extract_progress_is_per_gpu(tmp_path):
     assert rows[1]["done"] == 4
     html = gpuview.render_gpu_progress(
         [{"index": 0}, {"index": 1}], {"gpus": rows}, {}, "提取")
-    assert "提取 6 / 10" in html and "提取 4 / 9" in html
+    assert "提取 6 / 10　60.0%" in html and "提取 4 / 9　44.4%" in html
     assert "生成" not in html
 
 

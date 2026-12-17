@@ -206,24 +206,50 @@ def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
             songs_html = (f'<p class="pending">音頻不在 git 裡。把壓縮檔解壓到這台機器，使 <code>{place}</code> '
                           "裡有 manifest.json 和每首歌的 mp3，然後重新整理。</p>" + songs_html)
         stamp = f'<p class="meter">清單建立於 {html.escape(data["created"])}。重新整理頁面可看到新生成的軌。</p>'
+    download = download_note(file_prefix, ready_total)
     note = ""
-    if file_prefix.startswith("/suno-check") and suno_pack() is not None:
-        note = '<p><a href="/suno-check/pack.zip">下載這 6 首（24 個 mp3）</a></p>'
-    if file_prefix.startswith("/train-listen") and ready_total:
-        if "/file/" in file_prefix:
-            run = file_prefix.split("/file/", 1)[1]
-            href = "/train-listen/pack.zip?run=" + html.escape(run, quote=True)
-        else:
-            href = "/train-listen/pack.zip"
-        note += f'<p><a href="{href}">批量下載全部 mp3</a></p>'
     if root is not None:
         loss = read_json(Path(root) / "loss.json")
         if loss and loss.get("base") is not None and loss.get("l2") is not None:
             note += (f'<p class="meter">Suno 原曲的 v9 碼，{int(loss["songs"])} 首，這些歌不在 L1–L4 的訓練裡。'
                      f'原版基模 loss {float(loss["base"]):.3f}，L2 {float(loss["l2"]):.3f}。'
                      "只算語意碼，不含歌曲結束符號。</p>")
-    return (PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp).replace("__NOTE__", note)
+    return (PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp)
+            .replace("__NOTE__", note).replace("__DOWNLOAD__", download)
             .replace("YuE2 聽感對照", html.escape(title)))
+
+
+def download_note(file_prefix, ready_total):
+    """A header button on every listening page that already has audio to pack."""
+    prefix = str(file_prefix or "")
+    if prefix.startswith("/infer-listen/file/"):
+        if not ready_total:
+            return ""
+        run = prefix.split("/file/", 1)[1].strip("/")
+        href = "/infer-listen/pack.zip?run=" + html.escape(run, quote=True)
+    elif prefix.startswith("/train-listen"):
+        if not ready_total:
+            return ""
+        if "/file/" in prefix:
+            run = prefix.split("/file/", 1)[1].strip("/")
+            href = "/train-listen/pack.zip?run=" + html.escape(run, quote=True)
+        else:
+            href = "/train-listen/pack.zip"
+    elif prefix.startswith("/suno-check"):
+        if not ready_total and suno_pack() is None:
+            return ""
+        href = "/suno-check/pack.zip"
+    elif prefix.startswith("/abc"):
+        if not ready_total:
+            return ""
+        href = "/abc/pack.zip"
+    elif prefix.startswith("/listen"):
+        if not ready_total:
+            return ""
+        href = "/listen/pack.zip"
+    else:
+        return ""
+    return f'<a class="pack" href="{href}">批量下載全部 mp3</a>'
 
 
 def write_mp3_zip(root, dest):
@@ -302,12 +328,14 @@ canvas.spec{display:block;width:100%;height:96px;background:#1c1915;border-radiu
 .playhead[hidden]{display:none}
 .playhead::after{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;background:#fffdf9}
 header button.tool{appearance:none;border:1px solid #dde1e8;background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer}
+header a.pack{background:#2556c4;color:#fff;border-radius:8px;padding:6px 12px;font:600 13px/1 sans-serif;text-decoration:none}
 .pending{color:#9aa1ad;font-size:13px}
 .meter{color:#6b7280;font-size:13px;margin:6px 0}
 .row.playing{background:#eef4ff}
 @media(max-width:760px){.row{flex-direction:column}.label,.wave{flex:none;width:100%}}
 </style></head><body>
 <header><img class="brand" src="/website_pic.png" alt=""><strong>YuE2 聽感對照</strong><a href="/">返回面板</a>
+__DOWNLOAD__
 <button class="tool" id="view-mode" type="button">圖形：波形</button>
 <button class="tool" id="spec-mode" type="button">寬度：等寬</button>
 <label><input type="checkbox" id="sync" checked> 按播放時接著同一個時間點</label></header>

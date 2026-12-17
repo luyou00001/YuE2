@@ -94,6 +94,11 @@ def test_page_lists_ready_and_pending_tracks(tmp_path):
     assert page.count("<audio") == 1 and 'class="spec"' in page and ">播放</button>" in page
     assert page.count("還沒生成") == 2 and "點波形" in page
     assert "留出集 loss 2.950" in page and "1/3 軌" in page and "Pop, Upbeat" in page
+    assert 'href="/listen/pack.zip"' in page and "批量下載全部 mp3" in page
+    assert page.index("批量下載全部 mp3") < page.index("</header>")
+    infer = listen.page_html(tmp_path, "/infer-listen/file/demo-run", "推理對聽")
+    assert 'href="/infer-listen/pack.zip?run=demo-run"' in infer
+    assert infer.index("批量下載全部 mp3") < infer.index("</header>")
 
 
 def test_baseline_may_be_a_dict(tmp_path):
