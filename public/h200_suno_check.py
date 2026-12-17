@@ -1,6 +1,6 @@
 """Check whether L2 is a better start than the base model on real Suno songs.
 
-The songs are the local Suno originals in /public/sun/yue2_llm_valid (style, lyrics, ABC, v9 codes).
+The songs are the local Suno originals in /public/sunchoi/yue2_llm_valid (style, lyrics, ABC, v9 codes).
 Songs that also appear in the YuE2 retrain tree are left out, so these prompts were not in L1–L4.
 
   prepare   pick the loss songs and the 6 listening songs, copy the Suno mp3s, write the manifest

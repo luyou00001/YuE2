@@ -29,7 +29,7 @@ def cache_dir():
         return Path(chosen)
     if Path("/cache").is_dir():
         return Path("/cache/yue2_outputs/suno12w_train")
-    return Path("/public/sun/yue2_outputs/suno12w_train")
+    return Path("/public/sunchoi/yue2_outputs/suno12w_train")
 
 
 def missing_abc_ids(path):

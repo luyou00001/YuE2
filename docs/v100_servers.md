@@ -54,7 +54,7 @@ Upload tools (run on a V100 in the repo, `cd /home/ma-user/work/YuE2`):
 - `python public/yue2_retrain.py --machine N --upload-only` sends whatever is in `/cache/yue2_retrain` for shard N. It skips songs listed in `/cache/yue2_retrain/uploaded.txt`.
 - `python public/yue2_retrain.py --clean-obs` lists files that sit directly under `yue2_retrain/<kind>/` (the first flat layout, before the batch folders). Add `--yes` to delete them. Folders and files outside the kind folders are never touched.
 
-Song layout, the same on `/cache/yue2_retrain`, on OBS `yue2_retrain/` and in the H200 tree `/public/sun/yue2_retrain`: `<kind>/batch_XXXXX/batch_YYYYY/<file>`. kind is `audio`, `prompt`, `abc`, `token`, `latent` or `meta`. XXXXX is the song's position in the 50,000-song list, rounded down to 10,000 (batch_00000 ... batch_40000), YYYYY is the 100-song folder. Locally each `audio/.../batch_YYYYY` folder also holds the `.ok` markers, which are never uploaded. Only the command-line flag `--fresh` deletes everything old under `/cache/yue2_retrain`; the panel never passes it.
+Song layout, the same on `/cache/yue2_retrain`, on OBS `yue2_retrain/` and in the H200 tree `/public/sunchoi/yue2_retrain`: `<kind>/batch_XXXXX/batch_YYYYY/<file>`. kind is `audio`, `prompt`, `abc`, `token`, `latent` or `meta`. XXXXX is the song's position in the 50,000-song list, rounded down to 10,000 (batch_00000 ... batch_40000), YYYYY is the 100-song folder. Locally each `audio/.../batch_YYYYY` folder also holds the `.ok` markers, which are never uploaded. Only the command-line flag `--fresh` deletes everything old under `/cache/yue2_retrain`; the panel never passes it.
 
 `.\set_machine_id.ps1` still works alone if you only need the file back.
 

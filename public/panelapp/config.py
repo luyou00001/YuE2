@@ -18,7 +18,7 @@ def data_root():
         return Path(chosen)
     if Path("/cache").is_dir():
         return Path("/cache")
-    return Path("/public/sun")
+    return Path("/public/sunchoi")
 
 
 def standalone():

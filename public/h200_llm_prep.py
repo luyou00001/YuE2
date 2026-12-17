@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "public"))
 
-DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sunchoi"))
 SUNO = DATA / "suno_12w"
 JSONL = SUNO / "suno_12w.jsonl"
 PILOT = Path(os.environ.get("YUE2_PILOT", str(DATA / "yue2_llm_pilot")))

@@ -2,8 +2,8 @@
 
 Outputs follow the wav batches:
 
-  /public/sun/suno_12w/suno_abc/batch_XXXXX/batch_YYYYY/<song>_<track>.abc
-  /public/sun/suno_12w/suno_v9/batch_XXXXX/batch_YYYYY/<song>_<track>.npy
+  /public/sunchoi/suno_12w/suno_abc/batch_XXXXX/batch_YYYYY/<song>_<track>.abc
+  /public/sunchoi/suno_12w/suno_v9/batch_XXXXX/batch_YYYYY/<song>_<track>.npy
 
 The mp3s are not deleted and nothing is uploaded. A finished file is skipped.
 
@@ -24,9 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "public"))
 
-SUNO = Path("/public/sun/suno_12w")
+SUNO = Path("/public/sunchoi/suno_12w")
 JSONL = SUNO / "suno_12w.jsonl"
-FILES = Path("/public/sun/yue2_files")
+FILES = Path("/public/sunchoi/yue2_files")
 MERT = FILES / "MERT-v2-FullSong"
 SHEET = FILES / "SheetSage2"
 HEAD = FILES / "yue2-mothersuperior-realaudio-tokenizer-v4" / "tokenizer_head_joint_v9.safetensors"

@@ -34,7 +34,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sunchoi"))
 TREE = DATA / "yue2_retrain"
 MODEL = Path(os.environ.get("YUE2_MODEL", str(DATA / "yue2_files" / "YuE2-3B")))
 VAE = DATA / "yue2_files" / "YuE2-Vae"

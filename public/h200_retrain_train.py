@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sunchoi"))
 OUT = DATA / "yue2_retrain"
 
 

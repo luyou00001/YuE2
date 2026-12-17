@@ -46,7 +46,7 @@ description: >-
 - 本輪回答用 Markdown 畫出來，包含標題、`**粗體**`、行內程式碼、程式碼區塊、無序和有序清單、引用、連結，以及表格。表格要有框線，太寬時在回答區裡橫向捲動。回答日期旁邊有複製按鈕，複製的是這則 Markdown 原文，不是畫出來的 HTML。
 - 日誌和回答的時間用同一種選單。上一則、下一則、回到最新一則都用圖標，高度和日期選單一樣。複製後的「已複製 N 字」跟複製按鈕同一行。
 - 每台服務器的日誌在該台 GPU 右邊，並且佔比較寬的一欄。上一則、下一則、最新任務日誌、複製完整日誌用圖標，日期仍是選單。畫面只顯示最後 200 行。複製時讀完整檔；超過 10000 行就彈出視窗，可以下載檔案，也可以關閉不下載。
-- 舊的內嵌對聽播放器、選擇題、推理和訓練兩條流程已經刪除（`panel_state.json`、`panel_flow.json`、`panel_questions.json` 也已刪），不要加回主頁。Suno 驗證在 `/suno-check`（音頻在 `<data>/yue2_listen/suno_check/`）。聽音頻用 `/listen`：波形可點、可拖，白線跟著播放，可改成頻譜或按長度對齊。重訓匯報用 `/review`。曲線、參數和 `REPORT.md` 在 `public/review/`。mp3 不進 git，解壓到這台機器的 `<data>/yue2_review/`（V100 是 `/cache/yue2_review/`）。壓縮檔在 H200 的 `/public/sun/yue2_review_pack.zip`。
+- 舊的內嵌對聽播放器、選擇題、推理和訓練兩條流程已經刪除（`panel_state.json`、`panel_flow.json`、`panel_questions.json` 也已刪），不要加回主頁。Suno 驗證在 `/suno-check`（音頻在 `<data>/yue2_listen/suno_check/`）。聽音頻用 `/listen`：波形可點、可拖，白線跟著播放，可改成頻譜或按長度對齊。重訓匯報用 `/review`。曲線、參數和 `REPORT.md` 在 `public/review/`。mp3 不進 git，解壓到這台機器的 `<data>/yue2_review/`（V100 是 `/cache/yue2_review/`）。壓縮檔在 H200 的 `/public/sunchoi/yue2_review_pack.zip`。
 - 轉譜進程還在時，就算面板重開過，也要把該任務顯示成正在進行，不要再給出執行按鈕。
 
 ## 任務
@@ -72,4 +72,4 @@ description: >-
 - `set_machine_id.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`stop_panel_tunnels.ps1` 都讀 `public/v100_servers.json`。機器編號是 `node-端口`。`watch_sync_to_linux.ps1` 只留這一份。`stop_panel_tunnels.ps1` 停本機 8765 和清單上每台的面板。`open_panel_tunnel.ps1` 重開清單上每台面板，隧道只開 `role` 為 `view` 的那台，終端每台一行。`sync_to_linux.ps1` 推送成功後用 `-RestartOnly` 做同樣的重開，不進入狀態迴圈。清單裡 `sync` 為 false 的機器不推送、也不重開面板。不要再留按端口拆開的副本腳本。
 - 看各台已生成多少：診斷區的「數據報告」按鈕。請求走診斷的 OBS 通道（`diag_request.json` 帶 `mode`：`short`、`full`、`data`），每台的面板跑 `public/yue2_data_report.py` 的 `build_report`，結果回到 `diag.txt`，面板合成一份，用「複製全部」複製。舊程式的面板會回普通診斷，面板會認出來並提示。腳本也能單獨在機器上跑：`python public/yue2_data_report.py`（只讀，標準庫）。
 - 每一輪完整回答追加到 `public/panel_replies.jsonl`。V100 和 H200 面板都讀這份文件，顯示在「本輪Agent回答」。狀態輪詢帶 `reply_stamp`，變了就去 `/api/replies` 重新讀，新的一則會出現在選單裡。
-- H200 的清單在 `public/h200_server.json`，不進 `public/v100_servers.json`，也不寫 V100 的機器狀態。資料根目錄只能是 `/public/sun`，分層是 `yue2_files`、`yue2_outputs`、`yue2_panel`。不要寫到 `/public` 的其他子目錄。它自己的面板用 `YUE2_STANDALONE=1`，只顯示這一台，並用本機密碼檔做登入。
+- H200 的清單在 `public/h200_server.json`，不進 `public/v100_servers.json`，也不寫 V100 的機器狀態。資料根目錄只能是 `/public/sunchoi`，分層是 `yue2_files`、`yue2_outputs`、`yue2_panel`。不要寫到 `/public` 的其他子目錄。它自己的面板用 `YUE2_STANDALONE=1`，只顯示這一台，並用本機密碼檔做登入。

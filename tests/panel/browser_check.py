@@ -1,6 +1,6 @@
 """Open the page in a real browser with fake machines and check it works.
 
-Run with a Python that has playwright (this repo's H200 box: /public/sun/pw/venv, see the panel skill):
+Run with a Python that has playwright (this repo's H200 box: /public/sunchoi/pw/venv, see the panel skill):
     python tests/panel/browser_check.py [--shot out.png]
 Also run by pytest (tests/panel/test_browser.py) when playwright is importable.
 """

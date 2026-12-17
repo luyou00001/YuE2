@@ -1,6 +1,6 @@
 """Generate songs on H200 GPUs 0-7 from Suno lyrics and style.
 
-Output layout matches the V100 retrain tree, rooted at /public/sun/yue2_retrain.
+Output layout matches the V100 retrain tree, rooted at /public/sunchoi/yue2_retrain.
 The prompts are the first TOTAL rows of one fixed round-robin order, so a bigger TOTAL only
 appends. This run covers indices START..TOTAL-1; the defaults are 2000..9999, the 8,000 songs
 after the first 2,000 (batch_00000/batch_02000 onward). Each GPU owns (TOTAL-START)/8 songs
@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "public"))
 
 from suno12w_v9_one import lyrics_from_sections, style_text
 
-DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sunchoi"))
 JSONL = DATA / "suno_12w" / "suno_12w.jsonl"
 OUT = DATA / "yue2_retrain"
 PROGRESS = OUT / "progress.json"

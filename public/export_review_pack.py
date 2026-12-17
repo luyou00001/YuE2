@@ -1,9 +1,9 @@
 """Copy the listening mp3s, the L1–L4 parameters and the TensorBoard scalars into public/review/.
 
-The V100 machines only see this git repo, so the panel there reads public/review/ instead of /public/sun.
+The V100 machines only see this git repo, so the panel there reads public/review/ instead of /public/sunchoi.
 Run on the H200 box, where the checkpoints and the TensorBoard events are:
 
-    /public/sun/venv/bin/python public/export_review_pack.py
+    /public/sunchoi/venv/bin/python public/export_review_pack.py
 
 curves.json keeps every scalar TensorBoard logged (step and value). The event files, train_config.json and
 train_summary.json are copied too. Audio adapters and .npy codes are not copied.
@@ -19,7 +19,7 @@ from tensorboard.backend.event_processing.event_accumulator import EventAccumula
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public" / "review"
-DATA = Path("/public/sun")
+DATA = Path("/public/sunchoi")
 TB = DATA / "yue2_retrain" / "tb_full"
 CKPT = DATA / "yue2_ckpts"
 SETS = DATA / "yue2_listen" / "sets"

@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sunchoi"))
 PILOT = Path(os.environ.get("YUE2_PILOT", str(DATA / "yue2_llm_pilot")))
 PROGRESS = Path(os.environ.get("YUE2_PROGRESS", str(PILOT / "progress.json")))
 MODEL = DATA / "yue2_files" / "YuE2-3B"

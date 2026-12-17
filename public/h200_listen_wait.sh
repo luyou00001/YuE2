@@ -5,7 +5,7 @@
 set -u
 SHARD="$1"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LOGS=/public/sun/yue2_listen/sets/logs
+LOGS=/public/sunchoi/yue2_listen/sets/logs
 LOCKS=/tmp/yue2_listen_gpu_locks
 mkdir -p "$LOGS" "$LOCKS"
 while true; do
@@ -13,8 +13,8 @@ while true; do
     if gpus | awk -v g="$gpu" '$1==g' | grep -q "可直接用"; then
       if mkdir "$LOCKS/$gpu" 2>/dev/null; then
         echo "$(date +%T) shard $SHARD on GPU $gpu" >> "$LOGS/waiter.log"
-        PYTHONPATH="$ROOT/src" YUE2_SET_GPU=$gpu YUE2_SET_SHARD="$SHARD" GPU_PRIO=spot PATH=/public/sun/bin:$PATH \
-          /public/sun/venv/bin/python "$ROOT/public/h200_listen_sets.py" run >> "$LOGS/shard_${SHARD%/*}.log" 2>&1
+        PYTHONPATH="$ROOT/src" YUE2_SET_GPU=$gpu YUE2_SET_SHARD="$SHARD" GPU_PRIO=spot PATH=/public/sunchoi/bin:$PATH \
+          /public/sunchoi/venv/bin/python "$ROOT/public/h200_listen_sets.py" run >> "$LOGS/shard_${SHARD%/*}.log" 2>&1
         code=$?
         rmdir "$LOCKS/$gpu"
         echo "$(date +%T) shard $SHARD exit=$code" >> "$LOGS/waiter.log"

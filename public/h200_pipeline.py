@@ -13,7 +13,7 @@ stay as they are: songs of the lists of GPUs 4-7 are made by GPUs 0-3 in a clean
 the main pass, with the same index and therefore the same batch folders.
 
 Training never starts by itself. After the flag stage the supervisor waits (stage await_confirm)
-until the user's go-ahead is recorded by creating /public/sun/yue2_retrain/TRAIN_CONFIRMED.
+until the user's go-ahead is recorded by creating /public/sunchoi/yue2_retrain/TRAIN_CONFIRMED.
 Create PAUSE_BEFORE_TRAIN as well if a hold is wanted after the confirmation; remove it to go on.
 
 Stages
@@ -26,7 +26,7 @@ Stages
   train     the runs in pipeline_plan.json, one process per GPU, all on the fixed holdout
             holdout_v9_100.txt (the 100 songs the W-series used), then a comparison table.
 
-Everything lives under /public/sun. The plan file can be edited until the train stage starts.
+Everything lives under /public/sunchoi. The plan file can be edited until the train stage starts.
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import h200_retrain as rt  # noqa: E402  (generation constants, list and id helpers)
 import h200_v9_extract as ex  # noqa: E402
 
-DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sunchoi"))
 OUT = rt.OUT
 LOGS = OUT / "logs"
 CKPTS = DATA / "yue2_ckpts"

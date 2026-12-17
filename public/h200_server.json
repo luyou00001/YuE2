@@ -2,7 +2,7 @@
   "name": "h200_hk",
   "host": "47.82.163.12",
   "port": "31399",
-  "user": "sun",
-  "data": "/public/sun",
+  "user": "sunchoi",
+  "data": "/public/sunchoi",
   "panel": "http://47.82.163.12:8765/"
 }

@@ -28,7 +28,7 @@ def render_h200_card():
     name = html.escape(str(info.get("name") or "h200_hk"))
     user = html.escape(str(info.get("user") or "sun"))
     port = html.escape(str(info.get("port") or ""))
-    data = html.escape(str(info.get("data") or "/public/sun"))
+    data = html.escape(str(info.get("data") or "/public/sunchoi"))
     panel = str(info.get("panel") or "")
     link = ""
     if panel:

@@ -26,7 +26,7 @@ OBS = "s3://bucket-1857/z60109380/sun_data_processing/suno_12w"
 OBS_JSONL = f"{OBS}/suno_12w.jsonl"
 JSONL_CANDIDATES = (
     Path("/cache/suno_12w/suno_12w.jsonl"),
-    Path("/public/sun/suno_12w/suno_12w.jsonl"),
+    Path("/public/sunchoi/suno_12w/suno_12w.jsonl"),
 )
 
 

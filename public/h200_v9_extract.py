@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "public"))
 
-DATA = Path(os.environ.get("YUE2_DATA", "/public/sun"))
+DATA = Path(os.environ.get("YUE2_DATA", "/public/sunchoi"))
 TREE = Path(os.environ.get("YUE2_TREE", str(DATA / "yue2_retrain")))
 FILES = Path(os.environ.get("YUE2_FILES", str(DATA / "yue2_files")))
 MERT = FILES / "MERT-v2-FullSong"

@@ -5,7 +5,7 @@ a  open YuE2 samples its own codes, then YuE2's own decoder
 b  open YuE2 samples again, with another seed, then the open v9 decoder
 c  L2 (the 10k self-distill) samples its own codes, then the open v9 decoder
 
-Songs come from /public/sun/yue2_llm_valid and are skipped when they also sit in the
+Songs come from /public/sunchoi/yue2_llm_valid and are skipped when they also sit in the
 retrain tree. Two Chinese and two English. Audio goes to <data>/yue2_listen/abc
 and is played at /abc. GPU is YUE2_ABC_GPU (this run uses 7).
 """

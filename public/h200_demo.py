@@ -1,7 +1,7 @@
-"""Download public weights under /public/sun and prove inference, ABC, and v9 codes.
+"""Download public weights under /public/sunchoi and prove inference, ABC, and v9 codes.
 
-Does not use S3. Weights stay in /public/sun/yue2_files. Outputs stay in
-/public/sun/yue2_outputs/h200_demo.
+Does not use S3. Weights stay in /public/sunchoi/yue2_files. Outputs stay in
+/public/sunchoi/yue2_outputs/h200_demo.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def choose_data():
     chosen = os.environ.get("YUE2_DATA", "").strip()
     if chosen:
         return Path(chosen)
-    return Path("/public/sun")
+    return Path("/public/sunchoi")
 
 
 DATA = choose_data()
