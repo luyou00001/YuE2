@@ -1,5 +1,6 @@
 """Process lookup from one ps snapshot, and the copy-everywhere button's fan-out."""
 import time
+from pathlib import Path
 
 from panelapp import jobs, machines, procs, system
 
@@ -53,6 +54,24 @@ def test_closed_jobs_are_unknown(monkeypatch):
         assert jobs.start_job(job)[0] == 404
         assert jobs.rerun_job(job)[0] == 404
     assert not hasattr(procs, "sheetsage_pids") and not hasattr(procs, "semantic_pids")
+
+
+def test_lisi_pkgs_go_to_the_checked_machines(monkeypatch):
+    rows = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]
+    monkeypatch.setattr(jobs, "standalone", lambda: False)
+    monkeypatch.setattr(jobs.fleet, "retrain_rows", lambda: rows)
+    monkeypatch.setattr(machines, "machine_id", lambda: "a")
+    seen = []
+    monkeypatch.setattr(jobs, "start_lisi_pkgs_local", lambda: seen.append("local") or (202, {}))
+    monkeypatch.setattr(jobs.fleet, "send_remote_command", lambda action, job, machine, extra=None: seen.append((job, machine)) or (202, {}))
+    code, payload = jobs.install_lisi_pkgs(["b", "a"])
+    assert code == 202
+    assert seen == ["local", ("lisi_pkgs", "b")]
+    assert "mir_eval" in payload["note"]
+    script = (Path(__file__).resolve().parents[2] / "public" / "install_lisi_pkgs.sh").read_text(encoding="utf-8")
+    assert "PyTorch-2.0.0/bin/python" in script
+    assert "mir_eval==0.8.2" in script and "pretty_midi==0.2.10" in script and "mido==1.3.3" in script
+    assert "torch==" not in script
 
 
 def test_lisi_extract_uses_the_same_machine_split(monkeypatch):

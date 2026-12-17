@@ -259,6 +259,49 @@ def route_retrain(action, machine="", chosen=None):
     return 202, {"action": action, "job": "retrain_50k", "machines": names, "failed": failed, "note": note}
 
 
+def install_lisi_pkgs(chosen=None):
+    """Pip into PyTorch-2.0.0 on the checked machines. Does not take the current job."""
+    if standalone():
+        return 409, {"error": "這個按鈕只在 V100 面板上用"}
+    rows = fleet.retrain_rows()
+    if not rows:
+        return 409, {"error": "清單裡沒有機器"}
+    if chosen:
+        unknown = [item for item in chosen if not any(row["id"] == item for row in rows)]
+        if unknown:
+            return 400, {"error": "不在清單裡：" + "、".join(unknown)}
+        picked = [row for row in rows if row["id"] in set(chosen)]
+        if not picked:
+            return 400, {"error": "請至少勾一台機器"}
+    else:
+        picked = list(rows)
+    own = machines.machine_id()
+    failed, names = [], []
+    for row in picked:
+        if row["id"] == own:
+            code, _payload = start_lisi_pkgs_local()
+        else:
+            code, _payload = fleet.send_remote_command("start", "lisi_pkgs", row["id"])
+        if code >= 400:
+            failed.append(row["name"])
+        else:
+            names.append(row["name"])
+    if failed and len(failed) == len(picked):
+        return 502, {"error": "送不到：" + "、".join(failed)}
+    return 202, {
+        "started": "lisi_pkgs",
+        "machines": names,
+        "failed": failed,
+        "note": "已送到 " + "、".join(names) + "。裝的是 PyTorch-2.0.0 裡的 mir_eval、pretty_midi、mido、soundfile。裝完再重跑提取。",
+    }
+
+
+def start_lisi_pkgs_local():
+    log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_lisi_pkgs.log"
+    threading.Thread(target=procs.run_lisi_pkgs, args=(log_name,), daemon=True).start()
+    return 202, {"started": "lisi_pkgs", "log": log_name}
+
+
 def route_lisi(action, machine="", chosen=None):
     """Same fan-out as batch inference: checked machines are renumbered and share the songs."""
     rows = fleet.retrain_rows()
@@ -586,6 +629,8 @@ def apply_remote_command():
         shard = int(payload.get("shard") or 0)
         shards = int(payload.get("shards") or 6)
         apply_lisi_local(action, shard, shards)
+    elif job == "lisi_pkgs" and action == "start":
+        start_lisi_pkgs_local()
     elif job == "retrain_upload" and action == "upload":
         start_upload_local(int(payload.get("shard") or 0))
     elif job == "retrain_ids" and action == "ids":

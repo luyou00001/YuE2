@@ -600,6 +600,22 @@ class Handler(BaseHTTPRequestHandler):
             code, payload = jobs.route_retrain("stop", machine)
             self.send_json(code, payload)
             return
+        if path == "/api/lisi-pkgs":
+            body = self.raw_text()
+            if body is None:
+                self.send_json(400, {"error": "內容太長"})
+                return
+            chosen = None
+            if body:
+                try:
+                    data = json.loads(body)
+                except json.JSONDecodeError:
+                    data = {}
+                if isinstance(data, dict) and isinstance(data.get("machines"), list):
+                    chosen = [str(item) for item in data["machines"] if str(item)]
+            code, payload = jobs.install_lisi_pkgs(chosen)
+            self.send_json(code, payload)
+            return
         if path == "/api/stop/lisi_abc_v9":
             code, payload = jobs.route_lisi("stop", machine)
             self.send_json(code, payload)

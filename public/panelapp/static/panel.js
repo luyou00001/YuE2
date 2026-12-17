@@ -1135,9 +1135,11 @@ loadReplies();
 document.querySelector('details[data-fold="task"]').addEventListener("click", event => {
   const upload = event.target.closest("button[data-upload]");
   const collect = event.target.closest("button[data-ids]");
+  const pkgs = event.target.closest("button[data-pkgs]");
   const stop = event.target.closest("button[data-stop]");
   const rerun = event.target.closest("button[data-rerun]");
   const button = event.target.closest("button[data-job]");
+  if (pkgs && !pkgs.disabled) { installLisiPkgs(); return; }
   if (upload && !upload.disabled) { controlJob("/api/retrain-upload", "正在上傳"); return; }
   if (collect && !collect.disabled) { collectIds(); return; }
   if (stop && !stop.disabled) {
@@ -2265,6 +2267,23 @@ async function controlJob(url, label) {
   const data = await response.json();
   if (live) live.textContent = response.ok ? label : (data.error || "無法執行");
   refresh();
+}
+async function installLisiPkgs() {
+  const box = document.getElementById("lisi-pick");
+  const ids = box ? [...box.querySelectorAll("input:checked")].map(input => input.value) : [];
+  const note = document.getElementById("lisi-live");
+  if (!ids.length) {
+    if (note) note.textContent = "請至少勾一台機器";
+    return;
+  }
+  if (note) note.textContent = "正在安裝缺包";
+  const response = await fetch("/api/lisi-pkgs", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({machines: ids}),
+  });
+  const data = await response.json();
+  if (note) note.textContent = response.ok ? (data.note || "已送出安裝") : (data.error || "無法安裝");
 }
 async function startChosenLisi() {
   const box = document.getElementById("lisi-pick");

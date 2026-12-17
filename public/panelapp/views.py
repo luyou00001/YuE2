@@ -88,7 +88,7 @@ def lisi_controls():
         mid = html.escape(row["id"], quote=True)
         boxes.append(f'<label class="pick"><input type="checkbox" value="{mid}" checked> {name}</label>')
     pick = '<span id="lisi-pick" class="retrain-pick"><span class="pick-label">這次用</span>' + "".join(boxes) + "</span>"
-    return pick
+    return pick + '<button data-pkgs="1" type="button">安裝缺包</button>'
 
 
 LISI_PROGRESS = (

@@ -118,6 +118,21 @@ def watch_git():
             return
 
 
+def run_lisi_pkgs(log_name):
+    """Install into the conda env. Leave CURRENT alone so a running extract is not replaced."""
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log_path = LOG_DIR / log_name
+    script = ROOT / "public" / "install_lisi_pkgs.sh"
+    with log_path.open("w", encoding="utf-8") as handle:
+        handle.write("job lisi_pkgs\n")
+        handle.flush()
+        proc = subprocess.Popen(
+            ["bash", str(script)],
+            cwd=ROOT, env=os.environ.copy(), stdout=handle, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        proc.wait()
+
+
 def run_job(job_id, log_name, args=None):
     job = JOBS[job_id]
     LOG_DIR.mkdir(parents=True, exist_ok=True)

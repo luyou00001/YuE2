@@ -1,3 +1,9 @@
+### [2026-12-17 14:36] 六台一起把 SheetSage 缺包裝進 PyTorch-2.0.0
+
+- **修改的文件**：public/install_lisi_pkgs.sh、jobs.py、procs.py、server.py、views.py、panel.js、test_jobs.py、面板 skill
+- **核心邏輯**：指令框的 pip 不是提取用的 PyTorch-2.0.0。提取頁的安裝缺包把 mir_eval、pretty_midi、mido、soundfile 裝進那個環境。
+- **AI 備註**：不要裝 SheetSage2 的 requirements.txt。裝完看 pkgs_ok 再重跑。
+
 ### [2026-12-17 14:21] latent 這次訓練用不到
 
 - **修改的文件**：無
