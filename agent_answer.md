@@ -1,3 +1,9 @@
+### [2026-12-17 15:50] 8765 在 view 主機恢復後改回 hk-sun-dev-01
+
+- **修改的文件**：open_panel_tunnel.ps1、docs/v100_servers.md、面板 skill
+- **核心邏輯**：本機顯示的是 8765 隧道的目標。舊隧道連着 jukebox 時，同步不再因為 8765 已開就留着它；view 主機能 SSH 就改回 34178。
+- **AI 備註**：公司電腦拉代碼後再同步一次，然後重整瀏覽器。
+
 ### [2026-12-17 14:36] 六台一起把 SheetSage 缺包裝進 PyTorch-2.0.0
 
 - **修改的文件**：public/install_lisi_pkgs.sh、jobs.py、procs.py、server.py、views.py、panel.js、test_jobs.py、面板 skill

@@ -113,6 +113,25 @@ foreach ($server in $servers) {
 }
 if ($restartJobs.Count -gt 0) { Remove-Job -Job $restartJobs -Force }
 
+function Get-TunnelTarget($ProcId) {
+    $cmd = ""
+    try {
+        $proc = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $ProcId) -ErrorAction Stop
+        if ($proc) { $cmd = [string]$proc.CommandLine }
+    } catch {
+        $cmd = ""
+    }
+    if (-not $cmd) { return $null }
+    foreach ($server in @($servers)) {
+        if ($cmd.Contains("-p " + $server.Port)) { return $server }
+    }
+    return $null
+}
+
+$preferred = $null
+foreach ($server in @($servers)) {
+    if ([string]$server.Role -eq "view") { $preferred = $server; break }
+}
 $listen = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty OwningProcess -Unique
 $panelUp = $false
@@ -127,8 +146,24 @@ if ($listen) {
 }
 if ($panelUp) {
     $tunnelPid = $listen | Select-Object -First 1
-    Write-Host "127.0.0.1:8765 is already open, pid $tunnelPid" -ForegroundColor Green
-} else {
+    $current = Get-TunnelTarget $tunnelPid
+    $currentName = "unknown"
+    if ($current) { $currentName = "$($current.Name) $($current.Port)" }
+    $keep = $true
+    if ($preferred -and (Test-V100Ssh $preferred)) {
+        if ((-not $current) -or ($current.Port -ne $preferred.Port)) { $keep = $false }
+    }
+    if ($keep) {
+        Write-Host "127.0.0.1:8765 is already open, pid $tunnelPid, host $currentName" -ForegroundColor Green
+    } else {
+        Stop-Process -Id $tunnelPid -Force -ErrorAction SilentlyContinue
+        Write-Host "Closed tunnel to $currentName. View host $($preferred.Name) is up." -ForegroundColor Yellow
+        Start-Sleep -Seconds 1
+        $panelUp = $false
+        $listen = $null
+    }
+}
+if (-not $panelUp) {
     if ($listen) {
         foreach ($procId in $listen) {
             Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
