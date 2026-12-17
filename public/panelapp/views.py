@@ -51,8 +51,16 @@ def pipeline_view():
     if standalone():
         append_h200_valid(cards)
         return "".join(cards)
-    append_lisi(cards)
     append_retrain(cards)
+    return "".join(cards)
+
+
+def lisi_page():
+    """The extract task has its own page. It does not sit on the 50k inference card."""
+    if standalone():
+        return ""
+    cards = []
+    append_lisi(cards)
     return "".join(cards)
 
 

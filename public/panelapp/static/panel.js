@@ -768,11 +768,25 @@ let treeMark = (document.getElementById("code-tree") || { dataset: {} }).dataset
 let workerMark = "";
 let seenHead = document.body.getAttribute("data-head") || "";
 let taskSig = "";
+let lisiSig = "";
 let retrainPick = null;
+let lisiPick = null;
 function retrainChecked() {
   const box = document.getElementById("retrain-pick");
   if (!box) return null;
   return [...box.querySelectorAll("input")].filter(input => input.checked).map(input => input.value);
+}
+function lisiChecked() {
+  const box = document.getElementById("lisi-pick");
+  if (!box) return null;
+  return [...box.querySelectorAll("input")].filter(input => input.checked).map(input => input.value);
+}
+function restoreLisiPick() {
+  if (!lisiPick) return;
+  const box = document.getElementById("lisi-pick");
+  if (!box) return;
+  const chosen = new Set(lisiPick);
+  box.querySelectorAll("input").forEach(input => { input.checked = chosen.has(input.value); });
 }
 function restoreRetrainPick() {
   if (!retrainPick) return;
@@ -2178,8 +2192,16 @@ function applyStatus(data) {
   lastStatus = data;
   if (data.worker_mark) workerMark = data.worker_mark;
   const board = document.getElementById("task-board");
+  const lisiBoard = document.getElementById("lisi-board");
   const pickedNow = retrainChecked();
   if (pickedNow) retrainPick = pickedNow;
+  const lisiNow = lisiChecked();
+  if (lisiNow) lisiPick = lisiNow;
+  if (lisiBoard && data.lisi_html && data.lisi_html !== lisiSig) {
+    lisiSig = data.lisi_html;
+    lisiBoard.innerHTML = data.lisi_html;
+    restoreLisiPick();
+  }
   if (board && data.task_html && data.task_html !== taskSig) {
     detachDoneIds();
     taskSig = data.task_html;

@@ -61,8 +61,10 @@ def run(shot=None):
         assert "不是有效資料" not in revision and "連不上" not in revision
         assert page.locator(".server-row").count() == 6, "expected six machines"
         assert page.locator("#task-board details.task-card").count() == 1, "expected only the generation task card"
+        assert page.locator("#lisi-board details.task-card").count() == 1, "extract card stays on its own page"
         assert page.locator("#train-box").count() == 1
-        assert page.locator(".task-tab").count() == 3
+        assert page.locator(".task-tab").count() == 4
+        assert page.locator(".task-tab[data-task-tab=extract]").inner_text() == "提取 ABC 和 v9"
         assert page.locator(".task-tab[data-task-tab=lora]").inner_text() == "rank-8 LoRA"
         assert page.locator(".task-tab[data-task-tab=top]").inner_text() == "最後 8 層全參數"
         colors = page.evaluate("""() => {

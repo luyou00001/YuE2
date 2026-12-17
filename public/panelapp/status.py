@@ -91,6 +91,7 @@ def status_payload(known=None):
             "running": running,
             "machines": fleet.machine_views(),
             "task_html": views.pipeline_view(),
+            "lisi_html": views.lisi_page(),
             "sync_head": sync_head,
             "sync_steps": sync_steps,
             "sync_state": str(content.sync_record().get("state") or ""),

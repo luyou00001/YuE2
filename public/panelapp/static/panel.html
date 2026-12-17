@@ -22,11 +22,15 @@
     <div class="task-scroll">
     <div class="task-pages">
     <nav class="task-nav" aria-label="任務">
+      <button class="task-tab" type="button" data-task-tab="extract">提取 ABC 和 v9</button>
       <button class="task-tab" type="button" data-task-tab="infer">批量推理</button>
       <button class="task-tab on" type="button" data-task-tab="lora">rank-8 LoRA</button>
       <button class="task-tab" type="button" data-task-tab="top">最後 8 層全參數</button>
     </nav>
     <div class="task-stage">
+    <div class="task-pane" data-task-pane="extract">
+    <div id="lisi-board">__LISI__</div>
+    </div>
     <div class="task-pane" data-task-pane="infer">
     <div id="task-board">__TASKS__</div>
     <div id="done-ids-wrap">

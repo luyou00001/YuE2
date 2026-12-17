@@ -66,6 +66,7 @@ def page_html():
         "__FILEMARK__": html.escape(tree_mark),
         "__FILECOUNT__": html.escape(tree_count),
         "__TASKS__": views.pipeline_view(),
+        "__LISI__": views.lisi_page(),
         "__DIAG__": diag.diag_block(),
         "__H200__": h200.render_h200_monitor() if standalone_page else h200.render_h200_card(),
         "__REVIEW__": review.render_card(),

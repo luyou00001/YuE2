@@ -241,8 +241,10 @@
   .task-stage { flex:1 1 auto; min-width:0; }
   .task-pane { display:none; }
   .task-pane.on { display:block; }
+  body[data-standalone="1"] .task-tab[data-task-tab="extract"],
   body[data-standalone="1"] .task-tab[data-task-tab="lora"],
   body[data-standalone="1"] .task-tab[data-task-tab="top"] { display:none; }
+  #lisi-board { display:flex; flex-direction:column; gap:12px; }
   .task-card { border:1px solid; border-radius:14px; padding:0; margin:0; display:block; }
   .task-card > summary { cursor:pointer; padding:12px 14px; }
   .task-card > p { margin:0; padding:0 14px 14px; color:var(--muted); }

@@ -196,3 +196,8 @@ def test_retrain_card_offers_upload_and_picks():
     assert html.count('id="retrain-bar"') == 1
     assert "生成進度" in html
     assert html.count('type="checkbox"') >= 1
+    assert "lisi-pick" not in html
+    assert "提取 ABC 和 v9" not in html
+    page = views.lisi_page()
+    assert 'id="lisi-pick"' in page
+    assert "六台提取 240 萬 ABC 和 v9" in page

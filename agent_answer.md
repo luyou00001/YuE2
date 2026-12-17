@@ -1,3 +1,9 @@
+### [2026-12-17 14:03] 提取 ABC 和 v9 改到任務欄左側自己一頁
+
+- **修改的文件**：panel.html、panel.css、panel.js、views.py、status.py、server.py、test_jobs.py、browser_check.py、面板 skill
+- **核心邏輯**：左側導覽第一個是「提取 ABC 和 v9」。批量推理頁只留 5 萬首。
+- **AI 備註**：勾機器和分發沒改。H200 面板不顯示這一頁。
+
 ### [2026-12-17 12:18] 修好同步在跳過沒開機器時中斷
 
 - **修改的文件**：v100_servers.ps1、open_panel_tunnel.ps1
