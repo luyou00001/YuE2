@@ -132,6 +132,29 @@ def test_custom_listen_writes_the_spec(tmp_path, monkeypatch):
         CURRENT["pid"] = None
 
 
+def test_each_weight_gets_its_own_seed():
+    songs = [{"id": "wsb_000", "seed": 831001}, {"id": "wsb_001", "seed": 831001}]
+    targets = [{"key": "m00"}, {"key": "m01"}, {"key": "m02"}]
+    jobs.assign_combo_seeds(songs, targets)
+    seen = []
+    for song in songs:
+        assert song["seed"] == 831001
+        assert set(song["seeds"]) == {"m00", "m01", "m02"}
+        seen.extend(song["seeds"].values())
+    assert len(set(seen)) == 6
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "public"))
+    import train_step_listen as listen
+    from yue2.pipeline import SymbolicPlan
+    from yue2.protocol import SongRequest
+    plan = SymbolicPlan(SongRequest(style="pop", lyrics="la", seed=7, id="wsb_000"), "X:1", [1], [3])
+    other = listen.plan_for_seed(plan, 99)
+    assert other.request.seed == 99 and other.abc == "X:1" and other.prefix == [3]
+    assert plan.request.seed == 7
+    assert listen.plan_for_seed(plan, None) is plan
+
+
 def test_suno12w_adapters_are_listed_on_merged_l2(tmp_path, monkeypatch):
     monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
     folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "20261210_v4_copy_1"

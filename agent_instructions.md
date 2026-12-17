@@ -1,14 +1,16 @@
-## 推理區
+## 隨機 seed
 
-`/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1` 裡每一個 `adapter_step*.pt` 都會出現在推理的 LORA step 欄。LORA 那一欄的名稱是 `suno12w`，它掛在「合併 L2」上。step 寫成 `step 000501`、`step 001001`，一直到 `step 005501`。沒有自動加入右邊的組合，要哪一個自己點了再按加入。
+推理區預設改成「每個組合隨機 seed」。你加入的每一個權重組合，抽碼時各用一個新的隨機 seed，不再跟別的組合共用。同一首歌的樂譜仍只寫一次，用歌上的那個 seed，所以段落還對得起來，抽出來的碼不會因為 seed 相同而一樣。
 
-三首固定 prompt 在打開推理區時就填上：`wsb_000`、`wsb_001`、`wsb_002`，seed 都是 831001。不用再點「載入固定三首」。那個按鈕還在，點了會重新填這三首。
+每條軌的 json 會寫下實際用的 `seed`。選回「固定全部 seed」時，所有組合都用歌上的那一個數字。
 
-公司電腦先 pull，再跑同步，然後重整。選的服務器要是放著這批 `.pt` 的那台。先選基模「合併 L2」，再點 LORA 的 `suno12w`，右邊的 step 欄就是全部 adapter。
+公司電腦先 pull，再跑同步，然後重整。
 
 本次更新的文件：
 
-- `public/panelapp/progress.py`
+- `public/panelapp/static/panel.html`
 - `public/panelapp/static/panel.js`
+- `public/panelapp/jobs.py`
+- `public/train_step_listen.py`
 - `tests/panel/test_custom_listen.py`
 - `.cursor/skills/yue2-v100-panel/SKILL.md`

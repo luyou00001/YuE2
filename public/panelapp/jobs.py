@@ -867,6 +867,15 @@ def prompt_fields(payload):
     return tags, lyrics
 
 
+def assign_combo_seeds(songs, targets):
+    """One fresh seed per song and weight. The song seed stays for the shared score."""
+    import random
+    rng = random.SystemRandom()
+    for song in songs:
+        song["seeds"] = {item["key"]: rng.randrange(1, 2**31) for item in targets}
+    return songs
+
+
 def read_fixed_listen():
     """The three checked songs in public/listen_fixed. abc stays empty until a saved score is pasted in."""
     folder = ROOT / "public" / "listen_fixed"
@@ -1483,7 +1492,10 @@ def start_custom_listen(payload, machine=""):
     except ValueError as exc:
         return 400, {"error": str(exc)}
     listen_out.mkdir(parents=True, exist_ok=True)
-    spec = {"planner": planner, "songs": songs, "ids": idents, "targets": targets}
+    if str(payload.get("seed_mode") or "") == "random" and songs:
+        assign_combo_seeds(songs, targets)
+    spec = {"planner": planner, "songs": songs, "ids": idents, "targets": targets,
+            "seed_mode": "random" if songs and songs[0].get("seeds") else "fixed"}
     (listen_out / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
     count = len(songs or idents)
     pieces = [f"{song}:{item['key']}" for song in range(count) for item in targets]

@@ -1,3 +1,9 @@
+### [2026-12-17 17:37] 每個選定權重組合各自用隨機 seed
+
+- **修改的文件**：panel.html、panel.js、jobs.py、train_step_listen.py、test_custom_listen.py、面板 skill
+- **核心邏輯**：預設改成每個組合抽碼用自己的隨機 seed。樂譜仍按歌上的 seed 寫一次，各組合共用。
+- **AI 備註**：選回「固定全部 seed」才會全部用歌上的同一個數字。公司電腦 pull 再同步。
+
 ### [2026-12-17 17:29] 推理區列出全部 suno12w adapter，三首 prompt 預設填上
 
 - **修改的文件**：progress.py、panel.js、test_custom_listen.py、面板 skill

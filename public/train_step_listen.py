@@ -106,7 +106,7 @@ def one_track(pipe, model, adapter, plan, folder, key, decoder="v9", nar=None):
     (folder / f"{key}.json").write_text(json.dumps({
         "seconds": round(len(audio) / 48000, 1), "truncated": bool(semantic.truncated),
         "tokens": int(len(tokens)), "unique": int(len(set(tokens.tolist()))),
-        "adjacent_repeat": round(repeat, 4)}, ensure_ascii=False), encoding="utf-8")
+        "adjacent_repeat": round(repeat, 4), "seed": int(plan.request.seed)}, ensure_ascii=False), encoding="utf-8")
     say(f"wrote {target}")
 
 
@@ -149,6 +149,14 @@ def assigned_work(jobs, files):
         if index.isdigit() and int(index) < len(jobs):
             found.append((int(index), track))
     return found
+
+
+def plan_for_seed(plan, seed):
+    """Same score and prefix, with this weight's own sampling seed."""
+    import dataclasses
+    if seed in (None, ""):
+        return plan
+    return dataclasses.replace(plan, request=dataclasses.replace(plan.request, seed=int(seed)))
 
 
 def song_request(item):
@@ -246,6 +254,8 @@ def main_spec():
         score = song_dir / "score.abc"
         if getattr(plan, "abc", None) and not score.is_file():
             score.write_text(plan.abc, encoding="utf-8")
+        seeds = ((job.get("custom") or {}).get("seeds") or {})
+        plan = plan_for_seed(plan, seeds.get(target["key"]))
         decoder_for(target.get("decoder") or "v9")
         one_track(pipe, model, weight, plan, song_dir, target["key"],
                   target.get("decoder") or "v9", nar if nar else None)

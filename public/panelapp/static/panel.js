@@ -1678,6 +1678,7 @@ document.querySelectorAll('input[name="infer-seed-mode"]').forEach(input => {
 });
 const inferSeedFill = document.getElementById("infer-seed-fill");
 if (inferSeedFill) inferSeedFill.onclick = function () { applyInferSeeds(); };
+applyInferSeeds();
 const syncGo = document.getElementById("sync-go");
 if (syncGo) syncGo.onclick = function () { syncCodeNorth(); };
 const syncClose = document.getElementById("sync-close");
@@ -2138,7 +2139,7 @@ async function startInfer() {
   const response = await fetch("/api/custom-listen", {
     method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({
-      targets, songs, ids, gpus,
+      targets, songs, ids, gpus, seed_mode: inferSeedMode(),
       out: (document.getElementById("infer-out") || {}).value || "",
       machine: (document.getElementById("infer-server") || {}).value || "",
     }),
