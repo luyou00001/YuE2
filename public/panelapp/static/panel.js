@@ -1614,8 +1614,7 @@ if (inferLoad) inferLoad.onclick = async function () {
   applyInferSeeds();
   if (note) note.textContent = "已載入 " + songs.length + " 首";
 };
-const inferFixed = document.getElementById("infer-load-fixed");
-if (inferFixed) inferFixed.onclick = async function () {
+async function loadFixedSongs() {
   const note = document.getElementById("infer-note");
   const response = await fetch("/api/fixed-listen");
   let data = {};
@@ -1628,7 +1627,10 @@ if (inferFixed) inferFixed.onclick = async function () {
   if (ids) ids.value = "";
   songs.forEach(addInferSong);
   if (note) note.textContent = "已載入固定 " + songs.length + " 首。abc 空著時仍是 cot=full 現寫樂譜。";
-};
+}
+const inferFixed = document.getElementById("infer-load-fixed");
+if (inferFixed) inferFixed.onclick = function () { loadFixedSongs(); };
+loadFixedSongs();
 const inferStart = document.getElementById("infer-start");
 if (inferStart) inferStart.onclick = function () { startInfer(); };
 const inferOut = document.getElementById("infer-out");
@@ -1844,7 +1846,7 @@ function inferCatalog(data) {
       baseToken: run.base || weightToken(baseModel),
       steps: ckpts.map(ckpt => ({
         id: "step|" + run.out + "|" + ckpt.file,
-        label: "step " + ckpt.step,
+        label: "step " + String(ckpt.step).padStart(6, "0"),
         step: ckpt.step,
         fields: {kind: "step", out: run.out || "", file: ckpt.file},
       })),
@@ -2019,7 +2021,10 @@ function paintInfer(data) {
     inferBases = catalog.bases;
     inferLoras = catalog.loras;
     if (!inferBases.some(item => item.id === inferBaseId)) inferBaseId = (inferBases[0] && inferBases[0].id) || "";
-    if (!inferLoras.some(item => item.id === inferLoraId) || !loraEnabled(inferCurrentLora(), inferCurrentBase())) inferLoraId = "none";
+    if (!inferLoras.some(item => item.id === inferLoraId) || !loraEnabled(inferCurrentLora(), inferCurrentBase())) {
+      const suno = inferLoras.find(item => item.label === "suno12w" && loraEnabled(item, inferCurrentBase()));
+      inferLoraId = suno ? suno.id : "none";
+    }
     inferDecoder = inferDecoder || "v9";
     if (!inferBaseStepRows().some(item => item.id === inferBaseStepId)) {
       const basePick = pickLargest(inferBaseStepRows());

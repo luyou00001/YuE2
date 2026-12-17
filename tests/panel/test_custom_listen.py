@@ -130,3 +130,22 @@ def test_custom_listen_writes_the_spec(tmp_path, monkeypatch):
         CURRENT["job"] = None
         CURRENT["proc"] = None
         CURRENT["pid"] = None
+
+
+def test_suno12w_adapters_are_listed_on_merged_l2(tmp_path, monkeypatch):
+    monkeypatch.setattr(progress, "data_root", lambda: tmp_path)
+    folder = tmp_path / "yue2_ckpts" / "llm-suno12w" / "20261210_v4_copy_1"
+    folder.mkdir(parents=True)
+    for name in ("adapter_step000501.pt", "adapter_step001001.pt", "adapter_step005501.pt"):
+        (folder / name).write_bytes(b"pt")
+    other = tmp_path / "yue2_ckpts" / "other-run"
+    other.mkdir()
+    (other / "adapter_step000100.pt").write_bytes(b"pt")
+    found = {item["rel"]: item for item in progress.step_runs()}
+    suno = found["llm-suno12w/20261210_v4_copy_1"]
+    assert suno["name"] == "suno12w" and suno["base"] == "merged"
+    assert [item["step"] for item in suno["steps"]] == [501, 1001, 5501]
+    assert found["other-run"]["name"] == "other-run"
+    js = __import__("pathlib").Path(__file__).resolve().parents[2] / "public" / "panelapp" / "static" / "panel.js"
+    text = js.read_text(encoding="utf-8")
+    assert 'padStart(6, "0")' in text and "loadFixedSongs();" in text

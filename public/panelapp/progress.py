@@ -389,14 +389,17 @@ def step_runs():
         except ValueError:
             rel = folder.name
         model_text = str(recipe.get("model") or "")
+        suno = rel == "llm-suno12w/20261210_v4_copy_1" or rel.startswith("llm-suno12w/20261210_v4_copy_1/")
+        if suno and not model_text:
+            model_text = str(root / "llm-v9code-l2-merged")
         found.append({
-            "name": folder.name,
+            "name": "suno12w" if suno else folder.name,
             "out": str(folder),
             "rel": rel,
             "steps": steps,
             "top": int(recipe.get("TOP_LAYERS") or 0),
             "model": model_text,
-            "base": weight_token(model_text),
+            "base": "merged" if suno else weight_token(model_text),
         })
     return found
 

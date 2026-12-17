@@ -1,3 +1,9 @@
+### [2026-12-17 17:29] 推理區列出全部 suno12w adapter，三首 prompt 預設填上
+
+- **修改的文件**：progress.py、panel.js、test_custom_listen.py、面板 skill
+- **核心邏輯**：20261210_v4_copy_1 裡每個 adapter_step*.pt 都進 LORA step 欄，名稱 suno12w，掛在合併 L2。不自動加入組合。打開推理區就填入 wsb 三首。
+- **AI 備註**：公司電腦 pull 再同步，重整後才看得到。選合併 L2，LORA 點 suno12w，step 從 000501 到 005501。
+
 ### [2026-12-17 17:13] Step 1 和 Step 2 的檢查腳本已寫好，數字要在 V100 上跑
 
 - **修改的文件**：suno12w_adapter_scan.py、listen_pair_diff.py、listen_redecode.py、listen_fixed 三首、Adapter、train_step_listen.py、h200_llm_train.py、面板預設和固定三首按鈕
