@@ -187,7 +187,8 @@ def main_spec():
     work = assigned_work(jobs, files)
     if not work:
         raise SystemExit("這張卡沒有分配到歌曲")
-    songs = [{"order": job["order"], "id": job["id"], "style": job.get("style") or ""} for job in jobs]
+    songs = [{"order": job["order"], "id": job["id"], "style": job.get("style") or "",
+              "lyrics": str((job.get("custom") or {}).get("lyrics") or "")} for job in jobs]
     models = [{"key": item["key"], "name": item["name"], "note": item.get("note") or ""} for item in targets]
     write_manifest(out, songs, models)
     plans = {}

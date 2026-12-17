@@ -1,3 +1,9 @@
+### [2026-12-17 17:46] 對聽頁 id 右邊顯示歌詞
+
+- **修改的文件**：listen.py、train_step_listen.py、test_listen.py、面板 skill
+- **核心邏輯**：每首歌的 id 欄右邊放歌詞，按換行排列，框高 168px 可捲動。舊輸出從 spec.json 補歌詞。
+- **AI 備註**：公司電腦 pull 再同步，重整對聽頁。
+
 ### [2026-12-17 17:37] 每個選定權重組合各自用隨機 seed
 
 - **修改的文件**：panel.html、panel.js、jobs.py、train_step_listen.py、test_custom_listen.py、面板 skill

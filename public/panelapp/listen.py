@@ -114,7 +114,14 @@ def collect(root=None):
             meta = read_json(folder / f"{key}.json") or {}
             tracks.append({"key": key, "title": title, "note": note,
                            "ready": (folder / f"{key}.mp3").is_file(), "meta": meta})
-        songs.append({**song, "folder": folder.name, "tracks": tracks})
+        lyrics = str(song.get("lyrics") or "")
+        if not lyrics:
+            spec = read_json(root / "spec.json") or {}
+            for item in spec.get("songs") or []:
+                if item.get("id") == song.get("id"):
+                    lyrics = str(item.get("lyrics") or "")
+                    break
+        songs.append({**song, "lyrics": lyrics, "folder": folder.name, "tracks": tracks})
     return {"created": manifest.get("created", ""), "songs": songs}
 
 
@@ -196,9 +203,12 @@ def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
             rows = "".join(render_track(song, track, file_prefix) for track in song["tracks"])
             ready = sum(1 for track in song["tracks"] if track["ready"])
             heading = f'{song["order"]}. {html.escape(song["id"])}'
+            lyrics = html.escape(song.get("lyrics") or "")
+            lyric_box = f'<pre class="lyrics">{lyrics}</pre>' if lyrics else ""
             cards.append(
-                f'<section class="song"><h2>{heading}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
-                f'<p class="style">{html.escape(song.get("style", ""))}</p>{rows}</section>')
+                f'<section class="song"><div class="song-head"><div class="song-id">'
+                f'<h2>{heading}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
+                f'<p class="style">{html.escape(song.get("style", ""))}</p></div>{lyric_box}</div>{rows}</section>')
         songs_html = "".join(cards)
         ready_total = sum(1 for song in data["songs"] for track in song["tracks"] if track["ready"])
         if ready_total == 0:
@@ -307,6 +317,9 @@ header img.brand{width:36px;height:36px;display:block;flex:none}
 header a{color:#2556c4;text-decoration:none}
 main{max-width:980px;margin:0 auto;padding:16px 20px 60px}
 .song{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:12px 16px;margin:14px 0}
+.song-head{display:flex;gap:14px;align-items:flex-start}
+.song-id{flex:0 0 280px;width:280px;min-width:280px;max-width:280px}
+.lyrics{flex:1;min-width:0;max-height:168px;margin:0;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#f6f7f9;border-radius:8px;padding:8px 10px;font:13px/1.45 sans-serif;color:#1d2330}
 .song h2{font-size:17px;margin:0 0 4px}.song h2 small{color:#6b7280;font-weight:400;margin-left:10px;font-size:13px}
 .style{color:#6b7280;font-size:13px;margin:0 0 8px}
 .row{display:flex;align-items:flex-start;gap:14px;padding:8px 0;border-top:1px solid #eef0f4}
@@ -332,7 +345,7 @@ header a.pack{background:#2556c4;color:#fff;border-radius:8px;padding:6px 12px;f
 .pending{color:#9aa1ad;font-size:13px}
 .meter{color:#6b7280;font-size:13px;margin:6px 0}
 .row.playing{background:#eef4ff}
-@media(max-width:760px){.row{flex-direction:column}.label,.wave{flex:none;width:100%}}
+@media(max-width:760px){.row,.song-head{flex-direction:column}.label,.wave,.song-id{flex:none;width:100%;max-width:none}}
 </style></head><body>
 <header><img class="brand" src="/website_pic.png" alt=""><strong>YuE2 聽感對照</strong><a href="/">返回面板</a>
 __DOWNLOAD__

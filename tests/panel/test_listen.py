@@ -99,6 +99,12 @@ def test_page_lists_ready_and_pending_tracks(tmp_path):
     infer = listen.page_html(tmp_path, "/infer-listen/file/demo-run", "推理對聽")
     assert 'href="/infer-listen/pack.zip?run=demo-run"' in infer
     assert infer.index("批量下載全部 mp3") < infer.index("</header>")
+    (tmp_path / "spec.json").write_text(json.dumps({"songs": [{
+        "id": "suno_en_000001_0", "lyrics": "第一行\n第二行",
+    }]}), encoding="utf-8")
+    shown = listen.page_html(tmp_path)
+    assert '<pre class="lyrics">第一行\n第二行</pre>' in shown
+    assert shown.index("suno_en_000001_0") < shown.index("第一行")
 
 
 def test_baseline_may_be_a_dict(tmp_path):
