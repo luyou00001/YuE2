@@ -1,7 +1,1160 @@
-(base) PS D:\linux_output\AI_MUSIC\YuE2> .\watch_sync_to_linux.ps1
-[2026-12-17 12:08:10] watching agent-auto-draft every 10s. Ctrl+C to stop.
-[2026-12-17 12:08:13] change detected local=042eb00 upstream=2243a56; running sync_to_linux.ps1
--> (1/8) Picking the first server that accepts SSH...
-Host is hk-sun-dev-01 34178.
-hk-train-02 34456 is off. Skipping it.
-[2026-12-17 12:08:17] sync failed: Argument types do not match; will retry
+job lisi_abc_v9
+args --machine 0 --machines 6
+14:26:36 extract_start machine=0/6 gpus=8 detected=8 weights=/cache/yue2_files output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 order canonical_94w suno_134w suno_10w
+14:26:36 worker rank=0 world=48 machine=0/6 gpu=0/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 worker rank=1 world=48 machine=0/6 gpu=1/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 worker rank=2 world=48 machine=0/6 gpu=2/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 worker rank=3 world=48 machine=0/6 gpu=3/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 worker rank=4 world=48 machine=0/6 gpu=4/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 worker rank=5 world=48 machine=0/6 gpu=5/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 worker rank=6 world=48 machine=0/6 gpu=6/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:36 worker rank=7 world=48 machine=0/6 gpu=7/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+    module_spec.loader.exec_module(module)
+Traceback (most recent call last):
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+Traceback (most recent call last):
+    sheet = AutoModel.from_pretrained(  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+    worker()
+      File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+                sheet, processor, mert, head = load_models(weights)main()worker()main()
+
+
+
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+        return get_class_in_module(class_name, final_module, force_reload=force_download)worker()
+
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+                from .tokenization_sheetsage2 import SheetSage2Tokenizermodule_spec.loader.exec_module(module)    sheet, processor, mert, head = load_models(weights)    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+    
+worker()
+sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+worker()  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+    import mir_eval.chord    
+model_class = get_class_from_dynamic_module(ModuleNotFoundError
+:   File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+No module named 'mir_eval'
+    sheet = AutoModel.from_pretrained(
+          File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+sheet = AutoModel.from_pretrained(sheet, processor, mert, head = load_models(weights)      File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+
+
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+sheet, processor, mert, head = load_models(weights)  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    sheet = AutoModel.from_pretrained(    
+sheet = AutoModel.from_pretrained(  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+
+      File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    model_class = get_class_from_dynamic_module(
+      File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+module_spec.loader.exec_module(module)    
+from .tokenization_sheetsage2 import SheetSage2Tokenizer  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+    model_class = get_class_from_dynamic_module(
+          File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+model_class = get_class_from_dynamic_module(return get_class_in_module(class_name, final_module, force_reload=force_download)
+
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+      File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+        return get_class_in_module(class_name, final_module, force_reload=force_download)return get_class_in_module(class_name, final_module, force_reload=force_download)
+
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+        module_spec.loader.exec_module(module)module_spec.loader.exec_module(module)
+
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'    
+from .tokenization_sheetsage2 import SheetSage2Tokenizer    
+from .tokenization_sheetsage2 import SheetSage2Tokenizer  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError    : import mir_eval.chordNo module named 'mir_eval'
+
+ModuleNotFoundError: No module named 'mir_eval'
+14:26:48 worker_exit gpu=0 code=1 crashes=1
+14:26:53 worker_exit gpu=1 code=1 crashes=1
+14:26:53 worker rank=0 world=48 machine=0/6 gpu=0/8 output=/cache/yue2_lisi_240w_abc_v9
+14:26:58 worker_exit gpu=2 code=1 crashes=1
+14:26:58 worker rank=1 world=48 machine=0/6 gpu=1/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:03 worker_exit gpu=3 code=1 crashes=1
+14:27:03 worker rank=2 world=48 machine=0/6 gpu=2/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:08 worker_exit gpu=4 code=1 crashes=1
+14:27:08 worker rank=3 world=48 machine=0/6 gpu=3/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:13 worker_exit gpu=5 code=1 crashes=1
+14:27:13 worker rank=4 world=48 machine=0/6 gpu=4/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:18 worker_exit gpu=6 code=1 crashes=1
+14:27:18 worker rank=5 world=48 machine=0/6 gpu=5/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:23 worker_exit gpu=7 code=1 crashes=1
+14:27:23 worker rank=6 world=48 machine=0/6 gpu=6/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:28 worker rank=7 world=48 machine=0/6 gpu=7/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:31 worker_exit gpu=0 code=1 crashes=2
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:36 worker_exit gpu=1 code=1 crashes=2
+14:27:36 worker rank=0 world=48 machine=0/6 gpu=0/8 output=/cache/yue2_lisi_240w_abc_v9
+14:27:41 worker_exit gpu=2 code=1 crashes=2
+14:27:41 worker rank=1 world=48 machine=0/6 gpu=1/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:46 worker_exit gpu=3 code=1 crashes=2
+14:27:46 worker rank=2 world=48 machine=0/6 gpu=2/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:51 worker_exit gpu=4 code=1 crashes=2
+14:27:51 worker rank=3 world=48 machine=0/6 gpu=3/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:27:56 worker_exit gpu=5 code=1 crashes=2
+14:27:56 worker rank=4 world=48 machine=0/6 gpu=4/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:01 worker_exit gpu=6 code=1 crashes=2
+14:28:01 worker rank=5 world=48 machine=0/6 gpu=5/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:06 worker_exit gpu=7 code=1 crashes=2
+14:28:06 worker rank=6 world=48 machine=0/6 gpu=6/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:11 worker rank=7 world=48 machine=0/6 gpu=7/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:14 worker_exit gpu=0 code=1 crashes=3
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:19 worker_exit gpu=1 code=1 crashes=3
+14:28:19 worker rank=0 world=48 machine=0/6 gpu=0/8 output=/cache/yue2_lisi_240w_abc_v9
+14:28:24 worker_exit gpu=2 code=1 crashes=3
+14:28:24 worker rank=1 world=48 machine=0/6 gpu=1/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:29 worker_exit gpu=3 code=1 crashes=3
+14:28:29 worker rank=2 world=48 machine=0/6 gpu=2/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:34 worker_exit gpu=4 code=1 crashes=3
+14:28:34 worker rank=3 world=48 machine=0/6 gpu=3/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:39 worker_exit gpu=5 code=1 crashes=3
+14:28:39 worker rank=4 world=48 machine=0/6 gpu=4/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:44 worker_exit gpu=6 code=1 crashes=3
+14:28:45 worker rank=5 world=48 machine=0/6 gpu=5/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:49 worker_exit gpu=7 code=1 crashes=3
+14:28:50 worker rank=6 world=48 machine=0/6 gpu=6/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:55 worker rank=7 world=48 machine=0/6 gpu=7/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:28:57 worker_exit gpu=0 code=1 crashes=4
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:02 worker_exit gpu=1 code=1 crashes=4
+14:29:03 worker rank=0 world=48 machine=0/6 gpu=0/8 output=/cache/yue2_lisi_240w_abc_v9
+14:29:07 worker_exit gpu=2 code=1 crashes=4
+14:29:08 worker rank=1 world=48 machine=0/6 gpu=1/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:12 worker_exit gpu=3 code=1 crashes=4
+14:29:13 worker rank=2 world=48 machine=0/6 gpu=2/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:18 worker_exit gpu=4 code=1 crashes=4
+14:29:18 worker rank=3 world=48 machine=0/6 gpu=3/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:23 worker_exit gpu=5 code=1 crashes=4
+14:29:23 worker rank=4 world=48 machine=0/6 gpu=4/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:28 worker_exit gpu=6 code=1 crashes=4
+14:29:28 worker rank=5 world=48 machine=0/6 gpu=5/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:33 worker_exit gpu=7 code=1 crashes=4
+14:29:33 worker rank=6 world=48 machine=0/6 gpu=6/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:38 worker rank=7 world=48 machine=0/6 gpu=7/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:41 worker_exit gpu=0 code=1 crashes=5
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:46 worker_exit gpu=1 code=1 crashes=5
+14:29:46 worker rank=0 world=48 machine=0/6 gpu=0/8 output=/cache/yue2_lisi_240w_abc_v9
+14:29:51 worker_exit gpu=2 code=1 crashes=5
+14:29:51 worker rank=1 world=48 machine=0/6 gpu=1/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:29:56 worker_exit gpu=3 code=1 crashes=5
+14:29:56 worker rank=2 world=48 machine=0/6 gpu=2/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:30:01 worker_exit gpu=4 code=1 crashes=5
+14:30:01 worker rank=3 world=48 machine=0/6 gpu=3/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:30:06 worker_exit gpu=5 code=1 crashes=5
+14:30:06 worker rank=4 world=48 machine=0/6 gpu=4/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:30:11 worker_exit gpu=6 code=1 crashes=5
+14:30:11 worker rank=5 world=48 machine=0/6 gpu=5/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:30:16 worker_exit gpu=7 code=1 crashes=5
+14:30:16 worker rank=6 world=48 machine=0/6 gpu=6/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:30:21 worker rank=7 world=48 machine=0/6 gpu=7/8 output=/cache/yue2_lisi_240w_abc_v9
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:30:24 worker_exit gpu=0 code=1 crashes=6
+14:30:24 worker_exit gpu=1 code=1 crashes=6
+14:30:24 worker_exit gpu=2 code=1 crashes=6
+14:30:24 worker_exit gpu=3 code=1 crashes=6
+14:30:24 worker_exit gpu=4 code=1 crashes=6
+14:30:24 worker_exit gpu=5 code=1 crashes=6
+14:30:24 worker_exit gpu=6 code=1 crashes=6
+Traceback (most recent call last):
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 547, in <module>
+    main()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 532, in main
+    worker()
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 385, in worker
+    sheet, processor, mert, head = load_models(weights)
+  File "/home/ma-user/work/YuE2/public/lisi_abc_v9.py", line 305, in load_models
+    sheet = AutoModel.from_pretrained(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/models/auto/auto_factory.py", line 586, in from_pretrained
+    model_class = get_class_from_dynamic_module(
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 616, in get_class_from_dynamic_module
+    return get_class_in_module(class_name, final_module, force_reload=force_download)
+  File "/home/ma-user/anaconda3/envs/PyTorch-2.0.0/lib/python3.9/site-packages/transformers/dynamic_module_utils.py", line 311, in get_class_in_module
+    module_spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 850, in exec_module
+  File "<frozen importlib._bootstrap>", line 228, in _call_with_frames_removed
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/modeling_sheetsage2.py", line 22, in <module>
+    from .tokenization_sheetsage2 import SheetSage2Tokenizer
+  File "/home/ma-user/.cache/huggingface/modules/transformers_modules/SheetSage2/tokenization_sheetsage2.py", line 5, in <module>
+    import mir_eval.chord
+ModuleNotFoundError: No module named 'mir_eval'
+14:30:30 worker_exit gpu=7 code=1 crashes=6
+14:30:30 merged canonical_94w rows=0 /cache/yue2_lisi_240w_abc_v9/canonical_94w/canonical_94w.jsonl
+14:30:30 merged suno_134w rows=0 /cache/yue2_lisi_240w_abc_v9/suno_134w/suno_134w.jsonl
+14:30:30 merged suno_10w rows=0 /cache/yue2_lisi_240w_abc_v9/suno_10w/suno_10w.jsonl
+14:30:30 machine_incomplete machine=0 gpus=[0, 1, 2, 3, 4, 5, 6, 7]
