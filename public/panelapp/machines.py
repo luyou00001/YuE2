@@ -118,11 +118,16 @@ def machine_record(snapshot, catalog, local=False):
         gpu_html = '<p class="meter">沒有讀到 nvidia-smi</p>'
     else:
         gpu_html = '<p class="meter">尚未回報</p>'
-    retrain = snapshot.get("retrain") or {}
+    if job == "lisi_abc_v9":
+        progress = snapshot.get("lisi") or {}
+        prog_label = "提取"
+    else:
+        progress = snapshot.get("retrain") or {}
+        prog_label = "生成"
     return {
         "id": snapshot.get("id") or catalog.get("id") or "local",
-        "prog_html": gpuview.render_gpu_progress(gpus, retrain, catalog),
-        "prog_note": gpuview.progress_note(retrain, catalog),
+        "prog_html": gpuview.render_gpu_progress(gpus, progress, catalog, prog_label),
+        "prog_note": gpuview.progress_note(progress, catalog, prog_label),
         "has_prog": not standalone(),
         "label": label,
         "name": catalog.get("name") or label,

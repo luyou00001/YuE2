@@ -58,6 +58,18 @@ def owned(row, rank, world):
     return row % world == rank
 
 
+def owned_count(machine, machines, gpu, gpus, total=SONG_TOTAL):
+    """How many rows this GPU owns. Row numbers start again inside each dataset, and the three datasets are concatenated."""
+    if machines < 1 or gpus < 1 or total < 1:
+        return 0
+    count = 0
+    step = gpu
+    while step * machines + machine < total:
+        count += 1
+        step += gpus
+    return count
+
+
 def owned_local(row, machine, machines, gpu, gpus):
     """One owner. The machine is row % machines, then that machine's GPUs split the rest."""
     if machines < 1 or gpus < 1:
@@ -348,13 +360,15 @@ def takes_row(row, rank, world, machine, machines, gpu, gpus):
     return owned(row, rank, world)
 
 
-def write_gpu_progress(output, gpu, done, skip, fail, started):
+def write_gpu_progress(output, gpu, done, skip, fail, started, total):
     folder = Path(output) / "worker_progress"
     folder.mkdir(parents=True, exist_ok=True)
     payload = {
+        "gpu": gpu,
         "done": done,
         "skip": skip,
         "fail": fail,
+        "total": total,
         "seconds": round(time.perf_counter() - started, 1),
     }
     path = folder / f"gpu{gpu}-{os.getpid()}.json"
@@ -381,7 +395,9 @@ def worker():
     output = os.environ.get("YUE2_OUTPUT", "").strip() or str(default_output())
     train_data = os.environ.get("YUE2_TRAIN_DATA", "").strip()
     cache = os.environ.get("YUE2_INDEX_CACHE", "/tmp/yue2_lisi_indexes")
-    say(f"worker rank={rank} world={world} machine={machine}/{machines} gpu={gpu}/{gpus} output={output}")
+    share = owned_count(machine, machines, gpu, gpus)
+    say(f"worker rank={rank} world={world} machine={machine}/{machines} gpu={gpu}/{gpus} share={share} output={output}")
+    write_gpu_progress(output, gpu, 0, 0, 0, time.perf_counter(), share)
     sheet, processor, mert, head = load_models(weights)
     ctx = {
         "output": Path(output),
@@ -408,7 +424,7 @@ def worker():
                 fail += 1
                 message = " ".join(f"{type(exc).__name__}: {exc}".split())[:240]
                 append_line(progress, f"{dataset}\t{row}\t{song_id}\t{audio_uri}\t\t\tfail\t{message}\n")
-                write_gpu_progress(output, gpu, done, skip, fail, started)
+                write_gpu_progress(output, gpu, done, skip, fail, started, share)
                 say(f"rank={rank} fail dataset={dataset} row={row} id={song_id} {message}")
                 continue
             if status == "skip":
@@ -426,7 +442,7 @@ def worker():
                 "abc": rel_abc,
                 "token": rel_token,
             })
-            write_gpu_progress(output, gpu, done, skip, fail, started)
+            write_gpu_progress(output, gpu, done, skip, fail, started, share)
             say(
                 f"rank={rank} {status} dataset={dataset} done={done} skip={skip} fail={fail} "
                 f"abc_s={abc_s:.1f} v9_s={v9_s:.1f} song_s={time.perf_counter() - began:.1f} "

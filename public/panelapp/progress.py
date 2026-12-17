@@ -137,7 +137,27 @@ def lisi_local(folder=None):
             if stamp > 0 and (started is None or stamp < started):
                 started = stamp
     return {"done": done + skip, "failed": fail, "total": LISI_TOTAL, "fresh": done, "skip": skip,
-            "started": started or 0}
+            "started": started or 0, "gpus": lisi_gpu_rows(root)}
+
+
+def lisi_gpu_rows(folder):
+    """One row per GPU. Recycled processes each have a file, so their counts are added."""
+    grouped = {}
+    if folder is None or not Path(folder).is_dir():
+        return []
+    for path in Path(folder).glob("gpu*.json"):
+        try:
+            gpu = int(path.name.split("-", 1)[0][3:])
+            item = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError, IndexError):
+            continue
+        bucket = grouped.setdefault(gpu, {"gpu": gpu, "done": 0, "failed": 0, "total": 0})
+        bucket["done"] += int(item.get("done") or 0) + int(item.get("skip") or 0)
+        bucket["failed"] += int(item.get("fail") or 0)
+        total = int(item.get("total") or 0)
+        if total > bucket["total"]:
+            bucket["total"] = total
+    return [grouped[gpu] for gpu in sorted(grouped)]
 
 
 def lisi_view():

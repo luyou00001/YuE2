@@ -61,9 +61,9 @@ def render_ram(memory):
     )
 
 
-def render_gpu_progress(gpus, retrain, catalog):
+def render_gpu_progress(gpus, progress, catalog, label="生成"):
     """One bar per GPU, same row height as the GPU lines so the two sit side by side."""
-    rows = {int(item["gpu"]): item for item in (retrain.get("gpus") or []) if isinstance(item, dict)}
+    rows = {int(item["gpu"]): item for item in (progress.get("gpus") or []) if isinstance(item, dict)}
     indexes = []
     for gpu in gpus:
         try:
@@ -78,11 +78,17 @@ def render_gpu_progress(gpus, retrain, catalog):
     for index in indexes:
         item = rows.get(index)
         if item:
-            total = max(1, int(item.get("total") or 0))
+            total = int(item.get("total") or 0)
             done = int(item.get("done") or 0)
             failed = int(item.get("failed") or 0)
-            pct = max(0.0, min(100.0, 100.0 * done / total))
-            text = f"GPU {index}　生成 {done} / {total}（{pct:.1f}%）" + (f"　失敗 {failed}" if failed else "")
+            if total > 0:
+                pct = max(0.0, min(100.0, 100.0 * done / total))
+                text = f"GPU {index}　{label} {done} / {total}（{pct:.1f}%）"
+            else:
+                pct = 0.0
+                text = f"GPU {index}　{label} {done}"
+            if failed:
+                text += f"　失敗 {failed}"
         else:
             pct = 0.0
             text = f"GPU {index}　尚未開始"
@@ -91,12 +97,21 @@ def render_gpu_progress(gpus, retrain, catalog):
     return "".join(out)
 
 
-def progress_note(retrain, catalog):
-    done = int(retrain.get("done") or 0)
-    total = int(retrain.get("total") or 0)
-    uploaded = int(retrain.get("uploaded") or 0)
+def progress_note(progress, catalog, label="生成"):
+    if label == "提取":
+        rows = progress.get("gpus") or []
+        done = sum(int(item.get("done") or 0) for item in rows)
+        total = sum(int(item.get("total") or 0) for item in rows)
+        failed = sum(int(item.get("failed") or 0) for item in rows)
+        text = f"提取 {done}/{total}" if total else f"提取 {done}"
+        if failed:
+            text += f"　失敗 {failed}"
+        return text
+    done = int(progress.get("done") or 0)
+    total = int(progress.get("total") or 0)
+    uploaded = int(progress.get("uploaded") or 0)
     text = f"生成 {done}/{total}" if total else f"生成 {done}"
     text += f"　上傳 {uploaded}"
-    if retrain.get("eta"):
-        text += "　" + str(retrain["eta"])
+    if progress.get("eta"):
+        text += "　" + str(progress["eta"])
     return text

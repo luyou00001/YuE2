@@ -87,6 +87,22 @@ def test_lisi_extract_uses_the_same_machine_split(monkeypatch):
     assert "2 台" in payload["note"]
 
 
+def test_extract_progress_is_per_gpu(tmp_path):
+    from panelapp import gpuview, progress
+    folder = tmp_path / "worker_progress"
+    folder.mkdir()
+    (folder / "gpu0-1.json").write_text('{"done": 2, "skip": 1, "fail": 0, "total": 10}', encoding="utf-8")
+    (folder / "gpu0-2.json").write_text('{"done": 3, "skip": 0, "fail": 1, "total": 10}', encoding="utf-8")
+    (folder / "gpu1-3.json").write_text('{"done": 4, "skip": 0, "fail": 0, "total": 9}', encoding="utf-8")
+    rows = progress.lisi_gpu_rows(folder)
+    assert rows[0] == {"gpu": 0, "done": 6, "failed": 1, "total": 10}
+    assert rows[1]["done"] == 4
+    html = gpuview.render_gpu_progress(
+        [{"index": 0}, {"index": 1}], {"gpus": rows}, {}, "提取")
+    assert "提取 6 / 10" in html and "提取 4 / 9" in html
+    assert "生成" not in html
+
+
 def test_lisi_progress_keeps_each_process(tmp_path):
     from panelapp import progress
     folder = tmp_path / "worker_progress"

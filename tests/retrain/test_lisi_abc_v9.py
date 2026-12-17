@@ -28,6 +28,18 @@ def test_six_machines_give_every_row_one_owner():
     assert extract.SONG_TOTAL == 938761 + 1345137 + 104363
 
 
+def test_one_gpu_share_covers_its_rows():
+    total = 60
+    covered = 0
+    for machine in range(6):
+        for gpu in range(8):
+            share = extract.owned_count(machine, 6, gpu, 8, total)
+            found = sum(1 for row in range(total) if extract.owned_local(row, machine, 6, gpu, 8))
+            assert share == found
+            covered += share
+    assert covered == total
+
+
 def test_sources_run_94w_then_134w_then_10w():
     names = [item[0] for item in extract.SOURCES]
     assert names == ["canonical_94w", "suno_134w", "suno_10w"]

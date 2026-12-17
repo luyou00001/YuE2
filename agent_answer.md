@@ -1,3 +1,9 @@
+### [2026-12-17 15:54] 右邊 GPU 進度改成 240 萬提取
+
+- **修改的文件**：public/lisi_abc_v9.py、progress.py、gpuview.py、machines.py、兩份測試、面板 skill
+- **核心邏輯**：機器任務是提取時，每張 GPU 的進度條用這台 240 萬的完成數。回收後的多個進度檔會加在一起。
+- **AI 備註**：正在跑的舊進程沒有每卡總數。同步後重跑才有百分比。
+
 ### [2026-12-17 15:50] 8765 在 view 主機恢復後改回 hk-sun-dev-01
 
 - **修改的文件**：open_panel_tunnel.ps1、docs/v100_servers.md、面板 skill
