@@ -177,7 +177,7 @@ Enable-VirtualTerminal
 Start-Sleep -Seconds 2
 try {
     while ($true) {
-        $rows = New-Object System.Collections.Generic.List[object]
+        $rows = @()
         foreach ($server in $servers) {
             if (-not $server.Sync) { continue }
             $code = "fail"
@@ -188,7 +188,7 @@ try {
             } catch {
                 $code = "fail"
             }
-            $rows.Add([pscustomobject]@{ Name = "$($server.Name) $($server.Port)"; Code = $code })
+            $rows += [pscustomobject]@{ Name = "$($server.Name) $($server.Port)"; Code = $code }
         }
         Write-StatusBlock $rows
         Start-Sleep -Seconds 3

@@ -1,3 +1,9 @@
+### [2026-12-17 12:18] 修好同步在跳過沒開機器時中斷
+
+- **修改的文件**：v100_servers.ps1、open_panel_tunnel.ps1
+- **核心邏輯**：PowerShell 5.1 不能把 List.Add 接到 Out-Null。沒連上的機器改記在普通陣列。
+- **AI 備註**：公司電腦要先拉代碼，再重開 watch_sync_to_linux.ps1。hk-train-02 仍跳過。
+
 ### [2026-12-17 12:05] 六台 V100 分攤 240 萬 ABC 和 v9
 
 - **修改的文件**：public/lisi_abc_v9.py、panelapp 的任務分發和任務卡、panel.js、panel.html、兩份測試、面板 skill

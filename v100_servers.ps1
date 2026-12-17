@@ -45,7 +45,9 @@ function Test-V100Ssh($Server) {
 }
 
 function Get-V100Host($Servers) {
-    $script:V100Down = New-Object System.Collections.Generic.List[object]
+    # A generic List.Add piped to Out-Null throws "Argument types do not match"
+    # on Windows PowerShell 5.1. A plain array does not.
+    $script:V100Down = @()
     $chosen = $null
     foreach ($server in @($Servers)) {
         if (Test-V100Ssh $server) {
@@ -54,7 +56,7 @@ function Get-V100Host($Servers) {
                 Write-Host "Host is $($server.Name) $($server.Port)." -ForegroundColor Green
             }
         } else {
-            $script:V100Down.Add($server) | Out-Null
+            $script:V100Down += $server
             Write-Host "$($server.Name) $($server.Port) is off. Skipping it." -ForegroundColor Yellow
         }
     }
@@ -68,6 +70,7 @@ function Publish-V100Down($HostServer) {
     if (-not $HostServer) { return }
     $ids = @()
     foreach ($server in @($script:V100Down)) {
+        if (-not $server -or -not $server.Port) { continue }
         $ids += ('"node-' + $server.Port + '"')
     }
     $json = "[" + ($ids -join ",") + "]"
@@ -77,7 +80,7 @@ function Publish-V100Down($HostServer) {
 
 function Test-V100Down($Server) {
     foreach ($item in @($script:V100Down)) {
-        if ($item.Port -eq $Server.Port) { return $true }
+        if ($item -and $item.Port -eq $Server.Port) { return $true }
     }
     return $false
 }
