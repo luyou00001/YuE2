@@ -1,3 +1,9 @@
+### [2026-12-17 14:08] 說明提取輸出的目錄格式
+
+- **修改的文件**：無
+- **核心邏輯**：三個數據集各從行號 0 分 batch。目錄名是 canonical_94w、suno_134w、suno_10w，語義碼在 v9，不是 token。
+- **AI 備註**：只說明現有格式，沒有改寫檔路徑。
+
 ### [2026-12-17 14:03] 提取 ABC 和 v9 改到任務欄左側自己一頁
 
 - **修改的文件**：panel.html、panel.css、panel.js、views.py、status.py、server.py、test_jobs.py、browser_check.py、面板 skill

@@ -1,16 +1,20 @@
-## 位置
+## 輸出格式
 
-提取 ABC 和 v9 從批量推理那一頁拿出來了。任務欄左側第一個是「提取 ABC 和 v9」，自己一頁。批量推理那一頁只留 5 萬首。
+根目錄是各台的 `/cache/yue2_lisi_abc_v9`。三個數據集各一個文件夾，行號各自從 0 算，所以 `batch_00000` 不會跨數據集重疊。
 
-勾機器、執行、重跑還是在這一頁。分給 6 台的方式沒改。
+實際名字是：
 
-本次更新的文件：
-- `public/panelapp/static/panel.html`
-- `public/panelapp/static/panel.css`
-- `public/panelapp/static/panel.js`
-- `public/panelapp/views.py`
-- `public/panelapp/status.py`
-- `public/panelapp/server.py`
-- `tests/panel/test_jobs.py`
-- `tests/panel/browser_check.py`
-- `.cursor/skills/yue2-v100-panel/SKILL.md`
+- `canonical_94w`
+- `suno_134w`
+- `suno_10w`
+
+每個底下是 `abc` 和 `v9`，不是 `token`。
+
+```
+/cache/yue2_lisi_abc_v9/canonical_94w/abc/batch_00000/batch_00000/0000000_<id>.abc
+/cache/yue2_lisi_abc_v9/canonical_94w/v9/batch_00000/batch_00000/0000000_<id>.sem.npy
+```
+
+外層 `batch_00000` 每 10000 行進一位，五位數。內層 `batch_00000` 每 100 行進一位，也是五位數。檔名前面的七位數是該數據集自己的行號。
+
+本次沒有更新任何文件。
