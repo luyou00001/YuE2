@@ -1,31 +1,33 @@
-## 結論
+## 更正
 
-三個語言模型都用上了，沒有把 5501 錯裝成 l2 或 YuE2-3B。官方 decoder 和 v9 decoder 聽起來幾乎一樣，是因為同一首歌只有一個 seed，decoder 不重新抽碼。5501 的人聲亂，是這份權重抽出的語意碼已經散了，不是 v9 decoder 壞掉。
+5501 人聲亂，先當成合併方式把 AR 增量留在 NAR 也要讀的底座上。上次把這件事寫成加重因素，主因寫成抽碼散了，這個輕重不對。上次也沒有搜生成日誌，沒有算兩條音頻的差值，所以不能把「v9 已經掛上」當成查過的結論。
 
-## 為什麼同一基模的兩條波形幾乎一樣
+三個語言模型的時長不同，這部分仍然成立：YuE2-3B 是 202 秒，l2-merged 是 120 秒，5501 是 185 秒。檔案沒有互相指錯。錯在 `merged-step005501` 被當成整顆基模，NAR 和 AR 讀同一份被改過的權重。
 
-這五條軌是同一首歌、同一份風格和歌詞、同一個 seed、同一份樂譜。seed 寫在歌上，不寫在每一條軌上。
+## 代碼裡現在實際怎麼走
 
-抽碼只看語言模型。官方 NAR 和 v9 NAR 是抽完碼之後才換的，不會改碼的長度。所以：
+`.pt` 這條已經會卸。`public/h200_listen_pairs.py` 的 `Adapter` 只包 AR 的 q、k、v、o，碼表增量是 `embed_tokens` 和 `lm_head` 上的 hook。`public/train_step_listen.py` 的 `one_track` 在 `generate_semantic` 前後 `on` / `off`，然後才 `synthesize`。所以選「基模 = llm-v9code-l2-merged，權重 = adapter_step005501.pt，decoder = v9」時，NAR 看到的是乾淨的 l2 底座。這就是 Track X，現有面板可以跑，不必先改代碼。
 
-- YuE2-3B 的官方和 v9 都是 202 秒
-- l2-merged 的官方和 v9 都是 120 秒
-- 5501 是 185 秒
+合併這條卸不掉。`public/suno12w_merge_adapter.py` 把 LoRA 加進每一層 `self_attn`，再把 32768 行碼表增量加進 `embed_tokens` 和 `lm_head`，存成新目錄。面板把這個目錄當成 `kind=base`。`Nar.use` 只換 NAR 的注意力、MLP、`vae2llm`、`llm2vae`，不還原碼表。NAR 建 cache 時仍走被改過的 AR 層和碼表。
 
-前兩對長度和包絡一樣，是同一個 seed 加上同一套語言模型的必然結果。seed 不同才會變成另一首歌。這裡不是五個 seed。
+碼表學習率現在的預設是 `5e-4`：`public/h200_llm_train.py` 的 `YUE2_LR_CODEC`，面板 `train-lr-codec` 的預設值也是 `0.0005`。L1–L4 的 `train_config.json` 是 `0.00016667`。暖身預設是 20 步。梯度非有限時，連續 8 步才停。5501 和 5515 的 loss 都是 3.3664，只能說明這段 loss 沒有下降。5501 這份檔本身有沒有溢出，要看當時的 `gnorm` 和 `skip_not_finite`，不能只靠「還差 14 步」斷定。
 
-v9 decoder 不是另一個聲學模型。它是官方 NAR 上的一份 LoRA，檔案是 `nar_lora_joint_v9.safetensors`，另外換掉 `vae2llm` 和 `llm2vae`。基模自己抽的碼，這份 LoRA 幾乎不改聽感。所以這兩對「效果也都可以、而且幾乎一樣」說明的是：品質差不在 decoder。把官方 decoder 換成 v9，不會讓原版變成另一種唱法。
+## 先做的三步，這次不改代碼
 
-若要確認 v9 有沒有真的換上：同一基模兩條的 `semantic.npy` 應該逐個相同。兩條 mp3 不該逐樣點相同。若 mp3 也幾乎逐樣點相同，看這次生成日誌有沒有 `v9 decoder unavailable`。有這句，才是 v9 沒裝上、兩條都走了官方 NAR。
+1. 只讀比較，在產生這五條的那台 V100 上跑。輸出在 `/cache/yue2_inference_outputs/<這次目錄>/`。同一首歌比較每對軌的 `semantic.npy` 是否逐幀相同、獨立碼數、相鄰重複率。音頻算 `max abs diff`、`RMS diff`、`SNR`。生成日誌搜 `v9 decoder unavailable`。差值接近 0，才是 v9 沒掛上。這台開發機沒有那五個 mp3，所以這步不在這裡算。
 
-## 5501 為什麼人聲是亂的
+2. Track X 和較早的 step：不寫新抽碼。基模選 `llm-v9code-l2-merged`，權重選 `adapter_step005501.pt`，decoder 選 v9。若目錄裡有 `adapter_step003501.pt` 或 `adapter_step004001.pt`，用同樣方式再聽一條。人聲恢復，就是焊進底座把 NAR 弄壞。人聲仍亂，才是 5501 抽出的碼本身壞了。
 
-5501 這條標的是「基模，v9 decoder」，長度 185 秒。它不是 l2 那條 120 秒再解一次，也不是 YuE2-3B 那條 202 秒。權重有參與抽碼。
+3. Track Y 要新寫，這次先不動。讀 l2 那條已經存好的 `semantic.npy`，載入 `merged-step005501`，不跑 `generate_semantic`，只跑 `synthesize` 和 `decode`。同一串碼再用 `merge_info.json` 裡的 `source_model` 解一次。Y 變亂而乾淨底座正常，就是這份合併權重足以毀掉本來能唱的碼。
 
-同一個 v9 decoder 解 YuE2-3B 和 l2-merged 都正常，所以 decoder 檔沒有指錯。亂的是 5501 抽出的那串碼。
+## 交叉結果出來之後才改的預設
 
-12 萬那次是在合併 L2 上的 rank-8 LoRA，目標是真實 Suno 音頻提出來的 v9 碼。第 5501 步存檔時 loss 還有 3.3664，和第 5515 步一樣，接著梯度變成 NaN，訓練停了。這個 loss 只是老師強制下一個碼，不是自由唱完整首歌。自由生成要連續抽出幾千個碼。分布還沒穩，人聲先散，能量還在，所以波形圖仍像一首歌。
+對聽和部署不再把 `merged-step*` 當 NAR 的底座。選到帶 `merge_info.json` 的目錄時，載入裡面的 `source_model`，只在抽碼時套對應的 `.pt`，進 NAR 前卸掉。`suno12w_merge_adapter.py` 先留著，不刪。
 
-還有一個結構差異。用 `.pt` 對聽時，LoRA 和碼表增量只在抽碼時打開，進 NAR 之前會關掉，NAR 用原來的碼表嵌入看這串碼。`merged-step005501` 是把這些增量焊進基模，NAR 也帶著被改過的注意力和碼表去解。l2-merged 同樣是焊進去的，但增量小，所以還能聽。5501 訓了五千多步，碼表學習率是 5e-4，這個影響更大。人聲亂的主因仍是這串碼，焊進去的增量會再加重。
+下一次從 L2 續訓 12 萬首，碼表學習率改成 `8e-5`，暖身改成 500 步。短試仍可手動填回 20。面板預設和 `YUE2_LR_CODEC` 的預設一起改，避免再落到 `5e-4`。
+
+權重繼續 fp16，損失和 Adam 狀態 fp32，GradScaler 保留。同一份訓練腳本要在 V100 上跑，V100 不能用 bfloat16，所以不把 dtype 改成 bf16。NaN 繼續靠現有的跳步和連續 8 步停止，再加上較低的碼表學習率。
+
+5501 這份先不要再合併、再拿去當基模評估。交叉實驗用 `.pt` 就夠。
 
 本次沒有更新任何文件。
