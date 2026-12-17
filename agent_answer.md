@@ -1,3 +1,9 @@
+### [2026-12-17 12:05] 六台 V100 分攤 240 萬 ABC 和 v9
+
+- **修改的文件**：public/lisi_abc_v9.py、panelapp 的任務分發和任務卡、panel.js、panel.html、兩份測試、面板 skill
+- **核心邏輯**：任務欄新增 lisi_abc_v9，勾機器後像批量推理一樣分到 6 台。每台每張卡一個 worker，輸出在 /cache/yue2_lisi_abc_v9。
+- **AI 備註**：路徑改記 sunchoi。suno_10w 是純音樂。網頁 64 卡先不用。代碼要先同步到 6 台再按執行。
+
 ### [2026-12-16 17:37] 沒開的服務器跳過，面板標未開啟
 
 - **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panelapp/machines.py`、`public/panelapp/fleet.py`、`public/panelapp/static/panel.js`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`

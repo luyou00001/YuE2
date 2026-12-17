@@ -7,7 +7,7 @@ import platform
 from datetime import datetime
 from pathlib import Path
 from . import logs, machines, procs, progress, system
-from .config import COPY_COMMAND, COPY_ERROR, CURRENT, REMOTE_COMMAND, RETRAIN_COMMAND, ROOT, STATE, panel_path
+from .config import COPY_COMMAND, COPY_ERROR, CURRENT, LISI_COMMAND, REMOTE_COMMAND, RETRAIN_COMMAND, ROOT, STATE, panel_path
 
 
 def local_snapshot():
@@ -21,6 +21,7 @@ def local_snapshot():
         "log": (CURRENT.get("log") or ""),
         "gpus": system.gpu_rows(),
         "retrain": progress.retrain_progress(),
+        "lisi": progress.lisi_local(),
         "train": progress.train_view()["rows"],
         "bases": progress.base_inventory(),
         "steps": progress.step_runs(),
@@ -29,7 +30,7 @@ def local_snapshot():
         "shell_cwd": str(procs.read_shell_cwd()),
         "repo": str(ROOT),
         "logs": logs.log_entries(),
-        "memory": system.memory_info(procs.retrain_pids()),
+        "memory": system.memory_info(procs.retrain_pids() or procs.lisi_pids()),
         "panel": {"head": STATE["head"][:7], "since": STATE["since"], "python": platform.python_version(),
                   "diag": system.service_info()},
     }
@@ -71,6 +72,8 @@ def send_remote_command(action, job, machine, extra=None):
         COPY_COMMAND[machine] = action
     elif job == "retrain_50k" and action in ("start", "rerun"):
         RETRAIN_COMMAND[machine] = action
+    elif job == "lisi_abc_v9" and action in ("start", "rerun"):
+        LISI_COMMAND[machine] = action
     else:
         REMOTE_COMMAND["action"] = action
         REMOTE_COMMAND["at"] = payload["time"]
@@ -150,6 +153,34 @@ def retrain_request_view():
     if procs.observed_job() == "retrain_50k":
         RETRAIN_COMMAND.pop(machines.machine_id(), None)
     return dict(RETRAIN_COMMAND)
+
+
+def lisi_request_view():
+    for snap in machines.remote_snapshots():
+        if snap.get("job") == "lisi_abc_v9":
+            LISI_COMMAND.pop(snap.get("id"), None)
+    if procs.observed_job() == "lisi_abc_v9":
+        LISI_COMMAND.pop(machines.machine_id(), None)
+    return dict(LISI_COMMAND)
+
+
+def lisi_fleet():
+    snaps = {snap.get("id"): snap for snap in machines.remote_snapshots()}
+    mid = machines.machine_id()
+    running, pending, idle = [], [], []
+    for row in retrain_rows():
+        if row["id"] == mid:
+            job = procs.observed_job() or "idle"
+        else:
+            job = (snaps.get(row["id"]) or {}).get("job") or "idle"
+        if job == "lisi_abc_v9":
+            running.append(row["name"])
+            LISI_COMMAND.pop(row["id"], None)
+        elif LISI_COMMAND.get(row["id"]) in ("start", "rerun"):
+            pending.append(row["name"])
+        else:
+            idle.append(row["name"])
+    return running, pending, idle
 
 
 def retrain_fleet():

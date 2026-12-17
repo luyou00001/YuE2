@@ -102,6 +102,7 @@ def machine_record(snapshot, catalog, local=False):
         "idle": "閒置",
         "copy_yue2_files": "複製權重",
         "retrain_50k": "批量推理",
+        "lisi_abc_v9": "提取 ABC 和 v9",
         "suno_train": "YuE2 訓練",
         "train_listen": "權重對聽",
         "panel_shell": "執行指令",

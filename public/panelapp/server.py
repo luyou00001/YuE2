@@ -599,6 +599,10 @@ class Handler(BaseHTTPRequestHandler):
             code, payload = jobs.route_retrain("stop", machine)
             self.send_json(code, payload)
             return
+        if path == "/api/stop/lisi_abc_v9":
+            code, payload = jobs.route_lisi("stop", machine)
+            self.send_json(code, payload)
+            return
         rerun = "/api/rerun/"
         if path.startswith(rerun):
             code, payload = jobs.rerun_job(path[len(rerun):], machine)

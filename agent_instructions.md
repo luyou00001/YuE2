@@ -1,24 +1,35 @@
-# 沒開的服務器跳過，面板標未開啟
+## 路徑和 10 萬
 
-這次同步其實已經把面板開在 `hk-jukebox-qwen-01`。看著像結束不了，是因為後面 `hk-rl-develop-00` 推送失敗，watch 就每 10 秒整段重跑，面板也被反覆重開。
+`/home/sun`、`/public/sun` 改成 `/home/sunchoi`、`/public/sunchoi`，之後按這兩個新路徑。
 
-`hk-sun-dev-01` 是確認沒開的。它會被跳過，不再參加推送，也不再拖住結束。面板保持開著，瀏覽器仍是 `http://127.0.0.1:8765`。
+suno_10w 和之前的 12 萬不是同一批。這 104,363 首是純音樂，prompt 只有風格、沒有歌詞，就這樣用。
 
-沒開的機器會寫進主機的 `/cache/yue2_panel/down_hosts.json`。頁面上那一列變成：
+## 怎麼開
 
-```
-10.155.175.163:34178 hk-sun-dev-01 未開啟
-```
+網頁 64 卡先不用。任務欄加了一張「六台提取 240 萬 ABC 和 v9」，分法和批量推理一樣。
 
-按鈕也是不能按的「未開啟」。它重新開機之後，下一次 watch 連得上，這行會恢復成實際任務。
+1. 公司電腦先拉下這次代碼，再同步到 6 台。
+2. 打開 V100 面板，任務欄勾「這次用」的機器。六台都勾就是 6 份。
+3. 按執行。每台用自己的 GPU，一張卡一個 worker。歌先按機器分，再分到這台的卡上。
+4. 順序是 94 萬、suno_134w、最後 suno_10w。
 
-`hk-rl-develop-00` 不是關機。它的推送被工作目錄裡未追蹤的 `public/yue2_retrain_audit.py` 擋住。這次起這種失敗只印警告，不再讓整次同步失敗、也不再把面板關掉。那台要等目錄清掉或改掉那個檔，下一次同步才會更新到。
+權重讀 `/cache/yue2_files` 裡的 `MERT-v2-FullSong`、`SheetSage2`、`yue2-mothersuperior-realaudio-tokenizer-v4/tokenizer_head_joint_v9.safetensors`。輸出在各台 `/cache/yue2_lisi_abc_v9`。已有的 `.abc` 和 `.sem.npy` 會跳過。重跑不刪這些檔。
 
-公司電腦先停掉 watch，手動拉一次，再重開：
+服務器標題上，正在提取的那台會顯示「提取 ABC 和 v9」，可以殺死進程或重跑。一次一台仍然只跑一個任務，提取和批量推理不能同時開。
 
-```
-git pull
-.\watch_sync_to_linux.ps1
-```
-
-本次更新的文件：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panelapp/machines.py`、`public/panelapp/fleet.py`、`public/panelapp/static/panel.js`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：
+- `public/lisi_abc_v9.py`
+- `public/panelapp/config.py`
+- `public/panelapp/jobs.py`
+- `public/panelapp/procs.py`
+- `public/panelapp/fleet.py`
+- `public/panelapp/progress.py`
+- `public/panelapp/status.py`
+- `public/panelapp/views.py`
+- `public/panelapp/machines.py`
+- `public/panelapp/server.py`
+- `public/panelapp/static/panel.js`
+- `public/panelapp/static/panel.html`
+- `tests/retrain/test_lisi_abc_v9.py`
+- `tests/panel/test_jobs.py`
+- `.cursor/skills/yue2-v100-panel/SKILL.md`

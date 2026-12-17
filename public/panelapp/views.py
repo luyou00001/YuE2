@@ -51,6 +51,7 @@ def pipeline_view():
     if standalone():
         append_h200_valid(cards)
         return "".join(cards)
+    append_lisi(cards)
     append_retrain(cards)
     return "".join(cards)
 
@@ -70,6 +71,45 @@ def copy_request_view():
 
 
 
+
+
+def lisi_controls():
+    boxes = []
+    for row in fleet.retrain_rows():
+        name = html.escape(row.get("name") or row["id"])
+        mid = html.escape(row["id"], quote=True)
+        boxes.append(f'<label class="pick"><input type="checkbox" value="{mid}" checked> {name}</label>')
+    pick = '<span id="lisi-pick" class="retrain-pick"><span class="pick-label">這次用</span>' + "".join(boxes) + "</span>"
+    return pick
+
+
+LISI_PROGRESS = (
+    '<div class="gen-progress">'
+    '<p class="meter">提取進度</p>'
+    '<p id="lisi-live" class="run-live"></p>'
+    '<div id="lisi-bar" hidden></div>'
+    '</div>'
+)
+
+
+def append_lisi(cards):
+    title = "六台提取 240 萬 ABC 和 v9"
+    detail = JOBS["lisi_abc_v9"]["detail"]
+    record = job_record("lisi_abc_v9")
+    active, pending, idle = fleet.lisi_fleet()
+    view = progress.lisi_view()
+    done = int(view.get("done") or 0)
+    total = int(view.get("total") or 0)
+    failed = int(view.get("failed") or 0)
+    if active or pending:
+        text = f"已抽出 {done} / {total}，失敗 {failed}。"
+        if active:
+            text += "正在跑：" + "、".join(active) + "。"
+        if pending:
+            text += "已送到 " + "、".join(pending) + "。"
+        cards.append(task_card("running", "正在進行" if active else "已送出", title, text, record, extra=lisi_controls(), foot=LISI_PROGRESS))
+    else:
+        cards.append(task_card("ready", "可以開始", title, detail, record, extra=lisi_controls(), foot=LISI_PROGRESS))
 
 
 def retrain_controls():

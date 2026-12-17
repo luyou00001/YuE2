@@ -10,9 +10,13 @@ YUE2_OUTPUT, YUE2_TRAIN_DATA, YUE2_DIST_RANK and YUE2_WORLD.
 """
 from __future__ import annotations
 
+import argparse
 import fcntl
+import json
 import os
 import shutil
+import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -44,8 +48,60 @@ def say(text):
     print(time.strftime("%H:%M:%S ") + text, flush=True)
 
 
+WORKERS_PER_MACHINE = 8
+SONG_TOTAL = 938761 + 1345137 + 104363
+RECYCLE_EVERY = 50
+RECYCLE_CODE = 75
+
+
 def owned(row, rank, world):
     return row % world == rank
+
+
+def owned_local(row, machine, machines, gpu, gpus):
+    """One owner. The machine is row % machines, then that machine's GPUs split the rest."""
+    if machines < 1 or gpus < 1:
+        return False
+    if row % machines != machine:
+        return False
+    return (row // machines) % gpus == gpu
+
+
+def default_weights():
+    if Path("/cache/yue2_files").is_dir():
+        return Path("/cache/yue2_files")
+    return Path("/public/sunchoi/yue2_files")
+
+
+def default_output():
+    if Path("/cache").is_dir():
+        return Path("/cache/yue2_lisi_abc_v9")
+    return Path("/public/sunchoi/yue2_lisi_abc_v9")
+
+
+def gpu_count():
+    try:
+        text = subprocess.check_output(["nvidia-smi", "-L"], text=True, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return 1
+    count = len([line for line in text.splitlines() if line.strip()])
+    return max(1, count)
+
+
+def cuda_env(base):
+    env = dict(base)
+    library = ""
+    for path in ("/usr/lib/x86_64-linux-gnu/libcuda.so.1", "/usr/lib64/libcuda.so.1"):
+        if Path(path).is_file():
+            library = path
+            break
+    parts = [item for item in env.get("LD_LIBRARY_PATH", "").split(":") if item and "/compat" not in item]
+    if library:
+        parts.insert(0, str(Path(library).parent))
+        preload = env.get("LD_PRELOAD", "")
+        env["LD_PRELOAD"] = library if not preload else library + " " + preload
+    env["LD_LIBRARY_PATH"] = ":".join(parts)
+    return env
 
 
 def safe_stem(song_id, row):
@@ -232,18 +288,39 @@ def extract_one(ctx, dataset, row, song_id, audio_uri):
     return "done", rel_abc, rel_v9, abc_s, v9_s
 
 
+def takes_row(row, rank, world, machine, machines, gpu, gpus):
+    if os.environ.get("YUE2_SPLIT") == "machine":
+        return owned_local(row, machine, machines, gpu, gpus)
+    return owned(row, rank, world)
+
+
+def write_gpu_progress(output, gpu, done, skip, fail, started):
+    folder = Path(output) / "worker_progress"
+    folder.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "done": done,
+        "skip": skip,
+        "fail": fail,
+        "seconds": round(time.perf_counter() - started, 1),
+    }
+    path = folder / f"gpu{gpu}-{os.getpid()}.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
 def worker():
     rank = int(os.environ.get("YUE2_DIST_RANK", "0"))
     world = int(os.environ.get("YUE2_WORLD", "1"))
+    machine = int(os.environ.get("YUE2_MACHINE", "0"))
+    machines = int(os.environ.get("YUE2_MACHINES", "1"))
+    gpu = int(os.environ.get("YUE2_LOCAL_GPU", "0"))
+    gpus = int(os.environ.get("YUE2_LOCAL_GPUS", "1"))
     if world < 1:
         raise SystemExit("YUE2_WORLD must be >= 1")
-    weights = os.environ.get("YUE2_WEIGHTS", "").strip()
-    output = os.environ.get("YUE2_OUTPUT", "").strip()
+    weights = os.environ.get("YUE2_WEIGHTS", "").strip() or str(default_weights())
+    output = os.environ.get("YUE2_OUTPUT", "").strip() or str(default_output())
     train_data = os.environ.get("YUE2_TRAIN_DATA", "").strip()
     cache = os.environ.get("YUE2_INDEX_CACHE", "/tmp/yue2_lisi_indexes")
-    if not weights or not output:
-        raise SystemExit("need YUE2_WEIGHTS and YUE2_OUTPUT")
-    say(f"worker rank={rank} world={world} output={output}")
+    say(f"worker rank={rank} world={world} machine={machine}/{machines} gpu={gpu}/{gpus} output={output}")
     sheet, processor, mert, head = load_models(weights)
     ctx = {
         "output": Path(output),
@@ -261,7 +338,7 @@ def worker():
         index = resolve_index(dataset, uri, filename, train_data, cache)
         say(f"index {dataset} {index}")
         for row, song_id, audio_uri in iter_rows(index):
-            if not owned(row, rank, world):
+            if not takes_row(row, rank, world, machine, machines, gpu, gpus):
                 continue
             began = time.perf_counter()
             try:
@@ -270,6 +347,7 @@ def worker():
                 fail += 1
                 message = " ".join(f"{type(exc).__name__}: {exc}".split())[:240]
                 append_line(progress, f"{dataset}\t{row}\t{song_id}\t{audio_uri}\t\t\tfail\t{message}\n")
+                write_gpu_progress(output, gpu, done, skip, fail, started)
                 say(f"rank={rank} fail dataset={dataset} row={row} id={song_id} {message}")
                 continue
             if status == "skip":
@@ -280,24 +358,116 @@ def worker():
                 progress,
                 f"{dataset}\t{row}\t{song_id}\t{audio_uri}\t{rel_abc}\t{rel_v9}\t{status}\n",
             )
+            write_gpu_progress(output, gpu, done, skip, fail, started)
             say(
                 f"rank={rank} {status} dataset={dataset} done={done} skip={skip} fail={fail} "
                 f"abc_s={abc_s:.1f} v9_s={v9_s:.1f} song_s={time.perf_counter() - began:.1f} "
                 f"elapsed_s={time.perf_counter() - started:.0f} id={song_id}"
             )
+            if os.environ.get("YUE2_RECYCLE") == "1" and done > 0 and done % RECYCLE_EVERY == 0:
+                say(f"recycle rank={rank} done={done}")
+                raise SystemExit(RECYCLE_CODE)
     say(f"worker_done rank={rank} done={done} skip={skip} fail={fail}")
 
 
+def start_worker(gpu, gpus, machine, machines, weights, output):
+    env = cuda_env(os.environ)
+    env["CUDA_VISIBLE_DEVICES"] = str(gpu)
+    env["PYTHONUNBUFFERED"] = "1"
+    env["HF_HUB_OFFLINE"] = "1"
+    env["TRANSFORMERS_OFFLINE"] = "1"
+    env["YUE2_SPLIT"] = "machine"
+    env["YUE2_RECYCLE"] = "1"
+    env["YUE2_MACHINE"] = str(machine)
+    env["YUE2_MACHINES"] = str(machines)
+    env["YUE2_LOCAL_GPU"] = str(gpu)
+    env["YUE2_LOCAL_GPUS"] = str(gpus)
+    env["YUE2_DIST_RANK"] = str(machine * gpus + gpu)
+    env["YUE2_WORLD"] = str(machines * gpus)
+    env["YUE2_WEIGHTS"] = str(weights)
+    env["YUE2_OUTPUT"] = str(output)
+    return subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()), "worker"],
+        cwd=str(ROOT), env=env,
+    )
+
+
+def supervise(machine, machines, gpus, weights, output):
+    running = {gpu: start_worker(gpu, gpus, machine, machines, weights, output) for gpu in range(gpus)}
+    crashes = {gpu: 0 for gpu in range(gpus)}
+    stopping = []
+    gave_up = []
+
+    def stop(_signum, _frame):
+        stopping.append(True)
+        for child in running.values():
+            if child.poll() is None:
+                child.terminate()
+
+    signal.signal(signal.SIGTERM, stop)
+    while running and not stopping:
+        time.sleep(3)
+        for gpu, child in list(running.items()):
+            code = child.poll()
+            if code is None:
+                continue
+            if code in (0, RECYCLE_CODE):
+                crashes[gpu] = 0
+                if code == 0:
+                    say(f"gpu_done gpu={gpu}")
+                    del running[gpu]
+                    continue
+                say(f"recycle_restart gpu={gpu}")
+                running[gpu] = start_worker(gpu, gpus, machine, machines, weights, output)
+                continue
+            crashes[gpu] += 1
+            say(f"worker_exit gpu={gpu} code={code} crashes={crashes[gpu]}")
+            if crashes[gpu] > 5:
+                gave_up.append(gpu)
+                del running[gpu]
+                continue
+            time.sleep(5)
+            running[gpu] = start_worker(gpu, gpus, machine, machines, weights, output)
+    if stopping:
+        for child in running.values():
+            try:
+                child.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                child.kill()
+        raise SystemExit(1)
+    if gave_up:
+        say(f"machine_incomplete machine={machine} gpus={gave_up}")
+        raise SystemExit(1)
+    say(f"machine_done machine={machine}/{machines} gpus={gpus}")
+
+
+def launch(machine, machines, gpus):
+    if not 0 <= machine < machines:
+        raise SystemExit(f"machine {machine} is outside 0..{machines - 1}")
+    weights = os.environ.get("YUE2_WEIGHTS", "").strip() or str(default_weights())
+    output = os.environ.get("YUE2_OUTPUT", "").strip() or str(default_output())
+    Path(output).mkdir(parents=True, exist_ok=True)
+    detected = gpu_count()
+    use = gpus or min(WORKERS_PER_MACHINE, detected)
+    say(f"extract_start machine={machine}/{machines} gpus={use} detected={detected} weights={weights} output={output}")
+    say("order canonical_94w suno_134w suno_10w")
+    supervise(machine, machines, use, weights, output)
+
+
 def main():
-    mode = sys.argv[1] if len(sys.argv) > 1 else "worker"
-    if mode == "sources":
+    if len(sys.argv) > 1 and sys.argv[1] == "sources":
         for dataset, uri, filename in SOURCES:
             print(f"{dataset}\t{filename}\t{uri}")
         return
-    if mode == "worker":
+    if len(sys.argv) > 1 and sys.argv[1] == "worker":
         worker()
         return
-    raise SystemExit(f"unknown mode {mode}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--machine", type=int, default=0)
+    parser.add_argument("--machines", type=int, default=6)
+    parser.add_argument("--gpus", type=int, default=0)
+    args = parser.parse_args()
+    launch(args.machine, args.machines, args.gpus)
 
 
 if __name__ == "__main__":

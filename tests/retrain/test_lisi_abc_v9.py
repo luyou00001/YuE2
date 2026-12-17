@@ -12,6 +12,21 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "public" / "run_lisi_abc_v9_web.sh"
 
 
+def test_six_machines_give_every_row_one_owner():
+    owners = []
+    for row in range(60):
+        found = [
+            (machine, gpu)
+            for machine in range(6)
+            for gpu in range(8)
+            if extract.owned_local(row, machine, 6, gpu, 8)
+        ]
+        assert len(found) == 1
+        owners.append(found[0])
+    assert len(set(owners)) == 48
+    assert extract.SONG_TOTAL == 938761 + 1345137 + 104363
+
+
 def test_sources_run_94w_then_134w_then_10w():
     names = [item[0] for item in extract.SOURCES]
     assert names == ["canonical_94w", "suno_134w", "suno_10w"]

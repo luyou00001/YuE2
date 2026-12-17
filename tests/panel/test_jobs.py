@@ -55,6 +55,32 @@ def test_closed_jobs_are_unknown(monkeypatch):
     assert not hasattr(procs, "sheetsage_pids") and not hasattr(procs, "semantic_pids")
 
 
+def test_lisi_extract_uses_the_same_machine_split(monkeypatch):
+    rows = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}, {"id": "c", "name": "C"}]
+    monkeypatch.setattr(jobs.fleet, "retrain_rows", lambda: rows)
+    monkeypatch.setattr(machines, "machine_id", lambda: "a")
+    seen = []
+    monkeypatch.setattr(jobs, "apply_lisi_local", lambda action, shard, shards: seen.append(("local", action, shard, shards)) or (202, {}))
+    monkeypatch.setattr(jobs.fleet, "send_remote_command", lambda action, job, machine, extra=None: seen.append((job, machine, extra)) or (202, {}))
+    code, payload = jobs.route_lisi("start", chosen=["c", "a"])
+    assert code == 202
+    assert seen == [("local", "start", 0, 2), ("lisi_abc_v9", "c", {"shard": 1, "shards": 2})]
+    assert "2 台" in payload["note"]
+
+
+def test_lisi_progress_keeps_each_process(tmp_path):
+    from panelapp import progress
+    folder = tmp_path / "worker_progress"
+    folder.mkdir()
+    (folder / "gpu0-1.json").write_text('{"done": 3, "skip": 1, "fail": 2}', encoding="utf-8")
+    (folder / "gpu0-2.json").write_text('{"done": 4, "skip": 0, "fail": 0}', encoding="utf-8")
+    found = progress.lisi_local(folder)
+    assert found["done"] == 8
+    assert found["skip"] == 1
+    assert found["failed"] == 2
+    assert found["total"] == progress.LISI_TOTAL
+
+
 def test_chosen_machines_are_renumbered(monkeypatch):
     rows = [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}, {"id": "c", "name": "C"}]
     monkeypatch.setattr(jobs.fleet, "retrain_rows", lambda: rows)

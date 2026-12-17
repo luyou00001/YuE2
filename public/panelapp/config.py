@@ -56,6 +56,11 @@ JOBS = {
         "detail": "把這台機器上的 YuE2 倉庫複製到 s3://bucket-1857/z60109380/sun_data_processing/yue2_code/日期時間。",
         "script": "sync_code_north.py",
     },
+    "lisi_abc_v9": {
+        "title": "六台提取 240 萬 ABC 和 v9",
+        "detail": "六台 V100 一起抽。順序是 94 萬、suno_134w、最後是 suno_10w。suno_10w 全是純音樂，沒有歌詞是正常的。每台用自己的 GPU 分這台的歌，一台一個行程組，每張卡一個 worker。權重讀 /cache/yue2_files 的 MERT、SheetSage2 和 v9 head。輸出在各台 /cache/yue2_lisi_abc_v9。已有的 .abc 和 .sem.npy 會跳過。重跑不刪已抽出的檔。",
+        "script": "lisi_abc_v9.py",
+    },
     "retrain_50k": {
         "title": "六台批量推理 5 萬首",
         "detail": "六台各 8 個 GPU worker，共 48 個，平均分配還沒生成的歌（public/retrain_done_ids.txt 裡已完成的不重做）。機器按清單順序編號，編號決定它拿哪 8 份。/cache 和 OBS 的路徑一樣，也和 H200 一樣：{audio、prompt、abc、token、latent、meta}/batch_XXXXX/batch_YYYYY，XXXXX 是歌在 5 萬首清單裡的位置（每 1 萬一個），YYYYY 每 100 首。生成時只寫 /cache，不碰 OBS；該台分到的歌都生成完才一次過上傳。按重跑只會停掉再開始，已生成的歌保留，正在做的那幾首會重做。每個 worker 做完 6 首就換新進程，內存或 RSS 超線也會換，避免內存慢慢吃滿。",
@@ -70,6 +75,7 @@ REMOTE_COMMAND = {"action": "", "at": ""}
 COPY_COMMAND = {}
 COPY_ERROR = {"text": ""}
 RETRAIN_COMMAND = {}
+LISI_COMMAND = {}
 RETRAIN_PROGRESS = {"at": 0.0, "done": 0, "total": 0, "failed": 0, "eta": "", "oldest": 0, "newest": 0, "uploaded": 0, "gpus": []}
 RETRAIN_KEYS = ("done", "total", "failed", "eta", "oldest", "newest", "uploaded", "gpus")
 QUIET_LOCK = threading.Lock()

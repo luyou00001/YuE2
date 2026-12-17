@@ -24,6 +24,8 @@ def start_job(job_id, machine="", chosen=None):
         return route_copy("start", machine)
     if job_id == "retrain_50k":
         return route_retrain("start", machine, None if machine else chosen)
+    if job_id == "lisi_abc_v9":
+        return route_lisi("start", machine, None if machine else chosen)
     return 404, {"error": "unknown job"}
 
 
@@ -34,6 +36,8 @@ def rerun_job(job_id, machine=""):
         return route_copy("rerun", machine)
     if job_id == "retrain_50k":
         return route_retrain("rerun", machine)
+    if job_id == "lisi_abc_v9":
+        return route_lisi("rerun", machine)
     return 404, {"error": "unknown job"}
 
 
@@ -79,7 +83,7 @@ def start_sync_code(machine=""):
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     dest = f"s3://bucket-1857/z60109380/sun_data_processing/yue2_code/{stamp}"
     with LOCK:
-        if CURRENT["job"] is not None or procs.copy_pids() or procs.retrain_pids() or procs.train_pids():
+        if CURRENT["job"] is not None or procs.copy_pids() or procs.retrain_pids() or procs.lisi_pids() or procs.train_pids():
             return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
         log_name = stamp + "_sync_code_north.log"
         CURRENT["job"] = "sync_code_north"
@@ -253,6 +257,73 @@ def route_retrain(action, machine="", chosen=None):
     else:
         note = "已送到 " + "、".join(names) + "。已生成的歌保留，只做還沒做的。"
     return 202, {"action": action, "job": "retrain_50k", "machines": names, "failed": failed, "note": note}
+
+
+def route_lisi(action, machine="", chosen=None):
+    """Same fan-out as batch inference: checked machines are renumbered and share the songs."""
+    rows = fleet.retrain_rows()
+    if not rows:
+        return 409, {"error": "清單裡沒有可提取的機器"}
+    own = machines.machine_id()
+    if machine and not any(row["id"] == machine for row in rows):
+        return 404, {"error": "這台不在服務器清單裡"}
+    if chosen:
+        unknown = [item for item in chosen if not any(row["id"] == item for row in rows)]
+        if unknown:
+            return 400, {"error": "不在清單裡：" + "、".join(unknown)}
+    picked, shards = retrain_targets(rows, chosen, machine)
+    if chosen and not picked:
+        return 400, {"error": "請至少勾一台機器"}
+    failed, names = [], []
+    for index, row in picked:
+        if row["id"] == own:
+            code, _payload = apply_lisi_local(action, index, shards)
+        else:
+            code, _payload = fleet.send_remote_command(
+                action, "lisi_abc_v9", row["id"], {"shard": index, "shards": shards})
+        if code >= 400:
+            failed.append(row["name"])
+        else:
+            names.append(row["name"])
+    if failed and len(failed) == len(picked):
+        return 502, {"error": "送不到：" + "、".join(failed)}
+    if action == "stop":
+        note = "已送出停止：" + "、".join(names)
+    else:
+        note = "已送到 " + "、".join(names) + f"（{shards} 台分攤）。已抽出的 ABC 和 v9 會跳過。"
+    return 202, {"action": action, "job": "lisi_abc_v9", "machines": names, "failed": failed, "note": note}
+
+
+def apply_lisi_local(action, shard, shards):
+    if action == "stop":
+        return stop_lisi_local()
+    if action == "rerun":
+        stop_lisi_local()
+    return start_lisi_local(shard, shards)
+
+
+def start_lisi_local(shard, shards):
+    with LOCK:
+        if CURRENT["job"] not in (None, "lisi_abc_v9"):
+            return 409, {"error": "已有任務在跑", "job": CURRENT["job"]}
+        log_name = datetime.now().strftime("%Y%m%d-%H%M%S") + "_lisi_abc_v9.log"
+        CURRENT["job"] = "lisi_abc_v9"
+        CURRENT["log"] = log_name
+        CURRENT["started"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        CURRENT["exit"] = None
+        CURRENT["finished_id"] = None
+    threading.Thread(
+        target=procs.run_job,
+        args=("lisi_abc_v9", log_name, ["--machine", str(shard), "--machines", str(shards)]),
+        daemon=True,
+    ).start()
+    return 202, {"started": "lisi_abc_v9", "log": log_name, "shard": f"{shard}/{shards}"}
+
+
+def stop_lisi_local():
+    if procs.observed_job() != "lisi_abc_v9" and not procs.lisi_pids():
+        return 200, {"stopped": "lisi_abc_v9"}
+    return procs.stop_job()
 
 
 def apply_retrain_local(action, shard, shards):
@@ -511,6 +582,10 @@ def apply_remote_command():
         shard = int(payload.get("shard") or 0)
         shards = int(payload.get("shards") or 6)
         apply_retrain_local(action, shard, shards)
+    elif job == "lisi_abc_v9":
+        shard = int(payload.get("shard") or 0)
+        shards = int(payload.get("shards") or 6)
+        apply_lisi_local(action, shard, shards)
     elif job == "retrain_upload" and action == "upload":
         start_upload_local(int(payload.get("shard") or 0))
     elif job == "retrain_ids" and action == "ids":

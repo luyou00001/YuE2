@@ -99,6 +99,8 @@ def status_payload(known=None):
             "run_detail": run_detail(),
             "reply_stamp": content.reply_stamp(),
             "retrain": progress.retrain_view(),
+            "lisi": progress.lisi_view(),
+            "lisi_requests": fleet.lisi_request_view(),
             "train": _train_payload(known.get("run") or ""),
             "retrain_requests": fleet.retrain_request_view(),
             "h200_run": h200.h200_run_view() if standalone() else None,

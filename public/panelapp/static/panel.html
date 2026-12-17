@@ -164,14 +164,14 @@
       <tbody>
         <tr><td>94 萬 parquet</td><td>有。filepath 938,761，s3 flac</td><td>歌詞有，938,761。風格 song_tag 只有 463,101</td><td>音頻加歌詞 938,761</td><td>s3://ttsingnorth/s00959190/2026/song_process/canonical/data/94w_400s_structured.parquet</td></tr>
         <tr><td>suno_134w</td><td>有。filepath 1,345,137，s3 mp3。audio_url 是 CDN</td><td>歌詞、input_tags、input_prompt 都是 1,345,137</td><td>1,345,137</td><td>s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/version/suno_134w.parquet</td></tr>
-        <tr><td>suno_10w</td><td>有。filepath 104,363，s3 mp3</td><td>有風格，沒有歌詞</td><td>音頻加風格 104,363，無歌詞。可能和 134w 重疊</td><td>s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet</td></tr>
+        <tr><td>suno_10w</td><td>有。filepath 104,363，s3 mp3</td><td>有風格。全是純音樂，沒有歌詞</td><td>音頻加風格 104,363</td><td>s3://ttsingnorth/s00959190/2026/song_process/suno/multi_song/music_10w_duration_aq.parquet</td></tr>
         <tr><td>v210 canonical</td><td>200w-001 有 mix_path，完整網址沒印出。wav2len 只是秒數</td><td>200w-001 有歌詞 938,755。pt 檔只有 id</td><td>和 94 萬同一批，不要另加</td><td>s3://ttsingnorth/wdn967856/datasets/v210/canonical/200w-001.txt</td></tr>
         <tr><td>pt_all.txt</td><td>沒有。style_emb 是 npy</td><td>有。caption，以及 lyric 的 beg/end/text</td><td>0</td><td>s3://ttsingnorth/lisi/datasets/multitask/data-cfgs-1208/pt_all.txt</td></tr>
         <tr><td>網易雲 / Tidal 標籤</td><td>沒有</td><td>只有 tags 或一句 caption</td><td>0</td><td>WYYSongs/feature_dev 與 Tidal/features 下的 tags、append_tags</td></tr>
         <tr><td>cot_abc</td><td>沒有可用音頻路徑</td><td>不是歌詞或風格</td><td>0</td><td>s3://ttsingnorth/wdn967856/embeddings/cot/abc/</td></tr>
       </tbody>
     </table></div>
-    <p class="meter">94 萬的音頻欄用 filepath。audio_path 只有 448,214，不能當全集。suno 的音頻欄也用 filepath，不要用 CDN 的 audio_url。64 卡提取命令是 <code>bash public/run_lisi_abc_v9_web.sh</code>，順序是 94 萬、suno_134w、suno_10w。表單填 weights_root 和 train_output_dir，命令裡不要寫 OBS 路徑。</p>
+    <p class="meter">94 萬的音頻欄用 filepath。audio_path 只有 448,214，不能當全集。suno 的音頻欄也用 filepath，不要用 CDN 的 audio_url。suno_10w 全是純音樂，沒有歌詞。網頁 64 卡暫時不能用。提取改在任務欄「六台提取 240 萬 ABC 和 v9」，勾機器後分給這 6 台。</p>
   </details>
   </div>
   </div>

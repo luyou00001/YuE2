@@ -90,8 +90,12 @@ function hostActions(item, data) {
   const machine = esc(item.id);
   const copyPending = data.copy_requests && data.copy_requests[item.id];
   const retrainPending = data.retrain_requests && data.retrain_requests[item.id];
+  const lisiPending = data.lisi_requests && data.lisi_requests[item.id];
   if (job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun") {
     return pairButtons("copy_yue2_files", machine, true);
+  }
+  if (job === "lisi_abc_v9" || lisiPending === "start" || lisiPending === "rerun") {
+    return pairButtons("lisi_abc_v9", machine, true);
   }
   if (job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") {
     return pairButtons("retrain_50k", machine, true);
@@ -111,7 +115,9 @@ function hostActions(item, data) {
 function jobPhrase(item, data) {
   const copyPending = data && data.copy_requests && data.copy_requests[item.id];
   const retrainPending = data && data.retrain_requests && data.retrain_requests[item.id];
+  const lisiPending = data && data.lisi_requests && data.lisi_requests[item.id];
   if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
+  if (item.job === "lisi_abc_v9" || lisiPending === "start" || lisiPending === "rerun") return "提取 ABC 和 v9";
   if (item.job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") return "批量推理中";
   if (item.job === "suno_train") return "YuE2 訓練中";
   if (item.job === "未開啟") return "未開啟";
@@ -135,6 +141,9 @@ function ensureGenProgress() {
 function paintRetrain(info) {
   ensureGenProgress();
   paintMeter("retrain-bar", info, "推理");
+}
+function paintLisi(info) {
+  paintMeter("lisi-bar", info, "提取");
 }
 function paintTrainServers(machines) {
   ["train-server", "top-server", "infer-server", "infer-listen-server"].forEach(id => paintOneTrainServer(machines, id));
@@ -1126,6 +1135,7 @@ document.querySelector('details[data-fold="task"]').addEventListener("click", ev
   if (rerun && !rerun.disabled) { if (confirmRerun(rerun)) controlJob("/api/rerun/" + encodeURIComponent(rerun.dataset.rerun) + machineQuery(rerun), "正在重跑"); return; }
   if (button && !button.disabled) {
     if (button.dataset.job === "retrain_50k" && !button.dataset.machine) { startChosenRetrain(); return; }
+    if (button.dataset.job === "lisi_abc_v9" && !button.dataset.machine) { startChosenLisi(); return; }
     runJob(button.dataset.job, button.dataset.machine);
   }
 });
@@ -2179,6 +2189,7 @@ function applyStatus(data) {
   const live = document.getElementById("run-live");
   if (live) live.textContent = data.run_detail || "";
   paintRetrain(data.retrain);
+  paintLisi(data.lisi);
   attachDoneIds();
   document.querySelectorAll("button[data-job]").forEach(button => {
     const id = button.dataset.job;
@@ -2231,6 +2242,26 @@ async function controlJob(url, label) {
   const response = await fetch(url, { method: "POST" });
   const data = await response.json();
   if (live) live.textContent = response.ok ? label : (data.error || "無法執行");
+  refresh();
+}
+async function startChosenLisi() {
+  const box = document.getElementById("lisi-pick");
+  const ids = box ? [...box.querySelectorAll("input:checked")].map(input => input.value) : [];
+  const note = document.getElementById("note");
+  if (!ids.length) {
+    if (note) note.textContent = "請至少勾一台機器";
+    return;
+  }
+  const live = document.getElementById("lisi-live");
+  if (live) live.textContent = "啟動中";
+  const response = await fetch("/api/run/lisi_abc_v9", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({machines: ids}),
+  });
+  const data = await response.json();
+  if (note) note.textContent = response.ok ? (data.note || "已開始") : (data.error || "無法啟動");
+  if (live) live.textContent = response.ok ? "已開始" : (data.error || "無法啟動");
   refresh();
 }
 async function startChosenRetrain() {

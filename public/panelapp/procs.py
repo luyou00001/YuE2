@@ -43,9 +43,14 @@ def retrain_pids():
     return named_pids("yue2_retrain.py")
 
 
+def lisi_pids():
+    return named_pids("lisi_abc_v9.py")
+
+
 PIDS_BY_LABEL = {
     "copy_yue2_files": "copy_files_from_s3_roma_sh.py",
     "retrain_50k": "yue2_retrain.py",
+    "lisi_abc_v9": "lisi_abc_v9.py",
     "sync_code_north": "sync_code_north.py",
 }
 
@@ -90,6 +95,8 @@ def observed_job():
         return "copy_yue2_files"
     if retrain_pids():
         return "retrain_50k"
+    if lisi_pids():
+        return "lisi_abc_v9"
     if train_pids():
         return "suno_train"
     return None
@@ -100,7 +107,7 @@ def watch_git():
         time.sleep(3)
         with LOCK:
             busy = CURRENT["job"] is not None
-        if busy or copy_pids() or retrain_pids() or train_pids() or listen_pids() or not STATE["head"]:
+        if busy or copy_pids() or retrain_pids() or lisi_pids() or train_pids() or listen_pids() or not STATE["head"]:
             continue
         head = system.git_text(["rev-parse", "HEAD"])
         if head and head != STATE["head"]:
@@ -244,6 +251,8 @@ def stop_job():
             return kill_named(copy_pids(), "copy_yue2_files")
         if retrain_pids():
             return kill_named(retrain_pids(), "retrain_50k")
+        if lisi_pids():
+            return kill_named(lisi_pids(), "lisi_abc_v9")
         return 409, {"error": "no job"}
     try:
         os.killpg(pid, signal.SIGTERM)

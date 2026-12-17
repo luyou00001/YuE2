@@ -114,6 +114,40 @@ def retrain_progress():
     return {key: RETRAIN_PROGRESS[key] for key in RETRAIN_KEYS}
 
 
+LISI_TOTAL = 2388261
+
+
+def lisi_local(folder=None):
+    """Songs this machine has finished. Each GPU process keeps its own file, so a recycle does not reset the count."""
+    root = Path(folder) if folder is not None else Path("/cache/yue2_lisi_abc_v9/worker_progress")
+    if folder is None and not root.is_dir():
+        root = data_root() / "yue2_lisi_abc_v9" / "worker_progress"
+    done = skip = fail = 0
+    if root.is_dir():
+        for path in root.glob("gpu*.json"):
+            try:
+                item = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            done += int(item.get("done") or 0)
+            skip += int(item.get("skip") or 0)
+            fail += int(item.get("fail") or 0)
+    return {"done": done + skip, "failed": fail, "total": LISI_TOTAL, "fresh": done, "skip": skip}
+
+
+def lisi_view():
+    parts = [lisi_local()]
+    for snap in machines.remote_snapshots():
+        remote = snap.get("lisi") or {}
+        if int(remote.get("done") or 0) or int(remote.get("failed") or 0):
+            parts.append(remote)
+    return {
+        "done": sum(int(item.get("done") or 0) for item in parts),
+        "failed": sum(int(item.get("failed") or 0) for item in parts),
+        "total": LISI_TOTAL,
+    }
+
+
 def retrain_view():
     parts = []
     local = retrain_progress()
