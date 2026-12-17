@@ -1,0 +1,9 @@
+{
+  "id": "wsb_002",
+  "seed": 831001,
+  "tags": "Jazz R&B Fusion, fast bebop saxophone runs, groovy upright bass, swinging brushed drums, syncopated rhythms, improvisational, sophisticated, moderate-to-fast pace, smooth male vocals, warm lo-fi production",
+  "lyrics": "[Intro: Fast bebop saxophone run, upright bass walking line, brushed snare swing]\n\n[Verse 1]\n冰在杯底裂成两半\n屏幕又暗了 第七次\n我踩着钢琴左手的错拍\n假装那通未接 是错觉\n\n[Pre-Chorus]\n酒保擦杯太有节奏\n压不住萨克斯突然离调\n那段你说太疯的十六分\n现在只剩我吹\n\n[Chorus]\nYou said you’d call tonight\nBut the signal got lost in the skyline\nI’m the blur in the neon glow\nWhere the streetlights don’t go\nYou said you’d call tonight\nBut the tower switched your line\nI toast the air with empty glass\nAnd tuck your busy tone\nInto the syncopated cracks\n\n[Verse 2]\n空调吹散烟圈形状\n像你留言尾音 飘向窗\n邻座问这歌有没有名字\nI say it’s just a hum\nNo title\n\n[Pre-Chorus]\nBut the clock froze at 1 a.m.\nSame second your line went dead\nToo quiet\nEven the city looked away\n\n[Chorus]\nYou said you’d call tonight\nBut the signal got lost in the skyline\nI’m the blur in the neon glow\nWhere the streetlights don’t go\nYou said you’d call tonight\nBut the tower switched your line\nI toast the air with empty glass\nAnd tuck your busy tone\nInto the syncopated cracks\n\n[Bridge: Upright bass solo with syncopated drum accents]\n(whispered)\nI know your phone’s still on\nJust not for me\nThis frequency expired\nLast Tuesday\n\n[Chorus]\nYou said you’d call tonight\nNow I feed on silence instead\nSwing alone through every bar\nWith your ghost in my head\nYou said you’d call tonight\nBut even lies need effort\nI raise this empty to the dark\nTo the call\nThat’s always\n0.1 seconds\nFrom connecting\n\n[Outro: Saxophone improvisation fades into vinyl crackle and distant city hum]",
+  "cot": "full",
+  "abc": null,
+  "note": "樂譜不在面板日誌裡。舊的五條是當次臨時寫的樂譜，沒有存成檔。abc 保持 null 時，對聽仍用 cot=full 現寫樂譜，和舊面板同一種生成模式。把那次輸出裡的 score.abc 貼進 abc 之後，才和舊五條同一份樂譜。"
+}

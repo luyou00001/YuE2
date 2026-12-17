@@ -121,23 +121,28 @@ def lora_type():
 class Adapter:
     """LoRA on the AR attention projections, switched on only around the semantic step."""
 
-    def __init__(self, model, path):
+    def __init__(self, model, path, lora_scale=1.0, codec_scale=1.0):
         import torch
         from yue2.protocol import CODEC_OFFSET, CODEC_SIZE
         payload = torch.load(path, map_location="cpu", weights_only=False)
         self.model = model
-        self.scaling = float(payload["alpha"]) / float(payload["rank"])
-        self.lora = {key: value.cuda() for key, value in payload["lora"].items()}
+        device = next(model.parameters()).device
+        self.lora_scale = float(lora_scale)
+        self.codec_scale = float(codec_scale)
+        self.scaling = float(payload["alpha"]) / float(payload["rank"]) * self.lora_scale
+        self.lora = {key: value.to(device) for key, value in payload["lora"].items()}
         self.step = payload.get("step")
         self.holdout = payload.get("holdout")
         self.lo, self.size = CODEC_OFFSET, CODEC_SIZE
         embed = payload.get("codec_embed")
         head = payload.get("codec_head")
-        self.embed = embed.cuda().float() if embed is not None and float(embed.abs().max()) != 0.0 else None
-        self.head = self.embed if head is None or float(head.abs().max()) == 0.0 else head.cuda().float()
+        self.embed = embed.to(device).float() if embed is not None and float(embed.abs().max()) != 0.0 else None
+        self.head = self.embed if head is None or float(head.abs().max()) == 0.0 else head.to(device).float()
         self.wrapped, self.handles = [], []
 
     def on(self):
+        if self.wrapped or self.handles:
+            self.off()
         LoRALinear = lora_type()
         for index, layer in enumerate(self.model.model.layers):
             for name in ("q_proj", "k_proj", "v_proj", "o_proj"):
@@ -149,15 +154,16 @@ class Adapter:
         if self.embed is None:
             return
         lo, hi, size = self.lo, self.lo + self.size, self.size
-        embed, head = self.embed, self.head
+        embed, head, codec_scale = self.embed, self.head, self.codec_scale
 
         def embed_hook(module, inputs, output):
             ids = inputs[0]
             mask = ((ids >= lo) & (ids < hi)).unsqueeze(-1)
-            return output + embed[(ids - lo).clamp(0, size - 1)].to(output.dtype) * mask
+            extra = embed[(ids - lo).clamp(0, size - 1)].to(output.dtype) * codec_scale
+            return output + extra * mask
 
         def head_hook(module, inputs, output):
-            delta = inputs[0].float() @ head.T
+            delta = inputs[0].float() @ (head * codec_scale).T
             fixed = output.clone()
             fixed[..., lo:hi] = (output[..., lo:hi].float() + delta).to(output.dtype)
             return fixed

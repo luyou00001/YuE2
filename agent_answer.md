@@ -1,3 +1,9 @@
+### [2026-12-17 17:13] Step 1 和 Step 2 的檢查腳本已寫好，數字要在 V100 上跑
+
+- **修改的文件**：suno12w_adapter_scan.py、listen_pair_diff.py、listen_redecode.py、listen_fixed 三首、Adapter、train_step_listen.py、h200_llm_train.py、面板預設和固定三首按鈕
+- **核心邏輯**：離線掃 pt 時印 alpha/rank 之後的 LoRA 增量，以及碼表每行 L2 的 p99 和最大值。對聽差報告獨立碼數和相鄰重複率。YUE2_INIT 從 step 0 暖身，不沿用 YUE2_RESUME。
+- **AI 備註**：這台沒有那 11 個 pt，也沒有舊五條音頻。先把兩份輸出貼回來，再定聽哪幾個 step 和從哪一步溫啟動。
+
 ### [2026-12-17 17:02] 固定三首測試歌，11 個 pt 先體檢再聽
 
 - **修改的文件**：無

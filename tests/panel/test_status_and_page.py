@@ -16,6 +16,7 @@ def test_page_has_no_unfilled_placeholders():
     page = server.page_html()
     assert not re.findall(r"__[A-Z]+__", page)
     assert '/static/panel.js?v=' in page and '/static/panel.css?v=' in page
+    assert "載入固定三首" in page and 'value="0.00008"' in page and 'id="train-warmup"' in page
 
 
 def test_status_omits_tree_when_page_already_has_it():

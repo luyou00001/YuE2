@@ -75,11 +75,11 @@ SAVE_BEST = os.environ.get("YUE2_SAVE_BEST", "1") == "1"
 # 1: at the end of every epoch also run the holdout eval and keep CKPT/adapter_epochNN.pt (about 550 MB each).
 SAVE_EPOCHS = env_int("YUE2_SAVE_EPOCHS", 0)
 PATIENCE = env_int("YUE2_PATIENCE", 5)
-WARMUP = env_int("YUE2_WARMUP", 20)
+WARMUP = env_int("YUE2_WARMUP", 500)
 RANK = env_int("YUE2_LORA_RANK", os.environ.get("YUE2_RANK") or 8)
 ALPHA = env_int("YUE2_ALPHA", 16)
 LR_LORA = env_float("YUE2_LR_LORA", 1e-4)
-LR_CODEC = env_float("YUE2_LR_CODEC", 5e-4)
+LR_CODEC = env_float("YUE2_LR_CODEC", 8e-5)
 # 0 keeps the rank-8 attention LoRA. 8 trains the last 8 layers in full (attention and MLP).
 TOP_LAYERS = env_int("YUE2_TOP_LAYERS", 0)
 LR_LAYERS = env_float("YUE2_LR_LAYERS", 2e-5)
@@ -695,6 +695,9 @@ def train():
     os.environ["CUDA_VISIBLE_DEVICES"] = str(GPU)
     print(f"train_start rank={DIST_RANK} world={WORLD} gpu={GPU}", flush=True)
     resume_name = os.environ.get("YUE2_RESUME", "").strip()
+    init_name = os.environ.get("YUE2_INIT", "").strip()
+    if init_name and resume_name:
+        raise SystemExit("YUE2_INIT and YUE2_RESUME cannot both be set")
     if DIST_RANK == 0:
         if not resume_name:
             report_metrics(step=0, total=0, loss=None, batch=ACCUM, done=False)
@@ -787,28 +790,30 @@ def train():
         return snapshot(named, codec_embed, codec_head, tied, extra)
     scaler = torch.amp.GradScaler("cuda")
     resume_step = 0
-    if resume_name:
-        resume_from = os.environ.get("YUE2_RESUME_FROM", "").strip()
-        resume_path = (Path(resume_from) if resume_from else CKPT) / Path(resume_name).name
-        if resume_path.name != resume_name or not resume_path.is_file():
-            raise SystemExit(f"resume file missing: {resume_name}")
+    init_info = None
+    load_name = resume_name or init_name
+    if load_name:
+        resume_from = os.environ.get("YUE2_RESUME_FROM", "").strip() or os.environ.get("YUE2_INIT_FROM", "").strip()
+        resume_path = (Path(resume_from) if resume_from else CKPT) / Path(load_name).name
+        if resume_path.name != load_name or not resume_path.is_file():
+            raise SystemExit(f"adapter file missing: {load_name}")
         payload = torch.load(resume_path, map_location="cpu")
         if int(payload.get("max_len", MAX_LEN)) != MAX_LEN:
-            raise SystemExit(f"resume checkpoint max_len={payload.get('max_len')} does not match this launch")
+            raise SystemExit(f"adapter max_len={payload.get('max_len')} does not match this launch")
         if TOP_LAYERS:
             if payload.get("recipe") != "top-layers" or int(payload.get("top_layers", 0)) != TOP_LAYERS:
-                raise SystemExit("resume file is not a top-layers checkpoint for this width")
+                raise SystemExit("adapter file is not a top-layers checkpoint for this width")
             missing = [key for key in named if key not in payload.get("layers", {})]
             if missing:
-                raise SystemExit(f"resume checkpoint is missing layer weights, e.g. {missing[:3]}")
+                raise SystemExit(f"adapter checkpoint is missing layer weights, e.g. {missing[:3]}")
             source = payload["layers"]
         else:
             if int(payload.get("rank", RANK)) != RANK or int(payload.get("alpha", ALPHA)) != ALPHA:
                 raise SystemExit(
-                    f"resume checkpoint rank={payload.get('rank')} alpha={payload.get('alpha')} does not match this launch")
+                    f"adapter checkpoint rank={payload.get('rank')} alpha={payload.get('alpha')} does not match this launch")
             missing = [key for key in named if key not in payload.get("lora", {})]
             if missing:
-                raise SystemExit(f"resume checkpoint is missing LoRA weights, e.g. {missing[:3]}")
+                raise SystemExit(f"adapter checkpoint is missing LoRA weights, e.g. {missing[:3]}")
             source = payload["lora"]
         with torch.no_grad():
             for key, param in named.items():
@@ -816,10 +821,25 @@ def train():
             codec_embed.copy_(payload["codec_embed"].to(device=codec_embed.device, dtype=codec_embed.dtype))
             if codec_head is not None and payload.get("codec_head") is not None:
                 codec_head.copy_(payload["codec_head"].to(device=codec_head.device, dtype=codec_head.dtype))
-        resume_step = int(payload.get("step") or 0)
-        if resume_step <= 0 or resume_step >= total_steps:
-            raise SystemExit(f"resume step {resume_step} is outside 1..{total_steps - 1}")
-        step(f"resume file={resume_path.name} step={resume_step} next={resume_step + 1}")
+        loaded_step = int(payload.get("step") or 0)
+        source_hold = payload.get("holdout_baseline")
+        if isinstance(source_hold, dict):
+            source_hold = source_hold.get("all")
+        if source_hold is None and isinstance(payload.get("holdout"), dict):
+            source_hold = payload["holdout"].get("all")
+        if init_name:
+            init_info = {"file": resume_path.name, "step": loaded_step,
+                         "holdout": None if source_hold is None else float(source_hold)}
+            step(f"init file={resume_path.name} source_step={loaded_step} "
+                 f"source_holdout={init_info['holdout']} "
+                 f"schedule lr_lora={LR_LORA:g} lr_codec={LR_CODEC:g} warmup={WARMUP} "
+                 f"epochs={EPOCHS} total_steps={total_steps} rank={RANK} alpha={ALPHA}")
+            step("init keeps a new Adam state and starts the step counter at 0, so warmup runs")
+        else:
+            resume_step = loaded_step
+            if resume_step <= 0 or resume_step >= total_steps:
+                raise SystemExit(f"resume step {resume_step} is outside 1..{total_steps - 1}")
+            step(f"resume file={resume_path.name} step={resume_step} next={resume_step + 1}")
     model.eval()
     if DIST_RANK == 0 and SMOKE and not resume_step and not TOP_LAYERS:
         selfcheck(model, train_songs, weight, head, trainable, named)
@@ -850,6 +870,9 @@ def train():
         if DIST_RANK == 0:
             step(f"baseline holdout={baseline['all']:.4f} " + " ".join(f"{k}={v:.4f}" for k, v in baseline.items() if k != "all")
                  + f" load_eval_s={time.perf_counter() - started:.1f}")
+            if init_info is not None:
+                step(f"step0 holdout={baseline['all']:.4f} source_holdout={init_info['holdout']} "
+                     f"source_step={init_info['step']} lr_lora={LR_LORA:g} lr_codec={LR_CODEC:g}")
             write_tb(0, {"holdout/loss": baseline["all"], **{f"holdout/{k}": v for k, v in baseline.items() if k != "all"}},
                      {"holdout_baseline": baseline["all"]})
             report_metrics(step=0, total=total_steps, epochs=EPOCHS, epoch=1, loss=None, lr=LR_LORA, skipped=0, step_s=0.0,

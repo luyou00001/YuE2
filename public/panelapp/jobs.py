@@ -867,6 +867,31 @@ def prompt_fields(payload):
     return tags, lyrics
 
 
+def read_fixed_listen():
+    """The three checked songs in public/listen_fixed. abc stays empty until a saved score is pasted in."""
+    folder = ROOT / "public" / "listen_fixed"
+    found = []
+    if not folder.is_dir():
+        return found
+    for path in sorted(folder.glob("wsb_*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        item = {"id": str(payload.get("id") or path.stem),
+                "tags": str(payload.get("tags") or ""),
+                "lyrics": str(payload.get("lyrics") or ""),
+                "seed": int(payload.get("seed") or 831001)}
+        abc = payload.get("abc")
+        if isinstance(abc, str) and abc.strip():
+            item["abc"] = abc
+        if item["tags"] and item["lyrics"]:
+            found.append(item)
+    return found
+
+
 def read_prompt_dir():
     """Custom songs dropped on the V100 at <data>/test_prompts/*.json."""
     folder = data_root() / "test_prompts"
@@ -909,8 +934,14 @@ def normalize_listen_songs(songs):
             raise ValueError("seed 不對") from None
         if seed < 0 or seed >= 2**63:
             raise ValueError("seed 不對")
-        found.append({"id": listen_song_id(item.get("id"), f"song{index + 1}"),
-                      "tags": tags, "lyrics": lyrics, "seed": seed})
+        song = {"id": listen_song_id(item.get("id"), f"song{index + 1}"),
+                "tags": tags, "lyrics": lyrics, "seed": seed}
+        abc = item.get("abc")
+        if isinstance(abc, str) and abc.strip():
+            if len(abc) > 200000:
+                raise ValueError("樂譜太長")
+            song["abc"] = abc
+        found.append(song)
     if len(found) > 6:
         raise ValueError("自訂歌詞一次最多 6 首")
     return found
@@ -968,10 +999,14 @@ def normalize_listen_targets(items):
         digits = name.replace("adapter_step", "").replace(".pt", "")
         step_no = int(digits) if digits.isdigit() else 0
         how = f"最後 {top} 層全參數" if top else "rank-8 LoRA"
-        found.append({"key": key, "kind": "top" if top else "lora", "model": str(model),
-                      "file": str(folder / name), "decoder": decoder,
-                      "name": f"{folder.name} step {step_no} · {decoder_name}",
-                      "note": how + "，基於 " + str(model) + "，" + decoder_name})
+        row = {"key": key, "kind": "top" if top else "lora", "model": str(model),
+               "file": str(folder / name), "decoder": decoder,
+               "name": f"{folder.name} step {step_no} · {decoder_name}",
+               "note": how + "，基於 " + str(model) + "，" + decoder_name}
+        for scale_name in ("lora_scale", "codec_scale"):
+            if item.get(scale_name) not in (None, ""):
+                row[scale_name] = float(item[scale_name])
+        found.append(row)
     return found
 
 

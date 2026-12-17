@@ -559,6 +559,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/prompt-files":
             self.send_json(200, {"songs": jobs.read_prompt_dir()})
             return
+        if path == "/api/fixed-listen":
+            self.send_json(200, {"songs": jobs.read_fixed_listen()})
+            return
         if path == "/api/infer-sync":
             body = self.raw_text()
             if body is None:

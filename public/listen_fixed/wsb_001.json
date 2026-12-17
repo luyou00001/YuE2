@@ -1,0 +1,9 @@
+{
+  "id": "wsb_001",
+  "seed": 831001,
+  "tags": "Pop R&B, funky guitar riffs, punchy drums, bouncy bassline, playful, upbeat, groove-driven, moderate tempo, smooth male vocals with subtle grit and slides, bright synth accents, modern production",
+  "lyrics": "[Verse 1]\n清晨七点便利店\n雾气糊了玻璃面\n伸手去够关东煮\n萝卜只剩一根线\n\n[Verse 2]\n犹豫三秒刚要夹\n隔壁手快比我先\n抬头撞见你眼睛\n像糖浆滴进冰美式\n\n[Pre-Chorus]\n你说抱歉太莽撞\n我摆摆手没关系\n反正今天运气差\n连袜子都穿反了\n\n[Chorus]\n但你递来热奶茶\n纸杯烫得我傻笑\n街角阳光刚转角\n照见你耳尖微翘\n生活总爱开玩笑\n偷走萝卜又补糖\n这城市有点吵\n却刚好听见你心跳\n\n[Chorus 2]\n没料到这小插曲\n变成午后甜秘密\n（街角阳光刚转角\n照见你耳尖微翘）\n生活总爱开玩笑\n偷走萝卜又补糖\n这城市有点吵\n却刚好听见你心跳\n\n[Verse 3]\n隔周我又站柜台\n萝卜堆成小山峦\n你推门风铃轻响\n手里拎着两杯暖\n\n[Pre-Chorus]\n这次换我抢先说\n‘这杯算我的账’\n你笑说上次欠的\n利息该加珍珠双份\n\n[Chorus]\n但你递来热奶茶\n纸杯烫得我傻笑\n街角阳光刚转角\n照见你耳尖微翘\n生活总爱开玩笑\n偷走萝卜又补糖\n这城市有点吵\n却刚好听见你心跳\n\n[Chorus 2]\n没料到这小插曲\n变成午后甜秘密\n（街角阳光刚转角\n照见你耳尖微翘）\n生活总爱开玩笑\n偷走萝卜又补糖\n这城市有点吵\n却刚好听见你心跳\n\n[Bridge]\n自动门开又合上\n我们站在光中央\n没说永远没说爱\n只约了明天早餐\n\n光停在你的肩上\n城市也变得柔亮\n微笑在风里徜徉\n都装进那杯豆浆\n\n[Chorus]\n(鼓点轻柔)\n但你递来热奶茶\n纸杯烫得我傻笑\n街角阳光刚转角\n照见你耳尖微翘\n\n[Chorus 2 (鼓点加强，背景加入轻快adlib: “hey~ yeah~”)]\n没料到这小插曲\n变成午后甜秘密\n（街角阳光刚转角\n照见你耳尖微翘）\n生活总爱开玩笑\n偷走萝卜又补糖\n这城市有点吵\n却刚好听见你心跳",
+  "cot": "full",
+  "abc": null,
+  "note": "樂譜不在面板日誌裡。舊的五條是當次臨時寫的樂譜，沒有存成檔。abc 保持 null 時，對聽仍用 cot=full 現寫樂譜，和舊面板同一種生成模式。把那次輸出裡的 score.abc 貼進 abc 之後，才和舊五條同一份樂譜。"
+}

@@ -100,10 +100,13 @@ def one_track(pipe, model, adapter, plan, folder, key, decoder="v9", nar=None):
     if not pairs.to_mp3(flac, target):
         raise RuntimeError("ffmpeg could not write the mp3")
     flac.unlink(missing_ok=True)
-    np.save(folder / f"{key}.semantic.npy", np.asarray(semantic.tokens, dtype=np.int32))
+    tokens = np.asarray(semantic.tokens, dtype=np.int32)
+    np.save(folder / f"{key}.semantic.npy", tokens)
+    repeat = float((tokens[1:] == tokens[:-1]).mean()) if len(tokens) > 1 else 0.0
     (folder / f"{key}.json").write_text(json.dumps({
         "seconds": round(len(audio) / 48000, 1), "truncated": bool(semantic.truncated),
-        "tokens": len(semantic.tokens)}, ensure_ascii=False), encoding="utf-8")
+        "tokens": int(len(tokens)), "unique": int(len(set(tokens.tolist()))),
+        "adjacent_repeat": round(repeat, 4)}, ensure_ascii=False), encoding="utf-8")
     say(f"wrote {target}")
 
 
@@ -150,8 +153,11 @@ def assigned_work(jobs, files):
 
 def song_request(item):
     from yue2.protocol import SongRequest
+    abc = item.get("abc")
+    if not isinstance(abc, str) or not abc.strip():
+        abc = None
     return SongRequest(style=item["tags"], lyrics=item["lyrics"], cot="full",
-                       seed=int(item["seed"]), id=item["id"])
+                       seed=int(item["seed"]), id=item["id"], abc=abc)
 
 
 def main_spec():
@@ -229,13 +235,19 @@ def main_spec():
                 _rel, _request, plans[job["id"]] = pairs.load_plan(pipe, job["id"])
         weight = None
         if target["kind"] == "lora":
-            weight = pairs.Adapter(model, target["file"])
+            weight = pairs.Adapter(model, target["file"],
+                                   lora_scale=float(target.get("lora_scale", 1) or 1),
+                                   codec_scale=float(target.get("codec_scale", 1) or 1))
         elif target["kind"] == "top":
             weight = pairs.LayerPatch(model, target["file"])
         song_dir = out / f"{job['order']:02d}_{job['id']}"
         song_dir.mkdir(parents=True, exist_ok=True)
+        plan = plans[job["id"]]
+        score = song_dir / "score.abc"
+        if getattr(plan, "abc", None) and not score.is_file():
+            score.write_text(plan.abc, encoding="utf-8")
         decoder_for(target.get("decoder") or "v9")
-        one_track(pipe, model, weight, plans[job["id"]], song_dir, target["key"],
+        one_track(pipe, model, weight, plan, song_dir, target["key"],
                   target.get("decoder") or "v9", nar if nar else None)
         write_manifest(out, songs, models)
     report_progress(out, len(work), len(work), "完成")

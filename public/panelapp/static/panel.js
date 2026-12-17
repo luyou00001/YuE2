@@ -1614,6 +1614,21 @@ if (inferLoad) inferLoad.onclick = async function () {
   applyInferSeeds();
   if (note) note.textContent = "已載入 " + songs.length + " 首";
 };
+const inferFixed = document.getElementById("infer-load-fixed");
+if (inferFixed) inferFixed.onclick = async function () {
+  const note = document.getElementById("infer-note");
+  const response = await fetch("/api/fixed-listen");
+  let data = {};
+  try { data = await response.json(); } catch (error) { data = {}; }
+  const songs = data.songs || [];
+  if (!songs.length) { if (note) note.textContent = "固定三首還沒有放進 listen_fixed"; return; }
+  const host = document.getElementById("infer-songs");
+  if (host) host.innerHTML = "";
+  const ids = document.getElementById("infer-ids");
+  if (ids) ids.value = "";
+  songs.forEach(addInferSong);
+  if (note) note.textContent = "已載入固定 " + songs.length + " 首。abc 空著時仍是 cot=full 現寫樂譜。";
+};
 const inferStart = document.getElementById("infer-start");
 if (inferStart) inferStart.onclick = function () { startInfer(); };
 const inferOut = document.getElementById("infer-out");
@@ -2086,6 +2101,7 @@ function addInferSong(song) {
   card.querySelector(".infer-id").value = ident;
   card.querySelector(".infer-prompt").value = (song && (song.prompt || song.tags)) || "";
   card.querySelector(".infer-lyrics").value = (song && song.lyrics) || "";
+  card.dataset.abc = (song && song.abc) || "";
   const fixedSeed = Number((document.getElementById("infer-seed-fixed") || {}).value || 831001);
   const pickedSeed = song && song.seed != null && song.seed !== "" ? song.seed : (inferSeedMode() === "random" ? randomInferSeed() : fixedSeed);
   card.querySelector(".infer-seed").value = String(pickedSeed);
@@ -2098,6 +2114,7 @@ function inferSongs() {
     tags: card.querySelector(".infer-prompt").value,
     lyrics: card.querySelector(".infer-lyrics").value,
     seed: Number(card.querySelector(".infer-seed").value || 831001),
+    abc: card.dataset.abc || "",
   })).filter(item => item.tags.trim() || item.lyrics.trim());
 }
 async function startInfer() {

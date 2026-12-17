@@ -65,14 +65,14 @@
         <label>LoRA rank<input id="train-rank" type="number" min="1" max="128" value="8"></label>
         <label>LoRA alpha<input id="train-alpha" type="number" min="1" max="256" value="16"></label>
         <label>LoRA 學習率 lr<input id="train-lr-lora" type="number" min="0.00000001" max="1" step="0.0001" value="0.0001"></label>
-        <label>碼表學習率 codec lr<input id="train-lr-codec" type="number" min="0.00000001" max="1" step="0.0001" value="0.0005"></label>
+        <label>碼表學習率 codec lr<input id="train-lr-codec" type="number" min="0.00000001" max="1" step="0.00001" value="0.00008"></label>
         <label>最長 token max length<input id="train-max-len" type="number" min="256" max="24576" value="14336"></label>
         <label>每步幾首 songs / step<input id="train-accum" type="number" min="1" max="512" value="64"></label>
         <label>每次前向幾首 micro-batch<input id="train-micro" type="number" min="1" max="16" value="4"></label>
         <label>留出幾首 holdout<input id="train-holdout" type="number" min="1" max="5000" value="500"></label>
         <label>留出間隔 eval every<input id="train-eval-every" type="number" min="0" max="100000" value="500"></label>
         <label>存檔間隔 save every<input id="train-save-every" type="number" min="0" max="100000" value="500"></label>
-        <label>暖身步數 warmup<input id="train-warmup" type="number" min="0" max="10000" value="20"></label>
+        <label>暖身步數 warmup<input id="train-warmup" type="number" min="0" max="10000" value="500"></label>
         <label>最後幾層全參數 top layers<input id="train-top-layers" type="number" min="0" max="28" value="0"></label>
         <label>層學習率 layer lr<input id="train-lr-layers" type="number" min="0.00000001" max="1" step="0.00001" value="0.00002"></label>
       </div>
@@ -126,6 +126,7 @@
     </div>
     <div class="train-row">
       <button id="infer-load-prompts" class="ghost" type="button">載入 test_prompts</button>
+      <button id="infer-load-fixed" class="ghost" type="button">載入固定三首</button>
       <button id="infer-add-song" class="ghost" type="button">加一首</button>
     </div>
     <div class="train-row">
