@@ -1,33 +1,39 @@
-## 更正
+## 確認後的方案
 
-5501 人聲亂，先當成合併方式把 AR 增量留在 NAR 也要讀的底座上。上次把這件事寫成加重因素，主因寫成抽碼散了，這個輕重不對。上次也沒有搜生成日誌，沒有算兩條音頻的差值，所以不能把「v9 已經掛上」當成查過的結論。
+這份可以照做。補上的三點都收進來。這次仍然不改代碼。你回一句確認之後，再按下面的順序改。
 
-三個語言模型的時長不同，這部分仍然成立：YuE2-3B 是 202 秒，l2-merged 是 120 秒，5501 是 185 秒。檔案沒有互相指錯。錯在 `merged-step005501` 被當成整顆基模，NAR 和 AR 讀同一份被改過的權重。
+權重目錄按 `/cache/yue2_ckpts/llm-suno12w/20261210_v4_copy_1`。11 個檔是 `adapter_step000501.pt` 到 `adapter_step005501.pt`，每 500 步一個。
 
-## 代碼裡現在實際怎麼走
+## 三個補上的決定
 
-`.pt` 這條已經會卸。`public/h200_listen_pairs.py` 的 `Adapter` 只包 AR 的 q、k、v、o，碼表增量是 `embed_tokens` 和 `lm_head` 上的 hook。`public/train_step_listen.py` 的 `one_track` 在 `generate_semantic` 前後 `on` / `off`，然後才 `synthesize`。所以選「基模 = llm-v9code-l2-merged，權重 = adapter_step005501.pt，decoder = v9」時，NAR 看到的是乾淨的 l2 底座。這就是 Track X，現有面板可以跑，不必先改代碼。
+NAR 的長期底座是開源 YuE2-3B，再加上 `nar_lora_joint_v9`。`l2-merged` 只在這次對照裡當 NAR 底座，用來隔離 5501 多出來的增量。5501 的 `.pt` 是相對 l2-merged 存的，對照時 AR 抽碼仍要載在 l2-merged 上，進 NAR 前卸掉。長期不能每合併一輪就把 AR 增量留在 NAR 讀的那份權重裡。
 
-合併這條卸不掉。`public/suno12w_merge_adapter.py` 把 LoRA 加進每一層 `self_attn`，再把 32768 行碼表增量加進 `embed_tokens` 和 `lm_head`，存成新目錄。面板把這個目錄當成 `kind=base`。`Nar.use` 只換 NAR 的注意力、MLP、`vae2llm`、`llm2vae`，不還原碼表。NAR 建 cache 時仍走被改過的 AR 層和碼表。
+診斷加上兩樣。`tb/curve.jsonl` 讀 step 4000 到 5515 的 `train/loss`、`train/grad_norm`、`train/lr`，以及每個 `.pt` 裡的留出 loss。GradScaler 的 scale 現在沒有每步寫進 curve，只在訓練日誌的 `skip_not_finite` 那一行有 `scale=`。腳本會去掃那份日誌，沒有的步就標成沒有記錄。`Adapter.off` 之後，用小模型做 `allclose`：q、k、v、o 回到原權重，`embed_tokens` 和 `lm_head` 的 hook 移除後前向和原模組一致。這個測試不需要 3B，也不需要 GPU。
 
-碼表學習率現在的預設是 `5e-4`：`public/h200_llm_train.py` 的 `YUE2_LR_CODEC`，面板 `train-lr-codec` 的預設值也是 `0.0005`。L1–L4 的 `train_config.json` 是 `0.00016667`。暖身預設是 20 步。梯度非有限時，連續 8 步才停。5501 和 5515 的 loss 都是 3.3664，只能說明這段 loss 沒有下降。5501 這份檔本身有沒有溢出，要看當時的 `gnorm` 和 `skip_not_finite`，不能只靠「還差 14 步」斷定。
+下一輪續訓維持 rank 8、fp16、GradScaler。碼表學習率 `8e-5`，暖身 500 步。不加 `--dtype bf16`。同一份訓練腳本要在 V100 上跑，權重固定 fp16。容量要不要加大，等這輪人聲穩了再另開：更高 rank，或最後 8 層全參數、層學習率 `2e-5`。不和降碼表學習率放在同一次。
 
-## 先做的三步，這次不改代碼
+## 固定測試歌
 
-1. 只讀比較，在產生這五條的那台 V100 上跑。輸出在 `/cache/yue2_inference_outputs/<這次目錄>/`。同一首歌比較每對軌的 `semantic.npy` 是否逐幀相同、獨立碼數、相鄰重複率。音頻算 `max abs diff`、`RMS diff`、`SNR`。生成日誌搜 `v9 decoder unavailable`。差值接近 0，才是 v9 沒掛上。這台開發機沒有那五個 mp3，所以這步不在這裡算。
+`public/log.txt` 不拿來當執行時輸入，那個檔是面板日誌。三首歌寫進倉庫的 `public/listen_fixed/`，檔名 `wsb_000.json`、`wsb_001.json`、`wsb_002.json`。每首用日誌裡的 `tags`、`lyrics`、`seed`。三首 seed 都是 831001。id 用 `wsb_000`、`wsb_001`、`wsb_002`。
 
-2. Track X 和較早的 step：不寫新抽碼。基模選 `llm-v9code-l2-merged`，權重選 `adapter_step005501.pt`，decoder 選 v9。若目錄裡有 `adapter_step003501.pt` 或 `adapter_step004001.pt`，用同樣方式再聽一條。人聲恢復，就是焊進底座把 NAR 弄壞。人聲仍亂，才是 5501 抽出的碼本身壞了。
+對聽先只跑 `wsb_000`（搞怪、男聲、國語，就是這次 song1）。三分法聽完、選出健康 step 之後，再把三首一起跑，作為固定回歸。
 
-3. Track Y 要新寫，這次先不動。讀 l2 那條已經存好的 `semantic.npy`，載入 `merged-step005501`，不跑 `generate_semantic`，只跑 `synthesize` 和 `decode`。同一串碼再用 `merge_info.json` 裡的 `source_model` 解一次。Y 變亂而乾淨底座正常，就是這份合併權重足以毀掉本來能唱的碼。
+## 執行順序
 
-## 交叉結果出來之後才改的預設
+1. 在 V100 上只讀掃 11 個 `.pt`。每個印 LoRA 的 `B @ A` 的 Frobenius 和 max abs，`codec_embed`、`codec_head` 的 L2、max abs、有沒有 NaN 或 Inf，以及檔裡的留出 loss。同時讀 curve 和訓練日誌裡 4000 到 5515 的 gnorm、lr、skip 行上的 scale。不開 GPU。
 
-對聽和部署不再把 `merged-step*` 當 NAR 的底座。選到帶 `merge_info.json` 的目錄時，載入裡面的 `source_model`，只在抽碼時套對應的 `.pt`，進 NAR 前卸掉。`suno12w_merge_adapter.py` 先留著，不刪。
+2. 只讀比較已經生成的五條。同一首歌的 `semantic.npy` 是否逐幀相同，音頻的 max abs diff、RMS diff、SNR。日誌搜 `v9 decoder unavailable`。音頻在產生它們的那台機器上，不在這台開發機。
 
-下一次從 L2 續訓 12 萬首，碼表學習率改成 `8e-5`，暖身改成 500 步。短試仍可手動填回 20。面板預設和 `YUE2_LR_CODEC` 的預設一起改，避免再落到 `5e-4`。
+3. Track X，現有面板，不寫新抽碼。基模 `llm-v9code-l2-merged`，decoder `v9`，`.pt` 只選 `000501`、`002501`、`004001`、`005001`、`005501`。歌只用 `wsb_000`。人聲在 5501 恢復，就是焊進底座污染了 NAR。5501 仍亂、較早的 step 正常，就從那個健康 step 續訓。501 就開始差，而且只關碼表增量就恢復，才加縮放對照。
 
-權重繼續 fp16，損失和 Adam 狀態 fp32，GradScaler 保留。同一份訓練腳本要在 V100 上跑，V100 不能用 bfloat16，所以不把 dtype 改成 bf16。NaN 繼續靠現有的跳步和連續 8 步停止，再加上較低的碼表學習率。
+4. 縮放對照等第 3 步的 5501 仍然亂再寫。`Adapter` 加兩個係數，一條是 LoRA 1、碼表 0，一條是 LoRA 0、碼表 1。仍用 `wsb_000` 和同一個 `.pt`。
 
-5501 這份先不要再合併、再拿去當基模評估。交叉實驗用 `.pt` 就夠。
+5. Track Y 最後才寫。讀一條已經正常的 `semantic.npy`，用 `merged-step005501` 只做 `synthesize` 和 `decode`，同一串碼再用 YuE2-3B 解一次。用來確認合併目錄本身會不會把好碼解壞。
+
+6. 續訓不用現在的 `YUE2_RESUME`。那個開關會把步數跳到 checkpoint 的 step，學習率已經過了暖身。新的初始化只複製 LoRA 和碼表增量，Adam 和 GradScaler 重新建，step 從 0 開始，暖身 500 步才會跑到。輸出目錄用新的，不寫回 `20261210_v4_copy_1`。現有 resume 本來就不讀 Adam，這點不用再改。
+
+健康 step 以第 1 步的範數和第 3 步的聽感一起定。5501 先不再合併。
+
+請回確認。確認後才改代碼。
 
 本次沒有更新任何文件。
