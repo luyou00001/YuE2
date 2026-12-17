@@ -103,8 +103,10 @@ def test_page_lists_ready_and_pending_tracks(tmp_path):
         "id": "suno_en_000001_0", "lyrics": "第一行\n第二行",
     }]}), encoding="utf-8")
     shown = listen.page_html(tmp_path)
-    assert '<pre class="lyrics">第一行\n第二行</pre>' in shown
-    assert shown.index("suno_en_000001_0") < shown.index("第一行")
+    assert '<p class="lyric-line">第一行</p><p class="lyric-line">第二行</p>' in shown
+    assert 'class="lyric-col"' in shown and "song-head" not in shown
+    play, _, side = shown.partition('class="lyric-col"')
+    assert "suno_en_000001_0" in play and "第一行" not in play and "第一行" in side
 
 
 def test_baseline_may_be_a_dict(tmp_path):

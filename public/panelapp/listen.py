@@ -203,13 +203,10 @@ def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
             rows = "".join(render_track(song, track, file_prefix) for track in song["tracks"])
             ready = sum(1 for track in song["tracks"] if track["ready"])
             heading = f'{song["order"]}. {html.escape(song["id"])}'
-            lyrics = html.escape(song.get("lyrics") or "")
-            lyric_box = f'<pre class="lyrics">{lyrics}</pre>' if lyrics else ""
             cards.append(
-                f'<section class="song"><div class="song-head"><div class="song-id">'
-                f'<h2>{heading}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
-                f'<p class="style">{html.escape(song.get("style", ""))}</p></div>{lyric_box}</div>{rows}</section>')
-        songs_html = "".join(cards)
+                f'<section class="song"><h2>{heading}<small>{ready}/{len(song["tracks"])} 軌</small></h2>'
+                f'<p class="style">{html.escape(song.get("style", ""))}</p>{rows}</section>')
+        songs_html = f'<div class="stage"><div class="play">{"".join(cards)}</div>{lyric_column(data["songs"])}</div>'
         ready_total = sum(1 for song in data["songs"] for track in song["tracks"] if track["ready"])
         if ready_total == 0:
             place = html.escape(str(placed_sets()))
@@ -227,6 +224,21 @@ def page_html(root=None, file_prefix="/listen/file", title="YuE2 聽感對照"):
     return (PAGE.replace("__SONGS__", songs_html).replace("__STAMP__", stamp)
             .replace("__NOTE__", note).replace("__DOWNLOAD__", download)
             .replace("YuE2 聽感對照", html.escape(title)))
+
+
+def lyric_column(songs):
+    """One scrollable column to the right of the whole player. Each song keeps its own line breaks."""
+    blocks = []
+    for song in songs:
+        lines = str(song.get("lyrics") or "").splitlines()
+        if lines:
+            body = "".join(
+                f'<p class="lyric-line">{html.escape(line) if line.strip() else "&#160;"}</p>' for line in lines)
+        else:
+            body = '<p class="lyric-line pending">沒有歌詞</p>'
+        title = f'{song.get("order", "")}. {html.escape(str(song.get("id") or ""))}'
+        blocks.append(f'<section class="lyric-song"><h3>{title}</h3><div class="lyric-scroll">{body}</div></section>')
+    return f'<aside class="lyric-col">{"".join(blocks)}</aside>'
 
 
 def download_note(file_prefix, ready_total):
@@ -315,11 +327,15 @@ body{font-family:system-ui,-apple-system,"Noto Sans CJK TC","Microsoft JhengHei"
 header{background:#fff;border-bottom:1px solid #dde1e8;padding:12px 20px;position:sticky;top:0;z-index:2;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 header img.brand{width:36px;height:36px;display:block;flex:none}
 header a{color:#2556c4;text-decoration:none}
-main{max-width:980px;margin:0 auto;padding:16px 20px 60px}
+main{max-width:1360px;margin:0 auto;padding:16px 20px 60px}
+.stage{display:flex;align-items:flex-start;gap:16px}
+.play{flex:1 1 980px;min-width:0;max-width:980px}
+.lyric-col{flex:0 0 320px;width:320px;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.lyric-song{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:10px 12px}
+.lyric-song h3{margin:0 0 6px;font-size:14px}
+.lyric-scroll{max-height:240px;overflow:auto}
+.lyric-line{margin:0;font-size:13px;line-height:1.5;min-height:1.5em}
 .song{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:12px 16px;margin:14px 0}
-.song-head{display:flex;gap:14px;align-items:flex-start}
-.song-id{flex:0 0 280px;width:280px;min-width:280px;max-width:280px}
-.lyrics{flex:1;min-width:0;max-height:168px;margin:0;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#f6f7f9;border-radius:8px;padding:8px 10px;font:13px/1.45 sans-serif;color:#1d2330}
 .song h2{font-size:17px;margin:0 0 4px}.song h2 small{color:#6b7280;font-weight:400;margin-left:10px;font-size:13px}
 .style{color:#6b7280;font-size:13px;margin:0 0 8px}
 .row{display:flex;align-items:flex-start;gap:14px;padding:8px 0;border-top:1px solid #eef0f4}
@@ -345,7 +361,7 @@ header a.pack{background:#2556c4;color:#fff;border-radius:8px;padding:6px 12px;f
 .pending{color:#9aa1ad;font-size:13px}
 .meter{color:#6b7280;font-size:13px;margin:6px 0}
 .row.playing{background:#eef4ff}
-@media(max-width:760px){.row,.song-head{flex-direction:column}.label,.wave,.song-id{flex:none;width:100%;max-width:none}}
+@media(max-width:760px){.row{flex-direction:column}.label,.wave{flex:none;width:100%}.stage{flex-direction:column}.play,.lyric-col{flex:none;width:100%;max-width:none;position:static;max-height:none}}
 </style></head><body>
 <header><img class="brand" src="/website_pic.png" alt=""><strong>YuE2 聽感對照</strong><a href="/">返回面板</a>
 __DOWNLOAD__
