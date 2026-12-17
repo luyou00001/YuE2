@@ -102,13 +102,11 @@ function hostActions(item, data) {
   if (job === "suno_train") {
     return `<button data-stop="suno_train" data-machine="${machine}" type="button">停止訓練</button>`;
   }
-  if (job !== "尚未回報") {
-    return pairButtons("retrain_50k", machine, false);
+  if (job === "未開啟" || job === "尚未回報") {
+    const label = job === "未開啟" ? "未開啟" : "尚未回報";
+    return `<button class="ghost hold" type="button" disabled>${label}</button>`;
   }
-  if (job === "尚未回報") {
-    return `<button class="ghost hold" type="button" disabled>尚未回報</button>`;
-  }
-  return `<button class="ghost hold" type="button" disabled>閒置中</button>`;
+  return pairButtons("retrain_50k", machine, false);
 }
 function jobPhrase(item, data) {
   const copyPending = data && data.copy_requests && data.copy_requests[item.id];
@@ -116,6 +114,7 @@ function jobPhrase(item, data) {
   if (item.job === "copy_yue2_files" || copyPending === "start" || copyPending === "rerun" || copyPending === "stop") return "複製s3文件中";
   if (item.job === "retrain_50k" || retrainPending === "start" || retrainPending === "rerun") return "批量推理中";
   if (item.job === "suno_train") return "YuE2 訓練中";
+  if (item.job === "未開啟") return "未開啟";
   if (item.job === "尚未回報") return "尚未回報";
   if (!item.job || item.job === "idle") return "閒置中";
   return item.job_label || item.job;
@@ -2206,7 +2205,7 @@ function applyStatus(data) {
     const active = activeLogName(item);
     let force = "";
     if (item.local && !data.running && data.finished_log && state && !state.selected) state.selected = data.finished_log;
-    if (active && state && item.job && item.job !== "idle" && item.job !== "尚未回報" && (item.logs || []).some(row => row.name === active)) {
+    if (active && state && item.job && item.job !== "idle" && item.job !== "尚未回報" && item.job !== "未開啟" && (item.logs || []).some(row => row.name === active)) {
       if (state.follow !== active) {
         state.follow = active;
         state.selected = "";
@@ -2316,7 +2315,7 @@ function openSyncCode() {
   machines.forEach(item => {
     const option = document.createElement("option");
     option.value = item.id;
-    const busy = item.job && item.job !== "idle" && item.job !== "尚未回報";
+    const busy = item.job && item.job !== "idle" && item.job !== "尚未回報" && item.job !== "未開啟";
     option.textContent = (item.name || item.label || item.id) + (busy ? ("　" + item.job) : "　閒置");
     pick.appendChild(option);
   });

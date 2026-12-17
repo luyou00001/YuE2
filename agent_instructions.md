@@ -1,49 +1,24 @@
-## 命令
+# 沒開的服務器跳過，面板標未開啟
 
-網頁端執行命令只留這一行，前面不要加 cp、conda，也不要寫 OBS 路徑：
+這次同步其實已經把面板開在 `hk-jukebox-qwen-01`。看著像結束不了，是因為後面 `hk-rl-develop-00` 推送失敗，watch 就每 10 秒整段重跑，面板也被反覆重開。
+
+`hk-sun-dev-01` 是確認沒開的。它會被跳過，不再參加推送，也不再拖住結束。面板保持開著，瀏覽器仍是 `http://127.0.0.1:8765`。
+
+沒開的機器會寫進主機的 `/cache/yue2_panel/down_hosts.json`。頁面上那一列變成：
 
 ```
-bash public/run_lisi_abc_v9_web.sh
+10.155.175.163:34178 hk-sun-dev-01 未開啟
 ```
 
-機器用 8 台、每台 8 卡，一共 64 卡。每張卡一個行程。順序是 94 萬、suno_134w、最後才是 suno_10w。suno_10w 不會自動對舊的 Suno 12 萬 ABC 去重，只是排在最後。
+按鈕也是不能按的「未開啟」。它重新開機之後，下一次 watch 連得上，這行會恢復成實際任務。
 
-## 表單
+`hk-rl-develop-00` 不是關機。它的推送被工作目錄裡未追蹤的 `public/yue2_retrain_audit.py` 擋住。這次起這種失敗只印警告，不再讓整次同步失敗、也不再把面板關掉。那台要等目錄清掉或改掉那個檔，下一次同步才會更新到。
 
-| 欄位 | 填什麼 |
-| --- | --- |
-| weights_root | `/ttsingsh/sun_data_processing/yue2_files/` |
-| train_data | 留空。留空時腳本用 mox 複製三份 parquet |
-| train_output_dir | `/ttsingsh/sun_data_processing/yue2_lisi_abc_v9/` |
-| songbench_files | 不填 |
+公司電腦先停掉 watch，手動拉一次，再重開：
 
-weights_root 裡面要有這三個：
+```
+git pull
+.\watch_sync_to_linux.ps1
+```
 
-- `MERT-v2-FullSong`
-- `SheetSage2`
-- `yue2-mothersuperior-realaudio-tokenizer-v4/tokenizer_head_joint_v9.safetensors`
-
-缺一個會在開跑前停下來。若這三個不在 `yue2_files` 這個 OBS 目錄，把 weights_root 改成實際那一層。
-
-train_data 如果已經放了 `94w_400s_structured.parquet`、`suno_134w.parquet`、`music_10w_duration_aq.parquet`，就直接讀，不再從 s3 複製。
-
-## 怎麼跑
-
-音頻只用每份 parquet 的 `filepath`。一首抓一次，抽出後刪掉暫存音頻。ABC 沿用 SheetSage，fp32。v9 用 fp16，這樣 V100 跑得了。寫出的是：
-
-- `<輸出>/<數據集>/abc/batch_XXXXX/batch_YYYYY/<行號>_<id>.abc`
-- `<輸出>/<數據集>/v9/batch_XXXXX/batch_YYYYY/<行號>_<id>.sem.npy`
-
-94 萬 938,761 首，suno_134w 1,345,137 首，suno_10w 104,363 首。已經有這兩個檔的會跳過。跳過只看這次掛上的 train_output_dir。同一個 OBS 目錄重跑時，平台要先把已寫出的檔掛回來，才接得上。
-
-網頁任務的代碼要包含這次提交，不然找不到 `public/run_lisi_abc_v9_web.sh`。訓練按鈕這次沒有指到這兩份 parquet。
-
-本次更新的文件：
-- `public/lisi_abc_v9.py`
-- `public/run_lisi_abc_v9_web.sh`
-- `public/run_lisi_abc_v9_rank.sh`
-- `public/suno12w_semantic.py`
-- `public/suno12w_v9_one.py`
-- `public/panelapp/static/panel.html`
-- `tests/retrain/test_lisi_abc_v9.py`
-- `.cursor/skills/yue2-v100-panel/SKILL.md`
+本次更新的文件：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panelapp/machines.py`、`public/panelapp/fleet.py`、`public/panelapp/static/panel.js`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`

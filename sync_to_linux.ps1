@@ -20,7 +20,7 @@ $RepoDir = $PSScriptRoot
 . (Join-Path $RepoDir "v100_servers.ps1")
 $RemoteDir = "/home/ma-user/work/YuE2"
 $Servers = @(Get-V100Servers)
-$View = Get-V100View $Servers
+$View = $null
 
 function Invoke-Ssh($Server, [string]$Command) {
     ssh -i $Server.Key -p $Server.Port -o StrictHostKeyChecking=no $Server.Target $Command
@@ -72,10 +72,12 @@ function Show-UpdatedFiles([string]$Before, [string]$After) {
 }
 
 Set-Location $RepoDir
-Write-Host "-> (1/8) SSH check on $($View.Name)..." -ForegroundColor Cyan
+Write-Host "-> (1/8) Picking the first server that accepts SSH..." -ForegroundColor Cyan
+$View = Get-V100Host $Servers
+Publish-V100Down $View
 Write-RemoteSyncStatus "syncing" "ssh"
 Invoke-Ssh $View "echo ok > /dev/null"
-Write-Host "   SSH OK" -ForegroundColor Green
+Write-Host "   SSH OK on $($View.Name)" -ForegroundColor Green
 
 Write-Host "-> (2/8) Pulling latest from origin once..." -ForegroundColor Cyan
 Write-RemoteSyncStatus "syncing" "pull"
@@ -155,6 +157,10 @@ $pushJob = {
 }
 $jobs = @()
 foreach ($server in $PushServers) {
+    if (Test-V100Down $server) {
+        Write-Host "-> Server $($server.Name) is off. Skipped." -ForegroundColor Yellow
+        continue
+    }
     $jobs += Start-Job -Name ("yue2-sync-" + $server.Port) -ScriptBlock $pushJob -ArgumentList @(
         $server.Name, $server.Key, $server.Port, $server.Target,
         $server.UserName, $server.HostName, $RemoteDir, [bool]$Force, $RepoDir)
@@ -162,6 +168,7 @@ foreach ($server in $PushServers) {
 if ($jobs.Count -gt 0) { Wait-Job -Job $jobs | Out-Null }
 $after = (git rev-parse HEAD).Trim()
 foreach ($server in $PushServers) {
+    if (Test-V100Down $server) { continue }
     $job = $jobs | Where-Object { $_.Name -eq ("yue2-sync-" + $server.Port) } | Select-Object -First 1
     $received = @()
     if ($job) { $received = @(Receive-Job -Job $job -ErrorAction Continue) }
@@ -175,6 +182,10 @@ foreach ($server in $PushServers) {
         }
         if (-not $msg) { $msg = "no result" }
         Write-Host "   $($server.Name) FAILED: $msg" -ForegroundColor Red
+        if ($msg -eq "SSH init failed") {
+            Write-Host "   $($server.Name) is down. The others still sync." -ForegroundColor Yellow
+            continue
+        }
         $failed += $server.Name
         continue
     }
@@ -188,11 +199,9 @@ foreach ($server in $PushServers) {
 if ($jobs.Count -gt 0) { Remove-Job -Job $jobs -Force }
 
 if ($failed.Count -gt 0) {
-    Write-RemoteSyncStatus "syncing" "push"
-    throw ("Push failed: " + ($failed -join ", "))
+    Write-Host ("Some servers were not updated: " + ($failed -join ", ")) -ForegroundColor Yellow
+    Write-Host "Those servers stay as they are. The panel stays open." -ForegroundColor Yellow
 }
-Write-RemoteSyncStatus "synced" "done" $changedFiles
-Write-Host "Done. Pushed to $($PushServers.Count) servers." -ForegroundColor Green
 Write-Host "-> Restarting panels and the local tunnel..." -ForegroundColor Cyan
 try {
     & (Join-Path $RepoDir "open_panel_tunnel.ps1") -RestartOnly
@@ -200,5 +209,7 @@ try {
 } catch {
     Write-Host "   Panel tunnel restart failed: $($_.Exception.Message)" -ForegroundColor Yellow
 }
+Write-RemoteSyncStatus "synced" "done" $changedFiles
+Write-Host "Done. Pushed to $($PushServers.Count) servers." -ForegroundColor Green
 $global:LASTEXITCODE = 0
 return

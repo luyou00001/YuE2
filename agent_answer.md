@@ -1,3 +1,27 @@
+### [2026-12-16 17:37] 沒開的服務器跳過，面板標未開啟
+
+- **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`public/panelapp/machines.py`、`public/panelapp/fleet.py`、`public/panelapp/static/panel.js`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：SSH 連不上的機器不推送、不重開面板，也不讓整次同步失敗。名單寫到主機的 down_hosts.json，面板標題顯示未開啟。
+- **AI 備註**：hk-rl-develop-00 是開著的，推送被未追蹤檔擋住，不是關機。這次起它不再讓 watch 一直重試。公司電腦要先手動 git pull 再重開 watch。
+
+### [2026-12-16 17:00] 主機連不上就換下一台
+
+- **修改的文件**：`v100_servers.ps1`、`sync_to_linux.ps1`、`open_panel_tunnel.ps1`、`docs/v100_servers.md`、`.cursor/skills/yue2-v100-panel/SKILL.md`
+- **核心邏輯**：watch sync 和開面板按清單順序找第一台能 SSH 的機器當主機。hk-sun-dev-01 關掉時用下一台開 8765，其他台照樣推送。
+- **AI 備註**：公司電腦先 Ctrl+C，手動 git pull，再重開 watch。舊腳本連不上第一台時不會自己更新。瀏覽器仍是 http://127.0.0.1:8765。
+
+### [2026-12-16 16:32] OBS 上的 5 萬首是齊的
+
+- **修改的文件**：無
+- **核心邏輯**：核對腳本輸出：50000 首檔案齊全、缺檔 0、放錯資料夾 0、多出來的檔 0。六個資料夾的檔案數正好是 9×50000。
+- **AI 備註**：jsonl 已寫到 /cache/yue2_retrain/yue2_retrain.jsonl，並上傳到 yue2_retrain/yue2_retrain.jsonl。
+
+### [2026-12-16 16:24] 核對 OBS 上的 5 萬首並寫 jsonl
+
+- **修改的文件**：`public/yue2_retrain_audit.py`
+- **核心邏輯**：在任意有 moxing 的機器上列出 yue2_retrain 六個資料夾，按生成時同一份 5 萬首順序核對 batch_XXXXX/batch_YYYYY 下的 9 個檔。再用 suno_12w.jsonl 寫出 yue2_retrain.jsonl 並上傳。
+- **AI 備註**：OBS 上本來就沒有 jsonl。prompt json 只有生成用的 style 和歌詞字串，段落歌詞要從 suno_12w.jsonl 還原。
+
 ### [2026-12-15 18:02] 64 卡網頁提取 94 萬、134 萬、10 萬的 ABC 和 v9
 
 - **修改的文件**：public/lisi_abc_v9.py、run_lisi_abc_v9_web.sh、run_lisi_abc_v9_rank.sh、suno12w_semantic.py、suno12w_v9_one.py、panel.html、tests/retrain/test_lisi_abc_v9.py、面板 skill

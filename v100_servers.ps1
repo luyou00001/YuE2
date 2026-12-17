@@ -38,3 +38,46 @@ function Get-V100View($Servers) {
         return $server
     }
 }
+
+function Test-V100Ssh($Server) {
+    & ssh -i $Server.Key -p $Server.Port -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o LogLevel=ERROR $Server.Target "echo ok" 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Get-V100Host($Servers) {
+    $script:V100Down = New-Object System.Collections.Generic.List[object]
+    $chosen = $null
+    foreach ($server in @($Servers)) {
+        if (Test-V100Ssh $server) {
+            if (-not $chosen) {
+                $chosen = $server
+                Write-Host "Host is $($server.Name) $($server.Port)." -ForegroundColor Green
+            }
+        } else {
+            $script:V100Down.Add($server) | Out-Null
+            Write-Host "$($server.Name) $($server.Port) is off. Skipping it." -ForegroundColor Yellow
+        }
+    }
+    if (-not $chosen) {
+        throw "No server in public/v100_servers.json accepted SSH."
+    }
+    return $chosen
+}
+
+function Publish-V100Down($HostServer) {
+    if (-not $HostServer) { return }
+    $ids = @()
+    foreach ($server in @($script:V100Down)) {
+        $ids += ('"node-' + $server.Port + '"')
+    }
+    $json = "[" + ($ids -join ",") + "]"
+    $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($json))
+    & ssh -i $HostServer.Key -p $HostServer.Port -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o LogLevel=ERROR $HostServer.Target "mkdir -p /cache/yue2_panel && printf '%s' '$b64' | base64 -d > /cache/yue2_panel/down_hosts.json" 2>$null | Out-Null
+}
+
+function Test-V100Down($Server) {
+    foreach ($item in @($script:V100Down)) {
+        if ($item.Port -eq $Server.Port) { return $true }
+    }
+    return $false
+}

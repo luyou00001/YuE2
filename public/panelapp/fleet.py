@@ -204,13 +204,23 @@ def machine_views():
         if row["id"] == local["id"]:
             rows.append(machines.machine_record(local, row, local=True))
             continue
-        snap = remotes.get(row["id"]) or {
-            "id": row["id"],
-            "label": row.get("label") or row["id"],
-            "gpus": [],
-            "job": "尚未回報",
-            "time": "",
-            "logs": [],
-        }
+        if row["id"] in machines.down_host_ids():
+            snap = {
+                "id": row["id"],
+                "label": row.get("label") or row["id"],
+                "gpus": [],
+                "job": "未開啟",
+                "time": "",
+                "logs": [],
+            }
+        else:
+            snap = remotes.get(row["id"]) or {
+                "id": row["id"],
+                "label": row.get("label") or row["id"],
+                "gpus": [],
+                "job": "尚未回報",
+                "time": "",
+                "logs": [],
+            }
         rows.append(machines.machine_record(snap, row, local=False))
     return rows
