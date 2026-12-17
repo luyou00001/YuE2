@@ -58,7 +58,7 @@ JOBS = {
     },
     "lisi_abc_v9": {
         "title": "六台提取 240 萬 ABC 和 v9",
-        "detail": "六台 V100 一起抽。順序是 94 萬、suno_134w、最後是 suno_10w。suno_10w 全是純音樂，沒有歌詞是正常的。每台用自己的 GPU 分這台的歌，一台一個行程組，每張卡一個 worker。權重讀 /cache/yue2_files 的 MERT、SheetSage2 和 v9 head。輸出在各台 /cache/yue2_lisi_abc_v9。已有的 .abc 和 .sem.npy 會跳過。重跑不刪已抽出的檔。",
+        "detail": "六台 V100 一起抽。順序是 94 萬、suno_134w、最後是 suno_10w。suno_10w 全是純音樂，沒有歌詞是正常的。每台用 nvidia-smi 看得到的卡，最多 8 張，一張卡一個 worker。權重讀 /cache/yue2_files 的 MERT、SheetSage2 和 v9 head。輸出在各台 /cache/yue2_lisi_240w_abc_v9。abc 和 token 照重訓的目錄。audio、prompt、latent 不另寫。已有的檔會跳過。",
         "script": "lisi_abc_v9.py",
     },
     "retrain_50k": {

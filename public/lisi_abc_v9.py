@@ -75,8 +75,8 @@ def default_weights():
 
 def default_output():
     if Path("/cache").is_dir():
-        return Path("/cache/yue2_lisi_abc_v9")
-    return Path("/public/sunchoi/yue2_lisi_abc_v9")
+        return Path("/cache/yue2_lisi_240w_abc_v9")
+    return Path("/public/sunchoi/yue2_lisi_240w_abc_v9")
 
 
 def gpu_count():
@@ -119,10 +119,64 @@ def batch_dir(row):
 
 
 def output_paths(root, dataset, row, song_id):
+    """abc and token follow the retrain tree. audio and prompt stay in the source index, so they are not written."""
     folder = batch_dir(row)
     stem = safe_stem(song_id, row)
     base = Path(root) / dataset
-    return base / "abc" / folder / f"{stem}.abc", base / "v9" / folder / f"{stem}.sem.npy"
+    return base / "abc" / folder / f"{stem}.abc", base / "token" / folder / f"{stem}.semantic.npy"
+
+
+def machine_jsonl(root, dataset, machine):
+    return Path(root) / dataset / f"machine_{machine}.jsonl"
+
+
+def merged_jsonl(root, dataset):
+    return Path(root) / dataset / f"{dataset}.jsonl"
+
+
+def append_song(root, dataset, machine, record):
+    path = machine_jsonl(root, dataset, machine)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = path.with_suffix(".lock")
+    line = json.dumps(record, ensure_ascii=False) + "\n"
+    with lock_path.open("a", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(line)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def merge_jsonls(root):
+    """One jsonl per dataset, from every machine_*.jsonl in that folder. Later rows replace earlier ones."""
+    root = Path(root)
+    written = []
+    for dataset, _uri, _filename in SOURCES:
+        folder = root / dataset
+        by_row = {}
+        for part in sorted(folder.glob("machine_*.jsonl")):
+            try:
+                text = part.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            for line in text.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    item = json.loads(line)
+                    by_row[int(item["row"])] = item
+                except (KeyError, TypeError, ValueError):
+                    continue
+        dest = merged_jsonl(root, dataset)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("w", encoding="utf-8") as handle:
+            for row in sorted(by_row):
+                handle.write(json.dumps(by_row[row], ensure_ascii=False) + "\n")
+        written.append((dataset, len(by_row), dest))
+        say(f"merged {dataset} rows={len(by_row)} {dest}")
+    return written
 
 
 def ready(path):
@@ -258,11 +312,11 @@ def load_models(weights):
 
 
 def extract_one(ctx, dataset, row, song_id, audio_uri):
-    abc_path, v9_path = output_paths(ctx["output"], dataset, row, song_id)
+    abc_path, token_path = output_paths(ctx["output"], dataset, row, song_id)
     rel_abc = abc_path.relative_to(ctx["output"]).as_posix()
-    rel_v9 = v9_path.relative_to(ctx["output"]).as_posix()
-    if ready(abc_path) and ready(v9_path):
-        return "skip", rel_abc, rel_v9, 0.0, 0.0
+    rel_token = token_path.relative_to(ctx["output"]).as_posix()
+    if ready(abc_path) and ready(token_path):
+        return "skip", rel_abc, rel_token, 0.0, 0.0
     if not audio_uri.startswith("s3://"):
         raise RuntimeError(f"filepath is not s3: {audio_uri[:180]}")
     suffix = Path(audio_uri.split("?", 1)[0]).suffix.lower() or ".audio"
@@ -275,17 +329,17 @@ def extract_one(ctx, dataset, row, song_id, audio_uri):
             tick = time.perf_counter()
             transcribe(ctx["sheet"], local_audio, score_dir, abc_path)
             abc_s = time.perf_counter() - tick
-        if not ready(v9_path):
+        if not ready(token_path):
             tick = time.perf_counter()
-            encode_v9(ctx["processor"], ctx["mert"], ctx["head"], local_audio, v9_path)
+            encode_v9(ctx["processor"], ctx["mert"], ctx["head"], local_audio, token_path)
             v9_s = time.perf_counter() - tick
     finally:
         if local_audio.exists():
             local_audio.unlink()
         shutil.rmtree(score_dir, ignore_errors=True)
-    if not (ready(abc_path) and ready(v9_path)):
+    if not (ready(abc_path) and ready(token_path)):
         raise RuntimeError("outputs missing after extract")
-    return "done", rel_abc, rel_v9, abc_s, v9_s
+    return "done", rel_abc, rel_token, abc_s, v9_s
 
 
 def takes_row(row, rank, world, machine, machines, gpu, gpus):
@@ -304,6 +358,13 @@ def write_gpu_progress(output, gpu, done, skip, fail, started):
         "seconds": round(time.perf_counter() - started, 1),
     }
     path = folder / f"gpu{gpu}-{os.getpid()}.json"
+    started = time.time()
+    if path.is_file():
+        try:
+            started = float(json.loads(path.read_text(encoding="utf-8")).get("started") or started)
+        except (OSError, TypeError, ValueError):
+            pass
+    payload["started"] = started
     path.write_text(json.dumps(payload), encoding="utf-8")
 
 
@@ -342,7 +403,7 @@ def worker():
                 continue
             began = time.perf_counter()
             try:
-                status, rel_abc, rel_v9, abc_s, v9_s = extract_one(ctx, dataset, row, song_id, audio_uri)
+                status, rel_abc, rel_token, abc_s, v9_s = extract_one(ctx, dataset, row, song_id, audio_uri)
             except Exception as exc:
                 fail += 1
                 message = " ".join(f"{type(exc).__name__}: {exc}".split())[:240]
@@ -356,8 +417,15 @@ def worker():
                 done += 1
             append_line(
                 progress,
-                f"{dataset}\t{row}\t{song_id}\t{audio_uri}\t{rel_abc}\t{rel_v9}\t{status}\n",
+                f"{dataset}\t{row}\t{song_id}\t{audio_uri}\t{rel_abc}\t{rel_token}\t{status}\n",
             )
+            append_song(output, dataset, machine, {
+                "row": row,
+                "id": song_id,
+                "filepath": audio_uri,
+                "abc": rel_abc,
+                "token": rel_token,
+            })
             write_gpu_progress(output, gpu, done, skip, fail, started)
             say(
                 f"rank={rank} {status} dataset={dataset} done={done} skip={skip} fail={fail} "
@@ -435,6 +503,7 @@ def supervise(machine, machines, gpus, weights, output):
             except subprocess.TimeoutExpired:
                 child.kill()
         raise SystemExit(1)
+    merge_jsonls(output)
     if gave_up:
         say(f"machine_incomplete machine={machine} gpus={gave_up}")
         raise SystemExit(1)
@@ -461,6 +530,10 @@ def main():
         return
     if len(sys.argv) > 1 and sys.argv[1] == "worker":
         worker()
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "merge":
+        root = os.environ.get("YUE2_OUTPUT", "").strip() or str(default_output())
+        merge_jsonls(root)
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--machine", type=int, default=0)

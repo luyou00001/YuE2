@@ -11,7 +11,7 @@
 #   train_data        可留空。留空時腳本用 mox 複製三份 parquet。
 #                     若這個目錄裡已經有那三個檔名，就直接讀，不再複製。
 #   train_output_dir  新的輸出目錄，例如
-#                     /ttsingsh/sun_data_processing/yue2_lisi_abc_v9/
+#                     /ttsingsh/sun_data_processing/yue2_lisi_240w_abc_v9/
 # songbench_files 不用填。
 #
 # 順序是 94 萬、suno_134w、suno_10w。已有的 .abc 和 .sem.npy 會跳過。

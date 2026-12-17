@@ -1,3 +1,9 @@
+### [2026-12-17 14:18] 提取目錄改成 240w，token 與每台 jsonl
+
+- **修改的文件**：public/lisi_abc_v9.py、progress.py、config.py、run_lisi_abc_v9_web.sh、test_lisi_abc_v9.py、面板 skill
+- **核心邏輯**：輸出改到 yue2_lisi_240w_abc_v9，只寫 abc 和 token。每台每個數據集一份 machine_N.jsonl，結束時合成一份。
+- **AI 備註**：卡數是 nvidia-smi 看到的張數，最多 8。進度條完成 2 首後顯示剩餘時間。點執行跑的是 lisi_abc_v9.py --machine N --machines M。
+
 ### [2026-12-17 14:08] 說明提取輸出的目錄格式
 
 - **修改的文件**：無

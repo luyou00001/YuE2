@@ -1,4 +1,5 @@
 """Shard and path rules for the 64-card ABC and v9 extract. No GPU and no OBS."""
+import json
 import os
 import subprocess
 import sys
@@ -37,10 +38,23 @@ def test_each_rank_owns_its_rows_and_names_are_stable():
     assert extract.owned(0, 0, 64)
     assert not extract.owned(1, 0, 64)
     assert extract.owned(65, 1, 64)
-    abc_path, v9_path = extract.output_paths("/out", "canonical_94w", 120, "song/id a")
+    abc_path, token_path = extract.output_paths("/out", "canonical_94w", 120, "song/id a")
     assert abc_path.as_posix() == "/out/canonical_94w/abc/batch_00000/batch_00100/0000120_song_id_a.abc"
-    assert v9_path.as_posix().endswith("/0000120_song_id_a.sem.npy")
+    assert token_path.as_posix() == "/out/canonical_94w/token/batch_00000/batch_00100/0000120_song_id_a.semantic.npy"
     assert extract.safe_stem("", 3) == "0000003_row"
+    assert "240w" in str(extract.default_output())
+
+
+def test_merge_keeps_one_row_from_every_machine(tmp_path, capsys):
+    folder = tmp_path / "canonical_94w"
+    folder.mkdir()
+    (folder / "machine_0.jsonl").write_text(
+        '{"row": 2, "id": "a"}\n{"row": 0, "id": "old"}\n', encoding="utf-8")
+    (folder / "machine_1.jsonl").write_text(
+        '{"row": 0, "id": "new"}\n{"row": 1, "id": "b"}\n', encoding="utf-8")
+    extract.merge_jsonls(tmp_path)
+    lines = (folder / "canonical_94w.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["id"] for line in lines] == ["new", "b", "a"]
 
 
 def test_iter_rows_reads_id_and_filepath(tmp_path):

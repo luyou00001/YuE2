@@ -119,10 +119,11 @@ LISI_TOTAL = 2388261
 
 def lisi_local(folder=None):
     """Songs this machine has finished. Each GPU process keeps its own file, so a recycle does not reset the count."""
-    root = Path(folder) if folder is not None else Path("/cache/yue2_lisi_abc_v9/worker_progress")
+    root = Path(folder) if folder is not None else Path("/cache/yue2_lisi_240w_abc_v9/worker_progress")
     if folder is None and not root.is_dir():
-        root = data_root() / "yue2_lisi_abc_v9" / "worker_progress"
+        root = data_root() / "yue2_lisi_240w_abc_v9" / "worker_progress"
     done = skip = fail = 0
+    started = None
     if root.is_dir():
         for path in root.glob("gpu*.json"):
             try:
@@ -132,7 +133,11 @@ def lisi_local(folder=None):
             done += int(item.get("done") or 0)
             skip += int(item.get("skip") or 0)
             fail += int(item.get("fail") or 0)
-    return {"done": done + skip, "failed": fail, "total": LISI_TOTAL, "fresh": done, "skip": skip}
+            stamp = float(item.get("started") or 0)
+            if stamp > 0 and (started is None or stamp < started):
+                started = stamp
+    return {"done": done + skip, "failed": fail, "total": LISI_TOTAL, "fresh": done, "skip": skip,
+            "started": started or 0}
 
 
 def lisi_view():
@@ -141,10 +146,15 @@ def lisi_view():
         remote = snap.get("lisi") or {}
         if int(remote.get("done") or 0) or int(remote.get("failed") or 0):
             parts.append(remote)
+    done = sum(int(item.get("done") or 0) for item in parts)
+    starts = [float(item.get("started") or 0) for item in parts if float(item.get("started") or 0) > 0]
+    oldest = min(starts) if starts else None
+    newest = time.time() if oldest else None
     return {
-        "done": sum(int(item.get("done") or 0) for item in parts),
+        "done": done,
         "failed": sum(int(item.get("failed") or 0) for item in parts),
         "total": LISI_TOTAL,
+        "eta": format_eta(done, LISI_TOTAL, oldest, newest),
     }
 
 
