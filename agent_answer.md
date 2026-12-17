@@ -1,3 +1,9 @@
+### [2026-12-17 14:21] latent 這次訓練用不到
+
+- **修改的文件**：無
+- **核心邏輯**：語言模型只讀 ABC 和 v9 語義碼。latent 是 VAE 解碼表示，不進損失。
+- **AI 備註**：240 萬提取繼續只寫 abc 和 token。
+
 ### [2026-12-17 14:18] 提取目錄改成 240w，token 與每台 jsonl
 
 - **修改的文件**：public/lisi_abc_v9.py、progress.py、config.py、run_lisi_abc_v9_web.sh、test_lisi_abc_v9.py、面板 skill
